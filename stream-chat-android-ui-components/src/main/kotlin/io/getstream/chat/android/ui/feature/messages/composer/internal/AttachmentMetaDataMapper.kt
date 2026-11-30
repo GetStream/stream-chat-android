@@ -45,3 +45,14 @@ internal fun AttachmentMetaData.toAttachment(context: Context): Attachment? {
         extraData = extra,
     )
 }
+
+/**
+ * Removes the device content URI that [toAttachment] stores for the composer, so it is not sent as custom data.
+ */
+internal fun List<Attachment>.withoutSourceUri(): List<Attachment> = map { attachment ->
+    if (EXTRA_SOURCE_URI in attachment.extraData) {
+        attachment.copy(extraData = attachment.extraData - EXTRA_SOURCE_URI)
+    } else {
+        attachment
+    }
+}

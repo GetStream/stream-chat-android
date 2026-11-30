@@ -31,6 +31,7 @@ import io.getstream.chat.android.ui.common.state.messages.MessageInput
 import io.getstream.chat.android.ui.common.state.messages.MessageMode
 import io.getstream.chat.android.ui.common.state.messages.Reply
 import io.getstream.chat.android.ui.common.state.messages.composer.MessageComposerState
+import io.getstream.chat.android.ui.feature.messages.composer.internal.withoutSourceUri
 import io.getstream.result.Result
 import io.getstream.result.call.Call
 import kotlinx.coroutines.flow.StateFlow
@@ -139,7 +140,10 @@ public class MessageComposerViewModel(
     public fun sendMessage(
         message: Message = buildNewMessage(),
         callback: Call.Callback<Message> = Call.Callback { /* no-op */ },
-    ): Unit = messageComposerController.sendMessage(message, callback)
+    ): Unit = messageComposerController.sendMessage(
+        message = message.copy(attachments = message.attachments.withoutSourceUri()),
+        callback = callback,
+    )
 
     /**
      * Builds a new [Message] to send to our API. Based on the internal state, we use the current action's message and
