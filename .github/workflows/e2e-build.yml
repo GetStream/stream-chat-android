@@ -16,7 +16,9 @@ env:
 jobs:
   build:
     name: ${{ inputs.app }} apks
-    runs-on: { group: github-public-amd64 }
+    # No GitHub API calls here: GITHUB_PR_NUM isn't set in this workflow, so fastlane builds without
+    # asking the API what changed. A standard GitHub-hosted runner works.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: GetStream/android-ci-actions/actions/setup-java@main
