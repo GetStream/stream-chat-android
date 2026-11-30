@@ -16,14 +16,16 @@
 
 package io.getstream.chat.android.ai.compose.util.internal
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
-import com.mikepenz.markdown.compose.MarkdownSuccess
+import com.mikepenz.markdown.compose.MarkdownElement
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.components.markdownComponents
@@ -33,11 +35,16 @@ import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
+import com.mikepenz.markdown.model.NoOpImageTransformerImpl
+import com.mikepenz.markdown.model.ReferenceLinkHandler
+import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.rememberMarkdownState
 import org.intellij.markdown.IElementType
+import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * How deep a reply's Markdown may nest and still render as Markdown.
@@ -84,11 +91,16 @@ public fun AIMarkdown(
     components: MarkdownComponents = DefaultComponents,
 ) {
     val linesTooDeep = remember(text) { hasLineNestedDeeperThan(text, MaxMarkdownDepth) }
+    val links = rememberReplyLinks(text)
     // A new state per text, parsed synchronously: the library parses only a state's first text
     // at once, so while a reply streams in a later text would show nothing until its parse lands,
     // and an older, shorter parse could land last and leave the reply cut short.
     val markdownState = key(text) {
-        rememberMarkdownState(content = if (linesTooDeep) "" else text, immediate = true)
+        rememberMarkdownState(
+            content = if (linesTooDeep) "" else text,
+            referenceLinkHandler = links,
+            immediate = true,
+        )
     }
     val limitedComponents = remember(components) { components.withTableLimits() }
     Markdown(
@@ -96,6 +108,7 @@ public fun AIMarkdown(
         colors = colors,
         typography = typography,
         modifier = modifier,
+        imageTransformer = NoImages,
         components = limitedComponents,
         success = { state, components, modifier ->
             val tooDeep = remember(state.node, linesTooDeep) {
@@ -104,11 +117,116 @@ public fun AIMarkdown(
             if (tooDeep) {
                 PlainText(text, modifier)
             } else {
-                MarkdownSuccess(state = state, components = components, modifier = modifier)
+                // What reference links resolve to once this text is parsed.
+                val resolved = remember(state) { links.snapshot() }
+                MarkdownBlocks(state, components, resolved, modifier)
             }
         },
         error = { modifier -> PlainText(text, modifier) },
     )
+}
+
+/*
+ * Every block reads the image transformer and the reference links through static composition
+ * locals, so a new instance of either redraws the whole reply: both stay the same across updates.
+ */
+private val NoImages = NoOpImageTransformerImpl()
+
+/**
+ * Draws each top-level block of the reply on its own, so a reply that grows while it streams
+ * redraws only the blocks that changed rather than all of them.
+ */
+@Composable
+private fun MarkdownBlocks(
+    state: State.Success,
+    components: MarkdownComponents,
+    links: Map<String, String>,
+    modifier: Modifier,
+) {
+    Column(modifier) {
+        state.node.children.forEachIndexed { index, node ->
+            // Only a reference link reads the links while it's drawn.
+            val blockLinks = if (hasReferenceLink(node)) links else emptyMap()
+            key(index) { MarkdownBlock(BlockSource(node, state.content, blockLinks), components) }
+        }
+    }
+}
+
+@Composable
+private fun MarkdownBlock(block: BlockSource, components: MarkdownComponents) {
+    MarkdownElement(block.node, components, block.content)
+}
+
+/**
+ * A top-level block of a reply, equal to another block of the same kind with the same text at the
+ * same place, parsed with the same reference links, as the two draw the same.
+ */
+@Immutable
+private class BlockSource(val node: ASTNode, val content: String, private val links: Map<String, String>) {
+
+    override fun equals(other: Any?): Boolean {
+        if (other !is BlockSource) return false
+        val length = node.endOffset - node.startOffset
+        return other.node.type == node.type &&
+            other.node.startOffset == node.startOffset &&
+            other.node.endOffset == node.endOffset &&
+            content.regionMatches(node.startOffset, other.content, other.node.startOffset, length) &&
+            other.links == links
+    }
+
+    override fun hashCode(): Int = 31 * node.startOffset + node.endOffset
+}
+
+// Whether [node] holds a link that resolves its destination by label, as `[text][label]` does.
+private fun hasReferenceLink(node: ASTNode): Boolean {
+    val pending = ArrayDeque<ASTNode>()
+    pending.addLast(node)
+    while (pending.isNotEmpty()) {
+        val current = pending.removeLast()
+        if (current.type == MarkdownElementTypes.FULL_REFERENCE_LINK ||
+            current.type == MarkdownElementTypes.SHORT_REFERENCE_LINK
+        ) {
+            return true
+        }
+        current.children.forEach(pending::addLast)
+    }
+    return false
+}
+
+/**
+ * The reference links of a reply, kept while it only grows, such as while it streams in, and
+ * replaced when its text is replaced, so a link from an earlier text never resolves.
+ */
+@Composable
+private fun rememberReplyLinks(text: String): ReplyLinks {
+    val lineage = remember { ReplyLineage() }
+    return remember(text) {
+        if (!text.startsWith(lineage.text)) lineage.links = ReplyLinks()
+        lineage.text = text
+        lineage.links
+    }
+}
+
+private class ReplyLineage {
+    var text: String = ""
+    var links: ReplyLinks = ReplyLinks()
+}
+
+/**
+ * The links the parser finds in a reply, by label, as the renderer resolves reference links.
+ */
+private class ReplyLinks : ReferenceLinkHandler {
+    // The library also parses each text on a background thread.
+    private val stored = ConcurrentHashMap<String, String>()
+
+    /** A copy of the links as they stand. */
+    fun snapshot(): Map<String, String> = HashMap(stored)
+
+    override fun store(label: String, destination: String?) {
+        stored[label.lowercase()] = destination.orEmpty()
+    }
+
+    override fun find(label: String): String = stored[label.lowercase()].orEmpty()
 }
 
 // The text unformatted, in the style the renderer gives a paragraph.

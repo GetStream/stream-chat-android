@@ -1,0 +1,126 @@
+/*
+ * Copyright (c) 2014-2026 Stream.io Inc. All rights reserved.
+ *
+ * Licensed under the Stream License;
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    https://github.com/GetStream/stream-chat-android/blob/main/LICENSE
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package io.getstream.chat.android.ai.compose.util.internal
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mikepenz.markdown.compose.components.markdownComponents
+import com.mikepenz.markdown.compose.elements.MarkdownParagraph
+import org.intellij.markdown.ast.getTextInNode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+internal class AIMarkdownRenderingTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    // How many times each paragraph was drawn, by its text.
+    private val draws = mutableMapOf<String, Int>()
+
+    private val countingComponents = markdownComponents(
+        paragraph = {
+            val paragraph = it.node.getTextInNode(it.content).toString()
+            draws[paragraph] = (draws[paragraph] ?: 0) + 1
+            MarkdownParagraph(it.content, it.node, style = it.typography.paragraph)
+        },
+    )
+
+    @Test
+    fun `while a reply grows, a block that is already complete is not drawn again`() {
+        // Links with the same label in both blocks, as the parser stores each in turn.
+        val first = "The first paragraph, with a [link](https://example.com/1)."
+        var text by mutableStateOf("$first\n\nThe second, with a [link](https://example.com/2)")
+        rule.setContent { AIMarkdown(text = text, components = countingComponents) }
+        rule.waitForIdle()
+
+        listOf(" that", " keeps", " growing.").forEach {
+            text += it
+            rule.waitForIdle()
+        }
+
+        assertEquals(1, draws[first])
+        rule.onNodeWithText("keeps growing.", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a replaced reply draws all of its blocks`() {
+        var text by mutableStateOf("The first paragraph.\n\nThe second")
+        rule.setContent { AIMarkdown(text = text, components = countingComponents) }
+        rule.waitForIdle()
+
+        text = "The first paragraph.\n\nAnother second"
+        rule.waitForIdle()
+
+        // A replaced reply drops the links of the old one, so even its unchanged first block redraws.
+        assertEquals(2, draws["The first paragraph."])
+        assertEquals(1, draws["Another second"])
+    }
+
+    @Test
+    fun `a reference link resolves when its definition arrives later in the reply`() {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        var text by mutableStateOf("Read the [docs][d].\n\nMore text")
+        rule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) { AIMarkdown(text = text) }
+        }
+        rule.waitForIdle()
+
+        text += "\n\n[d]: https://example.com/docs"
+        rule.waitForIdle()
+
+        rule.onNodeWithText("docs", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        assertEquals(listOf("https://example.com/docs"), opened)
+    }
+
+    @Test
+    fun `a reference link from a replaced reply does not resolve`() {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        var text by mutableStateOf("Intro\n\n[d]: https://example.com/old")
+        rule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) { AIMarkdown(text = text) }
+        }
+        rule.waitForIdle()
+
+        text = "Read the [docs][d]."
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Read the [docs][d].", useUnmergedTree = true).assertExists()
+        assertEquals(emptyList<String>(), opened)
+    }
+}
