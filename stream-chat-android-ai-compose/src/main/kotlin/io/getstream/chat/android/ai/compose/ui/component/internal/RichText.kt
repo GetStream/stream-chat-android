@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -32,8 +31,7 @@ import com.mikepenz.markdown.compose.elements.MarkdownCodeBackground
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCode
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.rememberMarkdownState
+import io.getstream.chat.android.ai.compose.util.internal.AIMarkdown
 import io.getstream.chat.android.ai.compose.util.internal.OpenableLinkUriHandler
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
@@ -67,20 +65,11 @@ internal fun RichText(
 }
 
 private val DefaultRichTextComponent: RichTextComponent = { text, modifier ->
-    // A new state per text, parsed synchronously: the library parses only a state's first text
-    // at once, so while StreamingText reveals a reply a later text would show nothing until its
-    // parse lands, and an older, shorter parse could land last and leave the reply cut short.
-    val markdownState = key(text) { rememberMarkdownState(content = text, immediate = true) }
-
     // The model writes every link, so a tap opens only web and email links.
     val uriHandler = LocalUriHandler.current
     val linkHandler = remember(uriHandler) { OpenableLinkUriHandler(uriHandler) }
     CompositionLocalProvider(LocalUriHandler provides linkHandler) {
-        Markdown(
-            modifier = modifier,
-            markdownState = markdownState,
-            components = MarkdownComponents,
-        )
+        AIMarkdown(text = text, modifier = modifier, components = MarkdownComponents)
     }
 }
 
