@@ -25,6 +25,7 @@ import io.getstream.chat.android.client.channel.state.ChannelState
 import io.getstream.chat.android.client.errors.ChatErrorCode
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
+import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.HealthEvent
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
@@ -398,6 +399,147 @@ internal class SyncManagerTest {
         _syncState.value.shouldNotBeNull()
         _syncState.value!!.lastSyncedAt.shouldNotBeNull()
         _syncState.value!!.lastSyncedAt!! shouldBeGreaterThan testSyncState.lastSyncedAt!!
+    }
+
+    @Test
+    fun `too many events to sync moves the checkpoint to the server time`() = runTest(testDispatcher) {
+        /* Given */
+        val syncedAt = Date(currentTime - 60_000)
+        _syncState.value = SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+        stubSyncHistory(Result.Failure(tooManyEventsError()))
+        // The device clock runs 30 seconds ahead of the server's.
+        val serverTime = Date(currentTime - 30_000)
+        val serverClockOffset: ServerClockOffset = mock { on(it.estimatedServerTime()) doReturn serverTime }
+
+        /* When */
+        buildSyncManager(serverClockOffset = serverClockOffset).performSync(cids = listOf("messaging:a"))
+
+        /* Then */
+        assertEquals(serverTime, _syncState.value?.lastSyncedAt)
+    }
+
+    @Test
+    fun `performSync keeps the checkpoint when the window has no events`() = runTest(testDispatcher) {
+        /* Given */
+        val syncedAt = Date(currentTime - 10_000)
+        _syncState.value = SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+        stubSyncHistory(Result.Success(emptyList()))
+
+        /* When */
+        val syncedCids = buildSyncManager().performSync(cids = listOf("messaging:a"))
+
+        /* Then */
+        assertEquals(syncedAt, _syncState.value?.lastSyncedAt)
+        assertEquals(setOf("messaging:a"), syncedCids)
+        verify(repositoryFacade, never()).insertSyncState(any())
+    }
+
+    @Test
+    fun `performSync counts no channel as synced when the checkpoint does not cover the offline gap`() =
+        runTest(testDispatcher) {
+            /* Given */
+            val syncedAt = Date(currentTime - 10_000)
+            _syncState.value = SyncState(
+                userId = user.id,
+                lastSyncedAt = syncedAt,
+                rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+            )
+            stubSyncHistory(Result.Success(emptyList()))
+
+            /* When */
+            val syncedCids = buildSyncManager().performSync(cids = listOf("messaging:a"), cursorCoversGap = false)
+
+            /* Then */
+            assertEquals(emptySet<String>(), syncedCids)
+        }
+
+    @Test
+    fun `a connect keeps the stored checkpoint`() = runTest(testDispatcher) {
+        /* Given */
+        givenConnectWithoutChannels()
+        val syncedAt = Date(currentTime - 10_000)
+        whenever(repositoryFacade.selectSyncState(user.id)) doReturn SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+
+        /* When */
+        buildSyncManager().onEvent(randomConnectedEvent(createdAt = localDate(), me = user))
+
+        /* Then */
+        assertEquals(syncedAt, _syncState.value?.lastSyncedAt)
+        verify(repositoryFacade, never()).insertSyncState(any())
+    }
+
+    @Test
+    fun `the first connect stores the connection time as the checkpoint`() = runTest(testDispatcher) {
+        /* Given */
+        givenConnectWithoutChannels()
+        val connectedEvent = randomConnectedEvent(createdAt = Date(currentTime - 30_000), me = user)
+
+        /* When */
+        buildSyncManager().onEvent(connectedEvent)
+
+        /* Then */
+        assertEquals(connectedEvent.createdAt, _syncState.value?.lastSyncedAt)
+        assertEquals(connectedEvent.rawCreatedAt, _syncState.value?.rawLastSyncedAt)
+    }
+
+    @Test
+    fun `the first connect stores its checkpoint before the sync starts`() = runTest(testDispatcher) {
+        /* Given */
+        givenConnectWithoutChannels()
+        val channelLogic: ChannelLogic = mock { on(it.cid) doReturn "messaging:a" }
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn listOf(channelLogic)
+        val connectedEvent = randomConnectedEvent(createdAt = localDate(), me = user)
+        var checkpointDuringSync: Date? = null
+        whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())).thenAnswer {
+            checkpointDuringSync = _syncState.value?.lastSyncedAt
+            TestCall(Result.Success(emptyList<ChatEvent>()))
+        }
+
+        /* When */
+        buildSyncManager().onEvent(connectedEvent)
+
+        /* Then */
+        assertEquals(connectedEvent.createdAt, checkpointDuringSync)
+    }
+
+    @Test
+    fun `the reconnect after a first connect asks for the events since that connect`() = runTest(testDispatcher) {
+        /* Given */
+        givenConnectWithoutChannels()
+        val firstConnect = randomConnectedEvent(createdAt = localDate(), me = user)
+        val syncManager = buildSyncManager()
+        syncManager.onEvent(firstConnect)
+        delay(60_000)
+        val channelLogic: ChannelLogic = mock { on(it.cid) doReturn "messaging:a" }
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn listOf(channelLogic)
+        stubSyncHistory(Result.Success(emptyList()))
+
+        /* When */
+        syncManager.onEvent(DisconnectedEvent(type = "type", createdAt = localDate(), rawCreatedAt = null))
+        syncManager.onEvent(randomConnectedEvent(createdAt = localDate(), me = user))
+
+        /* Then */
+        verify(chatClient).getSyncHistoryInternal(listOf("messaging:a"), firstConnect.rawCreatedAt, false)
+        assertEquals(firstConnect.createdAt, _syncState.value?.lastSyncedAt)
+    }
+
+    private fun givenConnectWithoutChannels() {
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn emptyList()
+        whenever(logicRegistry.getActiveQueryChannelsLogic()) doReturn emptyList()
+        whenever(stateRegistry.getActiveChannelStates()) doReturn emptyMap()
+        whenever(stateRegistry.getTrackedWatchedChannels()) doReturn emptySet()
     }
 
     @Test
@@ -2026,6 +2168,7 @@ internal class SyncManagerTest {
     private fun TestScope.buildSyncManager(
         isAutomaticSyncOnReconnectEnabled: Boolean = true,
         syncMaxThreshold: TimeDuration = TimeDuration.seconds(5),
+        serverClockOffset: ServerClockOffset = ServerClockOffset(localTimeMs = { currentTime }),
     ): SyncManager {
         return SyncManager(
             currentUserId = user.id,
@@ -2042,7 +2185,7 @@ internal class SyncManagerTest {
             isAutomaticSyncOnReconnectEnabled = isAutomaticSyncOnReconnectEnabled,
             syncMaxThreshold = syncMaxThreshold,
             now = { currentTime },
-            serverClockOffset = ServerClockOffset(localTimeMs = { currentTime }),
+            serverClockOffset = serverClockOffset,
         )
     }
 }

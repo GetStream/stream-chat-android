@@ -203,7 +203,7 @@ internal class SyncManager(
 
             is ConnectedEvent -> syncScope.launch {
                 logger.i { "[onEvent] ConnectedEvent received" }
-                onConnectionEstablished(currentUserId)
+                onConnectionEstablished(currentUserId, event)
                 syncScope.launch { syncOfflineDraftMessages() }
                 scheduleLiveLocationMessageUpdates()
             }
@@ -243,7 +243,7 @@ internal class SyncManager(
      * Handles connection recover in the SDK.
      * This method will sync the data, retry failed entities, update channels data, etc.
      */
-    private suspend fun onConnectionEstablished(userId: String) = try {
+    private suspend fun onConnectionEstablished(userId: String, connectedEvent: ConnectedEvent) = try {
         logger.i { "[onConnectionEstablished] >>> userId: $userId, isFirstConnect: $isFirstConnect" }
         state.value = State.Syncing
         val online = clientState.isOnline
@@ -256,12 +256,19 @@ internal class SyncManager(
             logger.v { "[onConnectionEstablished] syncState: ${syncState.value?.stringify()}" }
             updateAllReadStateForDate(userId, currentDate = Date(now()))
         }
+        // Without a checkpoint, the next reconnect would ask only for the events sent after it. Stored before the
+        // recovery, which a disconnect can cut short.
+        val hadCheckpoint = syncState.value?.lastSyncedAt != null
+        if (!hadCheckpoint) {
+            updateLastSyncedDate(connectedEvent.createdAt, connectedEvent.rawCreatedAt)
+        }
         if (isAutomaticSyncOnReconnectEnabled) {
             logger.i { "[onConnectionEstablished] performing sync and restoring active channels" }
             // The first connect does not refresh the grouped lists, so it has no kept pages to watch again.
             val syncedCids = performSync(
                 watch = !isFirstConnect.get() && groupedListsWatch(),
                 groupedListsFirst = true,
+                cursorCoversGap = hadCheckpoint,
             )
             restoreActiveChannels(syncedCids, failedFirstLoadCids)
         } else {
@@ -296,8 +303,13 @@ internal class SyncManager(
     /**
      * @param groupedListsFirst Whether the channels of grouped lists go first, so the cap on the request covers them. A
      * grouped list keeps its loaded pages after a reconnect only when the request covered them.
+     * @param cursorCoversGap Whether the stored checkpoint predates the disconnect, so it covers the offline gap.
      */
-    private suspend fun performSync(watch: Boolean, groupedListsFirst: Boolean): Set<String> {
+    private suspend fun performSync(
+        watch: Boolean,
+        groupedListsFirst: Boolean,
+        cursorCoversGap: Boolean = true,
+    ): Set<String> {
         logger.i { "[performSync] watch: $watch, groupedListsFirst: $groupedListsFirst" }
         val groupedCids = if (groupedListsFirst) {
             logicRegistry.getActiveQueryChannelsLogic().filter { it.groupKey() != null }.flatMap { it.cids() }
@@ -309,7 +321,7 @@ internal class SyncManager(
             repos.selectSyncState(currentUserId)?.activeChannelIds ?: emptyList()
         }
         return mutex.withLock {
-            performSync(cids, watch)
+            performSync(cids, watch, cursorCoversGap)
         }
     }
 
@@ -323,22 +335,29 @@ internal class SyncManager(
     /**
      * Requests the events of [cids] since the last sync and emits them.
      *
-     * @return The cids whose events were requested and received, or an empty set when the request failed or there was
-     * no previous sync date, since the request then starts now and misses what happened before.
+     * @param cursorCoversGap Whether the stored checkpoint predates the disconnect. When it doesn't, no channel
+     * counts as synced.
+     * @return The cids whose events were requested and received, or an empty set when the request failed or no
+     * previous sync date covers the offline gap, since the request then misses what happened before.
      */
     @VisibleForTesting
-    internal suspend fun performSync(cids: List<String>, watch: Boolean = false): Set<String> {
+    internal suspend fun performSync(
+        cids: List<String>,
+        watch: Boolean = false,
+        cursorCoversGap: Boolean = true,
+    ): Set<String> {
         logger.d { "[performSync] cids.size: ${cids.size}, watch: $watch" }
         if (cids.isEmpty()) {
             logger.w { "[performSync] rejected (cids is empty)" }
             return emptySet()
         }
         val syncState = syncState.value ?: repos.selectSyncState(currentUserId)
-        val lastSyncAt = syncState?.lastSyncedAt ?: Date(now())
+        val lastSyncAt = syncState?.lastSyncedAt ?: serverClockOffset.estimatedServerTime()
         val rawLastSyncAt = syncState?.rawLastSyncedAt
         logger.v { "[performSync] lastSyncAt: $lastSyncAt, rawLastSyncAt: $rawLastSyncAt" }
         val cappedCids = cids.take(SYNC_MAX_CIDS)
-        val syncedCids = if (syncState?.lastSyncedAt == null) emptySet() else cappedCids.toSet()
+        val hasCursor = cursorCoversGap && syncState?.lastSyncedAt != null
+        val syncedCids = if (hasCursor) cappedCids.toSet() else emptySet()
         val result = if (rawLastSyncAt != null) {
             chatClient.getSyncHistoryInternal(cappedCids, rawLastSyncAt, watch).await()
         } else {
@@ -346,7 +365,7 @@ internal class SyncManager(
         }
         if (result.isTooManyEventsToSyncError()) {
             logger.e { "[performSync] failed (too many events to sync): $result" }
-            updateLastSyncedDate(latestEventDate = Date(now()), rawLatestEventDate = null)
+            updateLastSyncedDate(latestEventDate = serverClockOffset.estimatedServerTime(), rawLatestEventDate = null)
             return emptySet()
         }
         if (result !is Result.Success) {
@@ -357,9 +376,10 @@ internal class SyncManager(
         logger.v { "[performSync] succeed; events.size: ${sortedEvents.size}" }
 
         val latestEvent = sortedEvents.lastOrNull()
-        val latestEventDate = latestEvent?.createdAt ?: Date(now())
         val rawLatestEventDate = latestEvent?.rawCreatedAt
-        updateLastSyncedDate(latestEventDate, rawLatestEventDate)
+        // Without an event the checkpoint stays: the device clock can run ahead of the server's and skip the next
+        // window's events.
+        latestEvent?.let { updateLastSyncedDate(it.createdAt, rawLatestEventDate) }
         sortedEvents.forEach {
             if (it is MarkAllReadEvent) {
                 logger.v { "[performSync] found MarkAllReadEvent (in ${sortedEvents.size} events)" }
@@ -380,10 +400,9 @@ internal class SyncManager(
     }
 
     /**
-     * Store the date of the latest events sync.
-     * The date should be updated whenever the sync endpoint returns a successful response.
+     * Stores the sync checkpoint: the server time the next sync requests events from.
      *
-     * @param latestEventDate The date of the last event returned by the sync endpoint.
+     * @param latestEventDate The date of the last event returned by the sync endpoint, or another server time.
      */
     private suspend fun updateLastSyncedDate(latestEventDate: Date, rawLatestEventDate: String?) {
         logger.d { "[updateLastSyncedDate] latestEventDate: $latestEventDate, rawLatestEventDate: $rawLatestEventDate" }
