@@ -203,7 +203,7 @@ internal class SyncManager(
 
             is ConnectedEvent -> syncScope.launch {
                 logger.i { "[onEvent] ConnectedEvent received" }
-                onConnectionEstablished(currentUserId, event)
+                onConnectionEstablished(currentUserId)
                 syncScope.launch { syncOfflineDraftMessages() }
                 scheduleLiveLocationMessageUpdates()
             }
@@ -243,7 +243,7 @@ internal class SyncManager(
      * Handles connection recover in the SDK.
      * This method will sync the data, retry failed entities, update channels data, etc.
      */
-    private suspend fun onConnectionEstablished(userId: String, connectedEvent: ConnectedEvent) = try {
+    private suspend fun onConnectionEstablished(userId: String) = try {
         logger.i { "[onConnectionEstablished] >>> userId: $userId, isFirstConnect: $isFirstConnect" }
         state.value = State.Syncing
         val online = clientState.isOnline
@@ -260,7 +260,9 @@ internal class SyncManager(
         // recovery, which a disconnect can cut short.
         val hadCheckpoint = syncState.value?.lastSyncedAt != null
         if (!hadCheckpoint) {
-            updateLastSyncedDate(connectedEvent.createdAt, connectedEvent.rawCreatedAt)
+            // Not the connect event's own date: a server that stamps it with a fixed time would move the sync start
+            // to that time. The estimate already ignores such an offset.
+            updateLastSyncedDate(serverClockOffset.estimatedServerTime(), rawLatestEventDate = null)
         }
         if (isAutomaticSyncOnReconnectEnabled) {
             logger.i { "[onConnectionEstablished] performing sync and restoring active channels" }
