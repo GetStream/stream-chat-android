@@ -33,6 +33,10 @@ android {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFile = rootProject.layout.projectDirectory.file("compose_compiler_config.conf")
+}
+
 baselineProfile {
     baselineProfileOutputDir = "."
     filter {
