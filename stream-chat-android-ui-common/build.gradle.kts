@@ -37,6 +37,14 @@ composeCompiler {
     stabilityConfigurationFile = rootProject.layout.projectDirectory.file("compose_compiler_config.conf")
 }
 
+// The Compose plugin doesn't declare the stability configuration as a compile input, so cached builds would skip it.
+tasks.withType<KotlinCompile>().configureEach {
+    inputs.files(composeCompiler.stabilityConfigurationFile)
+        .withPropertyName("composeStabilityConfiguration")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .optional()
+}
+
 baselineProfile {
     baselineProfileOutputDir = "."
     filter {
