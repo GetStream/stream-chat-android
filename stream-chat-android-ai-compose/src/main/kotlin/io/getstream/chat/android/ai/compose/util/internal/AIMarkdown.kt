@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownSuccess
+import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.m3.Markdown
@@ -33,7 +34,10 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import org.intellij.markdown.IElementType
 import org.intellij.markdown.ast.ASTNode
+import org.intellij.markdown.flavours.gfm.GFMElementTypes
+import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 
 /**
  * How deep a reply's Markdown may nest and still render as Markdown.
@@ -43,6 +47,18 @@ import org.intellij.markdown.ast.ASTNode
  */
 private const val MaxMarkdownDepth = 32
 
+/**
+ * How many columns a table shows, at most.
+ *
+ * The renderer lays out every cell of a table on the main thread, so a few KB of table syntax
+ * would block it for seconds: a table shows at most [MaxTableColumns] columns, and the rows,
+ * header included, that fit in [MaxTableCells] cells.
+ */
+private const val MaxTableColumns = 32
+
+/** How many cells a table shows, at most. See [MaxTableColumns]. */
+private const val MaxTableCells = 400
+
 // The components the Material 3 renderer draws by default.
 private val DefaultComponents = markdownComponents(
     checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
@@ -50,7 +66,7 @@ private val DefaultComponents = markdownComponents(
 
 /**
  * Renders [text], an agent's reply, as Markdown, or as plain text when it nests too deep to
- * render or fails to parse.
+ * render or fails to parse. A table shows only the columns and rows that fit its limits.
  *
  * @param text The Markdown to render.
  * @param modifier Modifier for the rendered content.
@@ -74,12 +90,13 @@ public fun AIMarkdown(
     val markdownState = key(text) {
         rememberMarkdownState(content = if (linesTooDeep) "" else text, immediate = true)
     }
+    val limitedComponents = remember(components) { components.withTableLimits() }
     Markdown(
         markdownState = markdownState,
         colors = colors,
         typography = typography,
         modifier = modifier,
-        components = components,
+        components = limitedComponents,
         success = { state, components, modifier ->
             val tooDeep = remember(state.node, linesTooDeep) {
                 linesTooDeep || isNestedDeeperThan(state.node, MaxMarkdownDepth)
@@ -161,4 +178,60 @@ internal fun isNestedDeeperThan(node: ASTNode, maxDepth: Int): Boolean {
         current.children.forEach { pending.addLast(it to depth + 1) }
     }
     return false
+}
+
+// [this], with tables limited to the columns and rows that fit their limits.
+private fun MarkdownComponents.withTableLimits(): MarkdownComponents {
+    val table = this.table
+    return object : MarkdownComponents by this {
+        override val table: MarkdownComponent = { model ->
+            val node = remember(model.node) { limitTable(model.node, MaxTableColumns, MaxTableCells) }
+            table(model.copy(node = node))
+        }
+    }
+}
+
+/**
+ * [table] with each row cut to as many cells as its header has, at most [maxColumns], and only
+ * the rows, header included, that fit in [maxCells] cells. [table] itself when nothing is cut.
+ */
+internal fun limitTable(table: ASTNode, maxColumns: Int, maxCells: Int): ASTNode {
+    val header = table.children.firstOrNull { it.type == GFMElementTypes.HEADER } ?: return table
+    val columns = header.children.count { it.type == GFMTokenTypes.CELL }.coerceIn(1, maxColumns)
+    val maxRows = (maxCells / columns).coerceAtLeast(1)
+    var rows = 0
+    var cut = false
+    val children = table.children.mapNotNull { child ->
+        when (child.type) {
+            GFMElementTypes.HEADER, GFMElementTypes.ROW -> {
+                if (rows == maxRows) {
+                    cut = true
+                    null
+                } else {
+                    rows++
+                    limitRow(child, columns).also { if (it !== child) cut = true }
+                }
+            }
+            else -> child
+        }
+    }
+    return if (cut) CutNode(table, children) else table
+}
+
+// [row] with only its first [columns] cells, or [row] itself when it has no more.
+private fun limitRow(row: ASTNode, columns: Int): ASTNode {
+    val cells = row.children.indices.filter { row.children[it].type == GFMTokenTypes.CELL }
+    if (cells.size <= columns) return row
+    return CutNode(row, row.children.take(cells[columns - 1] + 1))
+}
+
+/**
+ * [original] with only [children]. Unlike the parser's nodes, it leaves the parent of each child
+ * as it is, so the parsed tree stays whole.
+ */
+private class CutNode(original: ASTNode, override val children: List<ASTNode>) : ASTNode {
+    override val type: IElementType = original.type
+    override val startOffset: Int = original.startOffset
+    override val endOffset: Int = children.lastOrNull()?.endOffset ?: original.startOffset
+    override val parent: ASTNode? = original.parent
 }

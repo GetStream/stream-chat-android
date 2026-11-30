@@ -23,7 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -99,6 +102,32 @@ internal class RichTextTest {
         rule.setContent { RichText(text = text) }
 
         rule.onNodeWithText(text, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a table past its limits shows only the columns and rows that fit`() {
+        val columns = 40
+        val text = buildString {
+            append((0 until columns).joinToString(" | ", "| ", " |") { "head$it" }).append('\n')
+            append((0 until columns).joinToString(" | ", "| ", " |") { "---" }).append('\n')
+            repeat(50) { r -> append((0 until columns).joinToString(" | ", "| ", " |") { "row$r" }).append('\n') }
+        }
+        rule.setContent { RichText(text = text) }
+
+        // 32 columns, so 400 cells hold the header and 11 rows.
+        rule.onNodeWithText("head31", substring = true, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("head32", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        rule.onAllNodesWithText("row10", substring = true, useUnmergedTree = true).onFirst().assertExists()
+        rule.onAllNodesWithText("row11", substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a table within the limit renders as a table`() {
+        val text = "| Name | Size |\n|---|---|\n| Alpha | 3 |"
+        rule.setContent { RichText(text = text) }
+
+        rule.onNodeWithText("Alpha", substring = true, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText(text, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
