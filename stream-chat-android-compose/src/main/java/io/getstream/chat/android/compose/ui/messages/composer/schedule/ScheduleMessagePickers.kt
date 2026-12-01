@@ -51,6 +51,7 @@ import java.util.TimeZone
  * @param maxDate The last date a message can be scheduled at.
  * @param onDatePicked Called with [date] moved to the picked day.
  * @param onDismiss Called when the picker is closed.
+ * @param now The current date, which sets the first day that can be picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,9 +60,10 @@ internal fun ScheduleMessageDatePicker(
     maxDate: Date,
     onDatePicked: (Date) -> Unit,
     onDismiss: () -> Unit,
+    now: Date = Date(),
 ) {
     // The date picker works with days at midnight UTC.
-    val firstDay = remember { Date().toUtcDay() }
+    val firstDay = remember(now) { now.toUtcDay() }
     val lastDay = remember(maxDate) { maxDate.toUtcDay() }
     val state = rememberDatePickerState(
         initialSelectedDateMillis = date.toUtcDay(),
