@@ -380,6 +380,15 @@ internal interface ChatEndpoints {
     ): io.getstream.chat.android.network.models.QueryReactionsResponse
 
     /**
+     * Transcribe message
+     * Transcribes the voice recordings of a message that have no transcript yet. Transcription runs in the background: the transcript arrives in the attachment's voice_transcript field with message.updated. A recording that already has a transcript, or is already being transcribed, is not transcribed again
+     */
+    @POST("/api/v2/chat/messages/{id}/transcribe")
+    suspend fun transcribeMessage(
+        @Path("id") id: String,
+    ): io.getstream.chat.android.network.models.TranscribeMessageResponse
+
+    /**
      * Translate message
      * Translates message to a given language using automated translation software
      */
