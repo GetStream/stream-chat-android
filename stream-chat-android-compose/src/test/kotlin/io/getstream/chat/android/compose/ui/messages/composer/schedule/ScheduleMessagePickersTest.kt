@@ -16,10 +16,12 @@
 
 package io.getstream.chat.android.compose.ui.messages.composer.schedule
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -29,7 +31,6 @@ import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,60 +41,102 @@ import java.util.Date
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [33])
+// The default 320x470dp screen clips the first week of the month out of the date picker's touch area.
+@Config(sdk = [33], qualifiers = "w411dp-h891dp")
 internal class ScheduleMessagePickersTest : MockedChatClientTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Tomorrow at 10:15, as the pickers start from a future date. */
-    private val tomorrow: Date = Calendar.getInstance().apply {
-        add(Calendar.DAY_OF_YEAR, 1)
-        set(Calendar.HOUR_OF_DAY, 10)
-        set(Calendar.MINUTE, 15)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.time
-
     @Test
     fun `confirming the date picker keeps the date`() {
+        val now = date(2026, Calendar.JUNE, 15, 9, 0)
+        val date = date(2026, Calendar.JUNE, 16, 10, 15)
         var picked: Date? = null
-        setDatePicker(date = tomorrow, maxDate = daysAfter(tomorrow, 30), onDatePicked = { picked = it })
+        setDatePicker(now = now, date = date, maxDate = daysAfter(date, 30), onDatePicked = { picked = it })
 
         composeTestRule.onNodeWithText("OK").performClick()
 
-        assertEquals(tomorrow, picked)
+        assertEquals(date, picked)
     }
 
     @Test
-    fun `picking another day moves the date to it and keeps the time`() {
-        // Today is in the month the picker shows unless tomorrow starts a new month.
-        assumeTrue(sameMonth(tomorrow, Date()))
-        var picked: Date? = null
-        setDatePicker(date = tomorrow, maxDate = daysAfter(tomorrow, 30), onDatePicked = { picked = it })
+    fun `picking today mid-month moves the date to it and keeps the time`() {
+        assertPickingDay(
+            now = date(2026, Calendar.JUNE, 15, 9, 0),
+            date = date(2026, Calendar.JUNE, 18, 10, 15),
+            expected = date(2026, Calendar.JUNE, 15, 10, 15),
+        )
+    }
 
-        composeTestRule.onNode(hasText(dayLabel(Date()), substring = true)).performClick()
-        composeTestRule.onNodeWithText("OK").performClick()
+    @Test
+    fun `picking today on the first of the month moves the date to it`() {
+        assertPickingDay(
+            now = date(2026, Calendar.DECEMBER, 1, 9, 0),
+            date = date(2026, Calendar.DECEMBER, 2, 10, 15),
+            expected = date(2026, Calendar.DECEMBER, 1, 10, 15),
+        )
+    }
 
-        assertEquals(daysAfter(tomorrow, -1), picked)
+    @Test
+    fun `picking today in the month before the date moves the date to it`() {
+        assertPickingDay(
+            now = date(2026, Calendar.NOVEMBER, 30, 9, 0),
+            date = date(2026, Calendar.DECEMBER, 1, 10, 15),
+            expected = date(2026, Calendar.NOVEMBER, 30, 10, 15),
+            previousMonth = true,
+        )
+    }
+
+    @Test
+    fun `picking today in the year before the date moves the date to it`() {
+        assertPickingDay(
+            now = date(2026, Calendar.DECEMBER, 31, 9, 0),
+            date = date(2027, Calendar.JANUARY, 1, 10, 15),
+            expected = date(2026, Calendar.DECEMBER, 31, 10, 15),
+            previousMonth = true,
+        )
+    }
+
+    @Test
+    fun `picking a later day moves the date to it`() {
+        assertPickingDay(
+            now = date(2026, Calendar.JUNE, 15, 9, 0),
+            date = date(2026, Calendar.JUNE, 16, 10, 15),
+            expected = date(2026, Calendar.JUNE, 30, 10, 15),
+        )
+    }
+
+    @Test
+    fun `a day before today can't be picked`() {
+        val now = date(2026, Calendar.JUNE, 15, 9, 0)
+        val date = date(2026, Calendar.JUNE, 16, 10, 15)
+        setDatePicker(now = now, date = date, maxDate = daysAfter(date, 30), onDatePicked = {})
+
+        day(now).assertIsEnabled()
+        day(daysAfter(now, -1)).assertIsNotEnabled()
     }
 
     @Test
     fun `a day after the last schedulable date can't be picked`() {
-        val dayAfter = daysAfter(tomorrow, 1)
-        assumeTrue(sameMonth(tomorrow, dayAfter))
-        setDatePicker(date = tomorrow, maxDate = tomorrow, onDatePicked = {})
+        val now = date(2026, Calendar.JUNE, 15, 9, 0)
+        val date = date(2026, Calendar.JUNE, 16, 10, 15)
+        setDatePicker(now = now, date = date, maxDate = date, onDatePicked = {})
 
-        composeTestRule.onNode(hasText(dayLabel(dayAfter), substring = true)).assertIsNotEnabled()
+        day(date).assertIsEnabled()
+        day(daysAfter(date, 1)).assertIsNotEnabled()
     }
 
     @Test
     fun `cancelling the date picker dismisses it without a date`() {
+        val now = date(2026, Calendar.JUNE, 15, 9, 0)
+        val date = date(2026, Calendar.JUNE, 16, 10, 15)
         var picked: Date? = null
         var dismissed = false
         setDatePicker(
-            date = tomorrow,
-            maxDate = daysAfter(tomorrow, 30),
+            now = now,
+            date = date,
+            maxDate = daysAfter(date, 30),
             onDatePicked = { picked = it },
             onDismiss = { dismissed = true },
         )
@@ -111,7 +154,7 @@ internal class ScheduleMessagePickersTest : MockedChatClientTest {
 
         composeTestRule.onNodeWithText("OK").performClick()
 
-        assertEquals(tomorrow, picked)
+        assertEquals(timePickerDate, picked)
     }
 
     @Test
@@ -124,12 +167,7 @@ internal class ScheduleMessagePickersTest : MockedChatClientTest {
         fields[1].performTextReplacement("45")
         composeTestRule.onNodeWithText("OK").performClick()
 
-        val expected = Calendar.getInstance().apply {
-            time = tomorrow
-            set(Calendar.HOUR_OF_DAY, 11)
-            set(Calendar.MINUTE, 45)
-        }.time
-        assertEquals(expected, picked)
+        assertEquals(date(2026, Calendar.JUNE, 16, 11, 45), picked)
     }
 
     @Test
@@ -144,7 +182,24 @@ internal class ScheduleMessagePickersTest : MockedChatClientTest {
         assertTrue(dismissed)
     }
 
+    private val timePickerDate = date(2026, Calendar.JUNE, 16, 10, 15)
+
+    /** Opens the date picker on [date], picks the day of [expected], in the previous month if asked, and checks it. */
+    private fun assertPickingDay(now: Date, date: Date, expected: Date, previousMonth: Boolean = false) {
+        var picked: Date? = null
+        setDatePicker(now = now, date = date, maxDate = daysAfter(date, 30), onDatePicked = { picked = it })
+
+        if (previousMonth) {
+            composeTestRule.onNodeWithContentDescription("Change to previous month").performClick()
+        }
+        day(expected).performClick()
+        composeTestRule.onNodeWithText("OK").performClick()
+
+        assertEquals(expected, picked)
+    }
+
     private fun setDatePicker(
+        now: Date,
         date: Date,
         maxDate: Date,
         onDatePicked: (Date) -> Unit,
@@ -157,6 +212,7 @@ internal class ScheduleMessagePickersTest : MockedChatClientTest {
                     maxDate = maxDate,
                     onDatePicked = onDatePicked,
                     onDismiss = onDismiss,
+                    now = now,
                 )
             }
         }
@@ -165,23 +221,25 @@ internal class ScheduleMessagePickersTest : MockedChatClientTest {
     private fun setTimePicker(onTimePicked: (Date) -> Unit, onDismiss: () -> Unit = {}) {
         composeTestRule.setContent {
             ChatTheme {
-                ScheduleMessageTimePicker(date = tomorrow, onTimePicked = onTimePicked, onDismiss = onDismiss)
+                ScheduleMessageTimePicker(date = timePickerDate, onTimePicked = onTimePicked, onDismiss = onDismiss)
             }
         }
     }
+
+    /** The day cell of [date] in the month the date picker shows. */
+    private fun day(date: Date) = composeTestRule.onNode(hasText(dayLabel(date), substring = true))
+
+    private fun date(year: Int, month: Int, day: Int, hour: Int, minute: Int): Date =
+        Calendar.getInstance().apply {
+            clear()
+            set(year, month, day, hour, minute)
+        }.time
 
     private fun daysAfter(date: Date, days: Int): Date =
         Calendar.getInstance().apply {
             time = date
             add(Calendar.DAY_OF_YEAR, days)
         }.time
-
-    private fun sameMonth(a: Date, b: Date): Boolean {
-        val first = Calendar.getInstance().apply { time = a }
-        val second = Calendar.getInstance().apply { time = b }
-        return first.get(Calendar.MONTH) == second.get(Calendar.MONTH) &&
-            first.get(Calendar.YEAR) == second.get(Calendar.YEAR)
-    }
 
     /** The date as the Material date picker describes a day, like "November 13, 2026". */
     private fun dayLabel(date: Date): String = SimpleDateFormat("MMMM d, yyyy", Locale.US).format(date)

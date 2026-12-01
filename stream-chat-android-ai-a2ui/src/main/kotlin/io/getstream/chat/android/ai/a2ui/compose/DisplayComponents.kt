@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,11 +43,10 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
-import com.mikepenz.markdown.model.rememberMarkdownState
 import io.getstream.chat.android.ai.a2ui.compose.icons.A2UIIcons
+import io.getstream.chat.android.ai.compose.util.internal.AIMarkdown
 import io.getstream.chat.android.ai.compose.util.internal.rememberAIImage
 
 /**
@@ -68,10 +66,9 @@ internal fun A2UIText(scope: A2UIComponentScope) {
         Text(text = text, modifier = modifier, style = style, color = color)
         return
     }
-    val state = key(text) { rememberMarkdownState(content = text, immediate = true) }
     CompositionLocalProvider(LocalUriHandler provides NoLinks) {
-        Markdown(
-            markdownState = state,
+        AIMarkdown(
+            text = text,
             modifier = modifier,
             colors = markdownColor(text = color),
             typography = markdownTypography(

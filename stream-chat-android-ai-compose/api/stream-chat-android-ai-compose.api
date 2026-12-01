@@ -1758,6 +1758,12 @@ public final class io/getstream/chat/android/ai/compose/ui/component/internal/Co
 	public final fun getLambda$1855231261$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
+public final class io/getstream/chat/android/ai/compose/util/internal/ComposableSingletons$AIMarkdownKt {
+	public static final field INSTANCE Lio/getstream/chat/android/ai/compose/util/internal/ComposableSingletons$AIMarkdownKt;
+	public fun <init> ()V
+	public final fun getLambda$-51569942$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
 public abstract interface annotation class io/getstream/chat/android/ai/compose/util/internal/InternalStreamAIApi : java/lang/annotation/Annotation {
 }
 

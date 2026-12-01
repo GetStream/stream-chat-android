@@ -220,6 +220,7 @@ internal fun ScheduleMessageTimeSheet(params: ScheduleMessageTimeSheetParams) {
             maxDate = Date(now.time + TimeUnit.SECONDS.toMillis(params.state.maxLeadTimeSeconds.toLong())),
             onDatePicked = { date = it.time },
             onDismiss = { isDatePickerVisible = false },
+            now = now,
         )
     }
     if (isTimePickerVisible) {
