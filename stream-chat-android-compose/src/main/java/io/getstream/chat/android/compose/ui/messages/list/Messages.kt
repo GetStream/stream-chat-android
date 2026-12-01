@@ -32,8 +32,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -101,7 +103,8 @@ import kotlin.math.abs
  * @param onMessagesStartReached Handler for pagination, when the user reaches chronologically the start of messages.
  * @param onLastVisibleMessageChanged Handler that notifies us when the user scrolls and the last visible message
  * changes.
- * @param onScrolledToBottom Handler when the user reaches the bottom of the list.
+ * @param onScrolledToBottom Handler when the list reaches the bottom, and again whenever the newest message
+ * changes while it stays there.
  * @param onMessagesEndReached Handler for pagination, when the user reaches chronologically the end of messages.
  * @param onScrollToBottom Handler when the user requests to scroll to the bottom of the messages list.
  * @param onScrollToFirstUnread Handler when the user taps the scroll-to-first-unread pill.
@@ -269,7 +272,9 @@ internal fun Messages(
     // reverseLayout influences the scrolling behavior.
     // When reverseLayout is true, canScrollBackward is false when the list is scrolled to the bottom.
     val isScrolledToBottom by remember { derivedStateOf { !lazyListState.canScrollBackward } }
-    LaunchedEffect(isScrolledToBottom) {
+    // A list that stays at the bottom as new messages arrive never leaves it, so a new newest message counts too.
+    val newestMessageId = remember(messages) { messages.firstOrNull { it is MessageItemState }?.id }
+    LaunchedEffect(isScrolledToBottom, newestMessageId) {
         if (isScrolledToBottom) {
             onScrolledToBottom()
         }
@@ -435,9 +440,8 @@ internal fun BoxScope.DefaultMessagesHelperContent(
         lazyListState.scrollToFocusedItem(focusedItemIndex, offset)
     }
 
-    // Keep track of the last new message state that triggered a scroll to bottom.
-    // If a configuration change happens, we want to keep the same state
-    // and not scroll to bottom again if the newMessageState is the same as before the configuration change.
+    // The last new message state handled below, kept across configuration changes so the same state isn't handled
+    // twice.
     var lastScrollToBottomOnNewMessage by rememberSaveable(
         isMessageInThread,
         saver = MutableStateNewMessageStateSaver,
@@ -445,21 +449,36 @@ internal fun BoxScope.DefaultMessagesHelperContent(
         mutableStateOf(newMessageState)
     }
 
-    LaunchedEffect(newMessageState) {
-        if (newMessageState != lastScrollToBottomOnNewMessage) {
-            val shouldScrollToBottom = shouldScrollToBottomOnNewMessage(
-                focusedItemIndex = focusedItemIndex,
-                firstVisibleItemIndex = firstVisibleItemIndex,
-                newMessageState = newMessageState,
-                areNewestMessagesLoaded = areNewestMessagesLoaded,
-                isScrollInProgress = lazyListState.isScrollInProgress,
-            )
+    var scrollToBottomRequests by remember { mutableIntStateOf(0) }
+    val newestMessagesWereLoaded = remember { mutableStateOf(areNewestMessagesLoaded) }
+    // Runs before the new items are laid out, so the scroll position is still the one the user left. After the
+    // layout, the list keeps its first visible item in place and a burst of new items reads as a scroll away from
+    // the bottom.
+    SideEffect {
+        val wereNewestMessagesLoaded = newestMessagesWereLoaded.value
+        newestMessagesWereLoaded.value = areNewestMessagesLoaded
+        if (newMessageState == lastScrollToBottomOnNewMessage) return@SideEffect
+        lastScrollToBottomOnNewMessage = newMessageState
 
-            if (shouldScrollToBottom) {
-                lazyListState.animateScrollToItem(0)
+        val scroll = scrollOnNewMessage(
+            newMessageState = newMessageState,
+            focusedItemIndex = focusedItemIndex,
+            areNewestMessagesLoaded = areNewestMessagesLoaded,
+            wereNewestMessagesLoaded = wereNewestMessagesLoaded,
+            isScrollInProgress = lazyListState.isScrollInProgress,
+            isAtBottom = !lazyListState.canScrollBackward,
+            firstVisibleItemIndex = lazyListState.firstVisibleItemIndex,
+        )
+        when (scroll) {
+            NewMessageScroll.KeepAtBottom -> lazyListState.requestScrollToItem(0)
+            NewMessageScroll.AnimateToBottom -> scrollToBottomRequests++
+            NewMessageScroll.None -> Unit
+        }
+    }
 
-                lastScrollToBottomOnNewMessage = newMessageState
-            }
+    LaunchedEffect(scrollToBottomRequests) {
+        if (scrollToBottomRequests > 0) {
+            lazyListState.animateScrollToItem(0)
         }
     }
 
@@ -553,35 +572,58 @@ private val NewMessageStateSaver = Saver<NewMessageState?, String>(
 )
 
 /**
- * Determines if the list should scroll to the bottom when a new message arrives, except for certain conditions:
- * - If we are focusing on an item we do not wish to take the user off of it.
- * - If the newest messages are not loaded, then the list will not scroll since the
- * new message will not be in the list.
- * - If the user has scrolled further in search of a certain part of messages
- * history, or the message is not sent by the current user, we should not break that flow.
- *
- * @param focusedItemIndex The index of the currently focused item.
- * @param firstVisibleItemIndex The index of the first visible item in the messages list.
- * @param newMessageState The [NewMessageState] if a new message has arrived.
- * @param areNewestMessagesLoaded Whether the newest messages are loaded inside the list or not.
- * @param isScrollInProgress If the list is currently scrolling or not.
- *
- * @return Whether the list should scroll to the bottom when a new message arrives or not.
+ * How the message list follows a new message.
  */
-private fun shouldScrollToBottomOnNewMessage(
-    focusedItemIndex: Int,
-    firstVisibleItemIndex: Int,
-    newMessageState: NewMessageState?,
-    areNewestMessagesLoaded: Boolean,
-    isScrollInProgress: Boolean,
-): Boolean {
-    newMessageState ?: return false
+private enum class NewMessageScroll {
+    /** The list stays at the bottom while the new items are laid out. */
+    KeepAtBottom,
 
-    return focusedItemIndex == -1 &&
-        !isScrollInProgress &&
-        areNewestMessagesLoaded &&
-        (firstVisibleItemIndex < 3 || newMessageState is MyOwn)
+    /** The list animates to the bottom after the new items are laid out. */
+    AnimateToBottom,
+
+    /** The list keeps its position. */
+    None,
 }
+
+/**
+ * Decides how the list follows a new message, from the scroll position before the new items are laid out.
+ *
+ * The list doesn't move while an item is focused, while a scroll is in progress, or when the newest messages are not
+ * loaded. Otherwise it follows the current user's own messages anywhere, and other users' messages only when it is
+ * at or near the bottom and the newest messages were already loaded, so a newer page doesn't skip to its end.
+ *
+ * @param newMessageState The [NewMessageState] of the new message.
+ * @param focusedItemIndex The index of the focused item, or -1 if none is focused.
+ * @param areNewestMessagesLoaded Whether the newest messages are loaded.
+ * @param wereNewestMessagesLoaded Whether the newest messages were loaded before this update.
+ * @param isScrollInProgress Whether the list is scrolling.
+ * @param isAtBottom Whether the list is scrolled to the bottom.
+ * @param firstVisibleItemIndex The index of the first visible item.
+ */
+@Suppress("LongParameterList")
+private fun scrollOnNewMessage(
+    newMessageState: NewMessageState?,
+    focusedItemIndex: Int,
+    areNewestMessagesLoaded: Boolean,
+    wereNewestMessagesLoaded: Boolean,
+    isScrollInProgress: Boolean,
+    isAtBottom: Boolean,
+    firstVisibleItemIndex: Int,
+): NewMessageScroll {
+    val canFollow = newMessageState != null && focusedItemIndex == -1 && !isScrollInProgress && areNewestMessagesLoaded
+    return when {
+        !canFollow -> NewMessageScroll.None
+        isAtBottom && wereNewestMessagesLoaded -> NewMessageScroll.KeepAtBottom
+        newMessageState is MyOwn -> NewMessageScroll.AnimateToBottom
+        wereNewestMessagesLoaded && firstVisibleItemIndex < NearBottomItemCount -> NewMessageScroll.AnimateToBottom
+        else -> NewMessageScroll.None
+    }
+}
+
+/**
+ * Number of items the user can scroll away from the bottom and still have the list follow other users' messages.
+ */
+private const val NearBottomItemCount = 3
 
 /**
  * Determines whether the scroll to the bottom button should be visible or not.

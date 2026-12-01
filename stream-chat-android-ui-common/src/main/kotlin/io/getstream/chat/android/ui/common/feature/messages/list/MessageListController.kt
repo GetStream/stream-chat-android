@@ -245,6 +245,9 @@ public class MessageListController(
     private val showUnreadButtonState = MutableStateFlow(true)
     private var lastProcessedReadMessageId: String? = null
     private var lastProcessedReadAt: Date? = null
+
+    @Volatile
+    private var isMarkUnreadPending = false
     private val originalTranslationsStore by lazy { MessageOriginalTranslationsStore.forChannel(cid) }
 
     /**
@@ -673,6 +676,13 @@ public class MessageListController(
             ?.takeIf { it.lastReadMessageId != null }
             ?.takeIf { it.movesUnreadBoundary() }
             ?.let { read ->
+                // The server answers a mark read from this list with a read state at the newest message it had, often
+                // together with messages that arrived since. Those arrived while the channel was open, so no label.
+                if (!isMarkUnreadPending && read.isAtOrAfterLastSeenMessage(channel.messages.value)) {
+                    lastProcessedReadMessageId = read.lastReadMessageId
+                    lastProcessedReadAt = read.lastRead
+                    return@let
+                }
                 // Delegate to the calculator for the complex unread label logic
                 val unreadLabel = unreadLabelCalculator.calculateUnreadLabel(
                     channelUserRead = read,
@@ -695,6 +705,15 @@ public class MessageListController(
                     unreadLabelState.value = unreadLabel
                 }
             }
+    }
+
+    /**
+     * Whether this read state's last read message is the newest message this list marked read, or a newer one.
+     */
+    private fun ChannelUserRead.isAtOrAfterLastSeenMessage(messages: List<Message>): Boolean {
+        val lastSeenIndex = messages.indexOfFirst { it.id == lastSeenChannelMessageId }
+        val lastReadIndex = messages.indexOfFirst { it.id == lastReadMessageId }
+        return lastSeenIndex != -1 && lastReadIndex >= lastSeenIndex
     }
 
     /**
@@ -1922,6 +1941,7 @@ public class MessageListController(
         !(isMine(currentUserId) && isLocalOnly()) && !silent && !shadowed && deletedAt == null
 
     private fun markChannelAsRead() {
+        isMarkUnreadPending = false
         val (channelType, channelId) = cid.cidToTypeAndId()
         chatClient.markRead(channelType, channelId).enqueue(
             onError = { error ->
@@ -1986,6 +2006,7 @@ public class MessageListController(
         cid.cidToTypeAndId().let { (channelType, channelId) ->
             val call = when (val mode = mode.value) {
                 is MessageMode.Normal -> {
+                    isMarkUnreadPending = true
                     chatClient.markUnread(channelType, channelId, messageId = message.id)
                 }
 
@@ -1996,6 +2017,7 @@ public class MessageListController(
             call.enqueue { response ->
                 onResult(response)
                 if (response is Result.Failure) {
+                    isMarkUnreadPending = false
                     onActionResult(response.value) {
                         ErrorEvent.MarkUnreadError(it)
                     }

@@ -1325,6 +1325,89 @@ internal class MessageListControllerTests {
         }
 
     @Test
+    fun `Show no unread label, when the server read arrives together with a newer message`() =
+        runTest {
+            val chatClient: ChatClient = mock()
+            val lastReadMessage = completedMessage(id = "last_read_message_id", user = user2, createdAt = Date(1_000))
+            val messagesState = MutableStateFlow(listOf(lastReadMessage))
+            val channelRead = MutableStateFlow(
+                randomChannelUserRead(
+                    user = user1,
+                    lastReadMessageId = lastReadMessage.id,
+                    lastRead = Date(1_500),
+                    unreadMessages = 0,
+                ),
+            )
+            val controller = Fixture(chatClient = chatClient)
+                .givenCurrentUser(user1)
+                .givenChannelQuery()
+                .givenMarkRead()
+                .givenChannelState(messagesState = messagesState, read = channelRead)
+                .get()
+            delay(1000)
+            val seenMessage = completedMessage(id = "seen_message_id", user = user2, createdAt = Date(2_000))
+            messagesState.value += seenMessage
+            channelRead.value = channelRead.value.copy(unreadMessages = 1)
+            controller.markLastMessageRead()
+            delay(1000)
+
+            // The server marks read up to a message the list has not shown yet, and its read state comes in
+            // together with the message after it.
+            val markedMessage = completedMessage(id = "marked_message_id", user = user2, createdAt = Date(3_000))
+            messagesState.value += listOf(
+                markedMessage,
+                completedMessage(id = "new_message_id", user = user2, createdAt = Date(4_000)),
+            )
+            channelRead.value = channelRead.value.copy(
+                lastReadMessageId = markedMessage.id,
+                lastRead = Date(3_500),
+                unreadMessages = 1,
+            )
+            delay(1000)
+
+            controller.unreadLabelState.value.shouldBeNull()
+        }
+
+    @Test
+    fun `Show unread label, when a message after the last marked read is marked unread`() =
+        runTest {
+            val lastReadMessage = completedMessage(id = "last_read_message_id", user = user2, createdAt = Date(1_000))
+            val messagesState = MutableStateFlow(listOf(lastReadMessage))
+            val channelRead = MutableStateFlow(
+                randomChannelUserRead(
+                    user = user1,
+                    lastReadMessageId = lastReadMessage.id,
+                    lastRead = Date(1_500),
+                    unreadMessages = 0,
+                ),
+            )
+            val controller = Fixture()
+                .givenCurrentUser(user1)
+                .givenChannelQuery()
+                .givenMarkRead()
+                .givenMarkMessageUnread()
+                .givenChannelState(messagesState = messagesState, read = channelRead)
+                .get()
+            delay(1000)
+            val seenMessage = completedMessage(id = "seen_message_id", user = user2, createdAt = Date(2_000))
+            messagesState.value += seenMessage
+            controller.markLastMessageRead()
+            delay(1000)
+            val newMessage = completedMessage(id = "new_message_id", user = user2, createdAt = Date(3_000))
+            messagesState.value += newMessage
+
+            controller.markUnread(newMessage)
+            channelRead.value = channelRead.value.copy(
+                lastReadMessageId = seenMessage.id,
+                lastRead = Date(2_500),
+                unreadMessages = 1,
+            )
+            delay(1000)
+
+            controller.unreadLabelState.value.`should not be null`().lastReadMessageId `should be equal to` seenMessage.id
+        }
+
+    @Test
     fun `Show unread label, when a cached read with nothing unread is followed by the server read`() =
         runTest {
             val chatClient: ChatClient = mock()
