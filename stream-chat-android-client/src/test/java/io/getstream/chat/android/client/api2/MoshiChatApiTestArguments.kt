@@ -87,6 +87,7 @@ import io.getstream.chat.android.network.models.SendReactionResponse
 import io.getstream.chat.android.network.models.SharedLocationResponse
 import io.getstream.chat.android.network.models.ShowChannelResponse
 import io.getstream.chat.android.network.models.SortParamRequest
+import io.getstream.chat.android.network.models.TranscribeMessageResponse
 import io.getstream.chat.android.network.models.TranslateMessageResponse
 import io.getstream.chat.android.network.models.TruncateChannelResponse
 import io.getstream.chat.android.network.models.UnblockUsersResponse
@@ -516,6 +517,9 @@ internal object MoshiChatApiTestArguments {
     @JvmStatic
     fun translateInput() =
         responseArguments(TranslateMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
+
+    @JvmStatic
+    fun transcribeMessageInput() = endpointArgs(TranscribeMessageResponse(duration = "1ms"))
 
     @JvmStatic
     fun ogInput() = endpointArgs(Mother.randomGetOGResponse())
