@@ -107,9 +107,9 @@ public class ScheduledMessageListViewModel internal constructor(
     }
 
     /**
-     * The config of the channel with [cid], as saved on this device when this is called.
+     * The config of the channel with [cid], as known on this device when this is called.
      */
-    internal fun channelConfig(cid: String): Config? = controller.channelConfig(cid)
+    internal suspend fun channelConfig(cid: String): Config? = controller.channelConfig(cid)
 
     /**
      * The scheduled message edited in the composer of the list, kept across configuration changes.
