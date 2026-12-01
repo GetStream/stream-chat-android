@@ -172,6 +172,7 @@ internal class ChannelConfigRepositoryTest {
                 scheduledMessagesMaxPerUser = randomInt(),
                 scheduledMessagesMaxLeadTimeSeconds = randomInt(),
                 scheduledMessagesMinLeadTimeSeconds = randomInt(),
+                voiceTranscription = randomBoolean(),
             ),
             emptyList(),
         )

@@ -55,6 +55,7 @@ internal fun ChannelConfig.toEntity(): ChannelConfigEntity = ChannelConfigEntity
             scheduledMessagesMaxPerUser = scheduledMessagesMaxPerUser,
             scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
             scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
+            voiceTranscription = voiceTranscription,
         )
     },
     commands = config.commands.map { it.toEntity(type) },
@@ -96,6 +97,7 @@ internal fun ChannelConfigEntity.toModel(): ChannelConfig = ChannelConfig(
             scheduledMessagesMaxPerUser = scheduledMessagesMaxPerUser,
             scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
             scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
+            voiceTranscription = voiceTranscription,
         )
     },
 )
