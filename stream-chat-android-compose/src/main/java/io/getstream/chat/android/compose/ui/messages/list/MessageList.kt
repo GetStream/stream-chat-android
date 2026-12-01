@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -167,6 +168,14 @@ public fun MessageList(
     )
 }
 
+private fun messageItemContent(
+    messageItemParams: (MessageListItemState) -> MessageItemParams,
+): @Composable LazyItemScope.(MessageListItemState) -> Unit = { messageListItem ->
+    with(ChatTheme.componentFactory) {
+        MessageItem(params = messageItemParams(messageListItem))
+    }
+}
+
 /**
  * The default message item component, which renders each [MessageListItemState]'s subtype.
  *
@@ -307,6 +316,8 @@ public fun MessageList(
 ) {
     val isLoading = currentState.isLoading
     val messages = currentState.messageItems
+    // A composable lambda created on every recomposition would recompose every item, changed or not.
+    val itemContent = remember(messageItemParams) { messageItemContent(messageItemParams) }
 
     Box {
         ChatTheme.componentFactory.MessageListBackground(params = MessageListBackgroundParams())
@@ -330,11 +341,7 @@ public fun MessageList(
                     onScrollToBottom = onScrollToBottom,
                     onScrollToFirstUnread = onScrollToFirstUnread,
                     onDismissUnreadLabel = onDismissUnreadLabel,
-                    itemContent = { messageListItem ->
-                        with(ChatTheme.componentFactory) {
-                            MessageItem(params = messageItemParams(messageListItem))
-                        }
-                    },
+                    itemContent = itemContent,
                 )
 
                 LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, onEvent = onPauseAudioRecordingAttachments)
