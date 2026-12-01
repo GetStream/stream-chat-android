@@ -2172,6 +2172,23 @@ internal class MoshiChatApiTest {
     }
 
     @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#transcribeMessageInput")
+    fun testTranscribeMessage(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.transcribeMessage(any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val messageId = randomString()
+        val result = sut.transcribeMessage(messageId).await()
+        // then
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) { transcribeMessage(messageId) }
+    }
+
+    @ParameterizedTest
     @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#ogInput")
     fun testOg(outcome: Any, expected: KClass<*>) = runTest {
         // given
