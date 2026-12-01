@@ -164,4 +164,7 @@ public object ChannelCapabilities {
 
     /** Ability to mark other users' messages, for example as played. */
     public const val SEND_MESSAGE_MARK: String = "send-message-mark"
+
+    /** Ability to request the transcript of a voice recording. */
+    public const val TRANSCRIBE_VOICE_MESSAGE: String = "transcribe-voice-message"
 }

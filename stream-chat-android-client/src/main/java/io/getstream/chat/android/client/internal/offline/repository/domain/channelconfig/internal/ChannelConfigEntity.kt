@@ -60,6 +60,7 @@ internal data class ChannelConfigInnerEntity(
     val scheduledMessagesMaxLeadTimeSeconds: Int?,
     val scheduledMessagesMinLeadTimeSeconds: Int?,
     val markTypes: List<String> = emptyList(),
+    val voiceTranscription: Boolean,
 )
 
 @Entity(
