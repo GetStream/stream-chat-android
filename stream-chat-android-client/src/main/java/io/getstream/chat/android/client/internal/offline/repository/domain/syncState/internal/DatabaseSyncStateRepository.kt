@@ -16,20 +16,24 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.syncState.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.persistance.repository.SyncStateRepository
 import io.getstream.chat.android.client.sync.SyncState
 
 /**
  * Repository to read and write data about the sync state of the SDK. This implementation uses database
  */
-internal class DatabaseSyncStateRepository(private val syncStateDao: SyncStateDao) : SyncStateRepository {
+internal class DatabaseSyncStateRepository(
+    private val store: ChatStore,
+    private val syncStateDao: SyncStateDao,
+) : SyncStateRepository {
 
     /**
      * Inserts a sync state.
      *
      * @param syncState [SyncState]
      */
-    override suspend fun insertSyncState(syncState: SyncState) {
+    override suspend fun insertSyncState(syncState: SyncState) = store.write {
         syncStateDao.insert(syncState.toEntity())
     }
 
@@ -42,7 +46,7 @@ internal class DatabaseSyncStateRepository(private val syncStateDao: SyncStateDa
         return syncStateDao.select(userId)?.toModel()
     }
 
-    override suspend fun clear() {
+    override suspend fun clear() = store.write {
         syncStateDao.deleteAll()
     }
 }

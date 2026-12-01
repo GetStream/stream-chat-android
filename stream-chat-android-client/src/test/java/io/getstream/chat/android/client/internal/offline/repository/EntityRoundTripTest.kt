@@ -407,10 +407,10 @@ internal class EntityRoundTripTest {
         /** The [spec] as the repository reads it back, from the entity the repository wrote for it. */
         private suspend fun restoredQueryChannels(spec: QueryChannelsSpec): QueryChannelsSpec {
             val written = mock<QueryChannelsDao>()
-            DatabaseQueryChannelsRepository(written).insertQueryChannels(spec)
+            DatabaseQueryChannelsRepository(testChatStore(), written).insertQueryChannels(spec)
             val entity = argumentCaptor<QueryChannelsEntity>().apply { verify(written).insert(capture()) }.firstValue
             val stored = mock<QueryChannelsDao> { onBlocking { select(entity.id) } doReturn entity }
-            return checkNotNull(DatabaseQueryChannelsRepository(stored).selectBy(spec.identifier))
+            return checkNotNull(DatabaseQueryChannelsRepository(testChatStore(), stored).selectBy(spec.identifier))
         }
 
         private fun fieldsOf(model: Any): Map<String, Any?> = model.javaClass.declaredFields

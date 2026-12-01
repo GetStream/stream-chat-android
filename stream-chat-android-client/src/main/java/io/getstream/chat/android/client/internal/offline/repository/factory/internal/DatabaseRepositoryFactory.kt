@@ -74,7 +74,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[ChannelConfigRepository::class.java] as? DatabaseChannelConfigRepository?
 
         return databaseChannelConfigRepository ?: run {
-            DatabaseChannelConfigRepository(database.channelConfigDao()).also { repository ->
+            DatabaseChannelConfigRepository(store, database.channelConfigDao()).also { repository ->
                 repositoriesCache[ChannelConfigRepository::class.java] = repository
             }
         }
@@ -109,7 +109,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[QueryChannelsRepository::class.java] as? QueryChannelsRepository?
 
         return databaseQueryChannelsRepository ?: run {
-            DatabaseQueryChannelsRepository(database.queryChannelsDao()).also { repository ->
+            DatabaseQueryChannelsRepository(store, database.queryChannelsDao()).also { repository ->
                 repositoriesCache[QueryChannelsRepository::class.java] = repository
             }
         }
@@ -164,7 +164,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[ReactionRepository::class.java] as? DatabaseReactionRepository?
 
         return databaseReactionRepository ?: run {
-            DatabaseReactionRepository(database.reactionDao(), getUser).also { repository ->
+            DatabaseReactionRepository(store, database.reactionDao(), getUser).also { repository ->
                 repositoriesCache[ReactionRepository::class.java] = repository
             }
         }
@@ -175,7 +175,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[SyncStateRepository::class.java] as? DatabaseSyncStateRepository?
 
         return databaseSyncStateRepository ?: run {
-            DatabaseSyncStateRepository(database.syncStateDao()).also { repository ->
+            DatabaseSyncStateRepository(store, database.syncStateDao()).also { repository ->
                 repositoriesCache[SyncStateRepository::class.java] = repository
             }
         }
@@ -194,7 +194,7 @@ internal class DatabaseRepositoryFactory(
         val repository = repositoriesCache[ScheduledMessageRepository::class.java] as? ScheduledMessageRepository?
 
         return repository ?: run {
-            DatabaseScheduledMessageRepository(database.scheduledMessageDao(), getUser, getMessage).also {
+            DatabaseScheduledMessageRepository(store, database.scheduledMessageDao(), getUser, getMessage).also {
                 repositoriesCache[ScheduledMessageRepository::class.java] = it
             }
         }
