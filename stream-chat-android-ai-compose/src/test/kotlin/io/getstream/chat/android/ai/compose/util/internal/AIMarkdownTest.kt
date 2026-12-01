@@ -21,9 +21,13 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.CompositeASTNode
 import org.intellij.markdown.ast.LeafASTNode
+import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
+import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 import org.intellij.markdown.parser.MarkdownParser
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +95,46 @@ internal class AIMarkdownTest {
         val text = "a > b\n-5 degrees\n*emphasis*\n---\n2026.11 release\n1234567890. not a marker"
 
         assertFalse(hasLineNestedDeeperThan(text, maxDepth = 0))
+    }
+
+    private fun table(columns: Int, rows: Int) = buildString {
+        append((0 until columns).joinToString(" | ", "| ", " |") { "h$it" }).append('\n')
+        append((0 until columns).joinToString(" | ", "| ", " |") { "---" }).append('\n')
+        repeat(rows) { r -> append((0 until columns).joinToString(" | ", "| ", " |") { "$r.$it" }).append('\n') }
+    }
+
+    private fun tableNode(text: String) = parse(text).children.single { it.type == GFMElementTypes.TABLE }
+
+    private fun ASTNode.rows() = children.filter { it.type == GFMElementTypes.HEADER || it.type == GFMElementTypes.ROW }
+
+    private fun ASTNode.cells() = children.count { it.type == GFMTokenTypes.CELL }
+
+    @Test
+    fun `a table within its limits is left as it is`() {
+        val table = tableNode(table(columns = 3, rows = 4))
+
+        assertSame(table, limitTable(table, maxColumns = 3, maxCells = 15))
+    }
+
+    @Test
+    fun `a table keeps only the rows, header included, that fit in its cells`() {
+        val limited = limitTable(tableNode(table(columns = 3, rows = 10)), maxColumns = 32, maxCells = 15)
+
+        assertEquals(5, limited.rows().size)
+        assertEquals(listOf(3, 3, 3, 3, 3), limited.rows().map { it.cells() })
+    }
+
+    @Test
+    fun `a table keeps only its first columns`() {
+        val limited = limitTable(tableNode(table(columns = 5, rows = 2)), maxColumns = 2, maxCells = 100)
+
+        assertEquals(listOf(2, 2, 2), limited.rows().map { it.cells() })
+    }
+
+    @Test
+    fun `a row keeps no more cells than its header has`() {
+        val limited = limitTable(tableNode("| a |\n|---|\n| 1 | 2 | 3 |"), maxColumns = 32, maxCells = 100)
+
+        assertEquals(listOf(1, 1), limited.rows().map { it.cells() })
     }
 }
