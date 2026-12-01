@@ -455,4 +455,9 @@
   <string name="stream_compose_scheduled_message_edit_title">"Edit pesan terjadwal"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"Pesan yang dikutip telah dihapus"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Hapus kutipan"</string>
+  <string name="stream_compose_voice_transcript_title">"Transkrip"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"Tidak ada suara terdeteksi"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"Transkrip tidak tersedia"</string>
+  <string name="stream_compose_voice_transcript_expand">"Luaskan transkrip"</string>
+  <string name="stream_compose_voice_transcript_collapse">"Ciutkan transkrip"</string>
 </resources>

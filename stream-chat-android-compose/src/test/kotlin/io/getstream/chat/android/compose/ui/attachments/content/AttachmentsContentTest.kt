@@ -148,6 +148,13 @@ internal class AttachmentsContentTest : PaparazziComposeTest {
     }
 
     @Test
+    fun `audio record transcripts`() {
+        snapshotWithDarkMode {
+            AudioRecordAttachmentContentItemTranscripts()
+        }
+    }
+
+    @Test
     fun `audio record upload content`() {
         snapshotWithDarkMode {
             AudioRecordAttachmentContentItemUploading()
