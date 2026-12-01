@@ -103,7 +103,8 @@ import kotlin.math.abs
  * @param onMessagesStartReached Handler for pagination, when the user reaches chronologically the start of messages.
  * @param onLastVisibleMessageChanged Handler that notifies us when the user scrolls and the last visible message
  * changes.
- * @param onScrolledToBottom Handler when the user reaches the bottom of the list.
+ * @param onScrolledToBottom Handler when the list reaches the bottom, and again whenever the newest message
+ * changes while it stays there.
  * @param onMessagesEndReached Handler for pagination, when the user reaches chronologically the end of messages.
  * @param onScrollToBottom Handler when the user requests to scroll to the bottom of the messages list.
  * @param onScrollToFirstUnread Handler when the user taps the scroll-to-first-unread pill.

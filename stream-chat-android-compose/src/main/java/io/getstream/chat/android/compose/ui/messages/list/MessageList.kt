@@ -72,7 +72,8 @@ import io.getstream.chat.android.ui.common.state.messages.poll.SelectedPoll
  * @param onMessagesPageStartReached Handler for pagination when the end of the oldest messages has been reached.
  * @param onLastVisibleMessageChanged Handler that notifies us when the user scrolls and the last visible message
  * changes.
- * @param onScrollToBottom Handler when the user reaches the bottom.
+ * @param onScrollToBottom Handler when the list reaches the bottom, and again whenever the newest message
+ * changes while it stays there.
  * @param onMediaGalleryPreviewResult Handler when the user selects an option in the Media Gallery Preview screen.
  * @param onMessagesPageEndReached Handler for pagination when the end of newest messages have been reached.
  * @param onScrollToBottomClicked Handler when the user requests to scroll to the bottom of the messages list.
@@ -277,7 +278,8 @@ internal fun DefaultMessageListEmptyContent(modifier: Modifier) {
  * @param onMessagesPageStartReached Handler for pagination.
  * @param onLastVisibleMessageChanged Handler that notifies us when the user scrolls and the last visible message
  * changes.
- * @param onScrolledToBottom Handler when the user scrolls to the bottom.
+ * @param onScrolledToBottom Handler when the list reaches the bottom, and again whenever the newest message
+ * changes while it stays there.
  * @param onMessagesPageEndReached Handler for pagination when the end of newest messages have been reached.
  * @param onScrollToBottom Handler when the user requests to scroll to the bottom of the messages list.
  * @param onScrollToFirstUnread Handler when the user taps the scroll-to-first-unread pill.
