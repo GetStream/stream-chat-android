@@ -66,6 +66,7 @@ import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
 import io.getstream.chat.android.models.ThreadParticipant
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -725,7 +726,7 @@ public fun randomAttachment(
 
 public fun randomVoiceTranscript(
     text: String? = randomString(),
-    languages: List<String> = listOf(randomString()),
+    languages: List<TranscriptLanguage> = listOf(TranscriptLanguage(code = randomString())),
     error: String? = randomString(),
 ): VoiceTranscript = VoiceTranscript(text = text, languages = languages, error = error)
 

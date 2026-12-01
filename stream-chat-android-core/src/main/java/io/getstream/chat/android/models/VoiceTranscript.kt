@@ -22,12 +22,22 @@ import androidx.compose.runtime.Immutable
  * The speech-to-text result of a voice recording attachment, written by Stream.
  *
  * @param text The transcribed text. Null when the recording could not be transcribed or contains no speech.
- * @param languages The codes of the languages detected in the recording, for example "en".
+ * @param languages The languages detected in the recording.
  * @param error Why the recording could not be transcribed. A recording with an error is not transcribed again.
  */
 @Immutable
 public data class VoiceTranscript(
     val text: String? = null,
-    val languages: List<String> = emptyList(),
+    val languages: List<TranscriptLanguage> = emptyList(),
     val error: String? = null,
+)
+
+/**
+ * A language detected in a voice recording.
+ *
+ * @param code The language code, for example "en".
+ */
+@Immutable
+public data class TranscriptLanguage(
+    val code: String,
 )

@@ -81,6 +81,7 @@ import io.getstream.chat.android.models.SearchWarning
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
 import io.getstream.chat.android.models.ThreadParticipant
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -1470,7 +1471,7 @@ internal class DomainMapping(
 
     private fun AttachmentTranscriptResponse.toDomain(): VoiceTranscript = VoiceTranscript(
         text = text,
-        languages = languages?.map { it.code }.orEmpty(),
+        languages = languages?.map { TranscriptLanguage(code = it.code) }.orEmpty(),
         error = error,
     )
 

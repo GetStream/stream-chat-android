@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.messa
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_SUCCESS
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.positiveRandomLong
@@ -71,7 +72,7 @@ internal class AttachmentMapperTest {
             originalWidth = attachment.originalWidth,
             extraData = attachment.extraData + (AttachmentEntity.EXTRA_DATA_ID_KEY to generatedId),
             voiceTranscript = attachment.voiceTranscript?.let {
-                VoiceTranscriptEntity(text = it.text, languages = it.languages, error = it.error)
+                VoiceTranscriptEntity(text = it.text, languages = it.languages.map { language -> language.code }, error = it.error)
             },
         )
 
@@ -127,7 +128,7 @@ internal class AttachmentMapperTest {
             originalWidth = attachment.originalWidth,
             extraData = attachment.extraData + (AttachmentEntity.EXTRA_DATA_ID_KEY to generatedId),
             voiceTranscript = attachment.voiceTranscript?.let {
-                VoiceTranscriptEntity(text = it.text, languages = it.languages, error = it.error)
+                VoiceTranscriptEntity(text = it.text, languages = it.languages.map { language -> language.code }, error = it.error)
             },
         )
 
@@ -165,7 +166,11 @@ internal class AttachmentMapperTest {
             originalWidth = entity.originalWidth,
             extraData = entity.extraData,
             voiceTranscript = entity.voiceTranscript?.let {
-                VoiceTranscript(text = it.text, languages = it.languages.orEmpty(), error = it.error)
+                VoiceTranscript(
+                    text = it.text,
+                    languages = it.languages.orEmpty().map(::TranscriptLanguage),
+                    error = it.error,
+                )
             },
         )
 
@@ -203,7 +208,11 @@ internal class AttachmentMapperTest {
             originalWidth = entity.originalWidth,
             extraData = entity.extraData,
             voiceTranscript = entity.voiceTranscript?.let {
-                VoiceTranscript(text = it.text, languages = it.languages.orEmpty(), error = it.error)
+                VoiceTranscript(
+                    text = it.text,
+                    languages = it.languages.orEmpty().map(::TranscriptLanguage),
+                    error = it.error,
+                )
             },
         )
 

@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.internal.offline.createRoomDB
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatDatabase
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toEntity
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.randomAttachment
 import io.getstream.chat.android.randomMessage
@@ -47,7 +48,11 @@ internal class AttachmentVoiceTranscriptDatabaseTest {
 
     @Test
     fun `a transcript is read back as stored`() = runTest {
-        val transcript = VoiceTranscript(text = "Running late", languages = listOf("en", "it"), error = null)
+        val transcript = VoiceTranscript(
+            text = "Running late",
+            languages = listOf(TranscriptLanguage("en"), TranscriptLanguage("it")),
+            error = null,
+        )
 
         storeAndRead(transcript) shouldBeEqualTo transcript
     }

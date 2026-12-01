@@ -105,6 +105,7 @@ import io.getstream.chat.android.models.Role
 import io.getstream.chat.android.models.SearchWarning
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -1358,7 +1359,7 @@ internal class DomainMappingTest {
 
         domain.voiceTranscript shouldBeEqualTo VoiceTranscript(
             text = "Running late",
-            languages = listOf("en", "it"),
+            languages = listOf(TranscriptLanguage(code = "en"), TranscriptLanguage(code = "it")),
             error = "provider_error",
         )
         domain.extraData.containsKey("voice_transcript") shouldBeEqualTo false

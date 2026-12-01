@@ -20,6 +20,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.messa
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_SUCCESS
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.result.Error
 import java.io.File
@@ -138,13 +139,13 @@ internal fun ReplyAttachmentEntity.toModel(): Attachment = Attachment(
 
 private fun VoiceTranscript.toEntity(): VoiceTranscriptEntity = VoiceTranscriptEntity(
     text = text,
-    languages = languages,
+    languages = languages.map { it.code },
     error = error,
 )
 
 private fun VoiceTranscriptEntity.toModel(): VoiceTranscript = VoiceTranscript(
     text = text,
-    languages = languages.orEmpty(),
+    languages = languages.orEmpty().map(::TranscriptLanguage),
     error = error,
 )
 
