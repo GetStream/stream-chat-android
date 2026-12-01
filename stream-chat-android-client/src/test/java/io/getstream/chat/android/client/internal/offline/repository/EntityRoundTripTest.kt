@@ -367,7 +367,6 @@ internal class EntityRoundTripTest {
         )
 
         private val CHANNEL_FIELDS_NOT_STORED = setOf(
-            "config",
             "pendingMessages",
             "pinnedMessages",
             "cachedLatestMessages",

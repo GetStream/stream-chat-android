@@ -23,6 +23,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.AnswerConverter
+import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.ChannelConfigConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.DateConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.ExtraDataConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.FilterObjectConverter
@@ -93,7 +94,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
         DraftMessageEntity::class,
         ScheduledMessageEntity::class,
     ],
-    version = 218,
+    version = 219,
     exportSchema = false,
 )
 @TypeConverters(
@@ -119,6 +120,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
     PushPreferenceConverter::class,
     UserMuteConverter::class,
     UserGroupConverter::class,
+    ChannelConfigConverter::class,
 )
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun queryChannelsDao(): QueryChannelsDao
