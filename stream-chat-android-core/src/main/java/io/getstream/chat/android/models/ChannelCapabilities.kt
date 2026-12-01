@@ -161,4 +161,7 @@ public object ChannelCapabilities {
 
     /** Ability to update a thread. */
     public const val UPDATE_THREAD: String = "update-thread"
+
+    /** Ability to request the transcript of a voice recording. */
+    public const val TRANSCRIBE_VOICE_MESSAGE: String = "transcribe-voice-message"
 }

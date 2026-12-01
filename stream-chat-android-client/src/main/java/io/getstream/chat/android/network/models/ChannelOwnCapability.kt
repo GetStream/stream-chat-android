@@ -67,6 +67,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
             "send-custom-events" -> SendCustomEvents
             "send-links" -> SendLinks
             "send-message" -> SendMessage
+            "send-message-mark" -> SendMessageMark
             "send-poll" -> SendPoll
             "send-reaction" -> SendReaction
             "send-reply" -> SendReply
@@ -76,6 +77,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
             "share-location" -> ShareLocation
             "skip-slow-mode" -> SkipSlowMode
             "slow-mode" -> SlowMode
+            "transcribe-voice-message" -> TranscribeVoiceMessage
             "typing-events" -> TypingEvents
             "update-any-message" -> UpdateAnyMessage
             "update-channel" -> UpdateChannel
@@ -113,6 +115,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
     internal object SendCustomEvents : ChannelOwnCapability("send-custom-events")
     internal object SendLinks : ChannelOwnCapability("send-links")
     internal object SendMessage : ChannelOwnCapability("send-message")
+    internal object SendMessageMark : ChannelOwnCapability("send-message-mark")
     internal object SendPoll : ChannelOwnCapability("send-poll")
     internal object SendReaction : ChannelOwnCapability("send-reaction")
     internal object SendReply : ChannelOwnCapability("send-reply")
@@ -122,6 +125,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
     internal object ShareLocation : ChannelOwnCapability("share-location")
     internal object SkipSlowMode : ChannelOwnCapability("skip-slow-mode")
     internal object SlowMode : ChannelOwnCapability("slow-mode")
+    internal object TranscribeVoiceMessage : ChannelOwnCapability("transcribe-voice-message")
     internal object TypingEvents : ChannelOwnCapability("typing-events")
     internal object UpdateAnyMessage : ChannelOwnCapability("update-any-message")
     internal object UpdateChannel : ChannelOwnCapability("update-channel")

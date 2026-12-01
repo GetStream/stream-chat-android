@@ -71,5 +71,6 @@ internal class ChannelConfigMapperTest {
         scheduledMessagesMaxPerUser = 100,
         scheduledMessagesMaxLeadTimeSeconds = 10368000,
         scheduledMessagesMinLeadTimeSeconds = 60,
+        voiceTranscription = true,
     )
 }

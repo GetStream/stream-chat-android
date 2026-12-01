@@ -550,6 +550,7 @@ private val config = Config(
     scheduledMessagesMaxPerUser = 2,
     scheduledMessagesMaxLeadTimeSeconds = 3,
     scheduledMessagesMinLeadTimeSeconds = 4,
+    voiceTranscription = true,
 )
 
 private val attachment = Attachment(

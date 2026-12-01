@@ -1195,6 +1195,7 @@ internal class DomainMappingTest {
             scheduledMessagesMaxPerUser = 100,
             scheduledMessagesMaxLeadTimeSeconds = 10368000,
             scheduledMessagesMinLeadTimeSeconds = 60,
+            voiceTranscription = true,
         )
 
     private fun expectedAlternatingConfig(commands: List<Command>): Config =
@@ -1231,6 +1232,7 @@ internal class DomainMappingTest {
             scheduledMessagesMaxPerUser = 100,
             scheduledMessagesMaxLeadTimeSeconds = 10368000,
             scheduledMessagesMinLeadTimeSeconds = 60,
+            voiceTranscription = true,
         )
 
     @Test

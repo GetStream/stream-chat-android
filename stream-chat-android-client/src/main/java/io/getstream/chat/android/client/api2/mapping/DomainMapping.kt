@@ -1603,6 +1603,7 @@ internal class DomainMapping(
         scheduledMessagesMaxPerUser = scheduledMessagesMaxPerUser,
         scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
         scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
+        voiceTranscription = voiceTranscription,
     )
 
     /**

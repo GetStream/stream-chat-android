@@ -635,6 +635,7 @@ public fun randomConfig(
     scheduledMessagesMaxPerUser: Int? = null,
     scheduledMessagesMaxLeadTimeSeconds: Int? = null,
     scheduledMessagesMinLeadTimeSeconds: Int? = null,
+    voiceTranscription: Boolean = randomBoolean(),
 ): Config = Config(
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -666,6 +667,7 @@ public fun randomConfig(
     scheduledMessagesMaxPerUser = scheduledMessagesMaxPerUser,
     scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
     scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
+    voiceTranscription = voiceTranscription,
 )
 
 public fun randomChannelConfig(type: String = randomString(), config: Config = randomConfig()): ChannelConfig =
