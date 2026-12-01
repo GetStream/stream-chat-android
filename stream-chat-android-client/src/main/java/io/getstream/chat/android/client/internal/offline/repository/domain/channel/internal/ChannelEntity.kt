@@ -21,6 +21,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.MemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigEntity
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
@@ -101,6 +102,7 @@ internal data class ChannelEntity(
     val autoTranslationEnabled: Boolean,
     val autoTranslationLanguages: List<String>,
     val activeMemberCount: Int? = null,
+    val config: ChannelConfigEntity? = null,
 ) {
     /**
      * The channel id in the format messaging:123.
