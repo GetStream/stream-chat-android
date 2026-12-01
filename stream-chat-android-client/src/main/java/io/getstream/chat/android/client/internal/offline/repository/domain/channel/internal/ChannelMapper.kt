@@ -26,11 +26,15 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.toModel
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toModel
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toModel
 import io.getstream.chat.android.core.utils.date.max
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelConfig
 import io.getstream.chat.android.models.ChannelUserRead
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
@@ -71,6 +75,7 @@ internal fun Channel.toEntity(): ChannelEntity {
         autoTranslationEnabled = autoTranslationEnabled,
         autoTranslationLanguages = autoTranslationLanguages.toList(),
         activeMemberCount = activeMemberCount,
+        config = config.takeIf { hasOwnConfig }?.let { ChannelConfig(type, it).toEntity() },
     )
 }
 
@@ -115,4 +120,13 @@ internal suspend fun ChannelEntity.toModel(
     autoTranslationEnabled = autoTranslationEnabled,
     autoTranslationLanguages = autoTranslationLanguages.toSet(),
     activeMemberCount = activeMemberCount,
+    config = config?.toModel()?.config ?: Config(),
 ).syncUnreadCountWithReads()
+
+private val NO_CONFIG = Config()
+
+/**
+ * Whether the channel carries a config of its own, rather than the default of a channel built without one.
+ */
+internal val Channel.hasOwnConfig: Boolean
+    get() = config != NO_CONFIG
