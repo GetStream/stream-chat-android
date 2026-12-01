@@ -85,6 +85,30 @@ internal class RichTextTest {
     }
 
     @Test
+    fun `a reply nested too deep to render shows as plain text`() {
+        val text = ">".repeat(1_000) + " deep"
+        rule.setContent { RichText(text = text) }
+
+        rule.onNodeWithText(text, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a list indented too deep to render shows as plain text`() {
+        // One marker per line, so only the parsed tree shows how deep it nests.
+        val text = (0 until 40).joinToString("\n") { "  ".repeat(it) + "- item$it" }
+        rule.setContent { RichText(text = text) }
+
+        rule.onNodeWithText(text, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a reply nested a few levels renders as Markdown`() {
+        rule.setContent { RichText(text = ">>> quoted") }
+
+        rule.onNodeWithText("quoted", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun `a tapped web link opens`() {
         val opened = tapLink("[Docs](https://example.com/docs)", "Docs")
 

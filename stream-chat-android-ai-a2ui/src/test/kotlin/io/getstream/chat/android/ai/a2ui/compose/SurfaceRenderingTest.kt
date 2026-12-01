@@ -243,6 +243,14 @@ internal class SurfaceRenderingTest {
     }
 
     @Test
+    fun `markdown text nested too deep to render shows as plain text`() {
+        val text = ">".repeat(1_000) + " deep"
+        surfaces.create(listOf(mapOf("id" to "root", "component" to "Text", "text" to text))).show()
+
+        rule.onNodeWithText(text).assertExists()
+    }
+
+    @Test
     fun `accessibility attributes label a component and hide another`() {
         surfaces.create(
             listOf(
