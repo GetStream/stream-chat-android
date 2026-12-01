@@ -22,11 +22,13 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.messa
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_SUCCESS
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.positiveRandomLong
 import io.getstream.chat.android.randomAttachment
 import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomString
+import io.getstream.chat.android.randomVoiceTranscript
 import io.getstream.result.Error
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -39,7 +41,10 @@ internal class AttachmentMapperTest {
     fun `Should map Attachment to AttachmentEntity correctly`() {
         val messageId = randomString()
         val index = randomInt()
-        val attachment = randomAttachment(uploadState = Attachment.UploadState.Success)
+        val attachment = randomAttachment(
+            uploadState = Attachment.UploadState.Success,
+            voiceTranscript = randomVoiceTranscript(),
+        )
         val generatedId = AttachmentEntity.generateId(messageId, index)
 
         val expectedEntity = AttachmentEntity(
@@ -65,6 +70,9 @@ internal class AttachmentMapperTest {
             originalHeight = attachment.originalHeight,
             originalWidth = attachment.originalWidth,
             extraData = attachment.extraData + (AttachmentEntity.EXTRA_DATA_ID_KEY to generatedId),
+            voiceTranscript = attachment.voiceTranscript?.let {
+                VoiceTranscriptEntity(text = it.text, languages = it.languages, error = it.error)
+            },
         )
 
         val result = attachment.toEntity(messageId, index)
@@ -89,7 +97,10 @@ internal class AttachmentMapperTest {
     fun `Should map Attachment to ReplyAttachmentEntity correctly`() {
         val messageId = randomString()
         val index = randomInt()
-        val attachment = randomAttachment(uploadState = Attachment.UploadState.Success)
+        val attachment = randomAttachment(
+            uploadState = Attachment.UploadState.Success,
+            voiceTranscript = randomVoiceTranscript(),
+        )
         val generatedId = AttachmentEntity.generateId(messageId, index)
 
         val expectedEntity = ReplyAttachmentEntity(
@@ -115,6 +126,9 @@ internal class AttachmentMapperTest {
             originalHeight = attachment.originalHeight,
             originalWidth = attachment.originalWidth,
             extraData = attachment.extraData + (AttachmentEntity.EXTRA_DATA_ID_KEY to generatedId),
+            voiceTranscript = attachment.voiceTranscript?.let {
+                VoiceTranscriptEntity(text = it.text, languages = it.languages, error = it.error)
+            },
         )
 
         val result = attachment.toReplyEntity(messageId, index)
@@ -150,6 +164,9 @@ internal class AttachmentMapperTest {
             originalHeight = entity.originalHeight,
             originalWidth = entity.originalWidth,
             extraData = entity.extraData,
+            voiceTranscript = entity.voiceTranscript?.let {
+                VoiceTranscript(text = it.text, languages = it.languages.orEmpty(), error = it.error)
+            },
         )
 
         val result = entity.toModel()
@@ -185,6 +202,9 @@ internal class AttachmentMapperTest {
             originalHeight = entity.originalHeight,
             originalWidth = entity.originalWidth,
             extraData = entity.extraData,
+            voiceTranscript = entity.voiceTranscript?.let {
+                VoiceTranscript(text = it.text, languages = it.languages.orEmpty(), error = it.error)
+            },
         )
 
         val result = entity.toModel()

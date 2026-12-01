@@ -75,6 +75,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserBlock
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.result.Error
@@ -695,6 +696,7 @@ public fun randomAttachment(
     upload: File? = randomFile(),
     uploadState: Attachment.UploadState? = Attachment.UploadState.Success,
     extraData: Map<String, Any> = randomExtraData(),
+    voiceTranscript: VoiceTranscript? = null,
 ): Attachment {
     return Attachment(
         authorName = authorName,
@@ -717,8 +719,15 @@ public fun randomAttachment(
         upload = upload,
         uploadState = uploadState,
         extraData = extraData,
+        voiceTranscript = voiceTranscript,
     )
 }
+
+public fun randomVoiceTranscript(
+    text: String? = randomString(),
+    languages: List<String> = listOf(randomString()),
+    error: String? = randomString(),
+): VoiceTranscript = VoiceTranscript(text = text, languages = languages, error = error)
 
 public fun randomMediaAttachment(): Attachment = randomAttachment(
     type = listOf(

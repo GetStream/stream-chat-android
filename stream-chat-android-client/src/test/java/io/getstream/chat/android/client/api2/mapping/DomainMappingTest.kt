@@ -115,12 +115,14 @@ import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField.Companion.ascByName
 import io.getstream.chat.android.models.querysort.QuerySortByField.Companion.descByName
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.chat.android.network.models.Action
+import io.getstream.chat.android.network.models.AttachmentTranscriptResponse
 import io.getstream.chat.android.network.models.AutomodMode
 import io.getstream.chat.android.network.models.ChannelConfigWithInfo
 import io.getstream.chat.android.network.models.ChannelMemberResponse
@@ -145,6 +147,7 @@ import io.getstream.chat.android.network.models.ReadReceiptsResponse
 import io.getstream.chat.android.network.models.ReminderResponseData
 import io.getstream.chat.android.network.models.SharedLocationResponseData
 import io.getstream.chat.android.network.models.SortParamRequest
+import io.getstream.chat.android.network.models.TranscriptLanguageResponse
 import io.getstream.chat.android.network.models.TruncateChannelResponse
 import io.getstream.chat.android.network.models.TypingIndicatorsResponse
 import io.getstream.chat.android.network.models.UpdateChannelPartialResponse
@@ -1338,6 +1341,37 @@ internal class DomainMappingTest {
         domain.name shouldBeEqualTo "i.png"
         // Recovered into their own fields, so they must not also linger under their wire names.
         domain.extraData shouldBeEqualTo mapOf("sentinel" to "keep-me")
+    }
+
+    @Test
+    fun `Attachment maps the voice transcript`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(
+                text = "Running late",
+                languages = listOf(TranscriptLanguageResponse(code = "en"), TranscriptLanguageResponse(code = "it")),
+                error = "provider_error",
+            ),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript shouldBeEqualTo VoiceTranscript(
+            text = "Running late",
+            languages = listOf("en", "it"),
+            error = "provider_error",
+        )
+        domain.extraData.containsKey("voice_transcript") shouldBeEqualTo false
+    }
+
+    @Test
+    fun `Attachment without a voice transcript maps it to null`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording")
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript shouldBeEqualTo null
     }
 
     @Test

@@ -91,6 +91,7 @@ import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField
@@ -99,6 +100,7 @@ import io.getstream.chat.android.models.querysort.SortDirection
 import io.getstream.chat.android.network.infrastructure.Serializer
 import io.getstream.chat.android.network.models.Action
 import io.getstream.chat.android.network.models.AppResponseFields
+import io.getstream.chat.android.network.models.AttachmentTranscriptResponse
 import io.getstream.chat.android.network.models.BanResponse
 import io.getstream.chat.android.network.models.BlockUsersResponse
 import io.getstream.chat.android.network.models.BlockedUserResponse
@@ -1399,6 +1401,7 @@ internal class DomainMapping(
         footerIcon = footerIcon,
         giphy = giphy,
         pretext = pretext,
+        voiceTranscript = voiceTranscript,
     )
 
     /**
@@ -1429,6 +1432,7 @@ internal class DomainMapping(
         footerIcon: String?,
         giphy: Images?,
         pretext: String?,
+        voiceTranscript: AttachmentTranscriptResponse?,
     ): Attachment {
         val undeclared = custom.takeUndeclaredAttachmentFields()
         return Attachment(
@@ -1460,8 +1464,15 @@ internal class DomainMapping(
                 "pretext" to pretext,
             ).mapNotNull { (key, value) -> value?.let { key to it } }
                 .toMap().toMutableMap(),
+            voiceTranscript = voiceTranscript?.toDomain(),
         )
     }
+
+    private fun AttachmentTranscriptResponse.toDomain(): VoiceTranscript = VoiceTranscript(
+        text = text,
+        languages = languages?.map { it.code }.orEmpty(),
+        error = error,
+    )
 
     /**
      * The four fields the spec declares on no attachment shape. They arrive in the custom data: they have to

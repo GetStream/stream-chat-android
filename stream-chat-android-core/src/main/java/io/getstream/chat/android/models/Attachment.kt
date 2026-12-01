@@ -58,6 +58,8 @@ import java.io.File
  * of uploading the file.
  * @param extraData Stores various extra information that can be sent
  * when uploading the attachment or read when downloading it.
+ * @param voiceTranscript The transcript of a voice recording. Null until Stream has transcribed it, or when it
+ * is never transcribed. Set by Stream only: a value set by the client is not sent.
  */
 @Immutable
 public data class Attachment(
@@ -91,6 +93,8 @@ public data class Attachment(
     val uploadState: UploadState? = null,
 
     override val extraData: Map<String, Any> = mapOf(),
+
+    val voiceTranscript: VoiceTranscript? = null,
 
 ) : CustomObject {
 
@@ -141,6 +145,11 @@ public data class Attachment(
         if (upload != null) append(", upload=\"").append(upload).append("\"")
         if (uploadState != null) append(", uploadState=").append(uploadState)
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
+        // The transcript is the user's speech: log only its shape.
+        if (voiceTranscript != null) {
+            append(", voiceTranscript=(languages=").append(voiceTranscript.languages)
+            append(", error=").append(voiceTranscript.error).append(")")
+        }
         append(")")
     }.toString()
 
@@ -177,6 +186,7 @@ public data class Attachment(
         private var upload: File? = null
         private var uploadState: UploadState? = null
         private var extraData: Map<String, Any> = mapOf()
+        private var voiceTranscript: VoiceTranscript? = null
 
         public constructor(attachment: Attachment) : this() {
             authorName = attachment.authorName
@@ -199,6 +209,7 @@ public data class Attachment(
             upload = attachment.upload
             uploadState = attachment.uploadState
             extraData = attachment.extraData
+            voiceTranscript = attachment.voiceTranscript
         }
         public fun withAuthorName(authorName: String?): Builder = apply { this.authorName = authorName }
         public fun withAuthorLink(authorLink: String?): Builder = apply { this.authorLink = authorLink }
@@ -220,6 +231,9 @@ public data class Attachment(
         public fun withUpload(upload: File?): Builder = apply { this.upload = upload }
         public fun withUploadState(uploadState: UploadState?): Builder = apply { this.uploadState = uploadState }
         public fun withExtraData(extraData: Map<String, Any>): Builder = apply { this.extraData = extraData }
+        public fun withVoiceTranscript(voiceTranscript: VoiceTranscript?): Builder = apply {
+            this.voiceTranscript = voiceTranscript
+        }
 
         public fun build(): Attachment = Attachment(
             authorName = authorName,
@@ -242,6 +256,7 @@ public data class Attachment(
             upload = upload,
             uploadState = uploadState,
             extraData = extraData,
+            voiceTranscript = voiceTranscript,
         )
     }
 }

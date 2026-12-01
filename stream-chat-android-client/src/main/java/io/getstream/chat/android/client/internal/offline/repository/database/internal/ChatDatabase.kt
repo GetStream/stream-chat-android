@@ -93,7 +93,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
         DraftMessageEntity::class,
         ScheduledMessageEntity::class,
     ],
-    version = 216,
+    version = 217,
     exportSchema = false,
 )
 @TypeConverters(
