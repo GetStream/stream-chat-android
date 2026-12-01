@@ -476,4 +476,9 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"Le message cité a été supprimé"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Retirer la citation"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"Message programmé enregistré"</string>
+  <string name="stream_compose_voice_transcript_title">"Transcription"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"Aucune parole détectée"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"Transcription indisponible"</string>
+  <string name="stream_compose_voice_transcript_expand">"Développer la transcription"</string>
+  <string name="stream_compose_voice_transcript_collapse">"Réduire la transcription"</string>
 </resources>

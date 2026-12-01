@@ -230,6 +230,11 @@
 
     <!-- Message Preview -->
     <string name="stream_compose_audio_recording_preview">Voice message</string>
+    <string name="stream_compose_voice_transcript_title">Transcript</string>
+    <string name="stream_compose_voice_transcript_no_speech">No speech detected</string>
+    <string name="stream_compose_voice_transcript_unavailable">Transcript unavailable</string>
+    <string name="stream_compose_voice_transcript_expand">Expand transcript</string>
+    <string name="stream_compose_voice_transcript_collapse">Collapse transcript</string>
     <string name="stream_compose_photo_preview">Photo</string>
     <string name="stream_compose_video_preview">Video</string>
     <string name="stream_compose_file_preview">File</string>

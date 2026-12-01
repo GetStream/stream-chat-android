@@ -77,6 +77,8 @@ import io.getstream.chat.android.compose.viewmodel.messages.AudioPlayerViewModel
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Attachment.UploadState
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.TranscriptLanguage
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.previewdata.PreviewAttachmentData
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import io.getstream.chat.android.ui.common.utils.MediaStringUtil
@@ -198,24 +200,48 @@ public fun AudioRecordAttachmentContentItem(
     val outlineColor = if (isMine) colors.chatBorderOnChatOutgoing else colors.chatBorderOnChatIncoming
     val textColor = MessageStyling.textColor(isMine, colors)
 
-    AudioRecordAttachmentContentItemBase(
-        modifier = modifier,
-        attachment = attachment,
-        playerState = playerState,
-        waveformHeight = 36.dp,
-        outlineColor = outlineColor,
-        textColor = textColor,
-        onPlayToggleClick = onPlayToggleClick,
-        onThumbDragStart = onThumbDragStart,
-        onThumbDragStop = onThumbDragStop,
-        tailContent = {
-            val speed = playerState.speeds.getOrDefault(attachment.audioHash, 1f)
-            PlaybackSpeedToggle(speed = speed, outlineColor = outlineColor, enabled = !isUploading) {
-                onPlaySpeedClick(currentAttachment)
-            }
-        },
-    )
+    val transcript = attachment.voiceTranscript
+    Column(modifier = modifier) {
+        AudioRecordAttachmentContentItemBase(
+            attachment = attachment,
+            playerState = playerState,
+            waveformHeight = 36.dp,
+            outlineColor = outlineColor,
+            textColor = textColor,
+            // The transcript sits right under the player, so the player keeps only a sliver of its bottom padding.
+            minHeight = if (transcript == null) PlayerMinHeight else Dp.Unspecified,
+            contentPadding = if (transcript == null) PlayerContentPadding else PlayerAboveTranscriptContentPadding,
+            onPlayToggleClick = onPlayToggleClick,
+            onThumbDragStart = onThumbDragStart,
+            onThumbDragStop = onThumbDragStop,
+            tailContent = {
+                val speed = playerState.speeds.getOrDefault(attachment.audioHash, 1f)
+                PlaybackSpeedToggle(speed = speed, outlineColor = outlineColor, enabled = !isUploading) {
+                    onPlaySpeedClick(currentAttachment)
+                }
+            },
+        )
+        if (transcript != null) {
+            VoiceTranscriptContent(transcript = transcript, isMine = isMine)
+        }
+    }
 }
+
+private val PlayerMinHeight = 64.dp
+
+private val PlayerContentPadding = PaddingValues(
+    start = StreamTokens.spacingXs,
+    top = StreamTokens.spacingXs,
+    end = StreamTokens.spacingSm,
+    bottom = StreamTokens.spacingXs,
+)
+
+private val PlayerAboveTranscriptContentPadding = PaddingValues(
+    start = StreamTokens.spacingXs,
+    top = StreamTokens.spacingXs,
+    end = StreamTokens.spacingSm,
+    bottom = StreamTokens.spacing3xs,
+)
 
 @Composable
 @Suppress("LongMethod")
@@ -226,12 +252,8 @@ internal fun AudioRecordAttachmentContentItemBase(
     waveformHeight: Dp,
     outlineColor: Color,
     textColor: Color,
-    contentPadding: PaddingValues = PaddingValues(
-        start = StreamTokens.spacingXs,
-        top = StreamTokens.spacingXs,
-        end = StreamTokens.spacingSm,
-        bottom = StreamTokens.spacingXs,
-    ),
+    minHeight: Dp = PlayerMinHeight,
+    contentPadding: PaddingValues = PlayerContentPadding,
     onPlayToggleClick: (Attachment) -> Unit = {},
     onThumbDragStart: (Attachment) -> Unit = {},
     onThumbDragStop: (Attachment, Float) -> Unit = { _, _ -> },
@@ -246,7 +268,7 @@ internal fun AudioRecordAttachmentContentItemBase(
     val currentAttachment by rememberUpdatedState(attachment)
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = minHeight)
             .fillMaxWidth()
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -398,6 +420,41 @@ internal fun AudioRecordAttachmentContentItemUploading() {
         ),
         playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
     )
+}
+
+@Composable
+internal fun AudioRecordAttachmentContentItemTranscripts() {
+    val recording = PreviewAttachmentData.attachmentAudioRecording1.copy(assetUrl = PreviewAudioAssetUrl)
+    val playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl)
+    Column(verticalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs)) {
+        AudioRecordAttachmentContentItem(
+            attachment = recording.copy(
+                voiceTranscript = VoiceTranscript(
+                    text = "Quick update on the Friday brief: I moved the review to 3pm and added the pricing " +
+                        "section. Can you take another look before then? I'll also send the revised numbers tonight.",
+                    languages = listOf(TranscriptLanguage("en")),
+                ),
+            ),
+            playerState = playerState,
+        )
+        AudioRecordAttachmentContentItem(
+            attachment = recording.copy(voiceTranscript = VoiceTranscript(text = "")),
+            playerState = playerState,
+            isMine = true,
+        )
+        AudioRecordAttachmentContentItem(
+            attachment = recording.copy(voiceTranscript = VoiceTranscript(error = "fetch_failed")),
+            playerState = playerState,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AudioRecordAttachmentContentItemTranscriptsPreview() {
+    ChatPreviewTheme {
+        AudioRecordAttachmentContentItemTranscripts()
+    }
 }
 
 @Preview(showBackground = true)

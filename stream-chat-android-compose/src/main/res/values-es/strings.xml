@@ -476,4 +476,9 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"El mensaje citado se eliminó"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Quitar cita"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"Mensaje programado guardado"</string>
+  <string name="stream_compose_voice_transcript_title">"Transcripción"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"No se detectó voz"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"Transcripción no disponible"</string>
+  <string name="stream_compose_voice_transcript_expand">"Expandir transcripción"</string>
+  <string name="stream_compose_voice_transcript_collapse">"Contraer transcripción"</string>
 </resources>

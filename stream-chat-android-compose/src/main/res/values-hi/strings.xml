@@ -476,4 +476,9 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"कोट किया गया मैसेज डिलीट कर दिया गया"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"कोट हटाएं"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"शेड्यूल किया गया मैसेज सेव किया गया"</string>
+  <string name="stream_compose_voice_transcript_title">"ट्रांसक्रिप्ट"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"कोई आवाज़ नहीं मिली"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"ट्रांसक्रिप्ट उपलब्ध नहीं है"</string>
+  <string name="stream_compose_voice_transcript_expand">"ट्रांसक्रिप्ट बड़ा करें"</string>
+  <string name="stream_compose_voice_transcript_collapse">"ट्रांसक्रिप्ट छोटा करें"</string>
 </resources>
