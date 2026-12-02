@@ -25,6 +25,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -331,9 +332,14 @@ internal class ChatStoreTest {
         steps.last() shouldBeEqualTo "third"
     }
 
-    private fun runStoreTest(testBody: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
-        // A deadlock fails the test instead of hanging it.
-        runBlocking { withTimeout(TIMEOUT_MILLIS) { testBody() } }
+    private fun runStoreTest(testBody: suspend CoroutineScope.() -> Unit) {
+        // A deadlock fails the test instead of hanging it. A write cannot be cancelled, so the wait is outside it.
+        val body = CoroutineScope(Dispatchers.Default.limitedParallelism(1)).async { testBody() }
+        try {
+            runBlocking { withTimeout(TIMEOUT_MILLIS) { body.await() } }
+        } finally {
+            body.cancel()
+        }
     }
 
     private suspend fun insert(id: String) = database.syncStateDao().insert(SyncStateEntity(userId = id))
