@@ -75,7 +75,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.androidx.startup.runtime)
     implementation(libs.androidx.lifecycle.livedata.ktx)
-    implementation(libs.keyboardvisibilityevent)
     implementation(libs.permissionx)
 
     // Tests
