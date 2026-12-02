@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.test.MockedChatClientTest
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,8 +53,23 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     }
 
     @Test
+    fun `a pending transcript shows nothing yet`() {
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.PENDING))
+
+        composeTestRule.onNodeWithText("No speech detected").assertDoesNotExist()
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a transcript with an unknown status shows its text`() {
+        setContent(VoiceTranscript(text = "Running late.", status = VoiceTranscriptStatus.UNKNOWN))
+
+        composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
+    }
+
+    @Test
     fun `a failed transcript shows it is unavailable`() {
-        setContent(VoiceTranscript(error = "fetch_failed"))
+        setContent(VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED))
 
         composeTestRule.onNodeWithText("Transcript unavailable").assertIsDisplayed()
     }
