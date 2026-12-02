@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.Preview
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import java.util.Calendar
@@ -182,6 +183,44 @@ private fun DialogButton(text: String, onClick: () -> Unit) {
     }
 }
 
+@Preview(showBackground = true)
+@Composable
+private fun ScheduleMessageDatePickerPreview() {
+    ChatTheme {
+        ScheduleMessageDatePickerContent()
+    }
+}
+
+/**
+ * The date picker without its dialog. It shows a fixed month in the past, so the current day is never marked.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ScheduleMessageDatePickerContent() {
+    PickerTheme {
+        DatePicker(state = rememberDatePickerState(initialSelectedDateMillis = PreviewDayMillis))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ScheduleMessageTimeInputPreview() {
+    ChatTheme {
+        ScheduleMessageTimeInputContent()
+    }
+}
+
+/**
+ * The time input without its dialog.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ScheduleMessageTimeInputContent() {
+    PickerTheme {
+        TimeInput(state = rememberTimePickerState(initialHour = 9, initialMinute = 0, is24Hour = false))
+    }
+}
+
 /**
  * The local day of the date, as midnight UTC of the same calendar day.
  */
@@ -207,3 +246,8 @@ private fun Date.withDay(utcDay: Long): Date {
 }
 
 private val Utc = TimeZone.getTimeZone("UTC")
+
+/**
+ * April 15, 2026 at midnight UTC.
+ */
+private const val PreviewDayMillis = 1_776_211_200_000
