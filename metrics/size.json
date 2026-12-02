@@ -5,7 +5,7 @@
     "stream-chat-android-compose": 18008,
     "stream-chat-android-ai-compose": 3112,
     "stream-chat-android-ai-ondevice": 2116,
-    "stream-chat-android-ai-a2ui": 368,
+    "stream-chat-android-ai-a2ui": 384,
     "stream-chat-android-ai-openui": 1176
   },
   "release": {
@@ -14,7 +14,7 @@
     "stream-chat-android-compose": 14096,
     "stream-chat-android-ai-compose": 2336,
     "stream-chat-android-ai-ondevice": 1708,
-    "stream-chat-android-ai-a2ui": 284,
-    "stream-chat-android-ai-openui": 836
+    "stream-chat-android-ai-a2ui": 300,
+    "stream-chat-android-ai-openui": 852
   }
 }
