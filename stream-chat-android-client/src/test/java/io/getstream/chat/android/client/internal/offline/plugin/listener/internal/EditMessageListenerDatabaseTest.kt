@@ -21,8 +21,11 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.persistance.repository.MessageRepository
 import io.getstream.chat.android.client.persistance.repository.UserRepository
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.models.MarkGroup
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.test.runTest
@@ -88,6 +91,18 @@ internal class EditMessageListenerDatabaseTest {
                 testMessage.id == message.id && message.syncStatus == SyncStatus.COMPLETED
             },
         )
+    }
+
+    @Test
+    fun `when messages edit is completed, the marks of the edited message are kept`() = runTest {
+        val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
+        val originalMessage = randomMessage(markGroups = markGroups)
+        // The edit response carries no marks.
+        val response = originalMessage.copy(markGroups = emptyMap())
+
+        editMessageListenerDatabase.onMessageEditResult(originalMessage, Result.Success(response))
+
+        verify(messageRepository).insertMessage(argThat { message -> message.markGroups == markGroups })
     }
 
     @Test

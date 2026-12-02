@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
+import io.getstream.chat.android.client.internal.state.plugin.logic.channel.thread.internal.ThreadLogic
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.QueryChannelsLogic
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
@@ -39,6 +40,7 @@ import io.getstream.chat.android.client.test.randomConnectedEvent
 import io.getstream.chat.android.client.test.randomDraftMessageDeletedEvent
 import io.getstream.chat.android.client.test.randomDraftMessageUpdatedEvent
 import io.getstream.chat.android.client.test.randomMarkAllReadEvent
+import io.getstream.chat.android.client.test.randomMessageMarkAddedEvent
 import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationAddedToChannelEvent
@@ -58,7 +60,9 @@ import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.EventType
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.SyncStatus
@@ -73,6 +77,7 @@ import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomString
@@ -601,6 +606,77 @@ internal class EventHandlerSequentialTest {
     }
 
     @Test
+    fun `When handling MessageMarkAddedEvent, The current user's stored message should get the mark`() = runTest {
+        // given
+        val message = randomMessage(user = currentUser, markGroups = emptyMap())
+        val mark = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)
+        val event = randomMessageMarkAddedEvent(cid = message.cid, mark = mark)
+        val repos: RepositoryFacade = mock()
+        whenever(repos.selectMessages(any())) doReturn emptyList()
+        whenever(repos.selectMessage(message.id)) doReturn message
+        whenever(repos.selectChannels(any())) doReturn emptyList()
+        whenever(repos.selectThreads(any())) doReturn emptyList()
+        val handler = Fixture()
+            .withCurrentUser(currentUser)
+            .withRepositoryFacade(repos)
+            .get(this)
+        // when
+        handler.handleEvents(event)
+        // then
+        val captor = argumentCaptor<List<Message>>()
+        verify(repos).insertMessages(captor.capture())
+        captor.firstValue.single { it.id == message.id }.markGroups `should be equal to` mapOf(
+            MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(mark)),
+        )
+    }
+
+    @Test
+    fun `When handling MessageMarkAddedEvent on a reply, The open thread of its parent should get it`() = runTest {
+        // given
+        val parentId = randomString()
+        val event = randomMessageMarkAddedEvent(parentId = parentId)
+        val threadLogic: ThreadLogic = mock()
+        val repos: RepositoryFacade = mock()
+        whenever(repos.selectMessages(any())) doReturn emptyList()
+        whenever(repos.selectChannels(any())) doReturn emptyList()
+        whenever(repos.selectThreads(any())) doReturn emptyList()
+        val handler = Fixture()
+            .withCurrentUser(currentUser)
+            .withRepositoryFacade(repos)
+            .withActiveThread(parentId, threadLogic)
+            .get(this)
+        // when
+        handler.handleEvents(event)
+        // then
+        verify(threadLogic).handleMarkEvents(currentUser.id, listOf(event))
+    }
+
+    @Test
+    fun `When handling MessageUpdatedEvent, The stored marks of the message should be kept`() = runTest {
+        // given
+        val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
+        val storedMessage = randomMessage(user = currentUser, markGroups = markGroups)
+        val event = randomMessageUpdateEvent(
+            cid = storedMessage.cid,
+            message = storedMessage.copy(text = randomString(), markGroups = emptyMap()),
+        )
+        val repos: RepositoryFacade = mock()
+        whenever(repos.selectMessages(any())) doReturn listOf(storedMessage)
+        whenever(repos.selectChannels(any())) doReturn emptyList()
+        whenever(repos.selectThreads(any())) doReturn emptyList()
+        val handler = Fixture()
+            .withCurrentUser(currentUser)
+            .withRepositoryFacade(repos)
+            .get(this)
+        // when
+        handler.handleEvents(event)
+        // then
+        val captor = argumentCaptor<List<Message>>()
+        verify(repos).insertMessages(captor.capture())
+        captor.firstValue.single { it.id == storedMessage.id }.markGroups `should be equal to` markGroups
+    }
+
+    @Test
     fun `When handling PollDeletedEvent, The the poll should be deleted from local storage`() = runTest {
         // given
         val deletedPoll = randomPoll()
@@ -1113,6 +1189,11 @@ internal class EventHandlerSequentialTest {
         private val syncedEvents: Flow<List<ChatEvent>> = emptyFlow()
         private var bufferConfig: MessageBufferConfig = MessageBufferConfig()
         private var isLocalUnreadCountEnabled: Boolean = false
+
+        fun withActiveThread(parentId: String, threadLogic: ThreadLogic) = apply {
+            whenever(logicRegistry.isActiveThread(parentId)) doReturn true
+            whenever(logicRegistry.thread(parentId)) doReturn threadLogic
+        }
 
         fun withLocalUnreadCountEnabled() = apply {
             isLocalUnreadCountEnabled = true

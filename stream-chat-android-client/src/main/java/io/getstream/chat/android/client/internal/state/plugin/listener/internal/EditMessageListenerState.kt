@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
+import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.extensions.updateFailedMessage
 import io.getstream.chat.android.client.extensions.updateMessageOnlineState
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
@@ -58,7 +59,7 @@ internal class EditMessageListenerState(
      */
     override suspend fun onMessageEditResult(originalMessage: Message, result: Result<Message>) {
         val parsedMessage = when (result) {
-            is Result.Success -> result.value.copy(syncStatus = SyncStatus.COMPLETED)
+            is Result.Success -> result.value.copy(syncStatus = SyncStatus.COMPLETED).withMarksFrom(originalMessage)
             is Result.Failure -> originalMessage.updateFailedMessage(result.value)
         }
 

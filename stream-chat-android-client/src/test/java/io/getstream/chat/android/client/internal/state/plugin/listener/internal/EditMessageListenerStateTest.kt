@@ -22,8 +22,11 @@ import io.getstream.chat.android.client.internal.state.plugin.logic.channel.thre
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.QueryThreadsLogic
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.models.MarkGroup
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.test.runTest
@@ -187,6 +190,22 @@ internal class EditMessageListenerStateTest {
                 message.id == testMessage.id && message.syncStatus == SyncStatus.COMPLETED
             },
         )
+    }
+
+    @Test
+    fun `when messages edit completes, the marks of the edited message are kept`() = runTest {
+        val channelLogic: ChannelLogic = mock()
+        whenever(logicRegistry.channelFromMessage(any())) doReturn channelLogic
+        whenever(logicRegistry.getActiveQueryThreadsLogic()) doReturn emptyList()
+        whenever(logicRegistry.threadFromMessage(any())) doReturn null
+        val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
+        val originalMessage = randomMessage(markGroups = markGroups)
+        // The edit response carries no marks.
+        val response = originalMessage.copy(markGroups = emptyMap())
+
+        editMessageListenerState.onMessageEditResult(originalMessage, Result.Success(response))
+
+        verify(channelLogic).upsertMessage(argThat { message -> message.markGroups == markGroups })
     }
 
     @Test

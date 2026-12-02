@@ -50,6 +50,7 @@ import io.getstream.chat.android.client.events.MemberAddedEvent
 import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -88,6 +89,7 @@ import io.getstream.chat.android.client.events.VoteCastedEvent
 import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
+import io.getstream.chat.android.client.extensions.internal.addMark
 import io.getstream.chat.android.client.extensions.internal.addMember
 import io.getstream.chat.android.client.extensions.internal.addMembership
 import io.getstream.chat.android.client.extensions.internal.applyThreadUpdatedEventChanges
@@ -107,6 +109,7 @@ import io.getstream.chat.android.client.extensions.internal.updateMembership
 import io.getstream.chat.android.client.extensions.internal.updateMembershipBanned
 import io.getstream.chat.android.client.extensions.internal.updateParentOrReply
 import io.getstream.chat.android.client.extensions.internal.updateReads
+import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.extensions.internal.withReadsAfterTruncationAt
 import io.getstream.chat.android.client.internal.state.event.handler.grouped.internal.GroupedUnreadChannelsUpdater
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
@@ -132,6 +135,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.User
@@ -592,6 +596,12 @@ internal class EventHandlerSequential(
             .forEach { (messageId, events) ->
                 logicRegistry.thread(messageId).handleMessageEvents(events)
             }
+        sortedEvents.filterIsInstance<MessageMarkAddedEvent>()
+            .groupBy { it.parentId ?: it.mark.messageId }
+            .filterKeys(logicRegistry::isActiveThread)
+            .forEach { (messageId, events) ->
+                logicRegistry.thread(messageId).handleMarkEvents(currentUserId, events)
+            }
         sortedEvents.filterIsInstance<HasReminder>()
             .groupBy { it.reminder.messageId }
             .filterKeys(logicRegistry::isActiveThread)
@@ -715,6 +725,7 @@ internal class EventHandlerSequential(
                     val enrichedMessage = event.message
                         .enrichWithOwnReactions(batch, currentUserId, event.user)
                         .enrichWithOwnPoll(batch)
+                        .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessageData(
                         event.createdAt,
                         event.cid,
@@ -770,16 +781,19 @@ internal class EventHandlerSequential(
                 }
                 is ReactionNewEvent -> {
                     val enrichedMessage = event.message.enrichWithOwnReactions(batch, currentUserId, event.user)
+                        .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessage(enrichedMessage)
                     batch.addThreadIfExists(enrichedMessage)
                 }
                 is ReactionDeletedEvent -> {
                     val enrichedMessage = event.message.enrichWithOwnReactions(batch, currentUserId, event.user)
+                        .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessage(enrichedMessage)
                     batch.addThreadIfExists(enrichedMessage)
                 }
                 is ReactionUpdateEvent -> {
                     val enrichedMessage = event.message.enrichWithOwnReactions(batch, currentUserId, event.user)
+                        .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessage(enrichedMessage)
                     batch.addThreadIfExists(enrichedMessage)
                 }
@@ -926,6 +940,7 @@ internal class EventHandlerSequential(
                 is VoteRemovedEvent -> batch.addPoll(event.processPoll(batch::getPoll))
                 is AnswerCastedEvent -> batch.addPoll(event.processPoll(batch::getPoll))
                 is PollDeletedEvent -> batch.deletePoll(event.poll)
+                is MessageMarkAddedEvent -> batch.addMark(event.mark)
                 is ReminderCreatedEvent -> batch.upsertReminder(event.messageId, event.reminder)
                 is ReminderUpdatedEvent -> batch.upsertReminder(event.messageId, event.reminder)
                 is ReminderDeletedEvent -> batch.deleteReminder(event.messageId)
@@ -1145,6 +1160,13 @@ internal class EventHandlerSequential(
 
     private suspend fun threadFromPendingUpdateOrRepo(pendingUpdate: EventBatchUpdate, threadId: String): Thread? {
         return pendingUpdate.getCurrentThread(threadId) ?: repos.selectThread(threadId)
+    }
+
+    private suspend fun EventBatchUpdate.addMark(mark: MessageMark) {
+        val message = getCurrentMessage(mark.messageId) ?: repos.selectMessage(mark.messageId)
+        if (message != null) {
+            addMessage(message.addMark(mark, currentUserId))
+        }
     }
 
     private suspend fun EventBatchUpdate.upsertReminder(messageId: String, reminder: MessageReminder) {

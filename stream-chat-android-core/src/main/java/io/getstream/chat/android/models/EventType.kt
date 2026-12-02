@@ -44,6 +44,7 @@ public object EventType {
     public const val REACTION_NEW: String = "reaction.new"
     public const val REACTION_DELETED: String = "reaction.deleted"
     public const val REACTION_UPDATED: String = "reaction.updated"
+    public const val MESSAGE_MARK_ADDED: String = "message.mark_added"
     public const val MEMBER_ADDED: String = "member.added"
     public const val MEMBER_REMOVED: String = "member.removed"
     public const val MEMBER_UPDATED: String = "member.updated"

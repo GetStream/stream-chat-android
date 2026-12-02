@@ -97,6 +97,7 @@ import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.HasOwnUser
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
@@ -188,6 +189,7 @@ import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.BannedUser
 import io.getstream.chat.android.models.BannedUsersSort
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.ChatPreferences
 import io.getstream.chat.android.models.Config
@@ -209,6 +211,7 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.PendingMessage
@@ -219,6 +222,7 @@ import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.PushSchedule
 import io.getstream.chat.android.models.QueryDraftsResult
+import io.getstream.chat.android.models.QueryMessageMarksResult
 import io.getstream.chat.android.models.QueryPollAnswersResult
 import io.getstream.chat.android.models.QueryPollVotesResult
 import io.getstream.chat.android.models.QueryPollsResult
@@ -1493,6 +1497,48 @@ internal constructor(
             .share(userScope) { SendReactionIdentifier(reaction, enforceUnique, cid) }
     }
     //endregion
+
+    /**
+     * Marks another user's message for the current user, for example with [MessageMark.TYPE_PLAYED] once the current
+     * user played its voice recording, audio file or video.
+     *
+     * The server keeps one mark per message, user and type: a repeated mark, or a mark on the current user's own
+     * message, changes nothing. The channel needs the [ChannelCapabilities.SEND_MESSAGE_MARK] capability, its type
+     * must list [type] in [Config.markTypes], and the message needs an attachment the mark type accepts (for
+     * [MessageMark.TYPE_PLAYED] by default: a voice recording, an audio file or a video). The marked message is
+     * updated when the [MessageMarkAddedEvent] arrives.
+     *
+     * @param messageId The ID of the message to mark.
+     * @param type The mark type, for example [MessageMark.TYPE_PLAYED].
+     *
+     * @return Executable async [Call] responsible for marking the message, with the mark the server returns.
+     */
+    @CheckResult
+    public fun sendMessageMark(messageId: String, type: String): Call<MessageMark> =
+        api.sendMessageMark(messageId, type)
+
+    /**
+     * Queries the marks other users put on one of the current user's messages, newest first. Only the author of the
+     * message can query its marks.
+     *
+     * [Message.markGroups] holds the count and the latest marks of each type, while this call pages through all of
+     * them, with the users who made them.
+     *
+     * @param messageId The ID of the message.
+     * @param type The mark type to list, for example [MessageMark.TYPE_PLAYED], or null for every type the channel
+     * type lists.
+     * @param limit The number of marks to load, from 1 to 100. The server loads 25 when null.
+     * @param next The [QueryMessageMarksResult.next] token of the previous page, or null for the first page.
+     *
+     * @return Executable async [Call] responsible for loading the page of marks.
+     */
+    @CheckResult
+    public fun queryMessageMarks(
+        messageId: String,
+        type: String? = null,
+        limit: Int? = null,
+        next: String? = null,
+    ): Call<QueryMessageMarksResult> = api.queryMessageMarks(messageId, type, limit, next)
 
     @CheckResult
     public fun disconnectSocket(): Call<Unit> =

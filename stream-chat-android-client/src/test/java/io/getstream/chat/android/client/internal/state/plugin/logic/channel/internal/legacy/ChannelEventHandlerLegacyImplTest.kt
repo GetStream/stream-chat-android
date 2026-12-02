@@ -46,6 +46,7 @@ import io.getstream.chat.android.client.test.randomMarkAllReadEvent
 import io.getstream.chat.android.client.test.randomMemberAddedEvent
 import io.getstream.chat.android.client.test.randomMemberRemovedEvent
 import io.getstream.chat.android.client.test.randomMessageDeliveredEvent
+import io.getstream.chat.android.client.test.randomMessageMarkAddedEvent
 import io.getstream.chat.android.client.test.randomMessageReadEvent
 import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
@@ -75,6 +76,8 @@ import io.getstream.chat.android.client.test.randomVoteRemovedEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.EventType
+import io.getstream.chat.android.models.MarkGroup
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.toChannelData
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.randomCID
@@ -84,6 +87,7 @@ import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.chat.android.randomMessageReminder
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomReaction
@@ -97,6 +101,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -204,6 +209,19 @@ internal class ChannelEventHandlerLegacyImplTest {
         val expectedMessage = updatedMessage.copy(replyTo = replyToMessage, ownReactions = originalMessage.ownReactions)
         verify(stateLogic).upsertMessage(expectedMessage)
         verify(stateLogic).delsertPinnedMessage(expectedMessage)
+    }
+
+    @Test
+    fun `When MessageUpdatedEvent is handled, Then the marks of the local message are kept`() {
+        val localMarks = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
+        val originalMessage = randomMessage(markGroups = localMarks)
+        val updatedMessage = originalMessage.copy(text = "Updated", markGroups = emptyMap())
+        whenever(mutableState.visibleMessages).thenReturn(MutableStateFlow(mapOf(originalMessage.id to originalMessage)))
+        whenever(mutableState.getMessageById(originalMessage.id)).thenReturn(originalMessage)
+
+        handler.handle(randomMessageUpdateEvent(cid = cid, message = updatedMessage))
+
+        verify(stateLogic).upsertMessage(argThat { markGroups == localMarks })
     }
 
     @Test
@@ -943,6 +961,20 @@ internal class ChannelEventHandlerLegacyImplTest {
 
         val expectedPoll = event.processPoll { poll }
         verify(stateLogic).upsertPoll(expectedPoll)
+    }
+
+    @Test
+    fun `When MessageMarkAddedEvent is handled, Then the mark is added to the current user's message`() {
+        val message = randomMessage(user = randomUser(id = currentUserId), markGroups = emptyMap())
+        val mark = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)
+        whenever(mutableState.getMessageById(message.id)).thenReturn(message)
+        whenever(mutableState.visibleMessages).thenReturn(MutableStateFlow(mapOf(message.id to message)))
+
+        handler.handle(randomMessageMarkAddedEvent(cid = cid, mark = mark))
+
+        verify(stateLogic).upsertMessage(
+            message.copy(markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(mark)))),
+        )
     }
 
     // Reminder events tests
