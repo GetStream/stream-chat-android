@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,10 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.compose.R
+import io.getstream.chat.android.compose.ui.components.StreamCardBottomSheet
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
@@ -48,8 +55,8 @@ import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 
-/** Lines a transcript shows until it is expanded. */
-private const val CollapsedLines = 3
+/** Characters of a transcript shown in the bubble before it is cut. */
+private const val PreviewLength = 400
 
 /**
  * Whether the transcript has a result to show. A pending one has none, and one with a status this version doesn't know
@@ -105,33 +112,72 @@ internal fun VoiceTranscriptContent(
 
 @Composable
 private fun TranscriptText(text: String, color: Color) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var overflows by remember { mutableStateOf(false) }
-    val toggleLabel = stringResource(
-        if (expanded) {
-            R.string.stream_compose_voice_transcript_collapse
-        } else {
-            R.string.stream_compose_voice_transcript_expand
-        },
-    )
+    val preview = remember(text) { text.transcriptPreview() }
+    var showFullTranscript by rememberSaveable { mutableStateOf(false) }
     TranscriptHeader(
         label = stringResource(R.string.stream_compose_voice_transcript_title),
         color = color,
         emphasized = true,
-        modifier = Modifier.clickable(
-            enabled = expanded || overflows,
-            onClickLabel = toggleLabel,
-            role = Role.Button,
-        ) { expanded = !expanded },
     )
     Text(
-        text = text,
+        text = preview ?: text,
         style = ChatTheme.typography.metadataDefault,
         color = color,
-        maxLines = if (expanded) Int.MAX_VALUE else CollapsedLines,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
     )
+    if (preview != null) {
+        Text(
+            modifier = Modifier.clickable(role = Role.Button) { showFullTranscript = true },
+            text = stringResource(R.string.stream_compose_voice_transcript_view_full),
+            style = ChatTheme.typography.metadataDefault,
+            color = ChatTheme.colors.chatTextLink,
+        )
+    }
+    if (showFullTranscript) {
+        FullTranscriptSheet(text = text, onDismiss = { showFullTranscript = false })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
+    StreamCardBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StreamTokens.spacingSm)
+                .semantics { heading() },
+            text = stringResource(R.string.stream_compose_voice_transcript_title),
+            style = ChatTheme.typography.headingSmall,
+            color = ChatTheme.colors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
+        SelectionContainer {
+            Text(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(StreamTokens.spacingMd),
+                text = text,
+                style = ChatTheme.typography.bodyDefault,
+                color = ChatTheme.colors.textPrimary,
+            )
+        }
+    }
+}
+
+/**
+ * The start of a transcript too long to show in full in the bubble: cut at [PreviewLength] characters, at the last
+ * whole word, and ending with an ellipsis. Null when the transcript fits.
+ */
+internal fun String.transcriptPreview(): String? {
+    if (length <= PreviewLength) return null
+    val wordEnd = if (this[PreviewLength].isWhitespace()) {
+        PreviewLength
+    } else {
+        substring(0, PreviewLength).indexOfLast(Char::isWhitespace).takeIf { it > 0 }
+    }
+    // A single word longer than the preview is cut mid-word, without splitting a surrogate pair.
+    val end = wordEnd ?: if (this[PreviewLength - 1].isHighSurrogate()) PreviewLength - 1 else PreviewLength
+    return substring(0, end).trimEnd() + "\u2026"
 }
 
 @Composable
