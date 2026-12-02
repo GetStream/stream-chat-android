@@ -22,6 +22,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import io.getstream.chat.android.client.BuildConfig
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.AnswerConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.DateConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.ExtraDataConverter
@@ -135,11 +137,16 @@ internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun threadOrderDao(): ThreadOrderDao
     abstract fun scheduledMessageDao(): ScheduledMessageDao
 
+    /** Set in debug builds of the SDK. The writes of a store over this database run inside it. */
+    var writeCheck: WriteOutsideStoreCheck? = null
+        private set
+
     companion object {
         private val INSTANCES = mutableMapOf<String, ChatDatabase>()
 
         fun getDatabase(context: Context, userId: String): ChatDatabase = synchronized(this) {
             INSTANCES.getOrPut(userId) {
+                val writeCheck = if (BuildConfig.DEBUG) WriteOutsideStoreCheck() else null
                 Room.databaseBuilder(
                     context.applicationContext,
                     ChatDatabase::class.java,
@@ -152,7 +159,9 @@ internal abstract class ChatDatabase : RoomDatabase() {
                             }
                         },
                     )
+                    .apply { writeCheck?.let { openHelperFactory(it.wrap(FrameworkSQLiteOpenHelperFactory())) } }
                     .build()
+                    .also { it.writeCheck = writeCheck }
             }
         }
     }

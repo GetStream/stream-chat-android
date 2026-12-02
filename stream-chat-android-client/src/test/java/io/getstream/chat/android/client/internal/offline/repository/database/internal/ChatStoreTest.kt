@@ -22,8 +22,14 @@ import io.getstream.chat.android.client.internal.offline.createRoomDB
 import io.getstream.chat.android.client.internal.offline.repository.domain.syncState.internal.SyncStateEntity
 import io.getstream.chat.android.randomString
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -223,6 +229,108 @@ internal class ChatStoreTest {
         steps shouldBeEqualTo listOf("first started", "first ended", "second")
     }
 
+    @Test
+    fun `a write to a closed store is refused without running`() = runStoreTest {
+        var runs = 0
+        store.close()
+
+        assertThrows(StoreClosedException::class.java) {
+            runBlocking { store.write { runs++ } }
+        }
+
+        runs shouldBeEqualTo 0
+    }
+
+    @Test
+    fun `close stores its last write after the running one and refuses the one waiting behind it`() = runStoreTest {
+        val started = CompletableDeferred<Unit>()
+        val resumed = CompletableDeferred<Unit>()
+        val running = launch {
+            store.write {
+                started.complete(Unit)
+                resumed.await()
+                insert(firstId)
+            }
+        }
+        started.await()
+        val closing = launch(start = CoroutineStart.UNDISPATCHED) { store.close { deleteAll() } }
+        val late = async(start = CoroutineStart.UNDISPATCHED) { runCatching { store.write { insert(secondId) } } }
+
+        resumed.complete(Unit)
+        running.join()
+        closing.join()
+
+        (late.await().exceptionOrNull() is StoreClosedException) shouldBeEqualTo true
+        select(firstId) shouldBeEqualTo null
+        select(secondId) shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a store whose last write fails is closed`() = runStoreTest {
+        runCatching { store.close { error("failed") } }
+
+        assertThrows(StoreClosedException::class.java) {
+            runBlocking { store.write { insert(firstId) } }
+        }
+    }
+
+    @Test
+    fun `a closed store runs no second last write`() = runStoreTest {
+        var runs = 0
+        store.close { runs++ }
+
+        store.close { runs++ }
+
+        runs shouldBeEqualTo 1
+    }
+
+    @Test
+    fun `close inside a write of the store fails instead of waiting for it`() = runStoreTest {
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { store.write { store.close() } }
+        }
+
+        store.write { insert(firstId) }
+        select(firstId).shouldNotBeNull()
+    }
+
+    @Test
+    fun `a refused write ends its coroutine without failing its scope`() = runStoreTest {
+        store.close()
+        var failure: Throwable? = null
+        val scope = CoroutineScope(Job() + CoroutineExceptionHandler { _, throwable -> failure = throwable })
+
+        val late = scope.launch { store.write { insert(firstId) } }
+        late.join()
+
+        late.isCancelled shouldBeEqualTo true
+        scope.isActive shouldBeEqualTo true
+        failure shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a write that waits longer than the slow wait runs after the running one`() = runStoreTest {
+        val store = ChatStore(slowWaitMillis = 1) { block -> block() }
+        val steps = mutableListOf<String>()
+        val firstStarted = CompletableDeferred<Unit>()
+        val first = launch {
+            store.write {
+                steps += "first started"
+                firstStarted.complete(Unit)
+                delay(SLOW_WRITE_MILLIS)
+                steps += "first ended"
+            }
+        }
+        firstStarted.await()
+
+        store.write { steps += "second" }
+        first.join()
+
+        steps shouldBeEqualTo listOf("first started", "first ended", "second")
+        store.write { steps += "third" }
+        steps.last() shouldBeEqualTo "third"
+    }
+
     private fun runStoreTest(testBody: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
         // A deadlock fails the test instead of hanging it.
         runBlocking { withTimeout(TIMEOUT_MILLIS) { testBody() } }
@@ -232,7 +340,10 @@ internal class ChatStoreTest {
 
     private suspend fun select(id: String) = database.syncStateDao().select(id)
 
+    private suspend fun deleteAll() = database.syncStateDao().deleteAll()
+
     private companion object {
         private const val TIMEOUT_MILLIS = 10_000L
+        private const val SLOW_WRITE_MILLIS = 100L
     }
 }

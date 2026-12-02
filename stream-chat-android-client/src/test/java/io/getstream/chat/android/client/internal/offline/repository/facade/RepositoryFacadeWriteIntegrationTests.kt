@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.internal.offline.repository.facade
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.internal.offline.integration.BaseRepositoryFacadeIntegrationTest
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.StoreClosedException
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.toEntity
 import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.randomChannel
@@ -147,6 +148,24 @@ internal class RepositoryFacadeWriteIntegrationTests : BaseRepositoryFacadeInteg
             result.exceptionOrNull()?.message shouldBeEqualTo "failed"
             chatDatabase.threadDao().selectThread(thread.parentMessageId) shouldBeEqualTo null
             repositoryFacade.selectThread(thread.parentMessageId) shouldBeEqualTo null
+        }
+
+    @Test
+    fun `Given stored data When the facade is cleared and closed Should delete it and refuse a later write`() =
+        runWriteTest {
+            repositoryFacade.write {
+                repositoryFacade.insertUsers(listOf(user))
+                repositoryFacade.insertChannels(listOf(channel))
+                repositoryFacade.insertMessages(listOf(message))
+            }
+
+            repositoryFacade.clearAndClose()
+            val late = runCatching { repositoryFacade.insertMessages(listOf(message)) }
+
+            (late.exceptionOrNull() is StoreClosedException) shouldBeEqualTo true
+            chatDatabase.userDao().select(user.id) shouldBeEqualTo null
+            chatDatabase.channelStateDao().select(channel.cid) shouldBeEqualTo null
+            chatDatabase.messageDao().select(message.id) shouldBeEqualTo null
         }
 
     private fun runWriteTest(testBody: suspend () -> Unit) {
