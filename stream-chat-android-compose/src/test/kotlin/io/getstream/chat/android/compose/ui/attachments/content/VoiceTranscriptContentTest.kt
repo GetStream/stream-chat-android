@@ -17,9 +17,9 @@
 package io.getstream.chat.android.compose.ui.attachments.content
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.test.MockedChatClientTest
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
@@ -38,11 +38,24 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `a transcript that fits needs no expanding`() {
+    fun `a transcript that fits shows in full`() {
         setContent(VoiceTranscript(text = "Running late."))
 
         composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
-        composeTestRule.onNodeWithText(TITLE).assertIsNotEnabled()
+        composeTestRule.onNodeWithText(VIEW_FULL).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a long transcript shows its start and opens in full in a sheet`() {
+        val text = "word ".repeat(100).trim()
+        setContent(VoiceTranscript(text = text))
+
+        composeTestRule.onNodeWithText(text).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text.transcriptPreview()!!).assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(VIEW_FULL).performClick()
+
+        composeTestRule.onNodeWithText(text).assertExists()
     }
 
     @Test
@@ -84,5 +97,6 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     private companion object {
         const val TITLE = "Transcript"
+        const val VIEW_FULL = "View full transcript"
     }
 }

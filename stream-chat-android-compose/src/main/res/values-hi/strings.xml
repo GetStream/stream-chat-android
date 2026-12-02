@@ -476,6 +476,5 @@
   <string name="stream_compose_voice_transcript_title">"ट्रांसक्रिप्ट"</string>
   <string name="stream_compose_voice_transcript_no_speech">"कोई आवाज़ नहीं मिली"</string>
   <string name="stream_compose_voice_transcript_unavailable">"ट्रांसक्रिप्ट उपलब्ध नहीं है"</string>
-  <string name="stream_compose_voice_transcript_expand">"ट्रांसक्रिप्ट बड़ा करें"</string>
-  <string name="stream_compose_voice_transcript_collapse">"ट्रांसक्रिप्ट छोटा करें"</string>
+  <string name="stream_compose_voice_transcript_view_full">"पूरा ट्रांसक्रिप्ट देखें"</string>
 </resources>

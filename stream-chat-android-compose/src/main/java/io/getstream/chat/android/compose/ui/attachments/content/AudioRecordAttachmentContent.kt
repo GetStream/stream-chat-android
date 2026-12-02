@@ -423,6 +423,12 @@ internal fun AudioRecordAttachmentContentItemUploading() {
     )
 }
 
+private const val PreviewLongTranscript = "Quick update on the Friday brief: I moved the review to 3pm and " +
+    "added the pricing section. Can you take another look before then? I'll also send the revised numbers " +
+    "tonight. Two things changed since the last version: the timeline moved up by a week, and legal wants to see " +
+    "the final wording before anything goes to the customer. Marketing also asked for a shorter intro, so I cut " +
+    "the second paragraph and moved the case study to the end. If you have time, check the numbers on slide four."
+
 @Composable
 internal fun AudioRecordAttachmentContentItemTranscripts() {
     val recording = PreviewAttachmentData.attachmentAudioRecording1.copy(assetUrl = PreviewAudioAssetUrl)
@@ -450,6 +456,18 @@ internal fun AudioRecordAttachmentContentItemTranscripts() {
             playerState = playerState,
         )
     }
+}
+
+@Composable
+internal fun AudioRecordAttachmentContentItemLongTranscript() {
+    AudioRecordAttachmentContentItem(
+        attachment = PreviewAttachmentData.attachmentAudioRecording1.copy(
+            assetUrl = PreviewAudioAssetUrl,
+            voiceTranscript = VoiceTranscript(text = PreviewLongTranscript),
+        ),
+        playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
+        isMine = true,
+    )
 }
 
 @Preview(showBackground = true)
