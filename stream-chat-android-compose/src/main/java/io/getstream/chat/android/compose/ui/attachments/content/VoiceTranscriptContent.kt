@@ -46,12 +46,25 @@ import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 
 /** Lines a transcript shows until it is expanded. */
 private const val CollapsedLines = 3
 
 /**
- * The transcript of a voice recording, shown under its player: the text, or the reason there is none.
+ * Whether the transcript has a result to show. A pending one has none, and one with a status this version doesn't know
+ * shows its text or error if it carries one.
+ */
+internal val VoiceTranscript.hasResult: Boolean
+    get() = when (status) {
+        VoiceTranscriptStatus.PENDING -> false
+        VoiceTranscriptStatus.UNKNOWN -> !text.isNullOrBlank() || error != null
+        else -> true
+    }
+
+/**
+ * The transcript of a voice recording, shown under its player: the text, or the reason there is none. Shows nothing
+ * for a transcript without a result yet.
  *
  * @param transcript The transcript of the recording.
  * @param isMine Whether the message is from the current user.
@@ -62,6 +75,7 @@ internal fun VoiceTranscriptContent(
     isMine: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (!transcript.hasResult) return
     val text = transcript.text?.takeIf(String::isNotBlank)
     Column(
         modifier = modifier
@@ -75,7 +89,7 @@ internal fun VoiceTranscriptContent(
         verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
     ) {
         when {
-            transcript.error != null -> TranscriptHeader(
+            transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_unavailable),
                 color = ChatTheme.colors.textSecondary,
             )
@@ -160,7 +174,10 @@ private fun VoiceTranscriptContentPreview() {
                 isMine = false,
             )
             VoiceTranscriptContent(transcript = VoiceTranscript(text = ""), isMine = false)
-            VoiceTranscriptContent(transcript = VoiceTranscript(error = "fetch_failed"), isMine = true)
+            VoiceTranscriptContent(
+                transcript = VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED),
+                isMine = true,
+            )
         }
     }
 }

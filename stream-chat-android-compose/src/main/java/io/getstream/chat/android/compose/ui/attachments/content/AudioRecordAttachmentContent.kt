@@ -79,6 +79,7 @@ import io.getstream.chat.android.models.Attachment.UploadState
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.previewdata.PreviewAttachmentData
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import io.getstream.chat.android.ui.common.utils.MediaStringUtil
@@ -200,7 +201,7 @@ public fun AudioRecordAttachmentContentItem(
     val outlineColor = if (isMine) colors.chatBorderOnChatOutgoing else colors.chatBorderOnChatIncoming
     val textColor = MessageStyling.textColor(isMine, colors)
 
-    val transcript = attachment.voiceTranscript
+    val transcript = attachment.voiceTranscript?.takeIf { it.hasResult }
     Column(modifier = modifier) {
         AudioRecordAttachmentContentItemBase(
             attachment = attachment,
@@ -443,7 +444,9 @@ internal fun AudioRecordAttachmentContentItemTranscripts() {
             isMine = true,
         )
         AudioRecordAttachmentContentItem(
-            attachment = recording.copy(voiceTranscript = VoiceTranscript(error = "fetch_failed")),
+            attachment = recording.copy(
+                voiceTranscript = VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED),
+            ),
             playerState = playerState,
         )
     }
