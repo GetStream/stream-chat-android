@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.plugin.identifier
 import io.getstream.chat.android.client.persistance.repository.QueryChannelsRepository
@@ -25,6 +26,7 @@ import io.getstream.chat.android.client.query.QueryChannelsSpec
  * Repository for queries of channels. This implementation uses the database.
  */
 internal class DatabaseQueryChannelsRepository(
+    private val store: ChatStore,
     private val queryChannelsDao: QueryChannelsDao,
 ) : QueryChannelsRepository {
 
@@ -33,7 +35,7 @@ internal class DatabaseQueryChannelsRepository(
      *
      * @param queryChannelsSpec [QueryChannelsSpec]
      */
-    override suspend fun insertQueryChannels(queryChannelsSpec: QueryChannelsSpec) {
+    override suspend fun insertQueryChannels(queryChannelsSpec: QueryChannelsSpec) = store.write {
         queryChannelsDao.insert(toEntity(queryChannelsSpec))
     }
 
@@ -41,7 +43,7 @@ internal class DatabaseQueryChannelsRepository(
         return queryChannelsDao.select(generateId(identifier))?.let(Companion::toModel)
     }
 
-    override suspend fun clear() {
+    override suspend fun clear() = store.write {
         queryChannelsDao.deleteAll()
     }
 

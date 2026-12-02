@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.persistance.repository.ChannelConfigRepository
 import io.getstream.chat.android.models.ChannelConfig
 import java.util.Collections
@@ -23,8 +24,11 @@ import java.util.Collections
 /**
  * The channel config repository stores all channel configs in room as well as in memory.
  * Call channelConfigRepository.load to load all configs into memory.
+ *
+ * A config stays in memory when the write that stores it is rolled back.
  */
 internal class DatabaseChannelConfigRepository(
+    private val store: ChatStore,
     private val channelConfigDao: ChannelConfigDao,
 ) : ChannelConfigRepository {
     private val channelConfigs: MutableMap<String, ChannelConfig> = Collections.synchronizedMap(mutableMapOf())
@@ -56,7 +60,7 @@ internal class DatabaseChannelConfigRepository(
         channelConfigs += configsByType
 
         // insert into room db
-        channelConfigDao.insert(configsByType.values.map(ChannelConfig::toEntity))
+        store.write { channelConfigDao.insert(configsByType.values.map(ChannelConfig::toEntity)) }
     }
 
     /**
@@ -64,10 +68,10 @@ internal class DatabaseChannelConfigRepository(
      */
     override suspend fun insertChannelConfig(config: ChannelConfig) {
         channelConfigs += config.type to config
-        channelConfigDao.insert(config.toEntity())
+        store.write { channelConfigDao.insert(config.toEntity()) }
     }
 
-    override suspend fun clear() {
+    override suspend fun clear() = store.write {
         channelConfigDao.deleteAll()
     }
 }

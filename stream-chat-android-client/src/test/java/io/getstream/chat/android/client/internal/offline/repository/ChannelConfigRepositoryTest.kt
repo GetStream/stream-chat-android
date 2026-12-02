@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.offline.repository
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigInnerEntity
@@ -50,7 +51,7 @@ internal class ChannelConfigRepositoryTest {
     @Before
     fun before() {
         dao = mock()
-        sut = DatabaseChannelConfigRepository(dao)
+        sut = DatabaseChannelConfigRepository(testChatStore(), dao)
     }
 
     @Test

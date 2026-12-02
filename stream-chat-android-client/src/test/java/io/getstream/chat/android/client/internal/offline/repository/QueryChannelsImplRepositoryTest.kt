@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.offline.repository
 
 import io.getstream.chat.android.client.internal.offline.randomQueryChannelsEntity
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.DatabaseQueryChannelsRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.QueryChannelsDao
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
@@ -51,7 +52,7 @@ internal class QueryChannelsImplRepositoryTest {
     @BeforeEach
     fun before() {
         dao = mock()
-        sut = DatabaseQueryChannelsRepository(dao)
+        sut = DatabaseQueryChannelsRepository(testChatStore(), dao)
     }
 
     @Test

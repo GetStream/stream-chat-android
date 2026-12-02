@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.persistance.repository.ReactionRepository
 import io.getstream.chat.android.models.Reaction
 import io.getstream.chat.android.models.SyncStatus
@@ -27,6 +28,7 @@ import java.util.Date
  * We don't do any caching on reactions since usage is infrequent.
  */
 internal class DatabaseReactionRepository(
+    private val store: ChatStore,
     private val reactionDao: ReactionDao,
     private val getUser: suspend (userId: String) -> User,
 ) : ReactionRepository {
@@ -41,7 +43,7 @@ internal class DatabaseReactionRepository(
         require(reaction.type.isNotEmpty()) { "type can't be empty when creating a reaction" }
         require(reaction.userId.isNotEmpty()) { "user id can't be empty when creating a reaction" }
 
-        reactionDao.insert(reaction.toEntity())
+        store.write { reactionDao.insert(reaction.toEntity()) }
     }
 
     /**
@@ -52,7 +54,7 @@ internal class DatabaseReactionRepository(
      * @param deletedAt Date.
      */
     override suspend fun updateReactionsForMessageByDeletedDate(userId: String, messageId: String, deletedAt: Date) {
-        reactionDao.setDeleteAt(userId, messageId, deletedAt)
+        store.write { reactionDao.setDeleteAt(userId, messageId, deletedAt) }
     }
 
     /**
@@ -131,11 +133,11 @@ internal class DatabaseReactionRepository(
      *
      * @param reaction [Reaction]
      */
-    override suspend fun deleteReaction(reaction: Reaction) {
+    override suspend fun deleteReaction(reaction: Reaction) = store.write {
         reactionDao.delete(reaction.toEntity())
     }
 
-    override suspend fun clear() {
+    override suspend fun clear() = store.write {
         reactionDao.deleteAll()
     }
 }
