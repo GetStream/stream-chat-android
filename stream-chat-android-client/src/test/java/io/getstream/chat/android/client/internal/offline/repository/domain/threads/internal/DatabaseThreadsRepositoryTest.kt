@@ -24,21 +24,16 @@ import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.shouldBeEqualTo
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-// Robolectric provides a working android.util.LruCache, which backs the thread cache.
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
 internal class DatabaseThreadsRepositoryTest {
 
     private val recorder = WriteRecorder()
@@ -110,35 +105,40 @@ internal class DatabaseThreadsRepositoryTest {
     }
 
     @Test
-    fun `a thread of a write that is rolled back is not read from the cache`() = runTest {
-        val failingStore = ChatStore { block ->
-            block()
-            error("rolled back")
-        }
-        val repository = repository(failingStore)
+    fun `upsertMessageInThread merges the reply into the stored thread, not into the one inserted before`() = runTest {
+        val repository = repository()
+        repository.insertThreads(listOf(thread.copy(title = "inserted")))
+        whenever(threadDao.selectThreads(any())) doReturn listOf(thread.copy(title = "stored").toEntity())
 
-        val result = runCatching { repository.insertThreads(listOf(thread)) }
+        repository.upsertMessageInThread(reply)
 
-        result.isFailure shouldBeEqualTo true
-        repository.selectThread(thread.parentMessageId) shouldBeEqualTo null
-        verify(threadDao).selectThread(thread.parentMessageId)
+        val upserted = argumentCaptor<List<ThreadEntity>>()
+            .apply { verify(threadDao, times(2)).insertThreads(capture()) }
+            .secondValue
+        upserted.single().title shouldBeEqualTo "stored"
     }
 
     @Test
-    fun `selectThreads reads each thread from the database once and keeps the order of the ids`() = runTest {
-        val other = randomThread(latestReplies = emptyList(), draftMessage = null)
-        whenever(threadDao.selectThread(thread.parentMessageId)) doReturn thread.toEntity()
-        whenever(threadDao.selectThread(other.parentMessageId)) doReturn other.toEntity()
-        val ids = listOf(other.parentMessageId, thread.parentMessageId, "unknown")
+    fun `selectThread reads the thread from the database each time`() = runTest {
         val repository = repository()
+        repository.insertThreads(listOf(thread.copy(title = "inserted")))
+        whenever(threadDao.selectThread(thread.parentMessageId)) doReturn thread.copy(title = "stored").toEntity()
 
-        val first = repository.selectThreads(ids)
-        val second = repository.selectThreads(ids)
+        repository.selectThread(thread.parentMessageId)?.title shouldBeEqualTo "stored"
+        whenever(threadDao.selectThread(thread.parentMessageId)) doReturn null
+        repository.selectThread(thread.parentMessageId) shouldBeEqualTo null
+    }
 
-        first.map { it.parentMessageId } shouldBeEqualTo listOf(other.parentMessageId, thread.parentMessageId)
-        second shouldBeEqualTo first
-        verify(threadDao).selectThread(thread.parentMessageId)
-        verify(threadDao).selectThread(other.parentMessageId)
+    @Test
+    fun `selectThreads reads the threads in one query and keeps the order of the ids`() = runTest {
+        val other = randomThread(latestReplies = emptyList(), draftMessage = null)
+        val ids = listOf(other.parentMessageId, thread.parentMessageId, "unknown")
+        whenever(threadDao.selectThreads(ids)) doReturn listOf(thread.toEntity(), other.toEntity())
+
+        val threads = repository().selectThreads(ids)
+
+        threads.map { it.parentMessageId } shouldBeEqualTo listOf(other.parentMessageId, thread.parentMessageId)
+        verify(threadDao, never()).selectThread(any())
     }
 
     private fun repository(store: ChatStore = recorder.store) = DatabaseThreadsRepository(

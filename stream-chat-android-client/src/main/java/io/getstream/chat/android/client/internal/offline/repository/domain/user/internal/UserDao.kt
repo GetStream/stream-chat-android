@@ -20,6 +20,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 
 @Dao
 internal interface UserDao {
@@ -30,8 +31,10 @@ internal interface UserDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(userEntity: UserEntity)
 
+    suspend fun select(ids: List<String>): List<UserEntity> = ids.selectInChunks { selectChunk(it) }
+
     @Query("SELECT * FROM $USER_ENTITY_TABLE_NAME WHERE stream_chat_user.id IN (:ids)")
-    suspend fun select(ids: List<String>): List<UserEntity>
+    suspend fun selectChunk(ids: List<String>): List<UserEntity>
 
     @Query("SELECT * FROM $USER_ENTITY_TABLE_NAME WHERE stream_chat_user.id IN (:id)")
     suspend fun select(id: String): UserEntity?
