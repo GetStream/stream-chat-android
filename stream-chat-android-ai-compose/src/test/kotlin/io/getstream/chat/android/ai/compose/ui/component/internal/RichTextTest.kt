@@ -81,6 +81,7 @@ internal class RichTextTest {
         rule.setContent { RichText(text = "```kotlin\n$short\n```\n\n```kotlin\n$long```") }
 
         rule.waitUntil(timeoutMillis = 5_000) { isHighlighted(short) }
+        rule.onNodeWithText("val long = 1", substring = true, useUnmergedTree = true).assertExists()
         assertFalse(becomesHighlighted("val long = 1"))
     }
 
@@ -90,6 +91,7 @@ internal class RichTextTest {
         rule.setContent { RichText(text = "```kotlin\nval answer = 42\n```\n\nExample:\n\n$long") }
 
         rule.waitUntil(timeoutMillis = 5_000) { isHighlighted("val answer = 42") }
+        rule.onNodeWithText("val long = 1", substring = true, useUnmergedTree = true).assertExists()
         assertFalse(becomesHighlighted("val long = 1"))
     }
 
