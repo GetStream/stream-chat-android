@@ -30,6 +30,7 @@ import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.images.StreamImageLoaderFactory
+import io.getstream.chat.android.ui.common.images.internal.CDNImageInterceptor
 import io.getstream.chat.android.ui.common.images.internal.StreamCoil
 import io.getstream.chat.android.ui.feature.gallery.AttachmentGalleryItem
 import io.getstream.chat.android.ui.feature.gallery.MediaAttachmentGridViewStyle
@@ -42,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import java.util.Collections
 import java.util.Date
@@ -51,6 +53,8 @@ import java.util.Date
 internal class MediaAttachmentAdapterTest : MockedChatClientTest {
 
     private val requestedData = Collections.synchronizedList(mutableListOf<Any>())
+
+    private var activityController: ActivityController<Activity>? = null
 
     @Before
     fun setUp() {
@@ -77,8 +81,10 @@ internal class MediaAttachmentAdapterTest : MockedChatClientTest {
     }
 
     @After
-    fun resetImageLoader() {
-        StreamCoil.setImageLoader(StreamImageLoaderFactory())
+    fun cleanUp() {
+        activityController?.destroy()
+        // Same factory as the default one in StreamCoil.
+        StreamCoil.setImageLoader(StreamImageLoaderFactory(listOf(CDNImageInterceptor())))
     }
 
     @Test
@@ -98,7 +104,9 @@ internal class MediaAttachmentAdapterTest : MockedChatClientTest {
 
     private fun bind(attachment: Attachment) {
         // Coil only starts a request for a view that is attached to a window and has a size.
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup()
+            .also { activityController = it }
+            .get()
         val context = activity.createStreamThemeWrapper()
         val parent = FrameLayout(context)
         activity.setContentView(parent)
