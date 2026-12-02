@@ -47,6 +47,13 @@ internal class AttachmentGalleryPagerAdapterTest {
     }
 
     @Test
+    fun `image page for an image with an asset url and a thumb url gets the asset url`() {
+        val page = createImagePage(Attachment(type = AttachmentType.IMAGE, assetUrl = AssetUrl, thumbUrl = ThumbUrl))
+
+        assertEquals(AssetUrl, page.requireArguments().getString(ImageUrlArgument))
+    }
+
+    @Test
     fun `image page for an image with an image url and a thumb url gets the image url`() {
         val page = createImagePage(Attachment(type = AttachmentType.IMAGE, imageUrl = ImageUrl, thumbUrl = ThumbUrl))
 
@@ -67,6 +74,7 @@ internal class AttachmentGalleryPagerAdapterTest {
 
     private companion object {
         const val ImageUrl = "https://example.com/image.png"
+        const val AssetUrl = "https://example.com/asset.png"
         const val ThumbUrl = "https://example.com/thumb.png"
 
         // Argument key used by AttachmentGalleryImagePageFragment.create.

@@ -78,6 +78,14 @@ internal class MediaGalleryImagePageTest : MockedChatClientTest {
     }
 
     @Test
+    fun `image with an asset url and a thumb url loads the asset url`() {
+        renderPage(Attachment(type = AttachmentType.IMAGE, assetUrl = AssetUrl, thumbUrl = ThumbUrl))
+
+        assertRequested(AssetUrl)
+        assertFalse(ThumbUrl in requestedData)
+    }
+
+    @Test
     fun `image with an image url and a thumb url loads the image url`() {
         renderPage(Attachment(type = AttachmentType.IMAGE, imageUrl = ImageUrl, thumbUrl = ThumbUrl))
 
@@ -106,6 +114,7 @@ internal class MediaGalleryImagePageTest : MockedChatClientTest {
 
     private companion object {
         const val ImageUrl = "https://example.com/image.png"
+        const val AssetUrl = "https://example.com/asset.png"
         const val ThumbUrl = "https://example.com/thumb.png"
     }
 }
