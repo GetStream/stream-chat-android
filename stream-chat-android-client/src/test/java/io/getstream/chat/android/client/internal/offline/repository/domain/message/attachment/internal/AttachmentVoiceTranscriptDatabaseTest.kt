@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toEntity
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.randomAttachment
 import io.getstream.chat.android.randomMessage
 import kotlinx.coroutines.test.runTest
@@ -52,6 +53,7 @@ internal class AttachmentVoiceTranscriptDatabaseTest {
             text = "Running late",
             languages = listOf(TranscriptLanguage("en"), TranscriptLanguage("it")),
             error = null,
+            status = VoiceTranscriptStatus.COMPLETED,
         )
 
         storeAndRead(transcript) shouldBeEqualTo transcript
@@ -59,7 +61,12 @@ internal class AttachmentVoiceTranscriptDatabaseTest {
 
     @Test
     fun `a failed transcript is read back as stored`() = runTest {
-        val transcript = VoiceTranscript(text = null, languages = emptyList(), error = "too_large")
+        val transcript = VoiceTranscript(
+            text = null,
+            languages = emptyList(),
+            error = "too_large",
+            status = VoiceTranscriptStatus.FAILED,
+        )
 
         storeAndRead(transcript) shouldBeEqualTo transcript
     }
@@ -68,6 +75,13 @@ internal class AttachmentVoiceTranscriptDatabaseTest {
     fun `a transcript without speech stays a transcript`() = runTest {
         // A recording with no speech is transcribed: reading it back as null would show it as not transcribed.
         val transcript = VoiceTranscript()
+
+        storeAndRead(transcript) shouldBeEqualTo transcript
+    }
+
+    @Test
+    fun `a pending transcript is read back as pending`() = runTest {
+        val transcript = VoiceTranscript(status = VoiceTranscriptStatus.PENDING)
 
         storeAndRead(transcript) shouldBeEqualTo transcript
     }

@@ -109,6 +109,7 @@ import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField
@@ -576,6 +577,7 @@ private val attachment = Attachment(
         text = "transcript",
         languages = listOf(TranscriptLanguage("en")),
         error = "error",
+        status = VoiceTranscriptStatus.FAILED,
     ),
 )
 

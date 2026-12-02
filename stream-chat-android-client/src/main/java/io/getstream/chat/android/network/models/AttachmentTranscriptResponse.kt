@@ -33,6 +33,9 @@ internal data class AttachmentTranscriptResponse(
     @Json(name = "error")
     internal val error: String? = null,
 
+    @Json(name = "status")
+    internal val status: String? = null,
+
     @Json(name = "text")
     internal val text: String? = null,
 

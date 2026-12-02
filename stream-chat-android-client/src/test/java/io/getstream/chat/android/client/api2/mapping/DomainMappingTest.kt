@@ -117,6 +117,7 @@ import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField.Companion.ascByName
@@ -174,6 +175,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.Date
@@ -1350,7 +1352,8 @@ internal class DomainMappingTest {
             voiceTranscript = AttachmentTranscriptResponse(
                 text = "Running late",
                 languages = listOf(TranscriptLanguageResponse(code = "en"), TranscriptLanguageResponse(code = "it")),
-                error = "provider_error",
+                error = "unavailable",
+                status = "completed",
             ),
         )
         val sut = Fixture().get()
@@ -1360,9 +1363,35 @@ internal class DomainMappingTest {
         domain.voiceTranscript shouldBeEqualTo VoiceTranscript(
             text = "Running late",
             languages = listOf(TranscriptLanguage(code = "en"), TranscriptLanguage(code = "it")),
-            error = "provider_error",
+            error = "unavailable",
+            status = VoiceTranscriptStatus.COMPLETED,
         )
         domain.extraData.containsKey("voice_transcript") shouldBeEqualTo false
+    }
+
+    @ParameterizedTest
+    @CsvSource("pending,PENDING", "completed,COMPLETED", "failed,FAILED", "processing,UNKNOWN")
+    fun `Attachment maps the voice transcript status`(wire: String, expected: VoiceTranscriptStatus) {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(status = wire),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo expected
+    }
+
+    @Test
+    fun `Attachment maps a voice transcript without a status to a null status`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(text = "Running late"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo null
     }
 
     @Test

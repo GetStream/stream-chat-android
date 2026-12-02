@@ -23,6 +23,7 @@ import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.api2.model.dto.DownstreamFlagDto
 import io.getstream.chat.android.client.extensions.enrichWithCid
 import io.getstream.chat.android.client.extensions.internal.sortedByLastReply
+import io.getstream.chat.android.client.extensions.internal.voiceTranscriptStatusOf
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.core.internal.StreamHandsOff
 import io.getstream.chat.android.models.Answer
@@ -1473,6 +1474,7 @@ internal class DomainMapping(
         text = text,
         languages = languages?.map { TranscriptLanguage(code = it.code) }.orEmpty(),
         error = error,
+        status = status?.let(::voiceTranscriptStatusOf),
     )
 
     /**

@@ -203,13 +203,23 @@ internal class V2DirectEventParserParityTest {
             mapOf(
                 "type" to "voiceRecording",
                 "asset_url" to "https://example.com/v.aac",
-                "voice_transcript" to mapOf("text" to "Running late", "languages" to listOf(mapOf("code" to "en"))),
+                "voice_transcript" to mapOf(
+                    "status" to "completed",
+                    "text" to "Running late",
+                    "languages" to listOf(mapOf("code" to "en")),
+                ),
                 "custom" to mapOf("duration" to 4.2),
             ),
             mapOf(
                 "type" to "voiceRecording",
                 "asset_url" to "https://example.com/w.aac",
-                "voice_transcript" to mapOf("error" to "too_large"),
+                "voice_transcript" to mapOf("status" to "failed", "error" to "too_large"),
+                "custom" to emptyMap<String, Any>(),
+            ),
+            mapOf(
+                "type" to "voiceRecording",
+                "asset_url" to "https://example.com/p.aac",
+                "voice_transcript" to mapOf("status" to "pending"),
                 "custom" to emptyMap<String, Any>(),
             ),
         )

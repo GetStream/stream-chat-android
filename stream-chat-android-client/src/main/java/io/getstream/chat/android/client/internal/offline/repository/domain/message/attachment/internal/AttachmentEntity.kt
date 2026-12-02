@@ -83,6 +83,7 @@ internal data class VoiceTranscriptEntity(
     val text: String?,
     val languages: List<String>?,
     val error: String?,
+    val status: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

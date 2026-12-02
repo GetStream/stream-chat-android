@@ -21,16 +21,46 @@ import androidx.compose.runtime.Immutable
 /**
  * The speech-to-text result of a voice recording attachment, written by Stream.
  *
- * @param text The transcribed text. Null when the recording could not be transcribed or contains no speech.
+ * @param text The transcribed text. Null or empty when the recording is not transcribed yet, could not be transcribed,
+ * or contains no speech.
  * @param languages The languages detected in the recording.
- * @param error Why the recording could not be transcribed. A recording with an error is not transcribed again.
+ * @param error Why the recording could not be transcribed: `too_large`, `unsupported_format` or `unavailable`. A
+ * recording with an error is not transcribed again.
+ * @param status Where the transcription stands. Null for a transcript stored before statuses existed, which is final.
  */
 @Immutable
 public data class VoiceTranscript(
     val text: String? = null,
     val languages: List<TranscriptLanguage> = emptyList(),
     val error: String? = null,
+    val status: VoiceTranscriptStatus? = null,
 )
+
+/**
+ * Where the transcription of a voice recording stands.
+ */
+public enum class VoiceTranscriptStatus {
+    /**
+     * Queued or running. The result replaces it with `message.updated`. Set only for automatic transcription: a
+     * transcription requested on demand has no transcript until it finishes.
+     */
+    PENDING,
+
+    /**
+     * Transcribed. [VoiceTranscript.text] is null or empty when the recording contains no speech.
+     */
+    COMPLETED,
+
+    /**
+     * Not transcribed, and not tried again. [VoiceTranscript.error] says why.
+     */
+    FAILED,
+
+    /**
+     * A status this version of the SDK does not know.
+     */
+    UNKNOWN,
+}
 
 /**
  * A language detected in a voice recording.

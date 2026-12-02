@@ -58,8 +58,9 @@ import java.io.File
  * of uploading the file.
  * @param extraData Stores various extra information that can be sent
  * when uploading the attachment or read when downloading it.
- * @param voiceTranscript The transcript of a voice recording. Null until Stream has transcribed it, or when it
- * is never transcribed. Set by Stream only: a value set by the client is not sent.
+ * @param voiceTranscript The transcript of a voice recording, which can still be pending: see
+ * [VoiceTranscript.status]. Null when the recording has no transcript and none is on the way, or the transcription
+ * was requested on demand and hasn't finished. Set by Stream only: a value set by the client is not sent.
  */
 @Immutable
 public data class Attachment(
@@ -147,7 +148,8 @@ public data class Attachment(
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
         // The transcript is the user's speech: log only its shape.
         if (voiceTranscript != null) {
-            append(", voiceTranscript=(languages=").append(voiceTranscript.languages)
+            append(", voiceTranscript=(status=").append(voiceTranscript.status)
+            append(", languages=").append(voiceTranscript.languages)
             append(", error=").append(voiceTranscript.error).append(")")
         }
         append(")")
