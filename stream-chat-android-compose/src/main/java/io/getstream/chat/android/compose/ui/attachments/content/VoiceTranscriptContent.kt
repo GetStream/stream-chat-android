@@ -30,11 +30,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -110,9 +112,27 @@ internal fun VoiceTranscriptContent(
     }
 }
 
+/**
+ * Opens the full transcript sheet of a [FullTranscriptSheetHost], or null outside one.
+ */
+internal val LocalOpenFullTranscript = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/**
+ * Hosts the full transcript sheet for the [content], so the sheet stays open when the message that opened it leaves
+ * the composition, such as a message list item scrolled out of view.
+ */
+@Composable
+internal fun FullTranscriptSheetHost(content: @Composable () -> Unit) {
+    var openTranscript by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = remember { { text: String -> openTranscript = text } }
+    CompositionLocalProvider(LocalOpenFullTranscript provides open, content = content)
+    openTranscript?.let { FullTranscriptSheet(text = it, onDismiss = { openTranscript = null }) }
+}
+
 @Composable
 private fun TranscriptText(text: String, color: Color) {
     val preview = remember(text) { text.transcriptPreview() }
+    val openInHost = LocalOpenFullTranscript.current
     var showFullTranscript by rememberSaveable { mutableStateOf(false) }
     TranscriptHeader(
         label = stringResource(R.string.stream_compose_voice_transcript_title),
@@ -126,7 +146,9 @@ private fun TranscriptText(text: String, color: Color) {
     )
     if (preview != null) {
         Text(
-            modifier = Modifier.clickable(role = Role.Button) { showFullTranscript = true },
+            modifier = Modifier.clickable(role = Role.Button) {
+                if (openInHost != null) openInHost(text) else showFullTranscript = true
+            },
             text = stringResource(R.string.stream_compose_voice_transcript_view_full),
             style = ChatTheme.typography.metadataDefault,
             color = ChatTheme.colors.chatTextLink,

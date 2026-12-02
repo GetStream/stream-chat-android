@@ -16,6 +16,9 @@
 
 package io.getstream.chat.android.compose.ui.attachments.content
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -55,6 +58,25 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
         composeTestRule.onNodeWithText(VIEW_FULL).performClick()
 
+        composeTestRule.onNodeWithText(text).assertExists()
+    }
+
+    @Test
+    fun `a hosted sheet stays open when its message leaves the composition`() {
+        val text = "word ".repeat(100).trim()
+        var showMessage by mutableStateOf(true)
+        composeTestRule.setContent {
+            ChatTheme {
+                FullTranscriptSheetHost {
+                    if (showMessage) VoiceTranscriptContent(transcript = VoiceTranscript(text = text), isMine = false)
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText(VIEW_FULL).performClick()
+        showMessage = false
+
+        composeTestRule.onNodeWithText(VIEW_FULL).assertDoesNotExist()
         composeTestRule.onNodeWithText(text).assertExists()
     }
 
