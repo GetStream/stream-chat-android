@@ -1,0 +1,79 @@
+/*
+ * Copyright (c) 2014-2026 Stream.io Inc. All rights reserved.
+ *
+ * Licensed under the Stream License;
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    https://github.com/GetStream/stream-chat-android/blob/main/LICENSE
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package io.getstream.chat.android.ui.common.feature.messages.list
+
+import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.api.state.state
+import io.getstream.chat.android.client.channel.state.ChannelState
+import io.getstream.chat.android.client.extensions.cidToTypeAndId
+import io.getstream.chat.android.core.internal.InternalStreamChatApi
+import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
+import io.getstream.log.taggedLogger
+import java.util.Collections
+
+/**
+ * Marks another user's message as played by the current user, once its audio started playing.
+ *
+ * Sends nothing for the current user's own message, a message the current user already marked, a channel whose type
+ * does not list [MessageMark.TYPE_PLAYED] in its mark types, a channel without the
+ * [ChannelCapabilities.SEND_MESSAGE_MARK] capability, or a message with a request still in flight. A failed request
+ * is not retried: the next play sends it again.
+ */
+@InternalStreamChatApi
+public class MessagePlayedMarker internal constructor(
+    private val chatClient: ChatClient,
+    private val getChannelState: (channelType: String, channelId: String) -> ChannelState,
+) {
+
+    public constructor(chatClient: ChatClient) : this(
+        chatClient = chatClient,
+        getChannelState = { channelType, channelId -> chatClient.state.channel(channelType, channelId) },
+    )
+
+    private val logger by taggedLogger("Chat:MessagePlayedMarker")
+
+    private val inFlightMessageIds: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    /**
+     * Marks [message] as played, unless one of the rules above skips it.
+     *
+     * @param message The message whose audio started playing.
+     */
+    public fun markPlayed(message: Message) {
+        val currentUserId = chatClient.getCurrentUser()?.id ?: return
+        if (message.user.id == currentUserId) return
+        if (message.ownMarks.any { it.type == MessageMark.TYPE_PLAYED }) return
+        val channelState = runCatching {
+            val (channelType, channelId) = message.cid.cidToTypeAndId()
+            getChannelState(channelType, channelId)
+        }.getOrElse {
+            logger.w { "[markPlayed] rejected (no channel state): ${message.cid}" }
+            return
+        }
+        if (MessageMark.TYPE_PLAYED !in channelState.channelConfig.value.markTypes) return
+        if (ChannelCapabilities.SEND_MESSAGE_MARK !in channelState.channelData.value.ownCapabilities) return
+        if (!inFlightMessageIds.add(message.id)) return
+
+        logger.d { "[markPlayed] messageId: ${message.id}" }
+        chatClient.sendMessageMark(message.id, MessageMark.TYPE_PLAYED).enqueue { result ->
+            inFlightMessageIds.remove(message.id)
+            result.onError { logger.w { "[markPlayed] failed: ${it.message}" } }
+        }
+    }
+}

@@ -101,7 +101,7 @@ public fun AudioRecordAttachmentContent(
         modifier = modifier,
         attachmentState = attachmentState,
         playerState = playerState,
-        onPlayToggleClick = viewModel::playOrPause,
+        onPlayToggleClick = { attachment -> viewModel.playOrPause(attachment, attachmentState.message) },
         onPlaySpeedClick = viewModel::changeSpeed,
         onThumbDragStart = viewModel::startSeek,
         onThumbDragStop = viewModel::seekTo,

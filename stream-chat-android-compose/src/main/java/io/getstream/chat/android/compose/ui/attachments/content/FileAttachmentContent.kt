@@ -147,6 +147,7 @@ public fun FileAttachmentContent(
                             attachment = attachment,
                             isMine = attachmentState.isMine,
                             showFileSize = showFileSize,
+                            message = message,
                         ),
                     )
                 }
