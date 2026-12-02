@@ -53,7 +53,7 @@ jobs:
         with:
           # A PR merge commit and its base, to diff them. A merge queue entry can stack several pull requests on its base.
           fetch-depth: ${{ github.event_name == 'merge_group' && 50 || 2 }}
-      - uses: GetStream/android-ci-actions/actions/setup-java@cb46e4f44d105a68738bfd2a1cfd156bb768665b
+      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62
       - uses: GetStream/android-ci-actions/actions/enable-kvm@main
       - uses: GetStream/android-ci-actions/actions/setup-ruby@main
       # Only pushes to develop save a new cache; every other run restores the latest one.

@@ -125,7 +125,7 @@ jobs:
         with:
           name: e2e-selection
           path: fastlane/test_output
-      - uses: GetStream/android-ci-actions/actions/setup-java@cb46e4f44d105a68738bfd2a1cfd156bb768665b
+      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62
       - uses: GetStream/android-ci-actions/actions/enable-kvm@main
       - uses: GetStream/android-ci-actions/actions/setup-ruby@main
       # Saved by e2e-cache.yml on develop. A miss (e.g. after an emulator update) cold boots as before.
