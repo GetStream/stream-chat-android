@@ -85,6 +85,7 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.PendingMessage
@@ -94,6 +95,7 @@ import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.PushSchedule
 import io.getstream.chat.android.models.QueryDraftsResult
+import io.getstream.chat.android.models.QueryMessageMarksResult
 import io.getstream.chat.android.models.QueryPollAnswersResult
 import io.getstream.chat.android.models.QueryPollVotesResult
 import io.getstream.chat.android.models.QueryPollsResult
@@ -133,6 +135,7 @@ import io.getstream.chat.android.network.models.ChannelStateResponseFields
 import io.getstream.chat.android.network.models.CreateDeviceRequest
 import io.getstream.chat.android.network.models.CreateDraftRequest
 import io.getstream.chat.android.network.models.CreateGuestRequest
+import io.getstream.chat.android.network.models.CreateMessageMarkRequest
 import io.getstream.chat.android.network.models.CreatePollOptionRequest
 import io.getstream.chat.android.network.models.CreatePollRequest
 import io.getstream.chat.android.network.models.CreateReminderRequest
@@ -160,6 +163,8 @@ import io.getstream.chat.android.network.models.PushProviderName
 import io.getstream.chat.android.network.models.QueryBannedUsersPayload
 import io.getstream.chat.android.network.models.QueryDraftsRequest
 import io.getstream.chat.android.network.models.QueryMembersPayload
+import io.getstream.chat.android.network.models.QueryMessageMarksFilter
+import io.getstream.chat.android.network.models.QueryMessageMarksRequest
 import io.getstream.chat.android.network.models.QueryPollVotesRequest
 import io.getstream.chat.android.network.models.QueryPollsRequest
 import io.getstream.chat.android.network.models.QueryReactionsRequest
@@ -481,6 +486,33 @@ constructor(
             )
         }.mapDomain { response ->
             response.reaction.toDomain()
+        }
+    }
+
+    override fun sendMessageMark(messageId: String, type: String): Call<MessageMark> {
+        return endpoint {
+            createMessageMark(id = messageId, createMessageMarkRequest = CreateMessageMarkRequest(type = type))
+        }.mapDomain { response ->
+            response.mark.toDomain()
+        }
+    }
+
+    override fun queryMessageMarks(
+        messageId: String,
+        type: String?,
+        limit: Int?,
+        next: String?,
+    ): Call<QueryMessageMarksResult> {
+        val body = QueryMessageMarksRequest(
+            limit = limit,
+            next = next,
+            filter = type?.let { QueryMessageMarksFilter(type = it) },
+        )
+        return endpoint { queryMessageMarks(messageId, body) }.mapDomain { response ->
+            QueryMessageMarksResult(
+                marks = response.marks.map { mark -> mark.toDomain() },
+                next = response.next,
+            )
         }
     }
 

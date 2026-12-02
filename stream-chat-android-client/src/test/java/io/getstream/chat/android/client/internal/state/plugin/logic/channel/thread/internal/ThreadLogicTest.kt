@@ -21,6 +21,7 @@ import io.getstream.chat.android.client.extensions.internal.toMessageReminderInf
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.thread.internal.ThreadMutableState
 import io.getstream.chat.android.client.test.randomAnswerCastedEvent
 import io.getstream.chat.android.client.test.randomMessageDeletedEvent
+import io.getstream.chat.android.client.test.randomMessageMarkAddedEvent
 import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationReminderDueEvent
@@ -33,19 +34,26 @@ import io.getstream.chat.android.client.test.randomReminderUpdatedEvent
 import io.getstream.chat.android.client.test.randomVoteCastedEvent
 import io.getstream.chat.android.client.test.randomVoteChangedEvent
 import io.getstream.chat.android.client.test.randomVoteRemovedEvent
+import io.getstream.chat.android.models.MarkGroup
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminderInfo
 import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.chat.android.randomMessageReminder
 import io.getstream.chat.android.randomOption
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomReaction
 import io.getstream.chat.android.randomString
+import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -67,6 +75,65 @@ internal class ThreadLogicTest {
         whenever(threadStateLogic.writeThreadState()).doReturn(threadMutableState)
         whenever(threadMutableState.heldReplies).doReturn(emptyMap())
         threadLogic = ThreadLogic(threadStateLogic, TestScope())
+    }
+
+    @Test
+    fun `Given a mark on a reply by the current user When handleMarkEvents is called Should upsert it with the mark`() {
+        val currentUserId = randomString()
+        val reply = randomMessage(user = randomUser(id = currentUserId), markGroups = emptyMap())
+        val mark = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = reply.id)
+        whenever(threadMutableState.rawMessage).doReturn(MutableStateFlow(mapOf(reply.id to reply)))
+
+        threadLogic.handleMarkEvents(currentUserId, listOf(randomMessageMarkAddedEvent(mark = mark)))
+
+        val expectedMessage = reply.copy(
+            markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(mark))),
+        )
+        verify(threadStateLogic, times(1)).upsertMessages(listOf(expectedMessage))
+    }
+
+    @Test
+    fun `Given two marks on one reply in a batch When handleMarkEvents is called Should upsert it with both`() {
+        val currentUserId = randomString()
+        val reply = randomMessage(user = randomUser(id = currentUserId), markGroups = emptyMap())
+        val first = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = reply.id)
+        val second = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = reply.id)
+        whenever(threadMutableState.rawMessage).doReturn(MutableStateFlow(mapOf(reply.id to reply)))
+
+        threadLogic.handleMarkEvents(
+            currentUserId,
+            listOf(randomMessageMarkAddedEvent(mark = first), randomMessageMarkAddedEvent(mark = second)),
+        )
+
+        val expectedMessage = reply.copy(
+            markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 2, latestBy = listOf(second, first))),
+        )
+        verify(threadStateLogic, times(1)).upsertMessages(listOf(expectedMessage))
+    }
+
+    @Test
+    fun `Given MessageUpdatedEvent on a reply with marks When handleMessageEvents is called Should keep its marks`() {
+        val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
+        val existingMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
+        val updatedMessage = existingMessage.copy(text = randomString(), markGroups = emptyMap())
+        whenever(threadMutableState.rawMessage)
+            .doReturn(MutableStateFlow(mapOf(existingMessage.id to existingMessage)))
+        whenever(threadMutableState.messages).doReturn(MutableStateFlow(emptyList()))
+
+        threadLogic.handleMessageEvents(listOf(randomMessageUpdateEvent(message = updatedMessage)))
+
+        val captor = argumentCaptor<List<Message>>()
+        verify(threadStateLogic).upsertMessages(captor.capture())
+        assertEquals(markGroups, captor.firstValue.single().markGroups)
+    }
+
+    @Test
+    fun `Given a mark on a message the thread does not hold When handleMarkEvents is called Should upsert nothing`() {
+        whenever(threadMutableState.rawMessage).doReturn(MutableStateFlow(emptyMap()))
+
+        threadLogic.handleMarkEvents(randomString(), listOf(randomMessageMarkAddedEvent()))
+
+        verify(threadStateLogic, never()).upsertMessages(any())
     }
 
     @Test

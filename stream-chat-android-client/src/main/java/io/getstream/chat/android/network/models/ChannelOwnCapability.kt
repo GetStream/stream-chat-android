@@ -67,6 +67,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
             "send-custom-events" -> SendCustomEvents
             "send-links" -> SendLinks
             "send-message" -> SendMessage
+            "send-message-mark" -> SendMessageMark
             "send-poll" -> SendPoll
             "send-reaction" -> SendReaction
             "send-reply" -> SendReply
@@ -113,6 +114,7 @@ internal sealed class ChannelOwnCapability(internal val value: String) {
     internal object SendCustomEvents : ChannelOwnCapability("send-custom-events")
     internal object SendLinks : ChannelOwnCapability("send-links")
     internal object SendMessage : ChannelOwnCapability("send-message")
+    internal object SendMessageMark : ChannelOwnCapability("send-message-mark")
     internal object SendPoll : ChannelOwnCapability("send-poll")
     internal object SendReaction : ChannelOwnCapability("send-reaction")
     internal object SendReply : ChannelOwnCapability("send-reply")

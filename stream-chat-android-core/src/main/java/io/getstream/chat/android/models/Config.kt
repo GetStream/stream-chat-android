@@ -189,4 +189,10 @@ public data class Config(
      * the app. The server moves a closer date later, to the first whole minute at least this far ahead.
      */
     val scheduledMessagesMinLeadTimeSeconds: Int? = null,
+
+    /**
+     * The mark types members can put on messages in channels of this type, for example [MessageMark.TYPE_PLAYED].
+     * Empty when message marks are off for the channel type.
+     */
+    val markTypes: List<String> = emptyList(),
 )

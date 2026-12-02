@@ -48,6 +48,7 @@ import io.getstream.chat.android.client.test.randomMemberAddedEvent
 import io.getstream.chat.android.client.test.randomMemberRemovedEvent
 import io.getstream.chat.android.client.test.randomMemberUpdatedEvent
 import io.getstream.chat.android.client.test.randomMessageDeliveredEvent
+import io.getstream.chat.android.client.test.randomMessageMarkAddedEvent
 import io.getstream.chat.android.client.test.randomMessageReadEvent
 import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
@@ -77,7 +78,9 @@ import io.getstream.chat.android.client.test.randomVoteRemovedEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.EventType
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.TypingUser
@@ -90,6 +93,7 @@ import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.chat.android.randomMessageReminder
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomReaction
@@ -373,6 +377,24 @@ internal class ChannelEventHandlerImplTest {
     }
 
     @Test
+    fun `When MessageUpdatedEvent is handled, Then the marks of the local message are kept`() {
+        val markGroups = mapOf(
+            MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())),
+        )
+        val ownMarks = listOf(randomMessageMark())
+        val originalMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups, ownMarks = ownMarks)
+        val updatedMessage = originalMessage.copy(text = "Updated", markGroups = emptyMap(), ownMarks = emptyList())
+        whenever(state.getMessageById(originalMessage.id)).thenReturn(originalMessage)
+
+        handler.handle(randomMessageUpdateEvent(cid = cid, message = updatedMessage))
+
+        val captor = argumentCaptor<Message>()
+        verify(state).updateMessage(captor.capture())
+        assertEquals(markGroups, captor.firstValue.markGroups)
+        assertEquals(ownMarks, captor.firstValue.ownMarks)
+    }
+
+    @Test
     fun `When MessageUpdatedEvent is handled with missing poll, Then original poll is preserved`() {
         val originalPoll = randomPoll()
         val ownReactions = listOf(randomReaction())
@@ -647,6 +669,40 @@ internal class ChannelEventHandlerImplTest {
 
         verify(state).updateMessageFromEvent(eq(message), any())
         assertEquals(oldReactions, enrichedResult!!.ownReactions)
+    }
+
+    @Test
+    fun `When ReactionNewEvent is handled, Then the marks of the local message are kept`() {
+        val markGroups = mapOf(
+            MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())),
+        )
+        val oldMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
+        var enrichedResult: Message? = null
+        whenever(state.updateMessageFromEvent(any(), any())).doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            val enrich = invocation.arguments[1] as (Message, Message) -> Message
+            enrichedResult = enrich(oldMessage, invocation.arguments[0] as Message)
+        }
+        val message = oldMessage.copy(markGroups = emptyMap())
+
+        handler.handle(randomReactionNewEvent(cid = cid, message = message))
+
+        assertEquals(markGroups, enrichedResult!!.markGroups)
+    }
+
+    @Test
+    fun `When MessageMarkAddedEvent is handled, Then the mark is added to the current user's message`() {
+        val message = randomMessage(user = randomUser(id = currentUserId), markGroups = emptyMap())
+        val mark = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)
+
+        handler.handle(randomMessageMarkAddedEvent(cid = cid, mark = mark))
+
+        val captor = argumentCaptor<(Message) -> Message>()
+        verify(state).updateMessageById(eq(message.id), captor.capture())
+        assertEquals(
+            mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(mark))),
+            captor.firstValue(message).markGroups,
+        )
     }
 
     @Test

@@ -31,6 +31,7 @@ import io.getstream.chat.android.client.internal.offline.repository.database.con
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.MapConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.MemberConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.MemberInfoConverter
+import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.MessageMarkConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.ModerationConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.ModerationDetailsConverter
 import io.getstream.chat.android.client.internal.offline.repository.database.converter.internal.OptionConverter
@@ -93,7 +94,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
         DraftMessageEntity::class,
         ScheduledMessageEntity::class,
     ],
-    version = 216,
+    version = 217,
     exportSchema = false,
 )
 @TypeConverters(
@@ -119,6 +120,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
     PushPreferenceConverter::class,
     UserMuteConverter::class,
     UserGroupConverter::class,
+    MessageMarkConverter::class,
 )
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun queryChannelsDao(): QueryChannelsDao

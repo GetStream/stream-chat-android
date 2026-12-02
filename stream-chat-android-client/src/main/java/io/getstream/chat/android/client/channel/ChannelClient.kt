@@ -53,6 +53,7 @@ import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.MessageDeliveredEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -300,6 +301,7 @@ public class ChannelClient internal constructor(
             is ReactionDeletedEvent -> event.cid == cid
             is ReactionNewEvent -> event.cid == cid
             is ReactionUpdateEvent -> event.cid == cid
+            is MessageMarkAddedEvent -> event.cid == cid
             is TypingStartEvent -> event.cid == cid
             is TypingStopEvent -> event.cid == cid
             is ChannelUserBannedEvent -> event.cid == cid
