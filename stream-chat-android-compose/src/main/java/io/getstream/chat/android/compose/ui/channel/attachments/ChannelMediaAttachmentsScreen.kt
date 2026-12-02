@@ -143,7 +143,7 @@ internal fun ChannelMediaAttachmentsItem(
 ) {
     val attachment = item.attachment
     val data = attachment.upload ?: when {
-        attachment.isImage() -> attachment.imageUrl
+        attachment.isImage() -> attachment.imageUrl ?: attachment.assetUrl ?: attachment.thumbUrl
         attachment.isVideo() -> attachment.videoThumbnailImageData(attachment.thumbUrl)
         else -> attachment.thumbUrl
     }

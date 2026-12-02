@@ -34,7 +34,7 @@ internal class AttachmentGalleryPagerAdapter(
 
         return when (attachment.type) {
             AttachmentType.IMAGE -> AttachmentGalleryImagePageFragment.create(
-                imageUrl = attachment.imageUrl,
+                imageUrl = attachment.imageUrl ?: attachment.assetUrl ?: attachment.thumbUrl,
                 imageClickListener = mediaClickListener,
             )
             AttachmentType.VIDEO -> AttachmentGalleryVideoPageFragment.create(
