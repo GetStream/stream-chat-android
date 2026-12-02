@@ -19,14 +19,13 @@ package io.getstream.chat.android.compose.ui.messages.composer.schedule
 import android.text.format.DateFormat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -74,33 +73,28 @@ internal fun ScheduleMessageDatePicker(
                 year in Date(firstDay).utcYear()..Date(lastDay).utcYear()
         },
     )
-    val colors = DatePickerDefaults.colors(
-        containerColor = ChatTheme.colors.backgroundCoreElevation1,
-        selectedDayContainerColor = ChatTheme.colors.accentPrimary,
-        selectedDayContentColor = ChatTheme.colors.textOnAccent,
-        todayDateBorderColor = ChatTheme.colors.accentPrimary,
-        todayContentColor = ChatTheme.colors.accentPrimary,
-        selectedYearContainerColor = ChatTheme.colors.accentPrimary,
-        selectedYearContentColor = ChatTheme.colors.textOnAccent,
-    )
-    DatePickerDialog(
-        // The dialog renders in its own window, which the app-level `testTagsAsResourceId` does not reach.
-        modifier = Modifier
-            .testTag("Stream_ScheduleMessageDatePicker")
-            .semantics { testTagsAsResourceId = true },
-        onDismissRequest = onDismiss,
-        colors = colors,
-        confirmButton = {
-            DialogButton(text = stringResource(R.string.stream_compose_schedule_message_ok)) {
-                state.selectedDateMillis?.let { utcDay -> onDatePicked(date.withDay(utcDay)) }
-                onDismiss()
-            }
-        },
-        dismissButton = {
-            DialogButton(text = stringResource(R.string.stream_compose_schedule_message_cancel), onClick = onDismiss)
-        },
-    ) {
-        DatePicker(state = state, colors = colors)
+    PickerTheme {
+        DatePickerDialog(
+            // The dialog renders in its own window, which the app-level `testTagsAsResourceId` does not reach.
+            modifier = Modifier
+                .testTag("Stream_ScheduleMessageDatePicker")
+                .semantics { testTagsAsResourceId = true },
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                DialogButton(text = stringResource(R.string.stream_compose_schedule_message_ok)) {
+                    state.selectedDateMillis?.let { utcDay -> onDatePicked(date.withDay(utcDay)) }
+                    onDismiss()
+                }
+            },
+            dismissButton = {
+                DialogButton(
+                    text = stringResource(R.string.stream_compose_schedule_message_cancel),
+                    onClick = onDismiss,
+                )
+            },
+        ) {
+            DatePicker(state = state)
+        }
     }
 }
 
@@ -125,39 +119,59 @@ internal fun ScheduleMessageTimePicker(
         initialMinute = calendar.get(Calendar.MINUTE),
         is24Hour = DateFormat.is24HourFormat(context),
     )
-    AlertDialog(
-        // The dialog renders in its own window, which the app-level `testTagsAsResourceId` does not reach.
-        modifier = Modifier
-            .testTag("Stream_ScheduleMessageTimePicker")
-            .semantics { testTagsAsResourceId = true },
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.stream_compose_schedule_message_enter_time)) },
-        text = {
-            TimeInput(
-                state = state,
-                colors = TimePickerDefaults.colors(
-                    timeSelectorSelectedContainerColor = ChatTheme.colors.backgroundUtilitySelected,
-                    timeSelectorSelectedContentColor = ChatTheme.colors.accentPrimary,
-                    periodSelectorSelectedContainerColor = ChatTheme.colors.backgroundUtilitySelected,
-                    periodSelectorSelectedContentColor = ChatTheme.colors.accentPrimary,
-                ),
-            )
-        },
-        containerColor = ChatTheme.colors.backgroundCoreElevation1,
-        titleContentColor = ChatTheme.colors.textPrimary,
-        confirmButton = {
-            DialogButton(text = stringResource(R.string.stream_compose_schedule_message_ok)) {
-                calendar.set(Calendar.HOUR_OF_DAY, state.hour)
-                calendar.set(Calendar.MINUTE, state.minute)
-                calendar.set(Calendar.SECOND, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                onTimePicked(calendar.time)
-                onDismiss()
-            }
-        },
-        dismissButton = {
-            DialogButton(text = stringResource(R.string.stream_compose_schedule_message_cancel), onClick = onDismiss)
-        },
+    PickerTheme {
+        AlertDialog(
+            // The dialog renders in its own window, which the app-level `testTagsAsResourceId` does not reach.
+            modifier = Modifier
+                .testTag("Stream_ScheduleMessageTimePicker")
+                .semantics { testTagsAsResourceId = true },
+            onDismissRequest = onDismiss,
+            title = { Text(text = stringResource(R.string.stream_compose_schedule_message_enter_time)) },
+            text = { TimeInput(state = state) },
+            confirmButton = {
+                DialogButton(text = stringResource(R.string.stream_compose_schedule_message_ok)) {
+                    calendar.set(Calendar.HOUR_OF_DAY, state.hour)
+                    calendar.set(Calendar.MINUTE, state.minute)
+                    calendar.set(Calendar.SECOND, 0)
+                    calendar.set(Calendar.MILLISECOND, 0)
+                    onTimePicked(calendar.time)
+                    onDismiss()
+                }
+            },
+            dismissButton = {
+                DialogButton(
+                    text = stringResource(R.string.stream_compose_schedule_message_cancel),
+                    onClick = onDismiss,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * Gives the Material pickers the [ChatTheme] colors. The pickers take their colors from [MaterialTheme.colorScheme],
+ * and some colors of the time input can't be set any other way.
+ */
+@Composable
+private fun PickerTheme(content: @Composable () -> Unit) {
+    val colors = ChatTheme.colors
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = colors.accentPrimary,
+            onPrimary = colors.textOnAccent,
+            primaryContainer = colors.backgroundUtilitySelected,
+            onPrimaryContainer = colors.accentPrimary,
+            tertiaryContainer = colors.backgroundUtilitySelected,
+            onTertiaryContainer = colors.accentPrimary,
+            surfaceContainerHigh = colors.backgroundCoreElevation1,
+            surfaceContainerHighest = colors.backgroundCoreSurfaceDefault,
+            onSurface = colors.textPrimary,
+            onSurfaceVariant = colors.textSecondary,
+            outline = colors.borderCoreDefault,
+            outlineVariant = colors.borderCoreSubtle,
+            error = colors.accentError,
+        ),
+        content = content,
     )
 }
 
