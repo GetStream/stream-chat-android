@@ -1754,6 +1754,7 @@ public final class io/getstream/chat/android/ai/compose/ui/component/internal/Co
 	public static final field INSTANCE Lio/getstream/chat/android/ai/compose/ui/component/internal/ComposableSingletons$RichTextKt;
 	public fun <init> ()V
 	public final fun getLambda$-1485754247$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function4;
+	public final fun getLambda$-911934354$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function5;
 	public final fun getLambda$1811339457$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1855231261$stream_chat_android_ai_compose_release ()Lkotlin/jvm/functions/Function3;
 }
