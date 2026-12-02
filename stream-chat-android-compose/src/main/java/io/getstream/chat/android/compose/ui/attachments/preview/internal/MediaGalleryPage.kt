@@ -106,7 +106,7 @@ internal fun MediaGalleryImagePage(
     ) {
         // The resizer is carried into this standalone Activity via MediaGalleryInjector (it isn't serializable),
         // and the legacy resizing config travels through the Intent; both are read here from the Activity's ChatTheme.
-        val data = attachment.imageUrl?.applyStreamCdnImageResizing(
+        val data = (attachment.imageUrl ?: attachment.thumbUrl)?.applyStreamCdnImageResizing(
             ChatTheme.streamCdnImageResizing,
             ChatTheme.streamCdnImageResizer,
         )
