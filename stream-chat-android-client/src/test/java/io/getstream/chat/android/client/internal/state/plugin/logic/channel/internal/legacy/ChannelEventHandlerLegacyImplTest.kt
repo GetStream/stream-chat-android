@@ -214,7 +214,7 @@ internal class ChannelEventHandlerLegacyImplTest {
     @Test
     fun `When MessageUpdatedEvent is handled, Then the marks of the local message are kept`() {
         val localMarks = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
-        val originalMessage = randomMessage(markGroups = localMarks)
+        val originalMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = localMarks)
         val updatedMessage = originalMessage.copy(text = "Updated", markGroups = emptyMap())
         whenever(mutableState.visibleMessages).thenReturn(MutableStateFlow(mapOf(originalMessage.id to originalMessage)))
         whenever(mutableState.getMessageById(originalMessage.id)).thenReturn(originalMessage)

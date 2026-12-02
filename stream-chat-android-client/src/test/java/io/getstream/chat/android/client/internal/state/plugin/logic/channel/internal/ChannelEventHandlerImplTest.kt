@@ -382,7 +382,7 @@ internal class ChannelEventHandlerImplTest {
             MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())),
         )
         val ownMarks = listOf(randomMessageMark())
-        val originalMessage = randomMessage(markGroups = markGroups, ownMarks = ownMarks)
+        val originalMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups, ownMarks = ownMarks)
         val updatedMessage = originalMessage.copy(text = "Updated", markGroups = emptyMap(), ownMarks = emptyList())
         whenever(state.getMessageById(originalMessage.id)).thenReturn(originalMessage)
 
@@ -676,7 +676,7 @@ internal class ChannelEventHandlerImplTest {
         val markGroups = mapOf(
             MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())),
         )
-        val oldMessage = randomMessage(markGroups = markGroups)
+        val oldMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
         var enrichedResult: Message? = null
         whenever(state.updateMessageFromEvent(any(), any())).doAnswer { invocation ->
             @Suppress("UNCHECKED_CAST")

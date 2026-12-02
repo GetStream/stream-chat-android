@@ -115,7 +115,7 @@ internal class MessageMarksTest {
     fun `A message without marks takes the marks of its local copy`() {
         val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
         val ownMarks = listOf(randomMessageMark())
-        val local = randomMessage(markGroups = markGroups, ownMarks = ownMarks)
+        val local = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups, ownMarks = ownMarks)
         val incoming = local.copy(text = randomString(), markGroups = emptyMap(), ownMarks = emptyList())
 
         incoming.withMarksFrom(local) shouldBeEqualTo incoming.copy(markGroups = markGroups, ownMarks = ownMarks)
@@ -133,6 +133,17 @@ internal class MessageMarksTest {
         )
 
         incoming.withMarksFrom(local) shouldBeEqualTo incoming
+    }
+
+    @Test
+    fun `A deleted message does not take the marks of its local copy`() {
+        val local = randomMessage(
+            markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark()))),
+            ownMarks = listOf(randomMessageMark()),
+        )
+        val deleted = local.copy(deletedAt = randomDate(), markGroups = emptyMap(), ownMarks = emptyList())
+
+        deleted.withMarksFrom(local) shouldBeEqualTo deleted
     }
 
     @Test

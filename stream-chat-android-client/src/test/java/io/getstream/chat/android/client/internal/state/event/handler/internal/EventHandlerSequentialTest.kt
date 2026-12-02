@@ -655,7 +655,7 @@ internal class EventHandlerSequentialTest {
     fun `When handling MessageUpdatedEvent, The stored marks of the message should be kept`() = runTest {
         // given
         val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
-        val storedMessage = randomMessage(user = currentUser, markGroups = markGroups)
+        val storedMessage = randomMessage(deletedAt = null, deletedForMe = false, user = currentUser, markGroups = markGroups)
         val event = randomMessageUpdateEvent(
             cid = storedMessage.cid,
             message = storedMessage.copy(text = randomString(), markGroups = emptyMap()),

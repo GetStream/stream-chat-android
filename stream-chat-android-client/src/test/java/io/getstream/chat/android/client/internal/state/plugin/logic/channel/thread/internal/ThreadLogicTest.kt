@@ -114,7 +114,7 @@ internal class ThreadLogicTest {
     @Test
     fun `Given MessageUpdatedEvent on a reply with marks When handleMessageEvents is called Should keep its marks`() {
         val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
-        val existingMessage = randomMessage(markGroups = markGroups)
+        val existingMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
         val updatedMessage = existingMessage.copy(text = randomString(), markGroups = emptyMap())
         whenever(threadMutableState.rawMessage)
             .doReturn(MutableStateFlow(mapOf(existingMessage.id to existingMessage)))

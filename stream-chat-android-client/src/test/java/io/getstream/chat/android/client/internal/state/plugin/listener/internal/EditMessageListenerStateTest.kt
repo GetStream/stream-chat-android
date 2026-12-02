@@ -199,7 +199,7 @@ internal class EditMessageListenerStateTest {
         whenever(logicRegistry.getActiveQueryThreadsLogic()) doReturn emptyList()
         whenever(logicRegistry.threadFromMessage(any())) doReturn null
         val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
-        val originalMessage = randomMessage(markGroups = markGroups)
+        val originalMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
         // The edit response carries no marks.
         val response = originalMessage.copy(markGroups = emptyMap())
 

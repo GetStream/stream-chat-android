@@ -96,7 +96,7 @@ internal class EditMessageListenerDatabaseTest {
     @Test
     fun `when messages edit is completed, the marks of the edited message are kept`() = runTest {
         val markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())))
-        val originalMessage = randomMessage(markGroups = markGroups)
+        val originalMessage = randomMessage(deletedAt = null, deletedForMe = false, markGroups = markGroups)
         // The edit response carries no marks.
         val response = originalMessage.copy(markGroups = emptyMap())
 
