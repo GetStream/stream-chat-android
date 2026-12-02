@@ -46,8 +46,10 @@ import io.getstream.chat.android.randomUser
 import io.getstream.chat.android.test.TestCoroutineExtension
 import io.getstream.chat.android.test.asCall
 import io.getstream.result.Result
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -55,6 +57,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.internal.verification.Times
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -190,14 +193,22 @@ internal class ChatClientDebuggerTest {
         val channelId = "general"
         val message = Message(id = "id_1", text = "test-message")
         val isRetrying = false
-        whenever(attachmentsSender.sendAttachments(any(), any(), any(), any())) doReturn Result.Success(message)
+        val attachmentsSent = CompletableDeferred<Unit>()
+        whenever(attachmentsSender.sendAttachments(any(), any(), any(), any())) doSuspendableAnswer {
+            attachmentsSent.await()
+            Result.Success(message)
+        }
         whenever(api.sendMessage(any(), any(), any())) doReturn message.asCall()
 
         /* When */
-        listOf(
+        // The first send stays in flight until both have started, so the second joins it.
+        val sends = listOf(
             async { client.sendMessage(channelType, channelId, message, isRetrying).await() },
             async { client.sendMessage(channelType, channelId, message, isRetrying).await() },
-        ).awaitAll()
+        )
+        runCurrent()
+        attachmentsSent.complete(Unit)
+        sends.awaitAll()
 
         /* Then */
         verify(sendMessageDebugger, Times(1)).onStart(any())
