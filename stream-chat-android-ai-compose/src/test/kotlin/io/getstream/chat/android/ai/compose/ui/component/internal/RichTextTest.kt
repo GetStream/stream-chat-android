@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +73,38 @@ internal class RichTextTest {
 
         rule.onNodeWithText("val answer = 42", substring = true, useUnmergedTree = true).assertExists()
     }
+
+    @Test
+    fun `a code block too long to highlight shows its code without highlighting`() {
+        val short = "val answer = 42"
+        val long = "val long = 1\n".repeat(800)
+        rule.setContent { RichText(text = "```kotlin\n$short\n```\n\n```kotlin\n$long```") }
+
+        rule.waitUntil(timeoutMillis = 5_000) { isHighlighted(short) }
+        rule.onNodeWithText("val long = 1", substring = true, useUnmergedTree = true).assertExists()
+        assertFalse(becomesHighlighted("val long = 1"))
+    }
+
+    @Test
+    fun `an indented code block too long to highlight shows its code without highlighting`() {
+        val long = "    val long = 1\n".repeat(800)
+        rule.setContent { RichText(text = "```kotlin\nval answer = 42\n```\n\nExample:\n\n$long") }
+
+        rule.waitUntil(timeoutMillis = 5_000) { isHighlighted("val answer = 42") }
+        rule.onNodeWithText("val long = 1", substring = true, useUnmergedTree = true).assertExists()
+        assertFalse(becomesHighlighted("val long = 1"))
+    }
+
+    // Whether the code block showing [code] gets syntax highlighting, which lands in the background.
+    private fun becomesHighlighted(code: String): Boolean =
+        runCatching { rule.waitUntil(timeoutMillis = 3_000) { isHighlighted(code) } }.isSuccess
+
+    // Whether the code block showing [code] has any syntax highlighting.
+    private fun isHighlighted(code: String): Boolean = rule
+        .onNodeWithText(code, substring = true, useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .config[SemanticsProperties.Text]
+        .any { it.spanStyles.isNotEmpty() }
 
     @Test
     fun `a chart that is still streaming shows as code until its fence closes`() {
