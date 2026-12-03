@@ -37,7 +37,6 @@ import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.NoOpImageTransformerImpl
 import com.mikepenz.markdown.model.ReferenceLinkHandler
-import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import org.intellij.markdown.IElementType
@@ -119,7 +118,7 @@ public fun AIMarkdown(
             if (tooDeep) {
                 PlainText(text, modifier)
             } else {
-                MarkdownBlocks(state, components, links, modifier)
+                MarkdownBlocks(state.node, state.content, components, links, modifier)
             }
         },
         error = { modifier -> PlainText(text, modifier) },
@@ -135,19 +134,22 @@ private val NoImages = NoOpImageTransformerImpl()
 /**
  * Draws each top-level block of the reply on its own, so a reply that grows while it streams
  * redraws only the blocks that changed rather than all of them.
+ *
+ * Not `State.Success`: the release javadoc task cannot read that sealed class and fails the build.
  */
 @Composable
 private fun MarkdownBlocks(
-    state: State.Success,
+    root: ASTNode,
+    content: String,
     components: MarkdownComponents,
     links: ReplyLinks,
     modifier: Modifier,
 ) {
     Column(modifier) {
-        state.node.children.forEachIndexed { index, node ->
+        root.children.forEachIndexed { index, node ->
             // What the block's reference links resolve to, the only links it reads while it's drawn.
-            val blockLinks = referenceLabels(node, state.content).associateWith(links::find)
-            key(index) { MarkdownBlock(BlockSource(node, state.content, blockLinks), components) }
+            val blockLinks = referenceLabels(node, content).associateWith(links::find)
+            key(index) { MarkdownBlock(BlockSource(node, content, blockLinks), components) }
         }
     }
 }
