@@ -97,14 +97,16 @@ internal class MessageActionsTest : PaparazziComposeTest {
             user = PreviewUserData.user1,
             markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = emptyList())),
         )
-        val selectedMessageSnapshot = SelectedMessageSnapshot(
-            bounds = Rect.Zero,
-            groupPosition = MessagePosition.NONE,
-            playedMarksEnabled = true,
-            channelMemberCount = 2,
+        val selectedMessageSnapshot = mutableStateOf<SelectedMessageSnapshot?>(
+            SelectedMessageSnapshot(
+                bounds = Rect.Zero,
+                groupPosition = MessagePosition.NONE,
+                playedMarksEnabled = true,
+                channelMemberCount = 2,
+            ),
         )
         snapshot(isInDarkMode = false) {
-            CompositionLocalProvider(LocalSelectedMessageSnapshot provides mutableStateOf(selectedMessageSnapshot)) {
+            CompositionLocalProvider(LocalSelectedMessageSnapshot provides selectedMessageSnapshot) {
                 MessageActions(
                     message = message,
                     messageOptions = defaultMessageOptionsState(
