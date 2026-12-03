@@ -203,7 +203,7 @@ public fun AudioRecordAttachmentContentItem(
     val outlineColor = if (isMine) colors.chatBorderOnChatOutgoing else colors.chatBorderOnChatIncoming
     val textColor = MessageStyling.textColor(isMine, colors)
 
-    val transcript = attachment.voiceTranscript?.takeIf { it.hasResult }
+    val transcript = attachment.voiceTranscript?.takeIf { it.isShown }
     Column(modifier = modifier) {
         AudioRecordAttachmentContentItemBase(
             attachment = attachment,

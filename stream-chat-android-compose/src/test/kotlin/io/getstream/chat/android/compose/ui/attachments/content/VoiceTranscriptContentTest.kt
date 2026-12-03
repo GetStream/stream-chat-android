@@ -112,10 +112,10 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     }
 
     @Test
-    fun `a pending transcript shows nothing yet`() {
+    fun `a pending transcript shows that it is on its way`() {
         setContent(VoiceTranscript(status = VoiceTranscriptStatus.PENDING))
 
-        composeTestRule.onNodeWithText("No speech detected").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Transcribing…").assertIsDisplayed()
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 

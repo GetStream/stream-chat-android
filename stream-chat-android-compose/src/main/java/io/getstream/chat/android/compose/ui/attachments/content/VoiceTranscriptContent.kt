@@ -16,6 +16,11 @@
 
 package io.getstream.chat.android.compose.ui.attachments.content
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,9 +84,17 @@ internal val VoiceTranscript.hasResult: Boolean
         else -> !text.isNullOrBlank() || error != null
     }
 
+/** Whether the transcript is on its way. */
+internal val VoiceTranscript.isPending: Boolean
+    get() = status == VoiceTranscriptStatus.PENDING
+
+/** Whether the transcript has something to show under the player: a result, or that it is on its way. */
+internal val VoiceTranscript.isShown: Boolean
+    get() = isPending || hasResult
+
 /**
- * The transcript of a voice recording, shown under its player: the text, or the reason there is none. Shows nothing
- * for a transcript without a result yet.
+ * The transcript of a voice recording, shown under its player: the text, the reason there is none, or that it is on
+ * its way. Shows nothing for a transcript with nothing to show.
  *
  * @param transcript The transcript of the recording.
  * @param isMine Whether the message is from the current user.
@@ -89,7 +107,7 @@ internal fun VoiceTranscriptContent(
     onViewFullTranscript: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!transcript.hasResult) return
+    if (!transcript.isShown) return
     val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
     Column(
         modifier = modifier
@@ -103,6 +121,7 @@ internal fun VoiceTranscriptContent(
         verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
     ) {
         when {
+            transcript.isPending -> TranscribingHeader(color = MessageStyling.textColor(isMine))
             transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_unavailable),
                 color = ChatTheme.colors.textTertiary,
@@ -256,6 +275,62 @@ private fun TranscriptHeader(
     }
 }
 
+/** "Transcribing..." with a highlight sweeping across the label, in [color]. */
+@Composable
+internal fun TranscribingHeader(color: Color, modifier: Modifier = Modifier) {
+    val baseColor = color.copy(alpha = TranscribingBaseAlpha)
+    val sweep by rememberInfiniteTransition(label = "transcribing").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(TranscribingSweepMillis, easing = LinearEasing)),
+        label = "sweep",
+    )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.stream_design_ic_sparkle),
+            contentDescription = null,
+            tint = baseColor,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            modifier = Modifier
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    // Read in the draw phase, so the sweep redraws the label without recomposing it.
+                    val halfBand = size.width * HighlightHalfWidth
+                    val center = -halfBand + sweep * (size.width + 2 * halfBand)
+                    drawRect(
+                        // Clamped outside the band, so the rest of the label keeps the base opacity.
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(BaseMask, Color.Black, BaseMask),
+                            startX = center - halfBand,
+                            endX = center + halfBand,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            text = stringResource(R.string.stream_compose_voice_transcript_transcribing),
+            style = ChatTheme.typography.metadataEmphasis,
+            color = color,
+        )
+    }
+}
+
+/** Opacity of the "Transcribing..." label outside the sweeping highlight. */
+private const val TranscribingBaseAlpha = 0.4f
+
+private const val TranscribingSweepMillis = 1500
+
+private val BaseMask = Color.Black.copy(alpha = TranscribingBaseAlpha)
+
+/** Half the width of the sweeping highlight, as a fraction of the label width. */
+private const val HighlightHalfWidth = 0.2f
+
 @Preview(showBackground = true)
 @Composable
 private fun VoiceTranscriptContentPreview() {
@@ -268,6 +343,11 @@ private fun VoiceTranscriptContentPreview() {
                         "section. Can you take another look before then? I'll also send the revised numbers tonight.",
                     languages = listOf(TranscriptLanguage("en")),
                 ),
+                isMine = false,
+                onViewFullTranscript = {},
+            )
+            VoiceTranscriptContent(
+                transcript = VoiceTranscript(status = VoiceTranscriptStatus.PENDING),
                 isMine = false,
                 onViewFullTranscript = {},
             )
