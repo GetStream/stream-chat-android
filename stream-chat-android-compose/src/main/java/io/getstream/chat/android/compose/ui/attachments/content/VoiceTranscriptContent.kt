@@ -56,8 +56,9 @@ import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
+import java.text.BreakIterator
 
-/** Characters of a transcript shown in the bubble before it is cut. */
+/** Characters, as users see them, of a transcript shown in the bubble before it is cut. */
 private const val PreviewLength = 400
 
 /**
@@ -187,18 +188,18 @@ private fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
 }
 
 /**
- * The start of a transcript too long to show in full in the bubble: cut at [PreviewLength] characters, at the last
- * whole word, and ending with an ellipsis. Null when the transcript fits.
+ * The start of a transcript too long to show in full in the bubble: cut after [PreviewLength] characters as users see
+ * them, at the last whole word, and ending with an ellipsis. Null when the transcript fits.
  */
 internal fun String.transcriptPreview(): String? {
-    if (length <= PreviewLength) return null
-    val wordEnd = if (this[PreviewLength].isWhitespace()) {
-        PreviewLength
-    } else {
-        substring(0, PreviewLength).indexOfLast(Char::isWhitespace).takeIf { it > 0 }
-    }
-    // A single word longer than the preview is cut mid-word, without splitting a surrogate pair.
-    val end = wordEnd ?: if (this[PreviewLength - 1].isHighSurrogate()) PreviewLength - 1 else PreviewLength
+    val characters = BreakIterator.getCharacterInstance().also { it.setText(this) }
+    characters.first()
+    // Counts characters as users see them, so an emoji or an accented letter made of several code points counts once.
+    val cut = characters.next(PreviewLength)
+    if (cut == BreakIterator.DONE || cut == length) return null
+    val wordEnd = if (this[cut].isWhitespace()) cut else substring(0, cut).indexOfLast(Char::isWhitespace)
+    // A single word longer than the preview is cut mid-word, at a character boundary.
+    val end = wordEnd.takeIf { it > 0 } ?: cut
     return substring(0, end).trimEnd() + "\u2026"
 }
 
