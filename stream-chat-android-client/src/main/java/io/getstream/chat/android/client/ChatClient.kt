@@ -1811,7 +1811,7 @@ internal constructor(
             // With no user set, the data left on the device is the stored user's.
             val flushedRepositoryFacade = disconnectedRepositoryFacade
                 ?: getStoredUser()?.let { createRepositoryFacade(createRepositoryFactory(it)) }
-            flushedRepositoryFacade?.clear()
+            flushedRepositoryFacade?.clearAndClose()
             userCredentialStorage.clear()
         }
 

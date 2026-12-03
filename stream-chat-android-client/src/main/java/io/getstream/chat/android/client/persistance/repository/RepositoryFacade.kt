@@ -267,6 +267,14 @@ public class RepositoryFacade private constructor(
         scheduledMessageRepository.clear()
     }
 
+    /**
+     * Clears the stored data in the last write of these repositories. A later write to them is refused, so nothing
+     * still running stores data again.
+     */
+    internal suspend fun clearAndClose() {
+        store?.close { clear() } ?: clear()
+    }
+
     @InternalStreamChatApi
     public companion object {
 
