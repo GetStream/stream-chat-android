@@ -159,10 +159,15 @@ internal abstract class ChatDatabase : RoomDatabase() {
                             }
                         },
                     )
-                    .apply { writeCheck?.let { openHelperFactory(it.wrap(FrameworkSQLiteOpenHelperFactory())) } }
-                    .build()
-                    .also { it.writeCheck = writeCheck }
+                    .let { build(it, writeCheck) }
             }
         }
+
+        /** Builds the database with [writeCheck] over its statements, or with no check when it is null. */
+        fun build(builder: Builder<ChatDatabase>, writeCheck: WriteOutsideStoreCheck?): ChatDatabase =
+            builder
+                .apply { writeCheck?.let { openHelperFactory(it.wrap(FrameworkSQLiteOpenHelperFactory())) } }
+                .build()
+                .also { it.writeCheck = writeCheck }
     }
 }

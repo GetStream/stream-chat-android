@@ -118,7 +118,7 @@ internal class RepositoryFacadeWriteIntegrationTests : BaseRepositoryFacadeInteg
     fun `Given a stored thread When a reply is stored Should add the reply to the stored thread`() =
         runWriteTest {
             // Stored without the repository, so the write reads the thread from the database
-            chatDatabase.threadDao().insertThread(thread.toEntity())
+            repositoryFacade.write { chatDatabase.threadDao().insertThread(thread.toEntity()) }
             val reply = randomMessage(
                 cid = channel.cid,
                 user = user,
