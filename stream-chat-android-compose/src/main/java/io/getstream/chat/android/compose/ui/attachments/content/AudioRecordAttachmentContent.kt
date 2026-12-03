@@ -70,6 +70,7 @@ import io.getstream.chat.android.compose.ui.theme.ChatPreviewTheme
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.compose.ui.theme.VoiceTranscriptContentParams
 import io.getstream.chat.android.compose.ui.util.applyIf
 import io.getstream.chat.android.compose.ui.util.senderAwareDescription
 import io.getstream.chat.android.compose.viewmodel.messages.AudioPlayerViewModel
@@ -223,7 +224,14 @@ public fun AudioRecordAttachmentContentItem(
             },
         )
         if (transcript != null) {
-            VoiceTranscriptContent(transcript = transcript, isMine = isMine)
+            ChatTheme.componentFactory.VoiceTranscriptContent(
+                params = VoiceTranscriptContentParams(
+                    attachment = attachment,
+                    transcript = transcript,
+                    isMine = isMine,
+                    onViewFullTranscript = rememberOpenFullTranscript(),
+                ),
+            )
         }
     }
 }

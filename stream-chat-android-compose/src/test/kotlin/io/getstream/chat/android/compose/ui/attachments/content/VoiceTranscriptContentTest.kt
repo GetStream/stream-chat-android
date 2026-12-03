@@ -16,6 +16,8 @@
 
 package io.getstream.chat.android.compose.ui.attachments.content
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,9 +27,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.test.MockedChatClientTest
+import io.getstream.chat.android.compose.ui.theme.ChatComponentFactory
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.DefaultChatComponentFactory
+import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
+import io.getstream.chat.android.compose.ui.theme.VoiceTranscriptContentParams
+import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
+import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,7 +77,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         composeTestRule.setContent {
             ChatTheme {
                 FullTranscriptSheetHost {
-                    if (showMessage) VoiceTranscriptContent(transcript = VoiceTranscript(text = text), isMine = false)
+                    if (showMessage) VoiceRecording(VoiceTranscript(text = text))
                 }
             }
         }
@@ -109,12 +118,55 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         composeTestRule.onNodeWithText("Transcript unavailable").assertIsDisplayed()
     }
 
-    private fun setContent(transcript: VoiceTranscript) {
-        composeTestRule.setContent {
-            ChatTheme {
-                VoiceTranscriptContent(transcript = transcript, isMine = false)
+    @Test
+    fun `the transcript slot replaces the transcript under the player`() {
+        val factory = object : ChatComponentFactory {
+            @Composable
+            override fun VoiceTranscriptContent(params: VoiceTranscriptContentParams) {
+                Text("Custom: ${params.transcript.text}")
             }
         }
+
+        setContent(VoiceTranscript(text = "Running late."), factory)
+
+        composeTestRule.onNodeWithText("Custom: Running late.").assertIsDisplayed()
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the sheet slot replaces the full transcript sheet`() {
+        val text = "word ".repeat(100).trim()
+        val factory = object : ChatComponentFactory {
+            @Composable
+            override fun FullTranscriptSheet(params: FullTranscriptSheetParams) {
+                Text("Custom sheet: ${params.text.length}")
+            }
+        }
+        setContent(VoiceTranscript(text = text), factory)
+
+        composeTestRule.onNodeWithText(VIEW_FULL).performClick()
+
+        composeTestRule.onNodeWithText("Custom sheet: ${text.length}").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text).assertDoesNotExist()
+    }
+
+    private fun setContent(
+        transcript: VoiceTranscript,
+        componentFactory: ChatComponentFactory = DefaultChatComponentFactory(),
+    ) {
+        composeTestRule.setContent {
+            ChatTheme(componentFactory = componentFactory) {
+                VoiceRecording(transcript)
+            }
+        }
+    }
+
+    @Composable
+    private fun VoiceRecording(transcript: VoiceTranscript) {
+        AudioRecordAttachmentContentItem(
+            attachment = Attachment(type = AttachmentType.AUDIO_RECORDING, voiceTranscript = transcript),
+            playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
+        )
     }
 
     private companion object {

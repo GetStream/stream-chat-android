@@ -3657,6 +3657,7 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun DirectChannelInfoTopBar (Lio/getstream/chat/android/compose/ui/theme/DirectChannelInfoTopBarParams;Landroidx/compose/runtime/Composer;I)V
 	public fun FileAttachmentContent (Lio/getstream/chat/android/compose/ui/theme/FileAttachmentContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun FileAttachmentItem (Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;Landroidx/compose/runtime/Composer;I)V
+	public fun FullTranscriptSheet (Lio/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams;Landroidx/compose/runtime/Composer;I)V
 	public fun GiphyAttachmentContent (Lio/getstream/chat/android/compose/ui/theme/GiphyAttachmentContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun GroupChannelInfoAddMembersButton (Lio/getstream/chat/android/compose/ui/theme/GroupChannelInfoAddMembersButtonParams;Landroidx/compose/runtime/Composer;I)V
 	public fun GroupChannelInfoAvatarContainer (Lio/getstream/chat/android/compose/ui/theme/GroupChannelInfoAvatarContainerParams;Landroidx/compose/runtime/Composer;I)V
@@ -3791,6 +3792,7 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun ThreadListLoadingContent (Lio/getstream/chat/android/compose/ui/theme/ThreadListLoadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ThreadListLoadingMoreContent (Lio/getstream/chat/android/compose/ui/theme/ThreadListLoadingMoreContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UserAvatar (Lio/getstream/chat/android/compose/ui/theme/UserAvatarParams;Landroidx/compose/runtime/Composer;I)V
+	public fun VoiceTranscriptContent (Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun messageListItemModifier (Landroidx/compose/foundation/lazy/LazyItemScope;Lio/getstream/chat/android/compose/ui/theme/MessageListItemModifierParams;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
@@ -3869,6 +3871,7 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun DirectChannelInfoTopBar (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/DirectChannelInfoTopBarParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun FileAttachmentContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/FileAttachmentContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun FileAttachmentItem (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun FullTranscriptSheet (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun GiphyAttachmentContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/GiphyAttachmentContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun GroupChannelInfoAddMembersButton (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/GroupChannelInfoAddMembersButtonParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun GroupChannelInfoAvatarContainer (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/GroupChannelInfoAvatarContainerParams;Landroidx/compose/runtime/Composer;I)V
@@ -4003,6 +4006,7 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun ThreadListLoadingContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ThreadListLoadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ThreadListLoadingMoreContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ThreadListLoadingMoreContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UserAvatar (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UserAvatarParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun VoiceTranscriptContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun messageListItemModifier (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/lazy/LazyItemScope;Lio/getstream/chat/android/compose/ui/theme/MessageListItemModifierParams;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
@@ -4185,6 +4189,20 @@ public final class io/getstream/chat/android/compose/ui/theme/FileAttachmentItem
 	public final fun getShowFileSize ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
 	public final fun isMine ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lio/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/FullTranscriptSheetParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -6920,6 +6938,27 @@ public final class io/getstream/chat/android/compose/ui/theme/UserAvatarParams {
 	public final fun getShowIndicator ()Z
 	public final fun getUser ()Lio/getstream/chat/android/models/User;
 	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lio/getstream/chat/android/models/Attachment;
+	public final fun component2 ()Lio/getstream/chat/android/models/VoiceTranscript;
+	public final fun component3 ()Z
+	public final fun component4 ()Lkotlin/jvm/functions/Function1;
+	public final fun component5 ()Landroidx/compose/ui/Modifier;
+	public final fun copy (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachment ()Lio/getstream/chat/android/models/Attachment;
+	public final fun getModifier ()Landroidx/compose/ui/Modifier;
+	public final fun getOnViewFullTranscript ()Lkotlin/jvm/functions/Function1;
+	public final fun getTranscript ()Lio/getstream/chat/android/models/VoiceTranscript;
+	public fun hashCode ()I
+	public final fun isMine ()Z
 	public fun toString ()Ljava/lang/String;
 }
 

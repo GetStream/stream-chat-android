@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.components.StreamCardBottomSheet
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.models.TranscriptLanguage
@@ -78,11 +79,13 @@ internal val VoiceTranscript.hasResult: Boolean
  *
  * @param transcript The transcript of the recording.
  * @param isMine Whether the message is from the current user.
+ * @param onViewFullTranscript Opens the full transcript sheet with the given text.
  */
 @Composable
 internal fun VoiceTranscriptContent(
     transcript: VoiceTranscript,
     isMine: Boolean,
+    onViewFullTranscript: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (!transcript.hasResult) return
@@ -108,7 +111,11 @@ internal fun VoiceTranscriptContent(
                 label = stringResource(R.string.stream_compose_voice_transcript_no_speech),
                 color = ChatTheme.colors.textSecondary,
             )
-            else -> TranscriptText(text = text, color = MessageStyling.textColor(isMine))
+            else -> TranscriptText(
+                text = text,
+                color = MessageStyling.textColor(isMine),
+                onViewFullTranscript = onViewFullTranscript,
+            )
         }
     }
 }
@@ -127,14 +134,32 @@ internal fun FullTranscriptSheetHost(content: @Composable () -> Unit) {
     var openTranscript by rememberSaveable { mutableStateOf<String?>(null) }
     val open = remember { { text: String -> openTranscript = text } }
     CompositionLocalProvider(LocalOpenFullTranscript provides open, content = content)
-    openTranscript?.let { FullTranscriptSheet(text = it, onDismiss = { openTranscript = null }) }
+    openTranscript?.let { ShowFullTranscriptSheet(text = it, onDismiss = { openTranscript = null }) }
+}
+
+/**
+ * Returns what opens the full transcript sheet: the one of the enclosing [FullTranscriptSheetHost], or one shown here
+ * when there is no host.
+ */
+@Composable
+internal fun rememberOpenFullTranscript(): (String) -> Unit {
+    val host = LocalOpenFullTranscript.current
+    if (host != null) return host
+    var openTranscript by rememberSaveable { mutableStateOf<String?>(null) }
+    openTranscript?.let { ShowFullTranscriptSheet(text = it, onDismiss = { openTranscript = null }) }
+    return remember { { text: String -> openTranscript = text } }
 }
 
 @Composable
-private fun TranscriptText(text: String, color: Color) {
+private fun ShowFullTranscriptSheet(text: String, onDismiss: () -> Unit) {
+    ChatTheme.componentFactory.FullTranscriptSheet(
+        params = FullTranscriptSheetParams(text = text, onDismiss = onDismiss),
+    )
+}
+
+@Composable
+private fun TranscriptText(text: String, color: Color, onViewFullTranscript: (String) -> Unit) {
     val preview = remember(text) { text.transcriptPreview() }
-    val openInHost = LocalOpenFullTranscript.current
-    var showFullTranscript by rememberSaveable { mutableStateOf(false) }
     TranscriptHeader(
         label = stringResource(R.string.stream_compose_voice_transcript_title),
         color = color,
@@ -147,22 +172,23 @@ private fun TranscriptText(text: String, color: Color) {
     )
     if (preview != null) {
         Text(
-            modifier = Modifier.clickable(role = Role.Button) {
-                if (openInHost != null) openInHost(text) else showFullTranscript = true
-            },
+            modifier = Modifier.clickable(role = Role.Button) { onViewFullTranscript(text) },
             text = stringResource(R.string.stream_compose_voice_transcript_view_full),
             style = ChatTheme.typography.metadataDefault,
             color = ChatTheme.colors.chatTextLink,
         )
     }
-    if (showFullTranscript) {
-        FullTranscriptSheet(text = text, onDismiss = { showFullTranscript = false })
-    }
 }
 
+/**
+ * The full text of a voice recording transcript, in a sheet.
+ *
+ * @param text The transcript text.
+ * @param onDismiss Called when the sheet is dismissed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
+internal fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
     StreamCardBottomSheet(onDismissRequest = onDismiss) {
         Text(
             modifier = Modifier
@@ -241,11 +267,13 @@ private fun VoiceTranscriptContentPreview() {
                     languages = listOf(TranscriptLanguage("en")),
                 ),
                 isMine = false,
+                onViewFullTranscript = {},
             )
-            VoiceTranscriptContent(transcript = VoiceTranscript(text = ""), isMine = false)
+            VoiceTranscriptContent(transcript = VoiceTranscript(text = ""), isMine = false, onViewFullTranscript = {})
             VoiceTranscriptContent(
                 transcript = VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED),
                 isMine = true,
+                onViewFullTranscript = {},
             )
         }
     }
