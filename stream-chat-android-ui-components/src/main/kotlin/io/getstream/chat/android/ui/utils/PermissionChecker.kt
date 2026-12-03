@@ -17,8 +17,12 @@
 package io.getstream.chat.android.ui.utils
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Environment
 import android.view.View
@@ -256,7 +260,8 @@ public class PermissionChecker {
      * dialog if the system would still prompt for them, or the settings snackbar if it would not.
      *
      * The request is registered on the activity's registry only for its duration, so it can start at any time,
-     * not just while the activity is being created.
+     * not just while the activity is being created. The orientation is locked meanwhile, as a recreated activity
+     * would not register the request again and its result would be lost.
      */
     @Suppress("LongParameterList")
     private fun requestPermissions(
@@ -272,12 +277,14 @@ public class PermissionChecker {
             onResult(permissions.associateWith { true })
             return
         }
+        val restoreOrientation = activity.lockOrientation()
         var launcher: ActivityResultLauncher<Array<String>>? = null
         launcher = activity.activityResultRegistry.register(
             "stream_permission_request_${UUID.randomUUID()}",
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { result ->
             launcher?.unregister()
+            restoreOrientation()
             val prompt = deniedPermissionsPrompt(result) {
                 ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
             }
@@ -290,6 +297,24 @@ public class PermissionChecker {
             onResult(result)
         }
         launcher.launch(permissions)
+    }
+
+    /**
+     * Locks the activity to its current orientation and returns the function that restores the previous one.
+     * Skipped on Android 8.0, which throws for a translucent activity that requests an orientation.
+     */
+    @SuppressLint("SourceLockedOrientationActivity")
+    private fun Activity.lockOrientation(): () -> Unit {
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.O) return {}
+        val previous = requestedOrientation
+        when (resources.configuration.orientation) {
+            Configuration.ORIENTATION_LANDSCAPE ->
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            Configuration.ORIENTATION_PORTRAIT ->
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> Unit
+        }
+        return { requestedOrientation = previous }
     }
 
     /**
