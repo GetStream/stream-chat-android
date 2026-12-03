@@ -9,9 +9,12 @@ permissions:
 jobs:
   dependency-review:
     name: Dependency Review
-    runs-on: { group: github-public-amd64 }
+    runs-on:
+      group: github-public-amd64
+    timeout-minutes: 5
     steps:
-    - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-      with:
-        show-openssf-scorecard: true
-        warn-on-openssf-scorecard-level: 3
+      - name: Dependency Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          show-openssf-scorecard: true
+          warn-on-openssf-scorecard-level: 3
