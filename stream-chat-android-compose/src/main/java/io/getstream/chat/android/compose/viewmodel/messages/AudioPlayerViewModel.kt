@@ -23,7 +23,9 @@ import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.audio.AudioPlayer
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.ui.common.feature.messages.list.AudioPlayerController
+import io.getstream.chat.android.ui.common.feature.messages.list.MessagePlayedMarker
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import kotlinx.coroutines.flow.StateFlow
 
@@ -49,6 +51,17 @@ public class AudioPlayerViewModel(
      */
     public fun playOrPause(attachment: Attachment) {
         controller.togglePlayback(attachment)
+    }
+
+    /**
+     * Play or pause the audio of a message. Once the playback advances, another user's message is marked as played
+     * for the current user, when the channel supports played marks.
+     *
+     * @param attachment The audio attachment to play or pause.
+     * @param message The message that holds [attachment].
+     */
+    public fun playOrPause(attachment: Attachment, message: Message) {
+        controller.togglePlayback(attachment, message)
     }
 
     /**
@@ -94,15 +107,17 @@ public class AudioPlayerViewModel(
 internal fun defaultAudioPlayerViewModelFactory(): AudioPlayerViewModelFactory = AudioPlayerViewModelFactory(
     getAudioPlayer = { ChatClient.instance().audioPlayer },
     getRecordingUri = { it.assetUrl ?: it.upload?.toUri()?.toString() },
+    getPlayedMarker = { MessagePlayedMarker(ChatClient.instance()) },
 )
 
 @InternalStreamChatApi
 public class AudioPlayerViewModelFactory(
     private val getAudioPlayer: () -> AudioPlayer,
     private val getRecordingUri: (Attachment) -> String?,
+    private val getPlayedMarker: () -> MessagePlayedMarker? = { null },
 ) : ViewModelProvider.Factory {
 
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return AudioPlayerViewModel(AudioPlayerController(getAudioPlayer(), getRecordingUri)) as T
+        return AudioPlayerViewModel(AudioPlayerController(getAudioPlayer(), getRecordingUri, getPlayedMarker())) as T
     }
 }

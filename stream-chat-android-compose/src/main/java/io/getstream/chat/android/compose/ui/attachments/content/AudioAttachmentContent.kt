@@ -55,6 +55,7 @@ import io.getstream.chat.android.compose.viewmodel.messages.AudioPlayerViewModel
 import io.getstream.chat.android.compose.viewmodel.messages.AudioPlayerViewModelFactory
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Attachment.UploadState
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.previewdata.PreviewAttachmentData
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import io.getstream.chat.android.ui.common.utils.extensions.getDisplayableName
@@ -67,6 +68,8 @@ import io.getstream.chat.android.ui.common.utils.extensions.getDisplayableName
  *
  * @param attachment The attachment to display.
  * @param isMine If the message is from the current user.
+ * @param message The message that holds [attachment], marked as played once its playback advances. Null marks
+ * nothing.
  * @param viewModelFactory The factory for creating the [AudioPlayerViewModel].
  * @param modifier Modifier for styling.
  */
@@ -74,6 +77,7 @@ import io.getstream.chat.android.ui.common.utils.extensions.getDisplayableName
 internal fun AudioAttachmentItem(
     attachment: Attachment,
     isMine: Boolean,
+    message: Message?,
     viewModelFactory: AudioPlayerViewModelFactory,
     modifier: Modifier = Modifier,
 ) {
@@ -85,7 +89,9 @@ internal fun AudioAttachmentItem(
         attachment = attachment,
         playerState = playerState,
         isMine = isMine,
-        onPlayToggleClick = viewModel::playOrPause,
+        onPlayToggleClick = { audio ->
+            if (message != null) viewModel.playOrPause(audio, message) else viewModel.playOrPause(audio)
+        },
         onThumbDragStart = viewModel::startSeek,
         onThumbDragStop = viewModel::seekTo,
     )

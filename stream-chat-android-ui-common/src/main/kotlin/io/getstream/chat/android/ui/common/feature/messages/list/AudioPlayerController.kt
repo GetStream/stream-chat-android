@@ -26,15 +26,24 @@ import io.getstream.chat.android.client.extensions.durationInMs
 import io.getstream.chat.android.client.extensions.waveformData
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import io.getstream.chat.android.ui.common.utils.extensions.isPlayableAudio
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/**
+ * Controls the playback of audio attachments and holds its [state].
+ *
+ * @param audioPlayer The player that plays the audio.
+ * @param getRecordingUri Resolves the URI to play for an attachment.
+ * @param playedMarker Marks a message as played once the playback of its audio advances. Null marks nothing.
+ */
 @InternalStreamChatApi
 public class AudioPlayerController(
     private val audioPlayer: AudioPlayer,
     private val getRecordingUri: (Attachment) -> String?,
+    private val playedMarker: MessagePlayedMarker? = null,
 ) {
 
     private val logger by taggedLogger("Chat:AudioPlayerController")
@@ -48,6 +57,12 @@ public class AudioPlayerController(
      * be converted to a position. Regular audio files carry no duration of their own.
      */
     private var pendingSeek: Pair<Int, Float>? = null
+
+    /**
+     * The message to mark as played once the playback of the track started by the last [togglePlayback] advances
+     * past the position where it started, so loading and buffering do not count.
+     */
+    private var pendingPlaybackStart: PendingPlaybackStart? = null
 
     public fun resetAudio(attachment: Attachment) {
         if (attachment.isPlayableAudio().not()) {
@@ -70,8 +85,12 @@ public class AudioPlayerController(
 
     /**
      * Plays or pauses a playable audio attachment: a voice recording or a regular audio file.
+     *
+     * @param attachment The attachment to play or pause.
+     * @param message The message that holds [attachment], marked as played once its playback advances. Null, as in
+     * the composer, marks nothing.
      */
-    public fun togglePlayback(attachment: Attachment) {
+    public fun togglePlayback(attachment: Attachment, message: Message? = null) {
         if (attachment.isPlayableAudio().not()) {
             logger.v { "[togglePlayback] rejected (not a playable audio): ${attachment.type}" }
             return
@@ -92,6 +111,7 @@ public class AudioPlayerController(
 
         val hasPartialProgress = isCurrentTrack && isProgressRunning
         val isLoadedInPlayer = currentPlayingId == audioHash
+        pendingPlaybackStart = message?.let { PendingPlaybackStart(audioHash = audioHash, message = it) }
         when {
             // Audio is partially played and currently loaded -> toggle play/pause
             hasPartialProgress && isLoadedInPlayer -> {
@@ -305,6 +325,7 @@ public class AudioPlayerController(
         val curState = state.value
         logger.d { "[reset] state.playingId: ${curState.current.playingId}" }
         pendingSeek = null
+        pendingPlaybackStart = null
         audioPlayer.reset()
         setState(AudioPlayerState(getRecordingUri = getRecordingUri))
     }
@@ -344,6 +365,7 @@ public class AudioPlayerController(
                 audioPlayer.seekTo(positionInMs, audioHash)
             }
         }
+        onPlaybackProgress(audioHash = curState.current.playingId, positionInMs = positionInMs)
         val newState = curState.copy(
             current = curState.current.copy(
                 isPlaying = true,
@@ -354,6 +376,22 @@ public class AudioPlayerController(
             seekTo = curState.seekTo - curState.current.playingId,
         )
         setState(newState)
+    }
+
+    /**
+     * Marks the pending message as played once the track's position moves past the first position it reported.
+     */
+    private fun onPlaybackProgress(audioHash: Int, positionInMs: Int) {
+        val pending = pendingPlaybackStart?.takeIf { it.audioHash == audioHash } ?: return
+        val startPositionInMs = pending.startPositionInMs
+        when {
+            startPositionInMs == null -> pendingPlaybackStart = pending.copy(startPositionInMs = positionInMs)
+            positionInMs > startPositionInMs -> {
+                pendingPlaybackStart = null
+                logger.d { "[onPlaybackProgress] playback started; messageId: ${pending.message.id}" }
+                playedMarker?.markPlayed(pending.message)
+            }
+        }
     }
 
     private fun onAudioPlayingSpeed(speed: Float) {
@@ -408,6 +446,12 @@ public class AudioPlayerController(
             },
         )
     }
+
+    private data class PendingPlaybackStart(
+        val audioHash: Int,
+        val message: Message,
+        val startPositionInMs: Int? = null,
+    )
 
     private companion object {
         private const val NO_ID = -1
