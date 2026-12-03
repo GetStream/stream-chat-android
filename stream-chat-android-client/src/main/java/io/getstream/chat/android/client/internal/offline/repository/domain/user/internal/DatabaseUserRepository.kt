@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 internal class DatabaseUserRepository(
     private val scope: CoroutineScope,
@@ -37,13 +38,22 @@ internal class DatabaseUserRepository(
 ) : UserRepository {
     private val logger by taggedLogger("Chat:UserRepository")
 
-    // the user cache is simple, just keeps the last x users in memory, defined by cacheSize
+    // The last users read from or stored in the database, at most cacheSize of them.
     private val userCache = LruCache<String, User>(cacheSize)
     private val latestUsersFlow: MutableStateFlow<Map<String, User>> = MutableStateFlow(emptyMap())
 
+    // What the running write stored or read. It moves to the cache when the write commits.
+    private val writeUsers = ConcurrentHashMap<String, User>()
+
+    @Volatile
+    private var writeCleared = false
+
+    // Counts the commits that changed the cache, so a read that started before one does not cache what it read.
+    private var cacheVersion = 0
+
     init {
-        // A cached user that was never stored would make the next write of the same user be skipped.
-        store.onRollback { userCache.evictAll() }
+        store.onCommit(::cacheWrite)
+        store.onRollback(::dropWrite)
     }
 
     override fun observeLatestUsers(): StateFlow<Map<String, User>> = latestUsersFlow
@@ -51,6 +61,8 @@ internal class DatabaseUserRepository(
     override suspend fun clear() {
         store.write {
             userDao.deleteAll()
+            writeUsers.clear()
+            writeCleared = true
         }
     }
 
@@ -63,15 +75,14 @@ internal class DatabaseUserRepository(
         if (users.isEmpty()) return
         // Use associateBy instead of distinctBy to keep the *last* occurrence of each user
         val uniqueUsers = users.associateBy(User::id).values
-        val usersToInsert = uniqueUsers
-            .filter { it != userCache[it.id] }
-            .map { it.toEntity() }
-        cacheUsers(uniqueUsers)
-        logger.v {
-            "[insertUsers] inserting ${usersToInsert.size} entities in DB, updated ${uniqueUsers.size} in cache"
+        if (!store.isInWrite() && uniqueUsers.all { it == userCache[it.id] }) return
+        store.write {
+            val usersToInsert = uniqueUsers.filter { it != knownUser(it.id, inWrite = true) }
+            logger.v { "[insertUsers] inserting ${usersToInsert.size} of ${uniqueUsers.size} users in DB" }
+            if (usersToInsert.isEmpty()) return@write
+            userDao.insertMany(usersToInsert.map { it.toEntity() })
+            usersToInsert.associateByTo(writeUsers, User::id)
         }
-        if (usersToInsert.isEmpty()) return
-        store.write { userDao.insertMany(usersToInsert) }
     }
 
     /**
@@ -102,23 +113,63 @@ internal class DatabaseUserRepository(
      * @param userId String.
      */
     override suspend fun selectUser(userId: String): User? {
-        return userCache[userId] ?: userDao.select(userId)?.let(::toModel)?.also { cacheUsers(listOf(it)) }
+        val inWrite = store.isInWrite()
+        knownUser(userId, inWrite)?.let { return it }
+        val version = cacheVersion()
+        val user = userDao.select(userId)?.let(::toModel) ?: return null
+        // The current user's row is stored under another id than the user's, and can differ from the row of that id.
+        if (user.id == userId) remember(listOf(user), inWrite, version)
+        return user
     }
 
-    /**
-     * @return The list of users stored in the cache.
-     */
     override suspend fun selectUsers(ids: List<String>): List<User> {
-        val cachedUsers = ids.mapNotNullTo(mutableListOf(), userCache::get)
-        val missingUserIds = ids.minus(cachedUsers.map(User::id).toSet())
-
-        return cachedUsers + userDao.select(missingUserIds).map(::toModel).also { cacheUsers(it) }
+        val inWrite = store.isInWrite()
+        val knownUsers = ids.mapNotNull { knownUser(it, inWrite) }
+        val missingUserIds = ids.minus(knownUsers.map(User::id).toSet())
+        if (missingUserIds.isEmpty()) return knownUsers
+        val version = cacheVersion()
+        return knownUsers + userDao.select(missingUserIds).map(::toModel).also { remember(it, inWrite, version) }
     }
 
-    private fun cacheUsers(users: Collection<User>) {
-        for (userEntity in users) {
-            userCache.put(userEntity.id, userEntity)
+    /** The user as the caller's reads see it: with the changes of the running write only inside that write. */
+    private fun knownUser(id: String, inWrite: Boolean): User? = when {
+        !inWrite -> userCache[id]
+        writeCleared -> writeUsers[id]
+        else -> writeUsers[id] ?: userCache[id]
+    }
+
+    private fun remember(users: Collection<User>, inWrite: Boolean, version: Int) {
+        if (users.isEmpty()) return
+        if (inWrite) {
+            users.forEach { writeUsers.putIfAbsent(it.id, it) }
+            return
         }
+        synchronized(userCache) {
+            if (version != cacheVersion) return
+            users.forEach { userCache.put(it.id, it) }
+        }
+        publishCache()
+    }
+
+    private fun cacheVersion(): Int = synchronized(userCache) { cacheVersion }
+
+    private fun cacheWrite() {
+        if (!writeCleared && writeUsers.isEmpty()) return
+        synchronized(userCache) {
+            cacheVersion++
+            if (writeCleared) userCache.evictAll()
+            writeUsers.values.forEach { userCache.put(it.id, it) }
+        }
+        dropWrite()
+        publishCache()
+    }
+
+    private fun dropWrite() {
+        writeUsers.clear()
+        writeCleared = false
+    }
+
+    private fun publishCache() {
         scope.launch { latestUsersFlow.value = userCache.snapshot() }
     }
 

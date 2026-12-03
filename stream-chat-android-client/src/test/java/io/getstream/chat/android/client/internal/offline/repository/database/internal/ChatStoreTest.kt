@@ -29,10 +29,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.amshove.kluent.shouldBeEqualTo
 import org.amshove.kluent.shouldNotBeNull
@@ -183,6 +185,66 @@ internal class ChatStoreTest {
         runCatching { store.write { error("failed") } }
 
         rollbacks shouldBeEqualTo 1
+    }
+
+    @Test
+    fun `a stored write calls the commit listeners and a write that throws does not`() = runStoreTest {
+        var commits = 0
+        store.onCommit { commits++ }
+
+        store.write { insert(firstId) }
+        commits shouldBeEqualTo 1
+
+        runCatching { store.write { error("failed") } }
+
+        commits shouldBeEqualTo 1
+    }
+
+    @Test
+    fun `the commit listeners of a write run once, after the writes inside it and before the next write`() =
+        runStoreTest {
+            val store = testChatStore()
+            val steps = mutableListOf<String>()
+            store.onCommit { steps += "commit" }
+            val firstStarted = CompletableDeferred<Unit>()
+            val firstResumed = CompletableDeferred<Unit>()
+            val first = launch {
+                store.write {
+                    firstStarted.complete(Unit)
+                    firstResumed.await()
+                    store.write { steps += "first inner" }
+                    steps += "first"
+                }
+            }
+            firstStarted.await()
+            val second = launch { store.write { steps += "second" } }
+
+            firstResumed.complete(Unit)
+            first.join()
+            second.join()
+
+            steps shouldBeEqualTo listOf("first inner", "first", "commit", "second", "commit")
+        }
+
+    @Test
+    fun `only the coroutines of a running write are inside it`() = runStoreTest {
+        val other = testChatStore()
+        store.isInWrite() shouldBeEqualTo false
+
+        store.write {
+            store.isInWrite() shouldBeEqualTo true
+            other.isInWrite() shouldBeEqualTo false
+            coroutineScope { launch { store.isInWrite() shouldBeEqualTo true } }
+        }
+
+        store.isInWrite() shouldBeEqualTo false
+    }
+
+    @Test
+    fun `a coroutine that keeps the context of an ended write is not inside it`() = runStoreTest {
+        val writeContext = store.write { currentCoroutineContext() }
+
+        withContext(writeContext.minusKey(Job)) { store.isInWrite() } shouldBeEqualTo false
     }
 
     @Test
