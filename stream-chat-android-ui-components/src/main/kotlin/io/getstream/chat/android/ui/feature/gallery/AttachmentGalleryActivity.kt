@@ -196,7 +196,7 @@ public class AttachmentGalleryActivity : AppCompatActivity() {
      * @param attachment The attachment to share.
      **/
     private fun shareImage(attachment: Attachment) {
-        val imageUrl = attachment.imageUrl
+        val imageUrl = attachment.imageUrl ?: attachment.assetUrl
 
         if (imageUrl != null) {
             shareMediaJob?.cancel()
