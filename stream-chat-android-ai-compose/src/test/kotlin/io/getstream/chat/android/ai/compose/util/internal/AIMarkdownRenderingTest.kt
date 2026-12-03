@@ -69,6 +69,21 @@ internal class AIMarkdownRenderingTest {
     }
 
     @Test
+    fun `a block with a reference link is not drawn again while a link elsewhere grows`() {
+        val first = "Read the [docs][d]."
+        var text by mutableStateOf("$first\n\nSee https://example.com/")
+        rule.setContent { AIMarkdown(text = text, components = countingComponents) }
+        rule.waitForIdle()
+
+        "page".forEach {
+            text += it
+            rule.waitForIdle()
+        }
+
+        assertEquals(1, draws[first])
+    }
+
+    @Test
     fun `a replaced reply draws all of its blocks`() {
         var text by mutableStateOf("The first paragraph.\n\nThe second")
         rule.setContent { AIMarkdown(text = text, components = countingComponents) }
