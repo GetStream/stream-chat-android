@@ -48,9 +48,26 @@ internal class TranscriptPreviewTest {
     }
 
     @Test
-    fun `a cut inside a single word keeps surrogate pairs whole`() {
-        val text = "a".repeat(399) + "😀" + "a".repeat(10)
+    fun `emoji and accented letters count as one character each`() {
+        // A family emoji is five code points, and a decomposed é is two.
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        val accented = "e\u0301"
 
-        assertEquals("a".repeat(399) + "…", text.transcriptPreview())
+        assertNull((family.repeat(200) + accented.repeat(200)).transcriptPreview())
+    }
+
+    @Test
+    fun `a cut inside a single word keeps emoji whole`() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        val text = "a".repeat(399) + family + family
+
+        assertEquals("a".repeat(399) + family + "\u2026", text.transcriptPreview())
+    }
+
+    @Test
+    fun `a cut inside a single word keeps accented letters whole`() {
+        val text = "a".repeat(399) + "e\u0301" + "a".repeat(10)
+
+        assertEquals("a".repeat(399) + "e\u0301\u2026", text.transcriptPreview())
     }
 }
