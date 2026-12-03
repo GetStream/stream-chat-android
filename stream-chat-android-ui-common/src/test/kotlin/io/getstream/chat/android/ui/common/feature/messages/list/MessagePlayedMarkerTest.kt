@@ -194,15 +194,15 @@ internal class MessagePlayedMarkerTest {
     }
 
     @Test
-    fun `sends a new request once the previous one succeeded`() {
-        // The server ignores a repeated mark. The message's own marks skip it once the mark event arrived.
+    fun `does not mark a message again once its mark succeeded`() {
+        // A screen can hold a copy of the message whose own marks never receive the new mark.
         val message = otherUserMessage()
         marker.markPlayed(message)
         completeRequest(Result.Success(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)))
 
         marker.markPlayed(message)
 
-        verify(chatClient, times(2)).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
+        verify(chatClient, times(1)).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
     }
 
     private fun completeRequest(result: Result<MessageMark>) {

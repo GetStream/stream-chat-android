@@ -77,6 +77,7 @@ internal fun ChannelFilesAttachmentsList(
         onFileAttachmentContentItemClick(
             previewHandlers = previewHandlers,
             attachment = item.attachment,
+            message = item.message,
         )
     },
     itemContent: @Composable LazyItemScope.(index: Int, item: ChannelAttachmentsViewState.Content.Item) -> Unit =

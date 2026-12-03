@@ -92,7 +92,9 @@ public fun FileAttachmentContent(
     onItemClick: (
         previewHandlers: List<AttachmentPreviewHandler>,
         attachment: Attachment,
-    ) -> Unit = ::onFileAttachmentContentItemClick,
+    ) -> Unit = { previewHandlers, attachment ->
+        onFileAttachmentContentItemClick(previewHandlers, attachment, attachmentState.message)
+    },
 ) {
     val message = attachmentState.message
     val previewHandlers = ChatTheme.attachmentPreviewHandlers
@@ -325,12 +327,19 @@ public fun FileAttachmentImage(
  * @param previewHandlers A list of preview handlers from which a suitable handler
  * will be looked for.
  * @param attachment The attachment being clicked.
+ * @param message The message that holds [attachment], or null when it is unknown.
  */
 internal fun onFileAttachmentContentItemClick(
     previewHandlers: List<AttachmentPreviewHandler>,
     attachment: Attachment,
+    message: Message? = null,
 ) {
-    previewHandlers.firstOrNull { it.canHandle(attachment) }?.handleAttachmentPreview(attachment)
+    val handler = previewHandlers.firstOrNull { it.canHandle(attachment) } ?: return
+    if (message != null) {
+        handler.handleAttachmentPreview(attachment, message)
+    } else {
+        handler.handleAttachmentPreview(attachment)
+    }
 }
 
 @Preview(showBackground = true)

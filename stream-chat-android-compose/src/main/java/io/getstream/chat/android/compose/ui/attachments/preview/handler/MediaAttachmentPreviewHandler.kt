@@ -20,6 +20,7 @@ import android.content.Context
 import io.getstream.chat.android.compose.ui.attachments.preview.MediaPreviewActivity
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
+import io.getstream.chat.android.models.Message
 
 /**
  * Shows a preview for the audio/video stream in the attachment using Exoplayer library.
@@ -49,6 +50,17 @@ public class MediaAttachmentPreviewHandler(private val context: Context) : Attac
                 context = context,
                 url = requireNotNull(attachment.assetUrl),
                 title = attachment.title ?: attachment.name,
+            ),
+        )
+    }
+
+    override fun handleAttachmentPreview(attachment: Attachment, message: Message) {
+        context.startActivity(
+            MediaPreviewActivity.getIntent(
+                context = context,
+                url = requireNotNull(attachment.assetUrl),
+                title = attachment.title ?: attachment.name,
+                message = message,
             ),
         )
     }

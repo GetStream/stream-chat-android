@@ -69,6 +69,7 @@ import io.getstream.chat.android.compose.ui.attachments.preview.internal.Gallery
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaGalleryImagePage
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaGalleryPhotosMenu
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaGalleryVideoPage
+import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaPlayedMarkEffect
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.VideoPlaybackControls
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.rememberMediaGalleryPlayerState
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
@@ -401,6 +402,11 @@ public fun MediaGalleryPreviewScreen(
         },
     )
     GalleryMediaEffect(playerState, pagerState.currentPage, filteredAttachments)
+    MediaPlayedMarkEffect(
+        player = playerState.player,
+        message = message,
+        mediaKey = filteredAttachments.getOrNull(pagerState.currentPage),
+    )
 
     // Full-size container holding the main scaffold and the overlay menus
     Box(modifier = modifier) {
