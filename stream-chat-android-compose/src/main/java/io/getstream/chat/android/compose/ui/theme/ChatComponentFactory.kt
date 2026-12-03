@@ -2785,8 +2785,7 @@ public interface ChatComponentFactory {
 
     /**
      * Factory method for creating the transcript of a voice recording, shown under its player in
-     * [AudioRecordAttachmentContent]. Called only for a transcript with a result: its text, no speech detected, or
-     * unavailable.
+     * [AudioRecordAttachmentContent]: its text, no speech detected, unavailable, or transcribing.
      *
      * @param params Parameters for this component.
      */
