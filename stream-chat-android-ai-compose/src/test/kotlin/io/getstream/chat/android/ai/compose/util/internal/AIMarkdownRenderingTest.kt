@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,6 +52,11 @@ internal class AIMarkdownRenderingTest {
         },
     )
 
+    // A text that grows the reply shows once its parse, on a background thread, lands.
+    private fun waitForText(text: String) = rule.waitUntil {
+        rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
     @Test
     fun `while a reply grows, a block that is already complete is not drawn again`() {
         // Links with the same label in both blocks, as the parser stores each in turn.
@@ -61,11 +67,27 @@ internal class AIMarkdownRenderingTest {
 
         listOf(" that", " keeps", " growing.").forEach {
             text += it
-            rule.waitForIdle()
+            waitForText(it.trim())
         }
 
         assertEquals(1, draws[first])
         rule.onNodeWithText("keeps growing.", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a reply that grows faster than it parses ends on its latest text`() {
+        var text by mutableStateOf("Start")
+        rule.setContent { AIMarkdown(text = text) }
+        rule.waitForIdle()
+
+        repeat(50) {
+            text += " word$it"
+            rule.mainClock.advanceTimeByFrame()
+        }
+        waitForText("word49")
+        rule.waitForIdle()
+
+        rule.onNodeWithText("word49", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -96,8 +118,8 @@ internal class AIMarkdownRenderingTest {
         }
         rule.waitForIdle()
 
-        text += "\n\n[d]: https://example.com/docs"
-        rule.waitForIdle()
+        text += "\n\n[d]: https://example.com/docs\n\nDone"
+        waitForText("Done")
 
         rule.onNodeWithText("docs", substring = true, useUnmergedTree = true).performFirstLinkClick()
         assertEquals(listOf("https://example.com/docs"), opened)
