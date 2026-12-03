@@ -19,8 +19,11 @@ package io.getstream.chat.android.compose.ui.attachments.preview.internal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.media3.common.Player
 import io.getstream.chat.android.client.ChatClient
@@ -35,8 +38,9 @@ private const val PlaybackPollIntervalMs = 200L
 
 /**
  * Marks [message] as played once the playback of [player] advances past the position where it started, so a tap,
- * loading and buffering do not count. It marks at most once until [player], the id of [message] or [mediaKey]
- * changes, for example when the gallery moves to another page. It marks the latest [message] with that id.
+ * loading and buffering do not count. It marks at most once until the id of [message] or [mediaKey] changes, for
+ * example when the gallery moves to another page. That holds across a new [player] and a recreated screen, such as
+ * after a rotation. It marks the latest [message] with that id.
  *
  * @param player The player of the media, or null while there is none.
  * @param message The message that holds the media, or null when it is unknown.
@@ -51,9 +55,10 @@ internal fun MediaPlayedMarkEffect(
     if (LocalInspectionMode.current) return
     val marker = remember { MessagePlayedMarker(ChatClient.instance()) }
     val currentMessage by rememberUpdatedState(message)
+    var marked by rememberSaveable(message?.id, mediaKey) { mutableStateOf(false) }
     LaunchedEffect(player, message?.id, mediaKey) {
         val activePlayer = player ?: return@LaunchedEffect
-        if (message == null) return@LaunchedEffect
+        if (message == null || marked) return@LaunchedEffect
         val isPlaying = MutableStateFlow(activePlayer.isPlaying)
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
@@ -63,7 +68,10 @@ internal fun MediaPlayedMarkEffect(
         activePlayer.addListener(listener)
         try {
             awaitPlaybackAdvance(isPlaying = isPlaying, currentPosition = activePlayer::getCurrentPosition)
-            currentMessage?.let(marker::markPlayed)
+            currentMessage?.let { latestMessage ->
+                marked = true
+                marker.markPlayed(latestMessage)
+            }
         } finally {
             activePlayer.removeListener(listener)
         }
