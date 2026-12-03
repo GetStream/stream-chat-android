@@ -1,9 +1,17 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The composite actions under .github/actions are only checked when listed.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: daily
+    cooldown:
+      default-days: 7
+      # Stream's own actions and workflows are taken as soon as they are released.
+      exclude:
+        - "GetStream/*"
     labels:
       - "pr:ci"
     groups:
