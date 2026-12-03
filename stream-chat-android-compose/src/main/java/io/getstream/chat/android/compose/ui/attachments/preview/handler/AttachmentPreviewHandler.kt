@@ -45,6 +45,10 @@ public interface AttachmentPreviewHandler {
      * preview needs the message, for example to mark the message as played. The default shows the same preview as
      * [handleAttachmentPreview] without the message.
      *
+     * A handler that delegates to another handler with `by` and overrides only [handleAttachmentPreview] without the
+     * message must override this method too: Kotlin delegates this method to the inner handler, so the override would
+     * be skipped.
+     *
      * @param attachment The attachment we want to show the preview for.
      * @param message The message that holds [attachment].
      */
