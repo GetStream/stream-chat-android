@@ -22,6 +22,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.SQLITE_MAX_VARIABLE_NUMBER
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.CHANNEL_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.REACTION_ENTITY_TABLE_NAME
@@ -275,7 +277,7 @@ internal interface MessageDao {
 
     @Transaction
     suspend fun select(ids: List<String>): List<MessageEntity> {
-        return ids.chunked(SQLITE_MAX_VARIABLE_NUMBER).flatMap { messageIds -> selectChunked(messageIds) }
+        return ids.selectInChunks { messageIds -> selectChunked(messageIds) }
     }
 
     @Query("SELECT * FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id IN (:ids)")
@@ -357,7 +359,6 @@ internal interface MessageDao {
     suspend fun deleteAllDrafts()
 
     private companion object {
-        private const val SQLITE_MAX_VARIABLE_NUMBER: Int = 999
         private const val NO_LIMIT: Int = -1
     }
 }
