@@ -20,6 +20,7 @@ import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.common.utils.MediaStringUtil
+import io.getstream.chat.android.ui.common.utils.extensions.getDisplayableName
 import io.getstream.chat.ui.sample.databinding.ChatInfoSharedFileDateDividerBinding
 import io.getstream.chat.ui.sample.databinding.ChatInfoSharedFileItemBinding
 import io.getstream.chat.ui.sample.feature.chat.info.shared.SharedAttachment
@@ -53,7 +54,7 @@ class ChatInfoSharedFileViewHolder(
         attachmentItem = item
         with(item.attachment) {
             binding.fileTypeImageView.setImageResource(ChatUI.mimeTypeIconProvider.getIconRes(mimeType))
-            binding.fileNameTextView.text = name
+            binding.fileNameTextView.text = getDisplayableName()
             binding.fileSizeTextView.text = MediaStringUtil.convertFileSizeByteCount(fileSize.toLong())
         }
     }

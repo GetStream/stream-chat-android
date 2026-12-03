@@ -169,15 +169,13 @@ internal class DatabaseMessageRepository(
             .map(Message::toReplyEntity)
 
         validMessages.filter { it.isDeleted() }.let { deletedMessageIds.addAll(it.map { it.id }) }
-        (replyMessages + messages)
-            .mapNotNull { it.poll?.toEntity() }
-            .takeUnless { it.isEmpty() }
-            ?.let { pollDao.insertPolls(it) }
+        val polls = (replyMessages + messages).mapNotNull { it.poll?.toEntity() }
 
         replyMessages.forEach { replyMessageCache.put(it.id, it) }
         validMessages.forEach { messageCache.put(it.id, it) }
-        if (replyMessagesToInsert.isEmpty() && messagesToInsert.isEmpty()) return
+        if (polls.isEmpty() && replyMessagesToInsert.isEmpty() && messagesToInsert.isEmpty()) return
         store.write {
+            if (polls.isNotEmpty()) pollDao.insertPolls(polls)
             replyMessagesToInsert.takeUnless { it.isEmpty() }
                 ?.let { replyMessageDao.insert(it) }
             messagesToInsert.takeUnless { it.isEmpty() }
@@ -211,31 +209,31 @@ internal class DatabaseMessageRepository(
     override suspend fun selectIsHardDelete(messageId: String): Boolean =
         messageDao.selectHardDelete(messageId) == true
 
-    override suspend fun insertDraftMessage(message: DraftMessage) {
+    override suspend fun insertDraftMessage(message: DraftMessage) = store.write {
         message.replyMessage?.let { insertMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity())
     }
 
-    override suspend fun insertPendingDraftMessage(message: DraftMessage) {
+    override suspend fun insertPendingDraftMessage(message: DraftMessage) = store.write {
         message.replyMessage?.let { insertMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED))
     }
 
-    override suspend fun markDraftMessageDeleted(message: DraftMessage) {
+    override suspend fun markDraftMessageDeleted(message: DraftMessage) = store.write {
         messageDao.replaceDraftMessage(
             message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED, deletedLocally = true),
         )
     }
 
-    override suspend fun deleteDraftMessage(message: DraftMessage) {
+    override suspend fun deleteDraftMessage(message: DraftMessage) = store.write {
         messageDao.deleteDraftMessage(message.id)
     }
 
-    override suspend fun moveChannelDraftMessage(fromCid: String, toCid: String) {
+    override suspend fun moveChannelDraftMessage(fromCid: String, toCid: String) = store.write {
         messageDao.moveChannelDraftMessage(fromCid, toCid)
     }
 
-    override suspend fun deleteDraftMessage(cid: String, parentId: String?) {
+    override suspend fun deleteDraftMessage(cid: String, parentId: String?) = store.write {
         when (parentId) {
             null -> messageDao.deleteDraftMessageByCid(cid)
             else -> messageDao.deleteDraftMessageByParentId(parentId)
@@ -347,7 +345,7 @@ internal class DatabaseMessageRepository(
         replyMessageCache.evictAll()
     }
 
-    override suspend fun deletePoll(pollId: String) {
+    override suspend fun deletePoll(pollId: String) = store.write {
         pollDao.deletePoll(pollId)
     }
 

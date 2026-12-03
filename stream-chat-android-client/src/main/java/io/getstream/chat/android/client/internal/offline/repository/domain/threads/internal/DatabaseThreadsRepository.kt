@@ -16,7 +16,6 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal
 
-import android.util.LruCache
 import io.getstream.chat.android.client.extensions.internal.upsertReply
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.persistance.repository.ThreadsRepository
@@ -36,7 +35,6 @@ import io.getstream.chat.android.models.User
  * @param getMessage Logic for retrieving a [Message] by its ID.
  * @param getChannel Logic for retrieving a [Channel] by its ID.
  * @param getDraftMessage Logic for retrieving a [DraftMessage] by the Message ID it belongs to.
- * @param cacheSize The number of threads to cache.
  */
 @Suppress("LongParameterList")
 internal class DatabaseThreadsRepository(
@@ -47,15 +45,7 @@ internal class DatabaseThreadsRepository(
     private val getMessage: suspend (messageId: String) -> Message?,
     private val getChannel: suspend (cid: String) -> Channel?,
     private val getDraftMessage: suspend (messageId: String) -> DraftMessage?,
-    cacheSize: Int = 1000,
 ) : ThreadsRepository {
-
-    private val cache = LruCache<String, Thread>(cacheSize)
-
-    init {
-        // A cached thread that was never stored would be returned by the next read.
-        store.onRollback { cache.evictAll() }
-    }
 
     override suspend fun insertThreadOrder(id: String, order: List<String>) {
         store.write { threadOrderDao.insertThreadOrder(ThreadOrderEntity(id, order)) }
@@ -66,13 +56,7 @@ internal class DatabaseThreadsRepository(
     }
 
     override suspend fun insertThreads(threads: List<Thread>) = store.write {
-        // Update cache
-        threads.forEach { thread ->
-            cache.put(thread.parentMessageId, thread)
-        }
-        // Update DB
-        val entities = threads.map(Thread::toEntity)
-        threadDao.insertThreads(entities)
+        threadDao.insertThreads(threads.map(Thread::toEntity))
     }
 
     override suspend fun upsertMessageInThread(message: Message) {
@@ -87,23 +71,13 @@ internal class DatabaseThreadsRepository(
     }
 
     private suspend fun upsertReplies(threadIds: Set<String>, messages: List<Message>) {
-        // Check cache first, then read from DB
-        val cachedThreads = threadIds.mapNotNull { id -> cache[id] }
-        val cachedThreadIds = cachedThreads.map(Thread::parentMessageId).toSet()
-        val dbThreadIds = threadIds - cachedThreadIds
-        val databaseThreads = if (dbThreadIds.isEmpty()) {
-            emptyList() // Prevent access to DB if all threads are cached
-        } else {
-            threadDao.selectThreads(dbThreadIds).map { thread ->
-                thread.toModel(getUser, getMessage, getChannel, getDraftMessage)
-            }
-        }
+        val threads = threadDao.selectThreads(threadIds).map { it.toModel() }
         // Group messages by their thread (parentId)
         val replies = messages
             .filter { message -> message.parentId != null } // discard not relevant messages
             .groupBy { message -> message.parentId } // group by their threadId
         // Upsert each message in its thread
-        val updatedThreads = (cachedThreads + databaseThreads)
+        val updatedThreads = threads
             .map { thread ->
                 val threadReplies = replies[thread.parentMessageId]
                 var updatedThread = thread
@@ -112,32 +86,26 @@ internal class DatabaseThreadsRepository(
                 }
                 updatedThread
             }
-            .onEach { updatedThread ->
-                // Update cache
-                cache.put(updatedThread.parentMessageId, updatedThread)
-            }
             .map(Thread::toEntity)
-        // Update DB
         if (updatedThreads.isNotEmpty()) threadDao.insertThreads(updatedThreads)
     }
 
-    // A thread read from the cache is not put back: a rollback may have evicted it in the meantime.
-    override suspend fun selectThread(id: String): Thread? =
-        cache[id]
-            ?: threadDao.selectThread(id)?.toModel(getUser, getMessage, getChannel, getDraftMessage)
-                ?.also { cache.put(id, it) }
+    override suspend fun selectThread(id: String): Thread? = threadDao.selectThread(id)?.toModel()
 
-    // Fetched one by one, so the threads keep the order of the [ids].
-    override suspend fun selectThreads(ids: List<String>): List<Thread> = ids.mapNotNull { selectThread(it) }
+    // The threads keep the order of the [ids], which the query does not.
+    override suspend fun selectThreads(ids: List<String>): List<Thread> {
+        val threadsById = threadDao.selectThreads(ids).associateBy(ThreadEntity::parentMessageId)
+        return ids.mapNotNull { id -> threadsById[id]?.toModel() }
+    }
 
     override suspend fun deleteChannelThreads(cid: String) = store.write {
-        cache.evictAll()
         threadDao.deleteThreads(cid)
     }
 
     override suspend fun clear() = store.write {
-        cache.evictAll()
         threadDao.deleteAll()
         threadOrderDao.deleteAll()
     }
+
+    private suspend fun ThreadEntity.toModel(): Thread = toModel(getUser, getMessage, getChannel, getDraftMessage)
 }
