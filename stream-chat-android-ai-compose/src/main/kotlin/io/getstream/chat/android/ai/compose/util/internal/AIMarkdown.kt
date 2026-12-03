@@ -122,9 +122,7 @@ public fun AIMarkdown(
             if (tooDeep) {
                 PlainText(text, modifier)
             } else {
-                // What reference links resolve to once this text is parsed.
-                val resolved = remember(state) { links.snapshot() }
-                MarkdownBlocks(state, components, resolved, modifier)
+                MarkdownBlocks(state, components, links, modifier)
             }
         },
         error = { modifier -> PlainText(text, modifier) },
@@ -145,13 +143,13 @@ private val NoImages = NoOpImageTransformerImpl()
 private fun MarkdownBlocks(
     state: State.Success,
     components: MarkdownComponents,
-    links: Map<String, String>,
+    links: ReplyLinks,
     modifier: Modifier,
 ) {
     Column(modifier) {
         state.node.children.forEachIndexed { index, node ->
-            // Only a reference link reads the links while it's drawn.
-            val blockLinks = if (hasReferenceLink(node)) links else emptyMap()
+            // What the block's reference links resolve to, the only links it reads while it's drawn.
+            val blockLinks = referenceLabels(node, state.content).associateWith(links::find)
             key(index) { MarkdownBlock(BlockSource(node, state.content, blockLinks), components) }
         }
     }
@@ -187,8 +185,9 @@ private class BlockSource(val node: ASTNode, val content: String, private val li
     override fun hashCode(): Int = 31 * node.startOffset + node.endOffset
 }
 
-// Whether [node] holds a link that resolves its destination by label, as `[text][label]` does.
-private fun hasReferenceLink(node: ASTNode): Boolean {
+// The labels of the links in [node] that resolve their destination by label, as `[text][label]` does.
+private fun referenceLabels(node: ASTNode, content: String): Set<String> {
+    val labels = mutableSetOf<String>()
     val pending = ArrayDeque<ASTNode>()
     pending.addLast(node)
     while (pending.isNotEmpty()) {
@@ -196,11 +195,13 @@ private fun hasReferenceLink(node: ASTNode): Boolean {
         if (current.type == MarkdownElementTypes.FULL_REFERENCE_LINK ||
             current.type == MarkdownElementTypes.SHORT_REFERENCE_LINK
         ) {
-            return true
+            current.findChildOfType(MarkdownElementTypes.LINK_LABEL)
+                ?.let { labels += it.getUnescapedTextInNode(content) }
+        } else {
+            current.children.forEach(pending::addLast)
         }
-        current.children.forEach(pending::addLast)
     }
-    return false
+    return labels
 }
 
 /**
@@ -296,9 +297,6 @@ private class ReplyLineage {
 private class ReplyLinks : ReferenceLinkHandler {
     // A growing reply is parsed on a background thread while the main thread reads the links.
     private val stored = ConcurrentHashMap<String, String>()
-
-    /** A copy of the links as they stand. */
-    fun snapshot(): Map<String, String> = HashMap(stored)
 
     override fun store(label: String, destination: String?) {
         stored[label.lowercase()] = destination.orEmpty()
