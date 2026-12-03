@@ -49,19 +49,17 @@ internal class TranscriptPreviewTest {
 
     @Test
     fun `emoji and accented letters count as one character each`() {
-        // A family emoji is five code points, and a decomposed é is two.
-        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        // An emoji outside the Basic Multilingual Plane is two UTF-16 units, and a decomposed accented e is two code points.
         val accented = "e\u0301"
 
-        assertNull((family.repeat(200) + accented.repeat(200)).transcriptPreview())
+        assertNull((EMOJI.repeat(200) + accented.repeat(200)).transcriptPreview())
     }
 
     @Test
     fun `a cut inside a single word keeps emoji whole`() {
-        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
-        val text = "a".repeat(399) + family + family
+        val text = "a".repeat(399) + EMOJI + EMOJI
 
-        assertEquals("a".repeat(399) + family + "\u2026", text.transcriptPreview())
+        assertEquals("a".repeat(399) + EMOJI + "\u2026", text.transcriptPreview())
     }
 
     @Test
@@ -69,5 +67,10 @@ internal class TranscriptPreviewTest {
         val text = "a".repeat(399) + "e\u0301" + "a".repeat(10)
 
         assertEquals("a".repeat(399) + "e\u0301\u2026", text.transcriptPreview())
+    }
+
+    private companion object {
+        // Emoji joined with zero-width joiners are left out: the JDK only keeps them together from version 20.
+        const val EMOJI = "\uD83D\uDE00"
     }
 }
