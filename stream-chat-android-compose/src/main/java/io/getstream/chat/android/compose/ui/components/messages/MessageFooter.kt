@@ -109,13 +109,21 @@ public fun MessageFooter(
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
                     )
-                } else if (message.shouldShowMessageStatusIndicator()) {
-                    ChatTheme.componentFactory.MessageFooterStatusIndicator(
-                        params = MessageFooterStatusIndicatorParams(
-                            modifier = Modifier.padding(end = StreamTokens.spacing2xs),
-                            messageItem = messageItem,
-                        ),
-                    )
+                } else {
+                    if (showEditLabel) {
+                        EditedLabel(
+                            modifier = Modifier.padding(end = StreamTokens.spacingXs),
+                            style = timestampStyle,
+                        )
+                    }
+                    if (message.shouldShowMessageStatusIndicator()) {
+                        ChatTheme.componentFactory.MessageFooterStatusIndicator(
+                            params = MessageFooterStatusIndicatorParams(
+                                modifier = Modifier.padding(end = StreamTokens.spacing2xs),
+                                messageItem = messageItem,
+                            ),
+                        )
+                    }
                 }
 
                 val date = message.getCreatedAtOrNull()
@@ -126,12 +134,9 @@ public fun MessageFooter(
                         textStyle = timestampStyle,
                     )
                 }
-                if (showEditLabel) {
-                    Text(
-                        modifier = Modifier
-                            .padding(start = StreamTokens.spacingXs)
-                            .testTag("Stream_MessageEditedLabel"),
-                        text = LocalContext.current.getString(R.string.stream_compose_message_list_footnote_edited),
+                if (showEditLabel && !messageItem.isMine) {
+                    EditedLabel(
+                        modifier = Modifier.padding(start = StreamTokens.spacingXs),
                         style = timestampStyle,
                     )
                 }
@@ -148,15 +153,20 @@ public fun MessageFooter(
                     MessageFooterSeparator(style = timestampStyle)
                 }
                 if (showEditLabel) {
-                    Text(
-                        modifier = Modifier.testTag("Stream_MessageEditedLabel"),
-                        text = LocalContext.current.getString(R.string.stream_compose_message_list_footnote_edited),
-                        style = timestampStyle,
-                    )
+                    EditedLabel(modifier = Modifier, style = timestampStyle)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun EditedLabel(modifier: Modifier, style: TextStyle) {
+    Text(
+        modifier = modifier.testTag("Stream_MessageEditedLabel"),
+        text = LocalContext.current.getString(R.string.stream_compose_message_list_footnote_edited),
+        style = style,
+    )
 }
 
 @Composable

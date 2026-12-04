@@ -61,6 +61,26 @@ internal class MessageFooterTest : PaparazziComposeTest {
     }
 
     @Test
+    fun `own edited message footer`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(
+                messageItem = MessageItemState(
+                    message = Message(
+                        id = "msg-own-edited",
+                        text = "Edited message",
+                        createdAt = FixedDate,
+                        messageTextUpdatedAt = FixedDate,
+                        user = PreviewUserData.user1,
+                    ),
+                    isMine = true,
+                    showMessageFooter = true,
+                    ownCapabilities = ChannelCapabilities.toSet(),
+                ),
+            )
+        }
+    }
+
+    @Test
     fun `other user message footer`() {
         snapshotWithDarkModeRow {
             MessageFooter(
