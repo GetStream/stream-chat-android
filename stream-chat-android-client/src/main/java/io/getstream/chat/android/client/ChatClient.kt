@@ -4897,12 +4897,22 @@ internal constructor(
      * automatically ([Config.voiceTranscription] off), but fails when voice transcription is not enabled for the app,
      * or when the message is not a regular message or reply with a voice recording.
      *
+     * The backend stores no pending status for a requested transcription, so the recordings without a transcript show
+     * as pending in the local state from the request until their transcripts arrive, or until the request fails.
+     *
      * @param messageId The ID of the message whose voice recordings to transcribe.
      * @return The message with its transcripts as the request left them: existing ones, or pending for the recordings
      * it queued.
      */
     @CheckResult
-    public fun transcribeMessage(messageId: String): Call<Message> = api.transcribeMessage(messageId)
+    public fun transcribeMessage(messageId: String): Call<Message> =
+        api.transcribeMessage(messageId)
+            .doOnStart(userScope) {
+                plugins.forEach { it.onTranscribeMessageRequest(messageId) }
+            }
+            .doOnResult(userScope) { result ->
+                plugins.forEach { it.onTranscribeMessageResult(messageId, result) }
+            }
 
     /**
      * Enriches the given URL with Open Graph data.
