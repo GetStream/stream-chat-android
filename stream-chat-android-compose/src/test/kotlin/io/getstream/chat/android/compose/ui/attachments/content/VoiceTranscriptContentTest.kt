@@ -189,7 +189,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     @Test
     fun `a recording with a transcript doesn't offer to transcribe it`() {
-        setContent(VoiceTranscript(text = "Running late."), onTranscribe = {})
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late."), onTranscribe = {})
 
         composeTestRule.onNodeWithText(TRANSCRIBE).assertDoesNotExist()
     }
