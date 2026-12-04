@@ -873,6 +873,27 @@ internal class ScheduledMessageListControllerTest {
     }
 
     @Test
+    fun `an edit saved on the device tells it is saved, before the server answers`() = runTest {
+        hasLoadedAll.value = true
+        val scheduledMessage = scheduled()
+        val local = scheduledMessage.copy(status = ScheduledMessageStatus.PreparingToSchedule)
+        scheduledMessages.value = listOf(scheduledMessage)
+        whenever(client.updateScheduledMessage(eq(scheduledMessage.id), any(), isNull())).thenAnswer {
+            scheduledMessages.value = listOf(local)
+            local.asCall()
+        }
+        val controller = controller()
+
+        controller.events.test {
+            controller.edit(scheduledMessage.id, scheduledMessage.message.copy(text = randomString()), false)
+
+            awaitItem() shouldBeEqualTo ScheduledMessageListEvent.MessageSaved
+            scheduledMessages.value = listOf(scheduledMessage)
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `an edit resolves the attachments picked in the composer`() = runTest {
         hasLoadedAll.value = true
         val scheduledMessage = scheduled()
@@ -909,6 +930,7 @@ internal class ScheduledMessageListControllerTest {
             controller.edit(scheduledMessage.id, scheduledMessage.message, isQuoteRemoved = false) { results += it }
 
             awaitItem() shouldBeEqualTo ScheduledMessageListEvent.ActionFailed(error)
+            expectNoEvents()
         }
         results shouldBeEqualTo listOf(Result.Failure(error))
     }
@@ -940,6 +962,7 @@ internal class ScheduledMessageListControllerTest {
 
         controller.events.test {
             controller.edit(scheduledMessage.id, scheduledMessage.message, isQuoteRemoved = false)
+            awaitItem() shouldBeEqualTo ScheduledMessageListEvent.MessageSaved
             expectNoEvents()
 
             scheduledMessages.value = emptyList()
@@ -949,7 +972,7 @@ internal class ScheduledMessageListControllerTest {
     }
 
     @Test
-    fun `edit and reschedule schedules a new message, then deletes the failed one`() = runTest {
+    fun `edit and reschedule schedules a new message, then deletes the failed one and tells it is saved`() = runTest {
         hasLoadedAll.value = true
         val failedMessage = failed(ServerFailedPublishing(reason = null))
         scheduledMessages.value = listOf(failedMessage)
@@ -974,7 +997,7 @@ internal class ScheduledMessageListControllerTest {
                 results += it
             }
 
-            expectNoEvents()
+            awaitItem() shouldBeEqualTo ScheduledMessageListEvent.MessageSaved
         }
         verify(client).scheduleMessage(channelType, channelId, composed.copy(id = ""), scheduledAt)
         results shouldBeEqualTo listOf(Result.Success(newMessage))
@@ -1036,6 +1059,7 @@ internal class ScheduledMessageListControllerTest {
             controller.editAndReschedule(failedMessage.id, failedMessage.message, false, randomDate())
 
             awaitItem() shouldBeEqualTo ScheduledMessageListEvent.ActionFailed(error)
+            expectNoEvents()
         }
         verify(client, never()).deleteScheduledMessage(any())
     }

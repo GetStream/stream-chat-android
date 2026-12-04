@@ -296,9 +296,9 @@ public class ScheduledMessageListController(
 
     /**
      * Saves the text, the attachments and the mentions of [message] as the new content of the scheduled message with
-     * [id], and keeps its date. The change is saved locally first. When it is refused before it is saved, the reason
-     * is also sent as an event. When the server answers that the message was already sent or deleted,
-     * [ScheduledMessageListEvent.MessageGone] is sent.
+     * [id], and keeps its date. The change is saved locally first, then [ScheduledMessageListEvent.MessageSaved] is
+     * sent. When it is refused before it is saved, the reason is sent as an event instead. When the server answers
+     * that the message was already sent or deleted, [ScheduledMessageListEvent.MessageGone] is sent.
      *
      * @param id The ID of the scheduled message.
      * @param message The new content, built by a composer from [messageToEdit].
@@ -319,7 +319,10 @@ public class ScheduledMessageListController(
             val result = content?.let { chatClient.updateScheduledMessage(id, it).await() } ?: goneResult(id)
             onResult(result)
             when (result) {
-                is Result.Success -> if (isGoneOnServer(id)) _events.send(ScheduledMessageListEvent.MessageGone)
+                is Result.Success -> {
+                    _events.send(ScheduledMessageListEvent.MessageSaved)
+                    if (isGoneOnServer(id)) _events.send(ScheduledMessageListEvent.MessageGone)
+                }
                 is Result.Failure -> onRefused(id, result.value, content?.replyMessageId)
             }
         }
@@ -328,8 +331,9 @@ public class ScheduledMessageListController(
     /**
      * Schedules the content of [message] at [scheduledAt] as a new message that replaces the scheduled message with
      * [id], which the server failed to send and can't change. Once the new message is saved locally, the failed one
-     * is deleted, then [onResult] is called. Scheduling and deleting finish also when the controller is closed
-     * meanwhile. When it is refused before it is saved, the reason is also sent as an event.
+     * is deleted, then [onResult] is called and [ScheduledMessageListEvent.MessageSaved] is sent. Scheduling and
+     * deleting finish also when the controller is closed meanwhile. When it is refused before it is saved, the reason
+     * is sent as an event instead.
      *
      * @param id The ID of the scheduled message the server failed to send.
      * @param message The new content, built by a composer from [messageToEdit].
@@ -349,7 +353,8 @@ public class ScheduledMessageListController(
         onResult: (Result<ScheduledMessage>) -> Unit = {},
     ) {
         ownScope.launch {
-            scheduleAgain(id, editedContent(id, message, isQuoteRemoved, resolveAttachments), scheduledAt, onResult)
+            val content = editedContent(id, message, isQuoteRemoved, resolveAttachments)
+            scheduleAgain(id, content, scheduledAt, isEdited = true, onResult)
         }
     }
 
@@ -419,12 +424,13 @@ public class ScheduledMessageListController(
     /**
      * Schedules [content] at [scheduledAt] as a new message that replaces the scheduled message with [id], which the
      * server failed to send, then deletes the failed one and calls [onResult]. A null [content] means the message is
-     * no longer there.
+     * no longer there. When [isEdited], [ScheduledMessageListEvent.MessageSaved] is sent once [content] is saved.
      */
     private suspend fun scheduleAgain(
         id: String,
         content: Message?,
         scheduledAt: Date,
+        isEdited: Boolean = false,
         onResult: (Result<ScheduledMessage>) -> Unit = {},
     ) {
         // Scheduling and deleting finish together, also when the controller is closed meanwhile, so the failed
@@ -445,6 +451,7 @@ public class ScheduledMessageListController(
             result to deleted
         }
         onResult(result)
+        if (isEdited && result is Result.Success) _events.send(ScheduledMessageListEvent.MessageSaved)
         when {
             result is Result.Failure -> onRefused(id, result.value, content?.replyMessageId)
             deleted is Result.Failure -> onRefused(id, deleted.value)
