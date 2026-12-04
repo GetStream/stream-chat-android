@@ -166,12 +166,9 @@ jobs:
           retention-days: 14
   slack:
     permissions:
-      actions: write
       contents: read
     name: Slack Report
-    # The author and workflow fields come from the GitHub API, and the org IP allow list only admits static-IP runners.
-    runs-on:
-      group: github-public-amd64
+    runs-on: ubuntu-24.04
     needs: [build-compose-apks, build-compose-apks-coverage, allure_testops_launch, run-compose-tests-nightly, build-e2e-coverage-map]
     if: failure() && github.event_name == 'schedule'
     steps:
