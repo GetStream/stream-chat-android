@@ -152,6 +152,15 @@ internal class MessagePlayedMarkerTest {
     }
 
     @Test
+    fun `does not mark a message when the state registry is not available`() {
+        marker = MessagePlayedMarker(chatClient) { _, _ -> throw IllegalArgumentException("Not initialized") }
+
+        marker.markPlayed(otherUserMessage())
+
+        verifyNothingSent()
+    }
+
+    @Test
     fun `marks a message whose channel has no loaded state and lets the server apply the rules`() {
         marker = MessagePlayedMarker(chatClient) { _, _ -> null }
         val message = otherUserMessage()

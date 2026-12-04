@@ -75,7 +75,11 @@ public class MessagePlayedMarker internal constructor(
             logger.w { "[markPlayed] rejected (malformed cid): ${message.cid}" }
             return
         }
-        val channelState = getChannelState(channelType, channelId)
+        // The state registry is not available while the client is not initialized, for example during a logout.
+        val channelState = runCatching { getChannelState(channelType, channelId) }.getOrElse {
+            logger.w { "[markPlayed] rejected (no state registry): ${it.message}" }
+            return
+        }
         if (channelState == null) {
             logger.d { "[markPlayed] no channel state, the server applies the rules: ${message.cid}" }
         } else {
