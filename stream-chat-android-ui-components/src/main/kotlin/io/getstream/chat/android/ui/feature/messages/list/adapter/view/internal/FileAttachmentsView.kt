@@ -67,6 +67,9 @@ internal class FileAttachmentsView : RecyclerView {
     var attachmentLongClickListener: AttachmentLongClickListener? = null
     var attachmentDownloadClickListener: AttachmentDownloadClickListener? = null
 
+    /** Requests transcripts of the voice recordings, or null when the current user can't. */
+    private var onTranscribe: (() -> Unit)? = null
+
     private lateinit var style: FileAttachmentViewStyle
 
     private lateinit var fileAttachmentsAdapter: FileAttachmentsAdapter
@@ -96,7 +99,8 @@ internal class FileAttachmentsView : RecyclerView {
      * Sets click listeners on individual items and filters out attachments containing links
      * before setting the data on the RecyclerView adapter.
      */
-    fun setAttachments(attachments: List<Attachment>) {
+    fun setAttachments(attachments: List<Attachment>, onTranscribe: (() -> Unit)? = null) {
+        this.onTranscribe = onTranscribe
         logger.d { "[setAttachments] attachments: $attachments" }
         if (!::fileAttachmentsAdapter.isInitialized) {
             fileAttachmentsAdapter = FileAttachmentsAdapter(
@@ -110,6 +114,7 @@ internal class FileAttachmentsView : RecyclerView {
                     AttachmentDownloadClickListener(listener::onAttachmentDownloadClick)
                 },
                 style,
+                onTranscribe = { onTranscribe },
             )
 
             adapter = fileAttachmentsAdapter
@@ -143,6 +148,7 @@ private class FileAttachmentsAdapter(
     private val attachmentLongClickListener: AttachmentLongClickListener?,
     private val attachmentDownloadClickListener: AttachmentDownloadClickListener?,
     private val style: FileAttachmentViewStyle,
+    private val onTranscribe: () -> (() -> Unit)?,
 ) : SimpleListAdapter<Attachment, FileAttachmentViewHolder>() {
 
     companion object {
@@ -169,6 +175,7 @@ private class FileAttachmentsAdapter(
                             attachmentLongClickListener,
                             attachmentDownloadClickListener,
                             style,
+                            onTranscribe,
                         )
                     }
 
@@ -342,6 +349,7 @@ private class RecordingFileAttachmentViewHolder(
     attachmentLongClickListener: AttachmentLongClickListener?,
     attachmentDownloadClickListener: AttachmentDownloadClickListener?,
     private val style: FileAttachmentViewStyle,
+    private val onTranscribe: () -> (() -> Unit)?,
 ) : FileAttachmentViewHolder(binding.root) {
 
     private val logger by taggedLogger("RecordingAttachmentVH")
@@ -487,7 +495,10 @@ private class RecordingFileAttachmentViewHolder(
             item.waveformData?.also {
                 playerView.setWaveBars(it)
             }
-            transcriptView.setTranscript(item.voiceTranscript.takeIf { isSuccess })
+            transcriptView.setTranscript(
+                transcript = item.voiceTranscript.takeIf { isSuccess },
+                onTranscribe = onTranscribe().takeIf { isSuccess },
+            )
 
             if (item.uploadState is Attachment.UploadState.Idle ||
                 item.uploadState is Attachment.UploadState.InProgress ||
