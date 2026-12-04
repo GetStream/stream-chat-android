@@ -2785,7 +2785,8 @@ public interface ChatComponentFactory {
 
     /**
      * Factory method for creating the transcript of a voice recording, shown under its player in
-     * [AudioRecordAttachmentContent]: its text, no speech detected, unavailable, or transcribing.
+     * [AudioRecordAttachmentContent]: its text, no speech detected, unavailable, or transcribing. Without a transcript,
+     * it is called only when the current user can request one, to show the link that does.
      *
      * @param params Parameters for this component.
      */
@@ -2796,6 +2797,7 @@ public interface ChatComponentFactory {
             isMine = params.isMine,
             onViewFullTranscript = params.onViewFullTranscript,
             modifier = params.modifier,
+            onTranscribe = params.onTranscribe,
         )
     }
 

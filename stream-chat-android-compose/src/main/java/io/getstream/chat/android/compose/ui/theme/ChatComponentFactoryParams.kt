@@ -2592,16 +2592,18 @@ public data class AudioAttachmentItemParams(
  * Parameters for [ChatComponentFactory.VoiceTranscriptContent].
  *
  * @param attachment The voice recording the transcript belongs to.
- * @param transcript The transcript of the recording.
+ * @param transcript The transcript of the recording, or null when it has none.
  * @param isMine Whether the message is sent by the current user or not.
  * @param onViewFullTranscript Opens [ChatComponentFactory.FullTranscriptSheet] with the given text.
+ * @param onTranscribe Requests a transcript of the recording, or null when the current user can't request one.
  * @param modifier Modifier for styling.
  */
 public data class VoiceTranscriptContentParams(
     val attachment: Attachment,
-    val transcript: VoiceTranscript,
+    val transcript: VoiceTranscript?,
     val isMine: Boolean,
     val onViewFullTranscript: (String) -> Unit,
+    val onTranscribe: (() -> Unit)? = null,
     val modifier: Modifier = Modifier,
 )
 

@@ -462,7 +462,7 @@ public final class io/getstream/chat/android/compose/ui/attachments/content/Audi
 
 public final class io/getstream/chat/android/compose/ui/attachments/content/AudioRecordAttachmentContentKt {
 	public static final fun AudioRecordAttachmentContent (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/compose/state/messages/attachments/AttachmentState;Lio/getstream/chat/android/compose/viewmodel/messages/AudioPlayerViewModelFactory;Landroidx/compose/runtime/Composer;II)V
-	public static final fun AudioRecordAttachmentContentItem (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/ui/common/state/messages/list/AudioPlayerState;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun AudioRecordAttachmentContentItem (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/ui/common/state/messages/list/AudioPlayerState;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/content/ComposableSingletons$AudioAttachmentContentKt {
@@ -6917,18 +6917,20 @@ public final class io/getstream/chat/android/compose/ui/theme/UserAvatarParams {
 
 public final class io/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams {
 	public static final field $stable I
-	public fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)V
-	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/getstream/chat/android/models/Attachment;
 	public final fun component2 ()Lio/getstream/chat/android/models/VoiceTranscript;
 	public final fun component3 ()Z
 	public final fun component4 ()Lkotlin/jvm/functions/Function1;
-	public final fun component5 ()Landroidx/compose/ui/Modifier;
-	public final fun copy (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Landroidx/compose/ui/Modifier;
+	public final fun copy (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/VoiceTranscript;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachment ()Lio/getstream/chat/android/models/Attachment;
 	public final fun getModifier ()Landroidx/compose/ui/Modifier;
+	public final fun getOnTranscribe ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnViewFullTranscript ()Lkotlin/jvm/functions/Function1;
 	public final fun getTranscript ()Lio/getstream/chat/android/models/VoiceTranscript;
 	public fun hashCode ()I

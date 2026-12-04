@@ -478,4 +478,5 @@
   <string name="stream_compose_voice_transcript_unavailable">"ट्रांसक्रिप्ट उपलब्ध नहीं है"</string>
   <string name="stream_compose_voice_transcript_view_full">"पूरा ट्रांसक्रिप्ट देखें"</string>
   <string name="stream_compose_voice_transcript_transcribing">"ट्रांसक्राइब हो रहा है…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"ट्रांसक्राइब करें"</string>
 </resources>
