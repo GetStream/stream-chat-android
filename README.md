@@ -18,13 +18,13 @@
 
 <div align="center">
 
-![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.46%20MB-lightgreen)
-![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.85%20MB-lightgreen)
-![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.76%20MB-lightgreen)
-![stream-chat-android-ai-compose](https://img.shields.io/badge/stream--chat--android--ai--compose-2.28%20MB-lightgreen)
+![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.48%20MB-lightgreen)
+![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.83%20MB-lightgreen)
+![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.77%20MB-lightgreen)
+![stream-chat-android-ai-compose](https://img.shields.io/badge/stream--chat--android--ai--compose-2.29%20MB-lightgreen)
 ![stream-chat-android-ai-ondevice](https://img.shields.io/badge/stream--chat--android--ai--ondevice-1.66%20MB-lightgreen)
-![stream-chat-android-ai-a2ui](https://img.shields.io/badge/stream--chat--android--ai--a2ui-.29%20MB-lightgreen)
-![stream-chat-android-ai-openui](https://img.shields.io/badge/stream--chat--android--ai--openui-.83%20MB-lightgreen)
+![stream-chat-android-ai-a2ui](https://img.shields.io/badge/stream--chat--android--ai--a2ui-.27%20MB-lightgreen)
+![stream-chat-android-ai-openui](https://img.shields.io/badge/stream--chat--android--ai--openui-.81%20MB-lightgreen)
 
 </div>
 
@@ -44,6 +44,8 @@ The Android SDK supports both Kotlin and Java, but *we strongly recommend using 
 
 * [Register](https://getstream.io/chat/trial/): Create an account and get an API key for Stream Chat
 * [Chat Tutorial](https://getstream.io/tutorials/android-chat/#kotlin): Learn the basics of the SDK by building a simple messaging app (Kotlin or Java)
+* [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-android/) for Claude Code, Cursor, and Codex
+* [MCP Server](https://mcp.getstream.io/mcp)
 * [UI Components sample app](/stream-chat-android-ui-components-sample): Full messaging app with threads, reactions, optimistic UI updates and offline storage
 * [Compose UI Components sample app](/stream-chat-android-compose-sample): Messaging sample app built with Jetpack Compose!
 * [Client Documentation](https://getstream.io/chat/docs/android/?language=kotlin)
@@ -92,20 +94,29 @@ The best place to start is the [Compose Chat Messaging Tutorial](https://getstre
 
 ## 🛠️ Installation and Getting Started 🚀
 
-Releases are published to the [Stream Maven repository](https://browse.stream-io-repo.com/releases/stream-chat-android). Add it to your `settings.gradle.kts`:
+Releases are published to the [Stream Maven repository](https://browse.stream-io-repo.com/releases/stream-chat-android). Add it to your `settings.gradle.kts`, limited to Stream's artifacts:
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io")
-        maven("https://stream-io-repo.com")
+        maven("https://stream-io-repo.com") {
+            content { includeGroup("io.getstream") }
+        }
     }
 }
 ```
 
 Earlier versions remain available from Maven Central.
+
+Releases are signed with the `Stream signing GPG key <support@getstream.io>`, available on [keyserver.ubuntu.com](https://keyserver.ubuntu.com) and [keys.openpgp.org](https://keys.openpgp.org). Its fingerprint is:
+
+```
+8D7A 3921 31F5 C43D C622  3BF9 CDED 0C9A 7CB9 25F7
+```
+
+Releases before 2026-11-13 are signed with the previous key, `23FAA776A6D5DC9E`, which was revoked on that date.
 
 See the [Dependencies](https://getstream.io/chat/docs/sdk/android/basics/dependencies/) and [Getting Started](https://getstream.io/chat/docs/sdk/android/client/overview/) pages of the documentation.
 

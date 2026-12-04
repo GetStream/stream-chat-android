@@ -104,7 +104,7 @@ internal class MediaAttachmentAdapter(
                         ),
                     )
                 } else {
-                    attachment.imageUrl?.applyStreamCdnImageResizing(
+                    (attachment.imageUrl ?: attachment.assetUrl ?: attachment.thumbUrl)?.applyStreamCdnImageResizing(
                         streamCdnImageResizing = ChatUI.streamCdnImageResizing,
                         streamCdnImageResizer = ChatUI.streamCdnImageResizer,
                     )
