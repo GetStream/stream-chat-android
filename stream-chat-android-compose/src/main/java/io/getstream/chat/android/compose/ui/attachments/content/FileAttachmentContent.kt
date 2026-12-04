@@ -53,6 +53,7 @@ import io.getstream.chat.android.client.utils.attachment.isVideo
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.messages.attachments.AttachmentState
 import io.getstream.chat.android.compose.ui.attachments.preview.handler.AttachmentPreviewHandler
+import io.getstream.chat.android.compose.ui.attachments.preview.handler.MediaAttachmentPreviewHandler
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
 import io.getstream.chat.android.compose.ui.components.attachments.files.FileTypeIcon
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
@@ -335,7 +336,9 @@ internal fun onFileAttachmentContentItemClick(
     message: Message? = null,
 ) {
     val handler = previewHandlers.firstOrNull { it.canHandle(attachment) } ?: return
-    if (message != null) {
+    // Only the SDK's own media handler takes the message. Any other handler, including one that wraps the media
+    // handler by delegation, keeps getting the call it always got.
+    if (message != null && handler is MediaAttachmentPreviewHandler) {
         handler.handleAttachmentPreview(attachment, message)
     } else {
         handler.handleAttachmentPreview(attachment)

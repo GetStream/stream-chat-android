@@ -38,9 +38,10 @@ private const val PlaybackPollIntervalMs = 200L
 
 /**
  * Marks [message] as played once the playback of [player] advances past the position where it started, so a tap,
- * loading and buffering do not count. It marks at most once until the id of [message] or [mediaKey] changes, for
- * example when the gallery moves to another page. That holds across a new [player] and a recreated screen, such as
- * after a rotation. It marks the latest [message] with that id.
+ * loading and buffering do not count. It marks the latest [message] with that id. Once the mark is known to be sent,
+ * it stops until the id of [message] or [mediaKey] changes, for example when the gallery moves to another page, also
+ * across a new [player] and a recreated screen, such as after a rotation. When the request fails, the next play
+ * sends it again.
  *
  * @param player The player of the media, or null while there is none.
  * @param message The message that holds the media, or null when it is unknown.
@@ -67,14 +68,37 @@ internal fun MediaPlayedMarkEffect(
         }
         activePlayer.addListener(listener)
         try {
-            awaitPlaybackAdvance(isPlaying = isPlaying, currentPosition = activePlayer::getCurrentPosition)
-            currentMessage?.let { latestMessage ->
-                marked = true
-                marker.markPlayed(latestMessage)
-            }
+            markOnEachPlay(
+                isPlaying = isPlaying,
+                currentPosition = activePlayer::getCurrentPosition,
+                isMarked = { marked },
+                mark = { currentMessage?.let { latestMessage -> marker.markPlayed(latestMessage) { marked = true } } },
+            )
         } finally {
             activePlayer.removeListener(listener)
         }
+    }
+}
+
+/**
+ * Calls [mark] each time a play advances, until [isMarked] is true. Only a new play counts as the next one: after
+ * [mark], it waits for the playback to stop first.
+ *
+ * @param isPlaying Whether the player is playing.
+ * @param currentPosition Reads the current playback position, in milliseconds.
+ * @param isMarked Whether the mark is known to be sent.
+ * @param mark Sends the mark.
+ */
+internal suspend fun markOnEachPlay(
+    isPlaying: StateFlow<Boolean>,
+    currentPosition: () -> Long,
+    isMarked: () -> Boolean,
+    mark: () -> Unit,
+) {
+    while (!isMarked()) {
+        awaitPlaybackAdvance(isPlaying, currentPosition)
+        mark()
+        isPlaying.first { !it }
     }
 }
 

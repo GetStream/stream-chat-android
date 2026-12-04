@@ -18,7 +18,6 @@ package io.getstream.chat.android.compose.ui.attachments.preview.handler
 
 import android.content.Context
 import io.getstream.chat.android.models.Attachment
-import io.getstream.chat.android.models.Message
 
 /**
  * Represents a handler that can show a preview for an attachment of certain type.
@@ -39,22 +38,6 @@ public interface AttachmentPreviewHandler {
      * @param attachment The attachment we want to show the preview for.
      */
     public fun handleAttachmentPreview(attachment: Attachment)
-
-    /**
-     * Shows a preview for this attachment of [message] using the current preview handler. Override it when the
-     * preview needs the message, for example to mark the message as played. The default shows the same preview as
-     * [handleAttachmentPreview] without the message.
-     *
-     * A handler that delegates to another handler with `by` and overrides only [handleAttachmentPreview] without the
-     * message must override this method too: Kotlin delegates this method to the inner handler, so the override would
-     * be skipped.
-     *
-     * @param attachment The attachment we want to show the preview for.
-     * @param message The message that holds [attachment].
-     */
-    public fun handleAttachmentPreview(attachment: Attachment, message: Message) {
-        handleAttachmentPreview(attachment)
-    }
 
     public companion object {
         /**

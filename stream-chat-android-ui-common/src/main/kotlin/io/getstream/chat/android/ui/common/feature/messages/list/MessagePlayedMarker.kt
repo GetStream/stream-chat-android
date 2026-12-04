@@ -59,13 +59,17 @@ public class MessagePlayedMarker internal constructor(
     /**
      * Marks [message] as played, unless one of the rules above skips it.
      *
-     * @param message The message whose audio started playing.
+     * @param message The message whose audio or video started playing.
+     * @param onMarked Called once the message is known to be marked: when the request succeeds, or right away when
+     * the current user already marked it. Not called when the request fails or another rule skips the message.
      */
-    public fun markPlayed(message: Message) {
+    public fun markPlayed(message: Message, onMarked: () -> Unit = {}) {
         val currentUserId = chatClient.getCurrentUser()?.id ?: return
         if (message.user.id == currentUserId) return
-        if (message.ownMarks.any { it.type == MessageMark.TYPE_PLAYED }) return
-        if (message.id in markedMessageIds) return
+        if (message.ownMarks.any { it.type == MessageMark.TYPE_PLAYED } || message.id in markedMessageIds) {
+            onMarked()
+            return
+        }
         val channelState = runCatching {
             val (channelType, channelId) = message.cid.cidToTypeAndId()
             getChannelState(channelType, channelId)
@@ -82,6 +86,7 @@ public class MessagePlayedMarker internal constructor(
             result.onSuccess { markedMessageIds.add(message.id) }
             result.onError { logger.w { "[markPlayed] failed: ${it.message}" } }
             inFlightMessageIds.remove(message.id)
+            if (result.isSuccess) onMarked()
         }
     }
 }

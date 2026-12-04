@@ -54,7 +54,14 @@ public class MediaAttachmentPreviewHandler(private val context: Context) : Attac
         )
     }
 
-    override fun handleAttachmentPreview(attachment: Attachment, message: Message) {
+    /**
+     * Shows the preview of [attachment] for [message], so the preview marks another user's message as played once its
+     * playback advances.
+     *
+     * @param attachment The attachment to show the preview for.
+     * @param message The message that holds [attachment].
+     */
+    internal fun handleAttachmentPreview(attachment: Attachment, message: Message) {
         context.startActivity(
             MediaPreviewActivity.getIntent(
                 context = context,

@@ -686,15 +686,10 @@ public abstract interface class io/getstream/chat/android/compose/ui/attachments
 	public static final field Companion Lio/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler$Companion;
 	public abstract fun canHandle (Lio/getstream/chat/android/models/Attachment;)Z
 	public abstract fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;)V
-	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler$Companion {
 	public final fun defaultAttachmentHandlers (Landroid/content/Context;)Ljava/util/List;
-}
-
-public final class io/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler$DefaultImpls {
-	public static fun handleAttachmentPreview (Lio/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler;Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/handler/DocumentAttachmentPreviewHandler : io/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler {
@@ -702,7 +697,6 @@ public final class io/getstream/chat/android/compose/ui/attachments/preview/hand
 	public fun <init> (Landroid/content/Context;)V
 	public fun canHandle (Lio/getstream/chat/android/models/Attachment;)Z
 	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;)V
-	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/handler/MediaAttachmentPreviewHandler : io/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler {
@@ -710,7 +704,6 @@ public final class io/getstream/chat/android/compose/ui/attachments/preview/hand
 	public fun <init> (Landroid/content/Context;)V
 	public fun canHandle (Lio/getstream/chat/android/models/Attachment;)Z
 	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;)V
-	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/handler/UrlAttachmentPreviewHandler : io/getstream/chat/android/compose/ui/attachments/preview/handler/AttachmentPreviewHandler {
@@ -718,7 +711,6 @@ public final class io/getstream/chat/android/compose/ui/attachments/preview/hand
 	public fun <init> (Landroid/content/Context;)V
 	public fun canHandle (Lio/getstream/chat/android/models/Attachment;)Z
 	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;)V
-	public fun handleAttachmentPreview (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 }
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/internal/ComposableSingletons$MediaGalleryPageKt {

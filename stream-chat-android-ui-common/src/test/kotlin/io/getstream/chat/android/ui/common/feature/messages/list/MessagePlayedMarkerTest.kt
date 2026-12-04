@@ -205,6 +205,50 @@ internal class MessagePlayedMarkerTest {
         verify(chatClient, times(1)).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
     }
 
+    @Test
+    fun `reports the mark once the request succeeds`() {
+        val message = otherUserMessage()
+        var marked = 0
+        marker.markPlayed(message) { marked++ }
+        assertEquals(0, marked)
+
+        completeRequest(Result.Success(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)))
+
+        assertEquals(1, marked)
+    }
+
+    @Test
+    fun `does not report the mark when the request fails`() {
+        var marked = 0
+        marker.markPlayed(otherUserMessage()) { marked++ }
+
+        completeRequest(Result.Failure(Error.GenericError("Network error")))
+
+        assertEquals(0, marked)
+    }
+
+    @Test
+    fun `reports the mark right away for a message the current user already played`() {
+        val message = otherUserMessage().let {
+            it.copy(ownMarks = listOf(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = it.id)))
+        }
+        var marked = 0
+
+        marker.markPlayed(message) { marked++ }
+
+        assertEquals(1, marked)
+        verifyNothingSent()
+    }
+
+    @Test
+    fun `does not report a mark for the current user's own message`() {
+        var marked = 0
+
+        marker.markPlayed(otherUserMessage().copy(user = User(id = CURRENT_USER_ID))) { marked++ }
+
+        assertEquals(0, marked)
+    }
+
     private fun completeRequest(result: Result<MessageMark>) {
         val callback = argumentCaptor<Call.Callback<MessageMark>>()
         verify(call).enqueue(callback.capture())

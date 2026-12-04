@@ -100,6 +100,21 @@ internal class MediaPreviewMessageTest {
     }
 
     @Test
+    fun `a handler that wraps the media handler by delegation keeps its override`() {
+        val previewed = mutableListOf<Attachment>()
+        val wrapper = object : AttachmentPreviewHandler by MediaAttachmentPreviewHandler(context) {
+            override fun handleAttachmentPreview(attachment: Attachment) {
+                previewed += attachment
+            }
+        }
+
+        onFileAttachmentContentItemClick(listOf(wrapper), audio, message)
+
+        assertEquals(listOf(audio), previewed)
+        assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    @Test
     fun `the gallery keeps the channel of the message`() {
         val restored = message.copy(attachments = listOf(audio)).toMediaGalleryPreviewActivityState().toMessage()
 
