@@ -31,19 +31,20 @@ import java.util.Collections
  * Marks another user's message as played by the current user, once its audio or video started playing.
  *
  * Sends nothing for the current user's own message, a message the current user already marked (in its own marks, or
- * through this marker), a channel whose type does not list [MessageMark.TYPE_PLAYED] in its mark types, a channel
- * without the [ChannelCapabilities.SEND_MESSAGE_MARK] capability, or a message with a request still in flight. A
- * failed request is not retried: the next play sends it again.
+ * through this marker), or a message with a request still in flight. When the channel's state is loaded, it also sends
+ * nothing for a channel whose type does not list [MessageMark.TYPE_PLAYED] in its mark types, or a channel without the
+ * [ChannelCapabilities.SEND_MESSAGE_MARK] capability. When it is not loaded, for example after process death, the
+ * request is sent and the server applies those rules. A failed request is not retried: the next play sends it again.
  */
 @InternalStreamChatApi
 public class MessagePlayedMarker internal constructor(
     private val chatClient: ChatClient,
-    private val getChannelState: (channelType: String, channelId: String) -> ChannelState,
+    private val getChannelState: (channelType: String, channelId: String) -> ChannelState?,
 ) {
 
     public constructor(chatClient: ChatClient) : this(
         chatClient = chatClient,
-        getChannelState = { channelType, channelId -> chatClient.state.channel(channelType, channelId) },
+        getChannelState = { channelType, channelId -> chatClient.state.activeChannel(channelType, channelId) },
     )
 
     private val logger by taggedLogger("Chat:MessagePlayedMarker")
@@ -70,15 +71,17 @@ public class MessagePlayedMarker internal constructor(
             onMarked()
             return
         }
-        val channelState = runCatching {
-            val (channelType, channelId) = message.cid.cidToTypeAndId()
-            getChannelState(channelType, channelId)
-        }.getOrElse {
-            logger.w { "[markPlayed] rejected (no channel state): ${message.cid}" }
+        val (channelType, channelId) = runCatching { message.cid.cidToTypeAndId() }.getOrElse {
+            logger.w { "[markPlayed] rejected (malformed cid): ${message.cid}" }
             return
         }
-        if (MessageMark.TYPE_PLAYED !in channelState.channelConfig.value.markTypes) return
-        if (ChannelCapabilities.SEND_MESSAGE_MARK !in channelState.channelData.value.ownCapabilities) return
+        val channelState = getChannelState(channelType, channelId)
+        if (channelState == null) {
+            logger.d { "[markPlayed] no channel state, the server applies the rules: ${message.cid}" }
+        } else {
+            if (MessageMark.TYPE_PLAYED !in channelState.channelConfig.value.markTypes) return
+            if (ChannelCapabilities.SEND_MESSAGE_MARK !in channelState.channelData.value.ownCapabilities) return
+        }
         if (!inFlightMessageIds.add(message.id)) return
 
         logger.d { "[markPlayed] messageId: ${message.id}" }

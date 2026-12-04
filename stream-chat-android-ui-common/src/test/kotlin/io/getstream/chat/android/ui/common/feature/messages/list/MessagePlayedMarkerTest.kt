@@ -152,12 +152,13 @@ internal class MessagePlayedMarkerTest {
     }
 
     @Test
-    fun `does not mark a message when the channel state is not available`() {
-        marker = MessagePlayedMarker(chatClient) { _, _ -> throw IllegalArgumentException("No state") }
+    fun `marks a message whose channel has no loaded state and lets the server apply the rules`() {
+        marker = MessagePlayedMarker(chatClient) { _, _ -> null }
+        val message = otherUserMessage()
 
-        marker.markPlayed(otherUserMessage())
+        marker.markPlayed(message)
 
-        verifyNothingSent()
+        verify(chatClient).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
     }
 
     @Test
