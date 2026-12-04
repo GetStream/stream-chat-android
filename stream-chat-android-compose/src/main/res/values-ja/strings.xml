@@ -454,4 +454,8 @@
   <string name="stream_compose_scheduled_message_edit_title">"予約メッセージを編集"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"引用したメッセージは削除されました"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"引用を削除"</string>
+  <string name="stream_compose_voice_transcript_title">"文字起こし"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"音声が検出されませんでした"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"文字起こしを利用できません"</string>
+  <string name="stream_compose_voice_transcript_view_full">"文字起こしをすべて表示"</string>
 </resources>

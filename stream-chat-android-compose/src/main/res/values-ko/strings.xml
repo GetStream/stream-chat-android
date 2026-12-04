@@ -454,4 +454,8 @@
   <string name="stream_compose_scheduled_message_edit_title">"예약 메시지 편집"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"인용한 메시지가 삭제되었습니다"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"인용 삭제"</string>
+  <string name="stream_compose_voice_transcript_title">"텍스트 변환"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"음성이 감지되지 않았습니다"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"텍스트 변환을 사용할 수 없음"</string>
+  <string name="stream_compose_voice_transcript_view_full">"전체 텍스트 변환 보기"</string>
 </resources>
