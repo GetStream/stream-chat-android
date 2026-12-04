@@ -1,9 +1,17 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The composite actions under .github/actions are only checked when listed.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: daily
+    cooldown:
+      default-days: 4
+      # Stream's own actions and workflows are taken as soon as they are released.
+      exclude:
+        - "GetStream/*"
     labels:
       - "pr:ci"
     groups:
@@ -11,6 +19,9 @@ updates:
         patterns:
           - "GetStream/stream-build-conventions-android"
           - "GetStream/stream-build-conventions-android/*"
+      stream-ci-actions:
+        patterns:
+          - "GetStream/android-ci-actions/*"
 
   - package-ecosystem: gradle
     directory: /

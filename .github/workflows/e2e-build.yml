@@ -49,17 +49,17 @@ jobs:
     outputs:
       e2e_batches: ${{ steps.select_e2e_tests.outputs.e2e_batches }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A PR merge commit and its base, to diff them. A merge queue entry can stack several pull requests on its base.
           fetch-depth: ${{ github.event_name == 'merge_group' && 50 || 2 }}
-      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62
-      - uses: GetStream/android-ci-actions/actions/enable-kvm@main
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@main
+      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
+      - uses: GetStream/android-ci-actions/actions/enable-kvm@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
+      - uses: GetStream/android-ci-actions/actions/setup-ruby@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
       # Only pushes to develop save a new cache; every other run restores the latest one.
       - name: Restore Gradle cache
         id: gradle_cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -72,7 +72,7 @@ jobs:
         timeout-minutes: 30
       - name: Save Gradle cache
         if: ${{ !inputs.coverage && github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -80,7 +80,7 @@ jobs:
           key: ${{ steps.gradle_cache.outputs.cache-primary-key }}
       - name: Download the coverage map
         if: ${{ inputs.coverage_map && !inputs.coverage && !inputs.cache_only }}
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: e2e-coverage-map-input
           path: fastlane/test_output
@@ -90,7 +90,7 @@ jobs:
         run: bundle exec fastlane select_e2e_tests
       - name: Upload apks
         if: ${{ !inputs.cache_only }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks${{ inputs.coverage && '-coverage' || '' }}
           path: |
@@ -98,14 +98,14 @@ jobs:
             stream-chat-android-${{ inputs.app }}-sample/build/outputs/apk/androidTest/e2e/debug/*.apk
       - name: Upload e2e selection
         if: ${{ !inputs.coverage && !inputs.cache_only }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-selection
           path: fastlane/test_output/e2e_selection.json
       # The coverage map links the classes the tests ran to their source files.
       - name: Upload classes
         if: ${{ inputs.coverage }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-classes
           path: |
