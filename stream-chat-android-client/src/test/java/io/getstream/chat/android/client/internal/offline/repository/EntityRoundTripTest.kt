@@ -109,6 +109,7 @@ import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
@@ -574,10 +575,10 @@ private val attachment = Attachment(
     uploadState = Attachment.UploadState.Success,
     extraData = mapOf("key" to "value"),
     voiceTranscript = VoiceTranscript(
+        status = VoiceTranscriptStatus.FAILED,
         text = "transcript",
         languages = listOf(TranscriptLanguage("en")),
-        error = "error",
-        status = VoiceTranscriptStatus.FAILED,
+        error = VoiceTranscriptError.TOO_LARGE,
     ),
 )
 

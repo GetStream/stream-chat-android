@@ -23,6 +23,7 @@ import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.api2.model.dto.DownstreamFlagDto
 import io.getstream.chat.android.client.extensions.enrichWithCid
 import io.getstream.chat.android.client.extensions.internal.sortedByLastReply
+import io.getstream.chat.android.client.extensions.internal.voiceTranscriptErrorOf
 import io.getstream.chat.android.client.extensions.internal.voiceTranscriptStatusOf
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.core.internal.StreamHandsOff
@@ -1471,10 +1472,10 @@ internal class DomainMapping(
     }
 
     private fun AttachmentTranscriptResponse.toDomain(): VoiceTranscript = VoiceTranscript(
+        status = voiceTranscriptStatusOf(status, error),
         text = text,
         languages = languages?.map { TranscriptLanguage(code = it.code) }.orEmpty(),
-        error = error,
-        status = status?.let(::voiceTranscriptStatusOf),
+        error = error?.let(::voiceTranscriptErrorOf),
     )
 
     /**

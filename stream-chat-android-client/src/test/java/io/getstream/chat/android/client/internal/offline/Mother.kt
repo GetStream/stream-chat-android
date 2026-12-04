@@ -572,6 +572,6 @@ internal fun randomVoteEntity(
 internal fun randomVoiceTranscriptEntity(
     text: String? = randomString(),
     languages: List<String>? = listOf(randomString()),
-    error: String? = randomString(),
+    error: String? = null,
     status: String? = "completed",
 ): VoiceTranscriptEntity = VoiceTranscriptEntity(text = text, languages = languages, error = error, status = status)

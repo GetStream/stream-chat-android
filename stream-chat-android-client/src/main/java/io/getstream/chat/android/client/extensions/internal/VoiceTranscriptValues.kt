@@ -16,16 +16,19 @@
 
 package io.getstream.chat.android.client.extensions.internal
 
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 
 /**
  * The [VoiceTranscriptStatus] of a `voice_transcript.status` value, [VoiceTranscriptStatus.UNKNOWN] for one this
- * version doesn't know.
+ * version doesn't know. A transcript stored before statuses existed has none and is final: failed when it has an
+ * [error], completed otherwise.
  */
-internal fun voiceTranscriptStatusOf(value: String): VoiceTranscriptStatus = when (value) {
+internal fun voiceTranscriptStatusOf(value: String?, error: String?): VoiceTranscriptStatus = when (value) {
     "pending" -> VoiceTranscriptStatus.PENDING
     "completed" -> VoiceTranscriptStatus.COMPLETED
     "failed" -> VoiceTranscriptStatus.FAILED
+    null -> if (error != null) VoiceTranscriptStatus.FAILED else VoiceTranscriptStatus.COMPLETED
     else -> VoiceTranscriptStatus.UNKNOWN
 }
 
@@ -38,4 +41,26 @@ internal val VoiceTranscriptStatus.value: String
         VoiceTranscriptStatus.COMPLETED -> "completed"
         VoiceTranscriptStatus.FAILED -> "failed"
         VoiceTranscriptStatus.UNKNOWN -> "unknown"
+    }
+
+/**
+ * The [VoiceTranscriptError] of a `voice_transcript.error` value, [VoiceTranscriptError.UNKNOWN] for one this version
+ * doesn't know.
+ */
+internal fun voiceTranscriptErrorOf(value: String): VoiceTranscriptError = when (value) {
+    "too_large" -> VoiceTranscriptError.TOO_LARGE
+    "unsupported_format" -> VoiceTranscriptError.UNSUPPORTED_FORMAT
+    "unavailable" -> VoiceTranscriptError.UNAVAILABLE
+    else -> VoiceTranscriptError.UNKNOWN
+}
+
+/**
+ * The `voice_transcript.error` value of this reason, as stored on the device.
+ */
+internal val VoiceTranscriptError.value: String
+    get() = when (this) {
+        VoiceTranscriptError.TOO_LARGE -> "too_large"
+        VoiceTranscriptError.UNSUPPORTED_FORMAT -> "unsupported_format"
+        VoiceTranscriptError.UNAVAILABLE -> "unavailable"
+        VoiceTranscriptError.UNKNOWN -> "unknown"
     }

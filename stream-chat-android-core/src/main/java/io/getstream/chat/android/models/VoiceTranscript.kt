@@ -21,20 +21,26 @@ import androidx.compose.runtime.Immutable
 /**
  * The speech-to-text result of a voice recording attachment, written by Stream.
  *
+ * @param status Where the transcription stands.
  * @param text The transcribed text. Null or empty when the recording is not transcribed yet, could not be transcribed,
  * or contains no speech.
  * @param languages The languages detected in the recording.
- * @param error Why the recording could not be transcribed: `too_large`, `unsupported_format` or `unavailable`. A
- * recording with an error is not transcribed again.
- * @param status Where the transcription stands. Null for a transcript stored before statuses existed, which is final.
+ * @param error Why the recording could not be transcribed, set when [status] is [VoiceTranscriptStatus.FAILED].
  */
 @Immutable
 public data class VoiceTranscript(
+    val status: VoiceTranscriptStatus,
     val text: String? = null,
     val languages: List<TranscriptLanguage> = emptyList(),
-    val error: String? = null,
-    val status: VoiceTranscriptStatus? = null,
-)
+    val error: VoiceTranscriptError? = null,
+) {
+
+    /**
+     * Whether the transcription completed without detecting any speech.
+     */
+    val hasNoSpeech: Boolean
+        get() = status == VoiceTranscriptStatus.COMPLETED && text.isNullOrBlank()
+}
 
 /**
  * Where the transcription of a voice recording stands.
@@ -58,6 +64,31 @@ public enum class VoiceTranscriptStatus {
 
     /**
      * A status this version of the SDK does not know.
+     */
+    UNKNOWN,
+}
+
+/**
+ * Why a voice recording could not be transcribed.
+ */
+public enum class VoiceTranscriptError {
+    /**
+     * The recording is larger than the maximum size supported.
+     */
+    TOO_LARGE,
+
+    /**
+     * The audio format of the recording could not be decoded.
+     */
+    UNSUPPORTED_FORMAT,
+
+    /**
+     * The recording could not be transcribed for another reason.
+     */
+    UNAVAILABLE,
+
+    /**
+     * A reason this version of the SDK does not know.
      */
     UNKNOWN,
 }

@@ -117,6 +117,7 @@ import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
@@ -1352,7 +1353,6 @@ internal class DomainMappingTest {
             voiceTranscript = AttachmentTranscriptResponse(
                 text = "Running late",
                 languages = listOf(TranscriptLanguageResponse(code = "en"), TranscriptLanguageResponse(code = "it")),
-                error = "unavailable",
                 status = "completed",
             ),
         )
@@ -1361,10 +1361,9 @@ internal class DomainMappingTest {
         val domain = with(sut) { attachment.toDomain() }
 
         domain.voiceTranscript shouldBeEqualTo VoiceTranscript(
+            status = VoiceTranscriptStatus.COMPLETED,
             text = "Running late",
             languages = listOf(TranscriptLanguage(code = "en"), TranscriptLanguage(code = "it")),
-            error = "unavailable",
-            status = VoiceTranscriptStatus.COMPLETED,
         )
         domain.extraData.containsKey("voice_transcript") shouldBeEqualTo false
     }
@@ -1383,7 +1382,7 @@ internal class DomainMappingTest {
     }
 
     @Test
-    fun `Attachment maps a voice transcript without a status to a null status`() {
+    fun `Attachment maps a voice transcript without a status to completed`() {
         val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
             voiceTranscript = AttachmentTranscriptResponse(text = "Running late"),
         )
@@ -1391,7 +1390,37 @@ internal class DomainMappingTest {
 
         val domain = with(sut) { attachment.toDomain() }
 
-        domain.voiceTranscript?.status shouldBeEqualTo null
+        domain.voiceTranscript?.status shouldBeEqualTo VoiceTranscriptStatus.COMPLETED
+    }
+
+    @Test
+    fun `Attachment maps a voice transcript with an error and without a status to failed`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(error = "too_large"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo VoiceTranscriptStatus.FAILED
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "too_large,TOO_LARGE",
+        "unsupported_format,UNSUPPORTED_FORMAT",
+        "unavailable,UNAVAILABLE",
+        "rate_limited,UNKNOWN",
+    )
+    fun `Attachment maps the voice transcript error`(wire: String, expected: VoiceTranscriptError) {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(error = wire, status = "failed"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.error shouldBeEqualTo expected
     }
 
     @Test

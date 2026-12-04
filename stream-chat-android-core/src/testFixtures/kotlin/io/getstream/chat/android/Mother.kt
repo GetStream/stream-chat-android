@@ -77,6 +77,7 @@ import io.getstream.chat.android.models.UserBlock
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
@@ -726,11 +727,11 @@ public fun randomAttachment(
 }
 
 public fun randomVoiceTranscript(
+    status: VoiceTranscriptStatus = VoiceTranscriptStatus.COMPLETED,
     text: String? = randomString(),
     languages: List<TranscriptLanguage> = listOf(TranscriptLanguage(code = randomString())),
-    error: String? = randomString(),
-    status: VoiceTranscriptStatus? = VoiceTranscriptStatus.COMPLETED,
-): VoiceTranscript = VoiceTranscript(text = text, languages = languages, error = error, status = status)
+    error: VoiceTranscriptError? = null,
+): VoiceTranscript = VoiceTranscript(status = status, text = text, languages = languages, error = error)
 
 public fun randomMediaAttachment(): Attachment = randomAttachment(
     type = listOf(

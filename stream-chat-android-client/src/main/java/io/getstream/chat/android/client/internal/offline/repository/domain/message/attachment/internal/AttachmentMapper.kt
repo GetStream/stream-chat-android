@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal
 
 import io.getstream.chat.android.client.extensions.internal.value
+import io.getstream.chat.android.client.extensions.internal.voiceTranscriptErrorOf
 import io.getstream.chat.android.client.extensions.internal.voiceTranscriptStatusOf
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_FAILED
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
@@ -142,15 +143,15 @@ internal fun ReplyAttachmentEntity.toModel(): Attachment = Attachment(
 private fun VoiceTranscript.toEntity(): VoiceTranscriptEntity = VoiceTranscriptEntity(
     text = text,
     languages = languages.map { it.code },
-    error = error,
-    status = status?.value,
+    error = error?.value,
+    status = status.value,
 )
 
 private fun VoiceTranscriptEntity.toModel(): VoiceTranscript = VoiceTranscript(
+    status = voiceTranscriptStatusOf(status, error),
     text = text,
     languages = languages.orEmpty().map(::TranscriptLanguage),
-    error = error,
-    status = status?.let(::voiceTranscriptStatusOf),
+    error = error?.let(::voiceTranscriptErrorOf),
 )
 
 private fun Attachment.UploadState.toEntity(): UploadStateEntity {

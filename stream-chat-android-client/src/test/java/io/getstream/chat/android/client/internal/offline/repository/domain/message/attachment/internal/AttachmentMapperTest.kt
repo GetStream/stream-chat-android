@@ -18,12 +18,14 @@ package io.getstream.chat.android.client.internal.offline.repository.domain.mess
 
 import io.getstream.chat.android.client.internal.offline.randomAttachmentEntity
 import io.getstream.chat.android.client.internal.offline.randomReplyAttachmentEntity
+import io.getstream.chat.android.client.internal.offline.randomVoiceTranscriptEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_FAILED
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_SUCCESS
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.positiveRandomLong
@@ -45,7 +47,10 @@ internal class AttachmentMapperTest {
         val index = randomInt()
         val attachment = randomAttachment(
             uploadState = Attachment.UploadState.Success,
-            voiceTranscript = randomVoiceTranscript(),
+            voiceTranscript = randomVoiceTranscript(
+                status = VoiceTranscriptStatus.FAILED,
+                error = VoiceTranscriptError.UNSUPPORTED_FORMAT,
+            ),
         )
         val generatedId = AttachmentEntity.generateId(messageId, index)
 
@@ -76,8 +81,8 @@ internal class AttachmentMapperTest {
                 VoiceTranscriptEntity(
                     text = it.text,
                     languages = it.languages.map { language -> language.code },
-                    error = it.error,
-                    status = it.status?.name?.lowercase(),
+                    error = it.error?.name?.lowercase(),
+                    status = it.status.name.lowercase(),
                 )
             },
         )
@@ -106,7 +111,10 @@ internal class AttachmentMapperTest {
         val index = randomInt()
         val attachment = randomAttachment(
             uploadState = Attachment.UploadState.Success,
-            voiceTranscript = randomVoiceTranscript(),
+            voiceTranscript = randomVoiceTranscript(
+                status = VoiceTranscriptStatus.FAILED,
+                error = VoiceTranscriptError.UNSUPPORTED_FORMAT,
+            ),
         )
         val generatedId = AttachmentEntity.generateId(messageId, index)
 
@@ -137,8 +145,8 @@ internal class AttachmentMapperTest {
                 VoiceTranscriptEntity(
                     text = it.text,
                     languages = it.languages.map { language -> language.code },
-                    error = it.error,
-                    status = it.status?.name?.lowercase(),
+                    error = it.error?.name?.lowercase(),
+                    status = it.status.name.lowercase(),
                 )
             },
         )
@@ -178,10 +186,9 @@ internal class AttachmentMapperTest {
             extraData = entity.extraData,
             voiceTranscript = entity.voiceTranscript?.let {
                 VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
                     text = it.text,
                     languages = it.languages.orEmpty().map(::TranscriptLanguage),
-                    error = it.error,
-                    status = VoiceTranscriptStatus.COMPLETED,
                 )
             },
         )
@@ -221,10 +228,9 @@ internal class AttachmentMapperTest {
             extraData = entity.extraData,
             voiceTranscript = entity.voiceTranscript?.let {
                 VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
                     text = it.text,
                     languages = it.languages.orEmpty().map(::TranscriptLanguage),
-                    error = it.error,
-                    status = VoiceTranscriptStatus.COMPLETED,
                 )
             },
         )
@@ -320,5 +326,30 @@ internal class AttachmentMapperTest {
         )
 
         assertThrows<IllegalStateException> { entity.toModel() }
+    }
+
+    @Test
+    fun `Should read a stored transcript without a status as completed`() {
+        val entity = randomAttachmentEntity(
+            voiceTranscript = randomVoiceTranscriptEntity(text = "Running late", error = null, status = null),
+        )
+
+        val result = entity.toModel()
+
+        assertEquals(VoiceTranscriptStatus.COMPLETED, result.voiceTranscript?.status)
+    }
+
+    @Test
+    fun `Should read a stored transcript with an error and without a status as failed`() {
+        val entity = randomAttachmentEntity(
+            voiceTranscript = randomVoiceTranscriptEntity(text = null, error = "too_large", status = null),
+        )
+
+        val result = entity.toModel()
+
+        assertEquals(
+            VoiceTranscript(status = VoiceTranscriptStatus.FAILED, error = VoiceTranscriptError.TOO_LARGE),
+            result.voiceTranscript?.copy(languages = emptyList()),
+        )
     }
 }
