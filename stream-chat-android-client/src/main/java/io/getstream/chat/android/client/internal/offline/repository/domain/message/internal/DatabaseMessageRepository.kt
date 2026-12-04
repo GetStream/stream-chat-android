@@ -33,6 +33,7 @@ import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
+import java.util.Collections
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
@@ -54,10 +55,10 @@ internal class DatabaseMessageRepository(
     private val replyMessageCache: LruCache<String, Message> = LruCache(cacheSize)
 
     // The deleted messages whose delete is stored. Later inserts of them are skipped.
-    private val deletedMessageIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val deletedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
     // The messages the running write deleted. They move to deletedMessageIds when the write commits.
-    private val writeDeletedMessageIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val writeDeletedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
     init {
         store.onCommit {
