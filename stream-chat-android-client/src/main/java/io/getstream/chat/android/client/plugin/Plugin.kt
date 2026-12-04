@@ -48,6 +48,7 @@ import io.getstream.chat.android.client.plugin.listeners.SendMessageListener
 import io.getstream.chat.android.client.plugin.listeners.SendReactionListener
 import io.getstream.chat.android.client.plugin.listeners.ShuffleGiphyListener
 import io.getstream.chat.android.client.plugin.listeners.ThreadQueryListener
+import io.getstream.chat.android.client.plugin.listeners.TranscribeMessageListener
 import io.getstream.chat.android.client.plugin.listeners.TypingEventListener
 import io.getstream.chat.android.client.plugin.listeners.UnblockUserListener
 import io.getstream.chat.android.client.query.CreateChannelParams
@@ -108,7 +109,8 @@ public interface Plugin :
     QueryBlockedUsersListener,
     LiveLocationListener,
     PushPreferencesListener,
-    DeleteMessageForMeListener {
+    DeleteMessageForMeListener,
+    TranscribeMessageListener {
 
     public fun getErrorHandler(): ErrorHandler? = null
 
