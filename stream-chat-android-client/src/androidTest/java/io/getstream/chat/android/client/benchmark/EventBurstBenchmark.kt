@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.ChatClientConfig
 import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.api.MessageLimitConfig
+import io.getstream.chat.android.client.api.models.WatchChannelRequest
 import io.getstream.chat.android.client.api.state.state
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Reaction
@@ -58,8 +59,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * change, one after the other.
  *
  * Each scenario logs one line under the [RESULT_TAG] tag. The `iterations`, `warmups`, `burstSize`, `actions`,
- * `streamSeconds`, `streamWarmupSeconds`, `eventsPerSecond` and `channels` instrumentation arguments override the
- * defaults.
+ * `streamSeconds`, `streamWarmupSeconds`, `eventsPerSecond`, `channels`, `reloadMessages`, `reloads` and
+ * `reloadWarmups` instrumentation arguments override the defaults.
  */
 @RunWith(AndroidJUnit4::class)
 internal class EventBurstBenchmark {
@@ -81,6 +82,9 @@ internal class EventBurstBenchmark {
     private val boundedBurstSize = argument("boundedBurstSize", default = 1000)
     private val bufferCapacity = argument("bufferCapacity", default = 50)
     private val boundedBurstMillis = argument("boundedBurstMillis", default = 2000)
+    private val reloadMessages = argument("reloadMessages", default = 30)
+    private val reloads = argument("reloads", default = 50)
+    private val reloadWarmups = argument("reloadWarmups", default = 5)
 
     private val server = MockChatServer()
     private val recorder = BatchTimeRecorder(eventType = "message.new")
@@ -173,6 +177,50 @@ internal class EventBurstBenchmark {
             put("burstSize", boundedBurstSize).put("bufferCapacity", bufferCapacity)
                 .put("burstMillis", boundedBurstMillis)
         }
+    }
+
+    /**
+     * A channel whose messages are already stored is queried again and again, and the answer never changes: what
+     * opening a channel a second time costs. Nothing new has to be shown or stored, so the time is what the SDK
+     * spends to find that out.
+     */
+    @Test
+    fun reloadOfStoredChannel() = runBlocking {
+        val channelId = "reload"
+        val stored = server.storeMessages(channelId, reloadMessages)
+        // Without a message limit, the messages of the answer are not shown.
+        val request = WatchChannelRequest().withMessages(reloadMessages)
+        val channel = client.channel(BenchmarkJson.CHANNEL_TYPE, channelId)
+        val loaded = channel.watch(request).await()
+        check(loaded is Result.Success) { "The channel was not loaded: $loaded" }
+        val state = client.state.channel(BenchmarkJson.CHANNEL_TYPE, channelId)
+        check(awaitUntil(BURST_TIMEOUT_MILLIS) { state.messages.value.map { it.id } == stored.map { it.id } }) {
+            "The stored messages did not reach the state: ${state.messages.value.map { it.id }}, " +
+                "errors: ${recorder.errors}"
+        }
+        delay(SETTLE_MILLIS)
+        val reloadMillis = (0 until reloadWarmups + reloads).map {
+            val calledAt = SystemClock.elapsedRealtimeNanos()
+            val reloaded = channel.watch(request).await()
+            val millis = (SystemClock.elapsedRealtimeNanos() - calledAt).toMillis()
+            check(reloaded is Result.Success) { "The channel was not reloaded: $reloaded" }
+            delay(RELOAD_INTERVAL_MILLIS)
+            millis
+        }.drop(reloadWarmups)
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val result = JSONObject()
+            .put("scenario", "reloadOfStoredChannel")
+            .put("messages", reloadMessages)
+            .put("iterations", reloadMillis.size)
+            .put("device", "${Build.MODEL} API ${Build.VERSION.SDK_INT}")
+            .put("lowRamDevice", activityManager.isLowRamDevice)
+            .put("reloadP50Millis", percentile(reloadMillis, P50))
+            .put("reloadP95Millis", percentile(reloadMillis, P95))
+            .put("reloadTotalMillis", reloadMillis.sum())
+            .put("errors", JSONArray(recorder.errors))
+            .put("unmockedPaths", JSONArray(server.unmockedPaths.distinct()))
+        Log.i(RESULT_TAG, result.toString())
+        assertTrue("The SDK logged errors: ${recorder.errors}", recorder.errors.isEmpty())
     }
 
     private fun boundedBufferConfig() = ChatClientConfig(
@@ -444,6 +492,7 @@ internal class EventBurstBenchmark {
         private const val BATCH_TIMEOUT_MILLIS = 10_000L
         private const val SETTLE_MILLIS = 500L
         private const val ACTION_INTERVAL_MILLIS = 20L
+        private const val RELOAD_INTERVAL_MILLIS = 50L
         private const val POLL_MILLIS = 5L
         private const val NANOS_PER_MILLI = 1_000_000.0
         private const val NANOS_PER_SECOND = 1_000_000_000L

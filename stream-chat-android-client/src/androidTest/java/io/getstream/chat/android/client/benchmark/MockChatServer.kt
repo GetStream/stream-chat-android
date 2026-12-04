@@ -41,6 +41,7 @@ internal class MockChatServer {
     private val server = MockWebServer()
     private val socketOpened = CountDownLatch(1)
     private val messages = ConcurrentHashMap<String, MockMessage>()
+    private val storedAnswers = ConcurrentHashMap<String, String>()
 
     @Volatile
     private var socket: WebSocket? = null
@@ -70,7 +71,7 @@ internal class MockChatServer {
                 return when {
                     request.getHeader("Upgrade").equals("websocket", ignoreCase = true) ->
                         MockResponse().withWebSocketUpgrade(socketListener)
-                    queriedChannelId != null -> json(BenchmarkJson.channelState(queriedChannelId, now()))
+                    queriedChannelId != null -> json(channelState(queriedChannelId))
                     messageChannelId != null -> messageSent(messageChannelId, request, arrivedAt)
                     reactionMessageId != null -> reactionSent(reactionMessageId, request, arrivedAt)
                     path == SYNC_PATH -> json(BenchmarkJson.SYNC)
@@ -109,6 +110,33 @@ internal class MockChatServer {
             send(event)
         }
     }
+
+    /**
+     * Gives the channel [count] messages that every query of it returns, in an answer that does not change from
+     * one query to the next. Every third message has two images and every second one two reactions, as storing a
+     * message again also stores those again. Returns the messages.
+     */
+    fun storeMessages(channelId: String, count: Int): List<MockMessage> {
+        val storedAt = now()
+        val stored = List(count) { index ->
+            val createdAt = storedAt - (count - index) * MILLIS_BETWEEN_STORED
+            MockMessage(
+                channelId = channelId,
+                id = "$channelId-stored-$index",
+                text = "Stored $index",
+                createdAt = createdAt,
+                attachments = if (index % ATTACHMENTS_EVERY == 0) STORED_EXTRAS else 0,
+                reactions = if (index % REACTIONS_EVERY == 0) STORED_EXTRAS else 0,
+            )
+        }
+        stored.forEach { messages[it.id] = it }
+        // Built once: building it for every query would add its time to each measured reload.
+        storedAnswers[channelId] = BenchmarkJson.channelState(channelId, storedAt, stored)
+        return stored
+    }
+
+    private fun channelState(channelId: String): String =
+        storedAnswers[channelId] ?: BenchmarkJson.channelState(channelId, now())
 
     fun shutdown() {
         socket?.close(NORMAL_CLOSURE, null)
@@ -164,6 +192,10 @@ internal class MockChatServer {
     private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
 
     private companion object {
+        private const val MILLIS_BETWEEN_STORED = 1000L
+        private const val ATTACHMENTS_EVERY = 3
+        private const val REACTIONS_EVERY = 2
+        private const val STORED_EXTRAS = 2
         private const val HTTP_NOT_FOUND = 404
         private const val NORMAL_CLOSURE = 1000
         private const val POLL_MILLIS = 10L

@@ -21,12 +21,21 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** A plain text message of the mock server. */
+/**
+ * A message of the mock server.
+ *
+ * @param createdAt When it was created, in epoch milliseconds, or null for the time it is sent at.
+ * @param attachments How many image attachments it has.
+ * @param reactions How many reactions of the sender it has, each of another type: 3 at most.
+ */
 internal data class MockMessage(
     val channelId: String,
     val id: String,
     val text: String,
     val userId: String = BenchmarkJson.SENDER_ID,
+    val createdAt: Long? = null,
+    val attachments: Int = 0,
+    val reactions: Int = 0,
 )
 
 /** The payloads of the mock server, with the fields the backend always sends. */
@@ -42,6 +51,7 @@ internal object BenchmarkJson {
     var currentUserId = "benchmark-user"
     const val SENDER_ID = "benchmark-sender"
     const val CHANNEL_TYPE = "messaging"
+    private val SENDER_REACTION_TYPES = listOf("love", "haha", "wow")
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
@@ -72,12 +82,13 @@ internal object BenchmarkJson {
     fun health(now: Long): String =
         """{"type": "health.check", "created_at": "${date(now)}", "connection_id": "$CONNECTION_ID"}"""
 
-    fun channelState(channelId: String, now: Long): String =
+    /** The answer to a channel query. With the same [now] and [messages], it is the same answer every time. */
+    fun channelState(channelId: String, now: Long, messages: List<MockMessage> = emptyList()): String =
         """
         {
           "duration": "1.00ms",
           "channel": ${channel(channelId, now)},
-          "messages": [],
+          "messages": [${messages.joinToString { message(it, now) }}],
           "pinned_messages": [],
           "members": [${member(currentUserId, now)}, ${member(SENDER_ID, now)}],
           "watcher_count": 1
@@ -146,8 +157,13 @@ internal object BenchmarkJson {
         """{"code": 16, "message": "not mocked", "StatusCode": 404, "duration": "0.00ms", "more_info": "", "details": []}"""
 
     private fun message(message: MockMessage, now: Long, reactionType: String? = null): String {
-        val reactions = reactionType?.let { reaction(message.id, it, now) }.orEmpty()
-        val counts = reactionType?.let { """"$it": 1""" }.orEmpty()
+        val ownReactions = reactionType?.let { reaction(message.id, it, now) }.orEmpty()
+        require(message.reactions <= SENDER_REACTION_TYPES.size) { "No type for ${message.reactions} reactions" }
+        val senderTypes = SENDER_REACTION_TYPES.take(message.reactions)
+        val senderReactions = senderTypes.map { reaction(message.id, it, now, SENDER_ID) }
+        val reactions = (senderReactions + listOfNotNull(ownReactions.ifEmpty { null })).joinToString()
+        val counts = (senderTypes + listOfNotNull(reactionType)).joinToString { """"$it": 1""" }
+        val attachments = List(message.attachments) { attachment(message.id, it) }.joinToString()
         return """
         {
           "id": "${message.id}",
@@ -156,15 +172,15 @@ internal object BenchmarkJson {
           "type": "regular",
           "cid": "$CHANNEL_TYPE:${message.channelId}",
           "user": ${user(message.userId, now)},
-          "attachments": [],
+          "attachments": [$attachments],
           "latest_reactions": [$reactions],
-          "own_reactions": [$reactions],
+          "own_reactions": [$ownReactions],
           "reaction_counts": {$counts},
           "reaction_scores": {$counts},
           "reply_count": 0,
           "deleted_reply_count": 0,
-          "created_at": "${date(now)}",
-          "updated_at": "${date(now)}",
+          "created_at": "${date(message.createdAt ?: now)}",
+          "updated_at": "${date(message.createdAt ?: now)}",
           "mentioned_users": [],
           "thread_participants": [],
           "mentioned_channel": false,
@@ -176,14 +192,25 @@ internal object BenchmarkJson {
         """.trimIndent()
     }
 
-    private fun reaction(messageId: String, type: String, now: Long): String =
+    private fun attachment(messageId: String, index: Int): String =
+        """
+        {
+          "type": "image",
+          "image_url": "https://example.com/$messageId-$index.jpg",
+          "fallback": "image $index",
+          "original_width": 800,
+          "original_height": 600
+        }
+        """.trimIndent()
+
+    private fun reaction(messageId: String, type: String, now: Long, userId: String = currentUserId): String =
         """
         {
           "message_id": "$messageId",
           "type": "$type",
           "score": 1,
-          "user": ${user(currentUserId, now)},
-          "user_id": "$currentUserId",
+          "user": ${user(userId, now)},
+          "user_id": "$userId",
           "created_at": "${date(now)}",
           "updated_at": "${date(now)}"
         }
