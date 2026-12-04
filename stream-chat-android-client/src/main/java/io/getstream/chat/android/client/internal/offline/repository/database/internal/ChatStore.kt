@@ -54,7 +54,16 @@ internal class ChatStore(
 
     @Volatile
     private var isClosed = false
+    private val commitListeners = CopyOnWriteArrayList<() -> Unit>()
     private val rollbackListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /**
+     * Calls [listener] after a write is stored and before the next one starts, so memory can follow the database.
+     * A listener must not throw.
+     */
+    fun onCommit(listener: () -> Unit) {
+        commitListeners += listener
+    }
 
     /**
      * Calls [listener] when a write fails and nothing of it is stored, so memory that ran ahead of the database
@@ -64,8 +73,11 @@ internal class ChatStore(
         rollbackListeners += listener
     }
 
+    /** Whether the caller runs inside a [write] of this store. */
+    suspend fun isInWrite(): Boolean = openWrite() != null
+
     suspend fun <T> write(block: suspend () -> T): T {
-        val openWrite = currentCoroutineContext()[OpenWrite]?.takeIf { it.store === this && it.isOpen }
+        val openWrite = openWrite()
         if (openWrite != null) return openWrite.join(block)
         return withContext(NonCancellable) {
             withWriteLock {
@@ -79,8 +91,7 @@ internal class ChatStore(
      * Runs [lastWrite] as the last write of the store, also when it fails.
      */
     suspend fun close(lastWrite: suspend () -> Unit = {}) {
-        val openWrite = currentCoroutineContext()[OpenWrite]?.takeIf { it.store === this && it.isOpen }
-        check(openWrite == null) { "A store cannot be closed from inside one of its writes" }
+        check(openWrite() == null) { "A store cannot be closed from inside one of its writes" }
         withContext(NonCancellable) {
             withWriteLock {
                 if (isClosed) return@withWriteLock
@@ -92,6 +103,9 @@ internal class ChatStore(
             }
         }
     }
+
+    private suspend fun openWrite(): OpenWrite? =
+        currentCoroutineContext()[OpenWrite]?.takeIf { it.store === this && it.isOpen }
 
     private suspend fun <T> withWriteLock(block: suspend () -> T): T {
         lock()
@@ -130,6 +144,7 @@ internal class ChatStore(
         } finally {
             write.isOpen = false
         }
+        commitListeners.forEach { it() }
         return checkNotNull(result) { "The transaction ended without running the write" }.getOrThrow()
     }
 
