@@ -137,6 +137,7 @@ import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateForm
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistance.repository.factory.RepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.noop.NoOpRepositoryFactory
+import io.getstream.chat.android.client.persistance.repository.selectConfigOfChannel
 import io.getstream.chat.android.client.persistence.db.ChatClientDatabase
 import io.getstream.chat.android.client.persistence.repository.ChatClientRepository
 import io.getstream.chat.android.client.plugin.MessageDeliveredPluginFactory
@@ -514,6 +515,7 @@ internal constructor(
         attachmentUploader = AttachmentUploader(this),
         clientState = clientState,
         getRepositoryFacade = { repositoryFacade },
+        getActiveChannel = ::activeChannelReadState,
         now = now,
         onSentAsMessage = { message ->
             val (channelType, channelId) = message.cid.cidToTypeAndId()
@@ -632,6 +634,16 @@ internal constructor(
     private fun activeChannelReadState(cid: String): Channel? =
         // Not resolvePluginDependency: it waits for initialization and throws, and this runs for every new message
         plugins.firstNotNullOfOrNull { it.resolveDependency(StateRegistry::class) }?.activeChannelReadState(cid)
+
+    /**
+     * The config of the channel [cid] known on this device: its own, from its state or as saved, else the one saved
+     * for its type. Null when none is known.
+     *
+     * @param cid The channel, in the format `type:id`.
+     */
+    @InternalStreamChatApi
+    public suspend fun localChannelConfig(cid: String): Config? =
+        repositoryFacade.selectConfigOfChannel(cid, activeChannelReadState(cid))
 
     /**
      * Either entirely extracts current user from the event
