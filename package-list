@@ -125,6 +125,7 @@ io.getstream.chat.android.compose.ui.messages.composer.actions
 io.getstream.chat.android.compose.ui.messages.header
 io.getstream.chat.android.compose.ui.messages.list
 io.getstream.chat.android.compose.ui.pinned
+io.getstream.chat.android.compose.ui.scheduled
 io.getstream.chat.android.compose.ui.theme
 io.getstream.chat.android.compose.ui.threads
 io.getstream.chat.android.compose.ui.util
@@ -137,6 +138,7 @@ io.getstream.chat.android.compose.viewmodel.mediapreview
 io.getstream.chat.android.compose.viewmodel.mentions
 io.getstream.chat.android.compose.viewmodel.messages
 io.getstream.chat.android.compose.viewmodel.pinned
+io.getstream.chat.android.compose.viewmodel.scheduled
 io.getstream.chat.android.compose.viewmodel.threads
 module:stream-chat-android-core
 io.getstream.chat.android
@@ -174,11 +176,13 @@ io.getstream.chat.android.ui.common.feature.messages.composer.capabilities
 io.getstream.chat.android.ui.common.feature.messages.composer.mention
 io.getstream.chat.android.ui.common.feature.messages.composer.query.filter
 io.getstream.chat.android.ui.common.feature.messages.composer.query.formatter
+io.getstream.chat.android.ui.common.feature.messages.composer.scheduled
 io.getstream.chat.android.ui.common.feature.messages.composer.transliteration
 io.getstream.chat.android.ui.common.feature.messages.list
 io.getstream.chat.android.ui.common.feature.messages.poll
 io.getstream.chat.android.ui.common.feature.messages.translations
 io.getstream.chat.android.ui.common.feature.pinned
+io.getstream.chat.android.ui.common.feature.scheduled
 io.getstream.chat.android.ui.common.feature.threads
 io.getstream.chat.android.ui.common.helper
 io.getstream.chat.android.ui.common.helper.internal
@@ -198,6 +202,7 @@ io.getstream.chat.android.ui.common.state.messages.composer
 io.getstream.chat.android.ui.common.state.messages.list
 io.getstream.chat.android.ui.common.state.messages.poll
 io.getstream.chat.android.ui.common.state.pinned
+io.getstream.chat.android.ui.common.state.scheduled
 io.getstream.chat.android.ui.common.state.threads
 io.getstream.chat.android.ui.common.utils
 io.getstream.chat.android.ui.common.utils.extensions
