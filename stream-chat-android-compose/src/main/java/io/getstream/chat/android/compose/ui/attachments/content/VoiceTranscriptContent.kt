@@ -66,35 +66,14 @@ import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.models.Message
-import io.getstream.chat.android.models.MessageType
-import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
-import java.text.BreakIterator
-
-/** Characters, as users see them, of a transcript shown in the bubble before it is cut. */
-private const val PreviewLength = 400
-
-/**
- * Whether the transcript has a result to show. A pending one has none, and one with a status this version doesn't know
- * shows its text or error if it carries one.
- */
-internal val VoiceTranscript.hasResult: Boolean
-    get() = when (status) {
-        VoiceTranscriptStatus.PENDING -> false
-        VoiceTranscriptStatus.UNKNOWN -> !text.isNullOrBlank() || error != null
-        else -> true
-    }
-
-/** Whether the transcript is on its way. */
-internal val VoiceTranscript.isPending: Boolean
-    get() = status == VoiceTranscriptStatus.PENDING
-
-/** Whether the transcript has something to show under the player: a result, or that it is on its way. */
-internal val VoiceTranscript.isShown: Boolean
-    get() = isPending || hasResult
+import io.getstream.chat.android.ui.common.utils.extensions.isPending
+import io.getstream.chat.android.ui.common.utils.extensions.isShown
+import io.getstream.chat.android.ui.common.utils.extensions.isTranscribable
+import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
 
 /**
  * Whether the current user can request transcripts of the voice recordings in the messages below, provided by the
@@ -160,10 +139,7 @@ internal fun VoiceTranscriptContent(
  */
 @Composable
 internal fun rememberOnTranscribe(message: Message): (() -> Unit)? {
-    val canTranscribe = LocalCanTranscribeVoiceMessages.current &&
-        message.syncStatus == SyncStatus.COMPLETED &&
-        message.deletedAt == null &&
-        (message.type == MessageType.REGULAR || message.type == MessageType.REPLY)
+    val canTranscribe = LocalCanTranscribeVoiceMessages.current && message.isTranscribable
     if (!canTranscribe) return null
     val messageId = message.id
     // The client shows the recordings as transcribing until the transcripts arrive, or until the request fails.
@@ -261,22 +237,6 @@ internal fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
             )
         }
     }
-}
-
-/**
- * The start of a transcript too long to show in full in the bubble: cut after [PreviewLength] characters as users see
- * them, at the last whole word, and ending with an ellipsis. Null when the transcript fits.
- */
-internal fun String.transcriptPreview(): String? {
-    val characters = BreakIterator.getCharacterInstance().also { it.setText(this) }
-    characters.first()
-    // Counts characters as users see them, so an emoji or an accented letter made of several code points counts once.
-    val cut = characters.next(PreviewLength)
-    if (cut == BreakIterator.DONE || cut == length) return null
-    val wordEnd = if (this[cut].isWhitespace()) cut else substring(0, cut).indexOfLast(Char::isWhitespace)
-    // A single word longer than the preview is cut mid-word, at a character boundary.
-    val end = wordEnd.takeIf { it > 0 } ?: cut
-    return substring(0, end).trimEnd() + "\u2026"
 }
 
 @Composable

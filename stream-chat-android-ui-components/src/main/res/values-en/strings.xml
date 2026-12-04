@@ -154,4 +154,11 @@
     </plurals>
     <string name="stream_ui_search_input_search_icon_content_description">Search</string>
     <string name="stream_ui_search_input_clear_icon_content_description">Clear</string>
+
+    <string name="stream_ui_voice_transcript_title">Transcript</string>
+    <string name="stream_ui_voice_transcript_no_speech">No speech detected</string>
+    <string name="stream_ui_voice_transcript_unavailable">Transcript unavailable</string>
+    <string name="stream_ui_voice_transcript_view_full">View full transcript</string>
+    <string name="stream_ui_voice_transcript_transcribing">Transcribing…</string>
+    <string name="stream_ui_voice_transcript_transcribe">Transcribe</string>
 </resources>
