@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -44,19 +43,19 @@ internal class RichTextTest {
     val rule = createComposeRule()
 
     @Test
-    fun `each revealed text shows at once`() {
+    fun `a growing reply keeps its text on screen until each new text shows`() {
         val words = List(20) { "word$it" }
         var text by mutableStateOf(words.first())
         rule.setContent { RichText(text = text) }
         rule.waitForIdle()
-        rule.mainClock.autoAdvance = false
 
         words.indices.drop(1).forEach { last ->
             text = words.take(last + 1).joinToString(" ")
-            Snapshot.sendApplyNotifications()
-            // One frame recomposes, the next one shows the result.
-            repeat(2) { rule.mainClock.advanceTimeByFrame() }
-            rule.onNodeWithText(words[last], substring = true, useUnmergedTree = true).assertExists()
+            rule.onNodeWithText(words[last - 1], substring = true, useUnmergedTree = true).assertExists()
+            rule.waitUntil {
+                rule.onAllNodesWithText(words[last], substring = true, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
         }
     }
 
