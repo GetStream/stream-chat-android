@@ -66,6 +66,8 @@ internal data class AttachmentEntity(
     @Embedded
     var uploadState: UploadStateEntity? = null,
     val extraData: Map<String, Any>,
+    @Embedded(prefix = "voice_transcript_")
+    val voiceTranscript: VoiceTranscriptEntity? = null,
 ) {
     companion object {
         internal const val EXTRA_DATA_ID_KEY = "extra_data_id_key"
@@ -75,6 +77,14 @@ internal data class AttachmentEntity(
         }
     }
 }
+
+@JsonClass(generateAdapter = true)
+internal data class VoiceTranscriptEntity(
+    val text: String?,
+    val languages: List<String>?,
+    val error: String?,
+    val status: String? = null,
+)
 
 @JsonClass(generateAdapter = true)
 internal data class UploadStateEntity(val statusCode: Int, val errorMessage: String?) {
