@@ -71,6 +71,7 @@ internal class AIConversationStateViewsTest {
     fun `remembered state connects to the transport once and shows its messages`() {
         var connections = 0
         val transport = object : FakeTransport(listOf(user("u1", "Plan Lisbon"), reply("a1", "Day one in Alfama"))) {
+            @Suppress("OVERRIDE_DEPRECATION")
             override fun connect(feed: AIConversationFeed<ChatMessage>) {
                 connections += 1
                 super.connect(feed)

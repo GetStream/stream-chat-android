@@ -24,6 +24,8 @@ import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.internal.offline.randomPrivacySettingsEntity
 import io.getstream.chat.android.client.internal.offline.randomUserEntity
 import io.getstream.chat.android.client.internal.offline.randomUserMuteEntity
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.WriteRecorder
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.push.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.DatabaseUserRepository
@@ -47,12 +49,14 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.shouldBeEqualTo
+import org.amshove.kluent.shouldBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -69,11 +73,13 @@ internal class UserRepositoryTests {
     private lateinit var sut: UserRepository
 
     private lateinit var userDao: UserDao
+    private lateinit var store: ChatStore
 
     @BeforeEach
     fun setup() {
         userDao = mock()
-        sut = DatabaseUserRepository(testCoroutines.scope, testChatStore(), userDao)
+        store = testChatStore()
+        sut = DatabaseUserRepository(testCoroutines.scope, store, userDao)
     }
 
     @Test
@@ -352,5 +358,235 @@ internal class UserRepositoryTests {
         assertEquals(expected, cachedResult)
         // Should only query dao once (first call), second call uses cache
         verify(userDao, times(1)).select(userId)
+    }
+
+    @Test
+    fun `When a write that inserts a user is rolled back Should not cache or publish the user`() = runTest {
+        val user = randomUser()
+
+        runCatching {
+            store.write {
+                sut.insertUser(user)
+                error("failed")
+            }
+        }
+
+        sut.observeLatestUsers().value shouldBeEqualTo emptyMap()
+        sut.selectUser(user.id).shouldBeNull()
+        verify(userDao).select(user.id)
+    }
+
+    @Test
+    fun `When a write inserts a user Should publish the user only after the write`() = runTest {
+        val user = randomUser()
+
+        store.write {
+            sut.insertUser(user)
+            sut.observeLatestUsers().value shouldBeEqualTo emptyMap()
+        }
+
+        sut.observeLatestUsers().value shouldBeEqualTo mapOf(user.id to user)
+    }
+
+    @Test
+    fun `When a write inserts the same user twice Should insert to dao once`() = runTest {
+        val user = randomUser()
+
+        store.write {
+            sut.insertUser(user)
+            sut.insertUser(user)
+        }
+
+        verify(userDao, times(1)).insertMany(any())
+    }
+
+    @Test
+    fun `When a write changes a cached user Should select the changed user inside the write`() = runTest {
+        val user = randomUser()
+        val changed = user.copy(name = "changed")
+        sut.insertUser(user)
+
+        store.write {
+            sut.insertUser(changed)
+
+            sut.selectUser(user.id) shouldBeEqualTo changed
+            sut.selectUsers(listOf(user.id)) shouldBeEqualTo listOf(changed)
+        }
+
+        sut.selectUser(user.id) shouldBeEqualTo changed
+        verify(userDao, never()).select(any<String>())
+    }
+
+    @Test
+    fun `When a write that reads a user is rolled back Should not cache the user`() = runTest {
+        val id = randomString()
+        whenever(userDao.select(id)).thenReturn(randomUserEntity(id = id, originalId = id))
+
+        runCatching {
+            store.write {
+                sut.selectUser(id)
+                error("failed")
+            }
+        }
+        sut.selectUser(id)
+
+        verify(userDao, times(2)).select(id)
+    }
+
+    @Test
+    fun `When a write reads a user Should cache the user after the write`() = runTest {
+        val id = randomString()
+        whenever(userDao.select(listOf(id))).thenReturn(listOf(randomUserEntity(id = id, originalId = id)))
+
+        store.write {
+            sut.selectUsers(listOf(id))
+            sut.selectUsers(listOf(id))
+        }
+        sut.selectUsers(listOf(id)).map(User::id) shouldBeEqualTo listOf(id)
+
+        verify(userDao, times(1)).select(listOf(id))
+    }
+
+    @Test
+    fun `When clear Should empty the cache and the published users`() = runTest {
+        val user = randomUser()
+        sut.insertUser(user)
+
+        sut.clear()
+
+        verify(userDao).deleteAll()
+        sut.observeLatestUsers().value shouldBeEqualTo emptyMap()
+        sut.selectUser(user.id).shouldBeNull()
+    }
+
+    @Test
+    fun `When a write clears and then inserts a user Should cache only that user`() = runTest {
+        val cleared = randomUser()
+        val inserted = randomUser()
+        sut.insertUser(cleared)
+
+        store.write {
+            sut.clear()
+            sut.selectUser(cleared.id).shouldBeNull()
+            sut.insertUser(inserted)
+        }
+
+        sut.observeLatestUsers().value shouldBeEqualTo mapOf(inserted.id to inserted)
+    }
+
+    @Test
+    fun `When a write that clears is rolled back Should keep the cache`() = runTest {
+        val user = randomUser()
+        sut.insertUser(user)
+
+        runCatching {
+            store.write {
+                sut.clear()
+                error("failed")
+            }
+        }
+
+        sut.selectUser(user.id) shouldBeEqualTo user
+        store.write { sut.selectUser(user.id) shouldBeEqualTo user }
+    }
+
+    @Test
+    fun `When a user changes while it is read Should not cache the user that was read`() = runTest {
+        val id = randomString()
+        val changed = randomUser(id = id)
+        whenever(userDao.select(id)).doSuspendableAnswer {
+            sut.insertUser(changed)
+            randomUserEntity(id = id, originalId = id)
+        }
+
+        sut.selectUser(id)
+
+        sut.selectUser(id) shouldBeEqualTo changed
+    }
+
+    @Test
+    fun `When a write inserts a user and then clears Should cache nothing`() = runTest {
+        val user = randomUser()
+
+        store.write {
+            sut.insertUser(user)
+            sut.clear()
+        }
+
+        sut.observeLatestUsers().value shouldBeEqualTo emptyMap()
+    }
+
+    @Test
+    fun `When insert a cached user Should not start a write`() = runTest {
+        val recorder = WriteRecorder()
+        val repository = DatabaseUserRepository(testCoroutines.scope, recorder.store, userDao)
+        val user = randomUser()
+        repository.insertUser(user)
+
+        repository.insertUser(user)
+
+        recorder.writes shouldBeEqualTo 1
+    }
+
+    @Test
+    fun `When a write changes a cached user and changes it back Should store the user as it was`() = runTest {
+        val user = randomUser()
+        sut.insertUser(user)
+
+        store.write {
+            sut.insertUser(user.copy(name = "changed"))
+            sut.insertUser(user)
+        }
+
+        verify(userDao, times(3)).insertMany(any())
+        sut.selectUser(user.id) shouldBeEqualTo user
+    }
+
+    @Test
+    fun `When a write changes a user while it reads the user Should cache the changed user`() = runTest {
+        val id = randomString()
+        val changed = randomUser(id = id)
+        whenever(userDao.select(id)).doSuspendableAnswer {
+            sut.insertUser(changed)
+            randomUserEntity(id = id, originalId = id)
+        }
+
+        store.write { sut.selectUser(id) }
+
+        sut.selectUser(id) shouldBeEqualTo changed
+    }
+
+    @Test
+    fun `When a user of an earlier write left the cache Should read the user from dao in a later write`() = runTest {
+        val repository = DatabaseUserRepository(testCoroutines.scope, store, userDao, cacheSize = 1)
+        val first = randomUser()
+        repository.insertUser(first)
+        repository.insertUser(randomUser())
+
+        store.write { repository.selectUser(first.id) }
+
+        verify(userDao).select(first.id)
+    }
+
+    @Test
+    fun `When selectUser reads a user from dao Should publish the user`() = runTest {
+        val id = randomString()
+        whenever(userDao.select(id)).thenReturn(randomUserEntity(id = id, originalId = id))
+
+        val user = sut.selectUser(id)
+
+        sut.observeLatestUsers().value shouldBeEqualTo mapOf(id to user)
+    }
+
+    @Test
+    fun `When selectUser reads the current user row Should not cache it as the user of its id`() = runTest {
+        val id = randomString()
+        whenever(userDao.select("me")).thenReturn(randomUserEntity(id = "me", originalId = id))
+
+        sut.selectUser("me")?.id shouldBeEqualTo id
+        store.write { sut.selectUser("me") }
+
+        sut.selectUser(id).shouldBeNull()
+        verify(userDao).select(id)
     }
 }

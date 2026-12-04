@@ -20,9 +20,12 @@ import io.getstream.chat.android.ai.compose.generativeui.AIUIAction
 import io.getstream.chat.android.ai.compose.generativeui.AIUIFormat
 import io.getstream.chat.android.ai.compose.ui.component.AIToolApprover
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -106,6 +109,58 @@ internal class AIConversationStateTest {
         assertEquals(emptyList<String>(), state.shown)
         assertNull(state.activity.value)
         assertFalse(state.hasOlderMessages.value)
+    }
+
+    @Test
+    fun `a transport written for connect is connected once`() = runTest {
+        val transport = FakeTransport(listOf(user("u1")))
+        val state = conversation(transport)
+        runCurrent()
+
+        assertEquals(1, transport.connections)
+        assertEquals(listOf("u1"), state.shown)
+    }
+
+    @Test
+    fun `follows the transport in its scope and shows what it holds straight away`() = runTest {
+        val transport = FollowingTransport(listOf(user("u1")))
+        val state = conversation(transport)
+
+        assertEquals(listOf("u1"), state.shown)
+
+        transport.messages.value = listOf(user("u1"), reply("a1"))
+        runCurrent()
+
+        assertEquals(listOf("u1", "a1"), state.shown)
+        assertEquals(1, transport.follows)
+        assertFalse(transport.cancelled)
+    }
+
+    @Test
+    fun `stops following the transport once the state's scope is cancelled`() = runTest {
+        val transport = FollowingTransport(listOf(user("u1")))
+        val scope = backgroundScope + Job()
+        val state = AIConversationState(transport, scope)
+
+        scope.cancel()
+        runCurrent()
+        transport.messages.value = listOf(user("u1"), reply("a1"))
+        runCurrent()
+
+        assertTrue(transport.cancelled)
+        assertEquals(listOf("u1"), state.shown)
+    }
+
+    @Test
+    fun `a transport that follows nothing fails the state's scope`() = runTest {
+        val failures = mutableListOf<Throwable>()
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + CoroutineExceptionHandler { _, e -> failures += e })
+
+        AIConversationState(UnfollowedTransport(), scope)
+        runCurrent()
+
+        assertTrue(failures.single() is UnsupportedOperationException)
+        assertFalse(scope.isActive)
     }
 
     // Sending

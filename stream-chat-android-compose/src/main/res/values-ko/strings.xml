@@ -454,4 +454,5 @@
   <string name="stream_compose_scheduled_message_edit_title">"예약 메시지 편집"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"인용한 메시지가 삭제되었습니다"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"인용 삭제"</string>
+  <string name="stream_compose_scheduled_message_edit_saved">"예약 메시지를 저장했습니다"</string>
 </resources>

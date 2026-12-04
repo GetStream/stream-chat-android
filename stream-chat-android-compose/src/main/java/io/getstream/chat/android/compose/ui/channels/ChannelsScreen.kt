@@ -86,6 +86,8 @@ import kotlinx.coroutines.launch
  * @param onBackPressed Handler for back press action.
  * @param isBackPressEnabled Indicator if the default back handler is enabled. Set to `false` to fully disable the back
  * handling and catch the back-press event in a [BackHandler] higher in the compose hierarchy. Default: `true`.
+ * @param modifier The modifier to be applied to the root layout of the screen. In an edge-to-edge window, pass
+ * `Modifier.safeDrawingPadding()` to keep the header clear of the status bar.
  */
 @Composable
 @Suppress("LongMethod")
@@ -103,6 +105,7 @@ public fun ChannelsScreen(
     onViewChannelInfoAction: (Channel) -> Unit = {},
     onBackPressed: () -> Unit = {},
     isBackPressEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val listViewModel: ChannelListViewModel = viewModel(
         ChannelListViewModel::class.java,
@@ -128,7 +131,7 @@ public fun ChannelsScreen(
     EventHandler(listViewModel, snackbarHostState)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .testTag("Stream_ChannelsScreen"),
     ) {

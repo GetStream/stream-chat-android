@@ -150,6 +150,7 @@ import kotlin.math.roundToInt
  * of the thread the banner is about, to show its scheduled replies, or null to show the scheduled messages of the
  * channel, thread replies included. The banner can't be tapped when it is null.
  * @param topBarContent custom top bar content to be displayed on top of the messages list.
+ * @param modifier The modifier to be applied to the root layout of the screen.
  * @param bottomBarContent custom bottom bar content to be displayed at the bottom of the messages list.
  */
 @Suppress("LongMethod")
@@ -176,6 +177,7 @@ public fun ChannelScreen(
             onChannelAvatarClickLabel = onChannelAvatarClickLabel,
         )
     },
+    modifier: Modifier = Modifier,
     bottomBarContent: @Composable () -> Unit = {
         DefaultBottomBarContent(
             viewModelFactory = viewModelFactory,
@@ -225,7 +227,7 @@ public fun ChannelScreen(
 
     ComposerScreenReaderEntryFocus(listViewModel)
 
-    ChannelScreenContentBox {
+    ChannelScreenContentBox(modifier) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             // Order the regions for the screen reader: header, then list, then composer.
@@ -377,11 +379,11 @@ private fun Modifier.traversalRegion(index: Float): Modifier =
     }
 
 @Composable
-private fun ChannelScreenContentBox(content: @Composable BoxScope.() -> Unit) {
+private fun ChannelScreenContentBox(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val selectedMessageSnapshot = remember { mutableStateOf<SelectedMessageSnapshot?>(null) }
     CompositionLocalProvider(LocalSelectedMessageSnapshot provides selectedMessageSnapshot) {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 // Consume IME inset (even if not needed), to avoid children applying it again on some devices.

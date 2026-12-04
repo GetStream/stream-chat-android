@@ -55,7 +55,14 @@ internal class DatabaseRepositoryFactory(
 ) : RepositoryFactory {
 
     /** Runs the writes of every repository of this factory, so the ones made inside a write share its transaction. */
-    val store = ChatStore { block -> database.withTransaction { block() } }
+    val store = ChatStore { block ->
+        val writeCheck = database.writeCheck
+        if (writeCheck != null) {
+            writeCheck.duringWrite { database.withTransaction { block() } }
+        } else {
+            database.withTransaction { block() }
+        }
+    }
 
     private var repositoriesCache: MutableMap<Class<out Any>, Any> = mutableMapOf()
 

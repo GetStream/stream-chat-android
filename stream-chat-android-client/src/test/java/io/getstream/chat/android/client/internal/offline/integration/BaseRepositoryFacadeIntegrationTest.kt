@@ -44,7 +44,7 @@ internal open class BaseRepositoryFacadeIntegrationTest {
     @Before
     @CallSuper
     open fun setup() {
-        chatDatabase = createRoomDB()
+        chatDatabase = createRoomDB(checkWrites = true)
         repositoryFacade = RepositoryFacade.create(
             DatabaseRepositoryFactory(chatDatabase, currentUser, testCoroutines.scope, emptySet()),
         )

@@ -20,6 +20,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 
 /**
  * DAO for accessing threads data.
@@ -56,8 +57,10 @@ internal interface ThreadDao {
      *
      * @param ids The IDs of the [ThreadEntity]s to retrieve.
      */
+    suspend fun selectThreads(ids: Collection<String>): List<ThreadEntity> = ids.selectInChunks { selectChunk(it) }
+
     @Query("SELECT * FROM $THREAD_ENTITY_TABLE_NAME WHERE parentMessageId in (:ids)")
-    suspend fun selectThreads(ids: Collection<String>): List<ThreadEntity>
+    suspend fun selectChunk(ids: List<String>): List<ThreadEntity>
 
     /**
      * Deletes all threads from the given channel.

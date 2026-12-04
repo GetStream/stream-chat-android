@@ -473,4 +473,5 @@
   <string name="stream_compose_scheduled_message_edit_title">"Modifier le message programmé"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"Le message cité a été supprimé"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Retirer la citation"</string>
+  <string name="stream_compose_scheduled_message_edit_saved">"Message programmé enregistré"</string>
 </resources>

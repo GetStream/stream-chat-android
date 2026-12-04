@@ -43,6 +43,8 @@ import io.getstream.chat.android.models.Thread
  * @param title Header title. Also drives the screen's `paneTitle` semantic, announced by TalkBack
  * when the screen appears as a pane (e.g. an adaptive-layout pane or a Compose Navigation route).
  * @param onHeaderAvatarClick Handle for when the user clicks on the header avatar.
+ * @param modifier The modifier to be applied to the root layout of the screen. The screen applies no window
+ * insets: in an edge-to-edge window, pass `Modifier.safeDrawingPadding()` to keep it clear of the system bars.
  * @param onThreadClick Handler for Thread item clicks.
  */
 @Composable
@@ -50,6 +52,7 @@ public fun ThreadsScreen(
     viewModelFactory: ThreadsViewModelFactory = ThreadsViewModelFactory(query = QueryThreadsRequest()),
     title: String = stringResource(R.string.stream_compose_thread_list_header_title),
     onHeaderAvatarClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
     onThreadClick: (Thread) -> Unit = {},
 ) {
     val listViewModel: ThreadListViewModel = viewModel(factory = viewModelFactory)
@@ -57,7 +60,7 @@ public fun ThreadsScreen(
     val user by listViewModel.user.collectAsState()
     val connectionState by listViewModel.connectionState.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize().semantics { paneTitle = title }) {
+    Column(modifier = modifier.fillMaxSize().semantics { paneTitle = title }) {
         ChatTheme.componentFactory.ThreadListHeader(
             params = ThreadListHeaderParams(
                 title = title,

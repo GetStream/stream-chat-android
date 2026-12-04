@@ -26,6 +26,7 @@ import io.getstream.chat.android.ai.compose.ui.component.AIToolApprover
 import io.getstream.chat.android.ai.compose.ui.component.MessageData
 import io.getstream.chat.android.ai.compose.util.internal.simpleLogger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -74,8 +75,9 @@ import kotlin.time.Duration.Companion.minutes
  * `viewModelScope`, and call it and its feed there. It lives as long as [scope].
  *
  * @param transport How the state reaches the agent and learns what the conversation holds. The
- * state connects to it straight away.
- * @param scope Where requests, stops and the reply timeout run.
+ * state follows it straight away, with [AIConversationTransport.follow].
+ * @param scope Where the transport follows the conversation, and requests, stops and the reply
+ * timeout run.
  * @param approver Who answers tool calls' questions and sign-ins on this device, which the
  * conversation asks them.
  * @param replyTimeout How long the state waits, once the agent has a request, for the agent to
@@ -181,7 +183,10 @@ public class AIConversationState<M : AIMessage>(
         get() = scope.isActive
 
     init {
-        transport.connect(AIConversationFeed(this))
+        // Started on this thread, so the transport tells the state what it holds before the state
+        // is used, and cancelled with the scope, which stops the transport following it.
+        val feed = AIConversationFeed(this)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { transport.follow(feed) }
     }
 
     /**
@@ -600,8 +605,8 @@ public class AIConversationState<M : AIMessage>(
  * @param approver Who answers tool calls' questions and sign-ins on this device.
  * @param replyTimeout How long the state waits for the agent to start its reply.
  * A transport is connected once per state. When [transport], [approver] or [replyTimeout] changes,
- * a new state is made and calls [AIConversationTransport.connect] again with a new feed, and the
- * old state's feed reports [AIConversationFeed.isConnected] as false.
+ * a new state is made and calls [AIConversationTransport.follow] again with a new feed, the old
+ * state's call is cancelled, and its feed reports [AIConversationFeed.isConnected] as false.
  *
  * @return A state made anew, and connected anew, when any of them changes.
  */
