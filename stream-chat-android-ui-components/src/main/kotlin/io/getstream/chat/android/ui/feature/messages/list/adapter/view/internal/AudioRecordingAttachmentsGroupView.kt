@@ -162,6 +162,10 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
 
             style?.also { playerView.setStyle(it) }
         }
+
+        VoiceTranscriptView(context).apply {
+            setTranscript(attachment.voiceTranscript)
+        }.let(::addView)
     }
 
     override fun onDetachedFromWindow() {
