@@ -170,7 +170,11 @@ internal class AttachmentsContentTest : PaparazziComposeTest {
             )
             val playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl)
             Column(verticalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs)) {
-                AudioRecordAttachmentContentItem(attachment = recording, playerState = playerState)
+                AudioRecordAttachmentContentItem(
+                    attachment = recording.copy(voiceTranscript = null),
+                    playerState = playerState,
+                    onTranscribe = {},
+                )
                 AudioRecordAttachmentContentItem(attachment = recording, playerState = playerState, isMine = true)
             }
         }

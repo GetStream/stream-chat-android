@@ -239,6 +239,7 @@
     <string name="stream_compose_voice_transcript_unavailable">Transcript unavailable</string>
     <string name="stream_compose_voice_transcript_view_full">View full transcript</string>
     <string name="stream_compose_voice_transcript_transcribing">Transcribing…</string>
+    <string name="stream_compose_voice_transcript_transcribe">Transcribe</string>
     <string name="stream_compose_photo_preview">Photo</string>
     <string name="stream_compose_video_preview">Video</string>
     <string name="stream_compose_file_preview">File</string>

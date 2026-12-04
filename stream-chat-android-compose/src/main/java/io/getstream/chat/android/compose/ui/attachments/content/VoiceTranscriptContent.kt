@@ -58,12 +58,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.components.StreamCardBottomSheet
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
@@ -93,22 +97,31 @@ internal val VoiceTranscript.isShown: Boolean
     get() = isPending || hasResult
 
 /**
+ * Whether the current user can request transcripts of the voice recordings in the messages below, provided by the
+ * message list from the channel capabilities. Outside a message list, transcripts can't be requested.
+ */
+internal val LocalCanTranscribeVoiceMessages = staticCompositionLocalOf { false }
+
+/**
  * The transcript of a voice recording, shown under its player: the text, the reason there is none, or that it is on
- * its way. Shows nothing for a transcript with nothing to show.
+ * its way. Without a transcript, a link that requests one when [onTranscribe] is given. Shows nothing otherwise.
  *
- * @param transcript The transcript of the recording.
+ * @param transcript The transcript of the recording, if it has one.
  * @param isMine Whether the message is from the current user.
  * @param onViewFullTranscript Opens the full transcript sheet with the given text.
+ * @param onTranscribe Requests a transcript, or null when the current user can't request one.
  */
 @Composable
 internal fun VoiceTranscriptContent(
-    transcript: VoiceTranscript,
+    transcript: VoiceTranscript?,
     isMine: Boolean,
     onViewFullTranscript: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onTranscribe: (() -> Unit)? = null,
 ) {
-    if (!transcript.isShown) return
-    val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
+    val showTranscribe = transcript == null && onTranscribe != null
+    if (transcript?.isShown != true && !showTranscribe) return
+    val text = transcript?.text?.trim()?.takeIf(String::isNotEmpty)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -121,6 +134,7 @@ internal fun VoiceTranscriptContent(
         verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
     ) {
         when {
+            transcript == null -> TranscribeLink(onClick = { onTranscribe?.invoke() })
             transcript.isPending -> TranscribingHeader(color = MessageStyling.textColor(isMine))
             transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_unavailable),
@@ -138,6 +152,22 @@ internal fun VoiceTranscriptContent(
             )
         }
     }
+}
+
+/**
+ * Requests transcripts of the voice recordings of [message], or null when the current user can't: outside a message
+ * list, without the capability, or for a message the server has not stored or doesn't transcribe.
+ */
+@Composable
+internal fun rememberOnTranscribe(message: Message): (() -> Unit)? {
+    val canTranscribe = LocalCanTranscribeVoiceMessages.current &&
+        message.syncStatus == SyncStatus.COMPLETED &&
+        message.deletedAt == null &&
+        (message.type == MessageType.REGULAR || message.type == MessageType.REPLY)
+    if (!canTranscribe) return null
+    val messageId = message.id
+    // The client shows the recordings as transcribing until the transcripts arrive, or until the request fails.
+    return remember(messageId) { { ChatClient.instance().transcribeMessage(messageId).enqueue() } }
 }
 
 /**
@@ -275,6 +305,27 @@ private fun TranscriptHeader(
     }
 }
 
+@Composable
+private fun TranscribeLink(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.stream_design_ic_sparkle),
+            contentDescription = null,
+            tint = ChatTheme.colors.chatTextLink,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = stringResource(R.string.stream_compose_voice_transcript_transcribe),
+            style = ChatTheme.typography.metadataEmphasis,
+            color = ChatTheme.colors.chatTextLink,
+        )
+    }
+}
+
 /** "Transcribing..." with a highlight sweeping across the label, in [color]. */
 @Composable
 internal fun TranscribingHeader(color: Color, modifier: Modifier = Modifier) {
@@ -336,6 +387,7 @@ private const val HighlightHalfWidth = 0.2f
 private fun VoiceTranscriptContentPreview() {
     ChatTheme {
         Column {
+            VoiceTranscriptContent(transcript = null, isMine = false, onViewFullTranscript = {}, onTranscribe = {})
             VoiceTranscriptContent(
                 transcript = VoiceTranscript(
                     status = VoiceTranscriptStatus.COMPLETED,

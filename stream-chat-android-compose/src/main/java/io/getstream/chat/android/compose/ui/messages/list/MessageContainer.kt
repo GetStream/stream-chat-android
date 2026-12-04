@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -82,6 +83,7 @@ import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResult
 import io.getstream.chat.android.compose.state.messages.MessageAlignment
 import io.getstream.chat.android.compose.state.messages.MessageReactionItemState
+import io.getstream.chat.android.compose.ui.attachments.content.LocalCanTranscribeVoiceMessages
 import io.getstream.chat.android.compose.ui.components.avatar.AvatarSize
 import io.getstream.chat.android.compose.ui.components.messages.MessageAnnotation
 import io.getstream.chat.android.compose.ui.components.messages.MessageContent
@@ -107,6 +109,7 @@ import io.getstream.chat.android.compose.ui.util.isEmojiOnlyWithoutBubble
 import io.getstream.chat.android.compose.ui.util.isErrorOrFailed
 import io.getstream.chat.android.compose.ui.util.isUploading
 import io.getstream.chat.android.compose.util.extensions.canReplyToMessage
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
 import io.getstream.chat.android.models.Poll
@@ -243,92 +246,96 @@ public fun MessageContainer(
         MessagePosition.BOTTOM -> PaddingValues(top = StreamTokens.spacing3xs, bottom = StreamTokens.spacingXs)
         MessagePosition.NONE -> PaddingValues(vertical = StreamTokens.spacingXs)
     }
-    SwipeToReply(
-        modifier = modifier.padding(verticalPadding),
-        onReply = { onReply(replyMessage) },
-        isSwipeable = isSwipeable,
-    ) {
-        Row(
-            modifier = Modifier
-                .testTag("Stream_MessageCell")
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .background(color = color)
-                .then(clickModifier),
-            horizontalArrangement = if (messageAlignment == MessageAlignment.Start) {
-                Arrangement.Start
-            } else {
-                Arrangement.End
-            },
+    val canTranscribe = !messageItem.isPreviewMode &&
+        ChannelCapabilities.TRANSCRIBE_VOICE_MESSAGE in messageItem.ownCapabilities
+    CompositionLocalProvider(LocalCanTranscribeVoiceMessages provides canTranscribe) {
+        SwipeToReply(
+            modifier = modifier.padding(verticalPadding),
+            onReply = { onReply(replyMessage) },
+            isSwipeable = isSwipeable,
         ) {
-            with(ChatTheme.componentFactory) {
-                when (messageAlignment) {
-                    MessageAlignment.Start -> MessageAuthor(
-                        params = MessageAuthorParams(
-                            messageItem = messageItem,
-                            onUserAvatarClick = onUserAvatarClick,
-                        ),
-                    )
+            Row(
+                modifier = Modifier
+                    .testTag("Stream_MessageCell")
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .background(color = color)
+                    .then(clickModifier),
+                horizontalArrangement = if (messageAlignment == MessageAlignment.Start) {
+                    Arrangement.Start
+                } else {
+                    Arrangement.End
+                },
+            ) {
+                with(ChatTheme.componentFactory) {
+                    when (messageAlignment) {
+                        MessageAlignment.Start -> MessageAuthor(
+                            params = MessageAuthorParams(
+                                messageItem = messageItem,
+                                onUserAvatarClick = onUserAvatarClick,
+                            ),
+                        )
 
-                    MessageAlignment.End -> MessageSpacer(params = MessageSpacerParams(messageItem))
-                }
+                        MessageAlignment.End -> MessageSpacer(params = MessageSpacerParams(messageItem))
+                    }
 
-                Column(
-                    modifier = Modifier.weight(1f, fill = false),
-                    horizontalAlignment = messageAlignment.contentAlignment,
-                ) {
-                    MessageTop(
-                        params = MessageTopParams(
-                            messageItem = messageItem,
-                            onThreadClick = onThreadClick,
-                        ),
-                    )
-                    MessageContentWithReactions(
-                        messageAlignment = messageAlignment,
-                        reactions = rememberMessageReactions(message)?.let { reactions ->
-                            {
-                                MessageReactions(
-                                    params = MessageReactionsParams(
-                                        message = message,
-                                        reactions = reactions,
-                                        onClick = onReactionsClick,
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false),
+                        horizontalAlignment = messageAlignment.contentAlignment,
+                    ) {
+                        MessageTop(
+                            params = MessageTopParams(
+                                messageItem = messageItem,
+                                onThreadClick = onThreadClick,
+                            ),
+                        )
+                        MessageContentWithReactions(
+                            messageAlignment = messageAlignment,
+                            reactions = rememberMessageReactions(message)?.let { reactions ->
+                                {
+                                    MessageReactions(
+                                        params = MessageReactionsParams(
+                                            message = message,
+                                            reactions = reactions,
+                                            onClick = onReactionsClick,
+                                        ),
+                                    )
+                                }
+                            },
+                            content = {
+                                MessageContent(
+                                    params = MessageContentParams(
+                                        messageItem = messageItem,
+                                        onLongItemClick = onLongItemClick,
+                                        onMediaGalleryPreviewResult = onMediaGalleryPreviewResult,
+                                        onGiphyActionClick = onGiphyActionClick,
+                                        onQuotedMessageClick = onQuotedMessageClick,
+                                        onLinkClick = onLinkClick,
+                                        onUserMentionClick = onUserMentionClick,
+                                        onMentionClick = onMentionClick,
+                                        onPollUpdated = onPollUpdated,
+                                        onCastVote = onCastVote,
+                                        onRemoveVote = onRemoveVote,
+                                        selectPoll = selectPoll,
+                                        onAddAnswer = onAddAnswer,
+                                        onClosePoll = onClosePoll,
+                                        onAddPollOption = onAddPollOption,
                                     ),
                                 )
-                            }
-                        },
-                        content = {
-                            MessageContent(
-                                params = MessageContentParams(
-                                    messageItem = messageItem,
-                                    onLongItemClick = onLongItemClick,
-                                    onMediaGalleryPreviewResult = onMediaGalleryPreviewResult,
-                                    onGiphyActionClick = onGiphyActionClick,
-                                    onQuotedMessageClick = onQuotedMessageClick,
-                                    onLinkClick = onLinkClick,
-                                    onUserMentionClick = onUserMentionClick,
-                                    onMentionClick = onMentionClick,
-                                    onPollUpdated = onPollUpdated,
-                                    onCastVote = onCastVote,
-                                    onRemoveVote = onRemoveVote,
-                                    selectPoll = selectPoll,
-                                    onAddAnswer = onAddAnswer,
-                                    onClosePoll = onClosePoll,
-                                    onAddPollOption = onAddPollOption,
-                                ),
-                            )
-                        },
-                    )
-                    MessageBottom(params = MessageBottomParams(messageItem = messageItem))
-                }
+                            },
+                        )
+                        MessageBottom(params = MessageBottomParams(messageItem = messageItem))
+                    }
 
-                when (messageAlignment) {
-                    MessageAlignment.Start -> MessageSpacer(params = MessageSpacerParams(messageItem))
-                    MessageAlignment.End -> MessageAuthor(
-                        params = MessageAuthorParams(
-                            messageItem = messageItem,
-                            onUserAvatarClick = onUserAvatarClick,
-                        ),
-                    )
+                    when (messageAlignment) {
+                        MessageAlignment.Start -> MessageSpacer(params = MessageSpacerParams(messageItem))
+                        MessageAlignment.End -> MessageAuthor(
+                            params = MessageAuthorParams(
+                                messageItem = messageItem,
+                                onUserAvatarClick = onUserAvatarClick,
+                            ),
+                        )
+                    }
                 }
             }
         }
