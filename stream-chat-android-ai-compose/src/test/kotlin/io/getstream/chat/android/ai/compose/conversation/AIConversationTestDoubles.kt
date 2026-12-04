@@ -16,7 +16,9 @@
 
 package io.getstream.chat.android.ai.compose.conversation
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal data class ChatMessage(
     override val id: String,
@@ -63,6 +65,8 @@ internal open class FakeTransport(private val initialMessages: List<ChatMessage>
 
     val lastRequest: AIConversationRequest<ChatMessage>? get() = requests.lastOrNull()
 
+    // Written for connect, as a transport from before follow is.
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun connect(feed: AIConversationFeed<ChatMessage>) {
         connections += 1
         this.feed = feed
@@ -119,7 +123,35 @@ internal open class FakeTransport(private val initialMessages: List<ChatMessage>
 
 /** A transport that relies on what the interface does by default. */
 internal class MinimalTransport : AIConversationTransport<ChatMessage> {
-    override fun connect(feed: AIConversationFeed<ChatMessage>) = Unit
+    override suspend fun follow(feed: AIConversationFeed<ChatMessage>) = Unit
+    override suspend fun send(request: AIConversationRequest<ChatMessage>) = Unit
+    override suspend fun stop() = Unit
+}
+
+/** A transport that follows the conversation as long as the state's scope lets it, as one collecting a flow does. */
+internal class FollowingTransport(initialMessages: List<ChatMessage> = emptyList()) :
+    AIConversationTransport<ChatMessage> {
+
+    val messages = MutableStateFlow(initialMessages)
+    var follows = 0
+    var cancelled = false
+
+    override suspend fun follow(feed: AIConversationFeed<ChatMessage>) {
+        follows += 1
+        try {
+            messages.collect { feed.update(messages = it) }
+        } catch (cancellation: CancellationException) {
+            cancelled = true
+            throw cancellation
+        }
+    }
+
+    override suspend fun send(request: AIConversationRequest<ChatMessage>) = Unit
+    override suspend fun stop() = Unit
+}
+
+/** A transport that overrides neither follow nor connect. */
+internal class UnfollowedTransport : AIConversationTransport<ChatMessage> {
     override suspend fun send(request: AIConversationRequest<ChatMessage>) = Unit
     override suspend fun stop() = Unit
 }
