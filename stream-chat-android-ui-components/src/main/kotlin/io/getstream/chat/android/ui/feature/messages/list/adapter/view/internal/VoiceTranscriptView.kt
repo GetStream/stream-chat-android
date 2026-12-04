@@ -26,10 +26,14 @@ import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
+import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.ui.R
-import io.getstream.chat.android.ui.common.utils.extensions.hasResult
+import io.getstream.chat.android.ui.common.utils.extensions.isPending
+import io.getstream.chat.android.ui.common.utils.extensions.isShown
+import io.getstream.chat.android.ui.common.utils.extensions.isTranscribable
 import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
 import io.getstream.chat.android.ui.databinding.StreamUiVoiceTranscriptBinding
 import io.getstream.chat.android.ui.font.TextStyle
@@ -39,8 +43,8 @@ import io.getstream.chat.android.ui.utils.extensions.getFragmentManager
 import io.getstream.chat.android.ui.utils.extensions.streamThemeInflater
 
 /**
- * The transcript of a voice recording, shown under its player: the text, or the reason there is none. Hidden for a
- * recording without a transcript result.
+ * The transcript of a voice recording, shown under its player: the text, the reason there is none, or that it is on
+ * its way. Without a transcript, a link that requests one when the current user can.
  */
 internal class VoiceTranscriptView : LinearLayoutCompat {
 
@@ -62,18 +66,35 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
         setPaddingRelative(spacingSmall, spacingTiny, spacingSmall, spacingSmall)
         binding.transcriptText.setTextStyle(TextStyle())
         binding.viewFullTranscript.setTextStyle(TextStyle())
+        binding.transcribeLabel.setTextStyle(TextStyle(style = Typeface.BOLD))
+        ImageViewCompat.setImageTintList(
+            binding.transcribeIcon,
+            ColorStateList.valueOf(ContextCompat.getColor(context, R.color.stream_ui_accent_blue)),
+        )
     }
 
     /**
-     * Shows the [transcript] of the recording, if it has a result to show.
+     * Shows the [transcript] of the recording: its result, or that it is on its way. Without a transcript, a link that
+     * requests one when [onTranscribe] is given. Hidden otherwise.
      */
-    fun setTranscript(transcript: VoiceTranscript?) {
-        val result = transcript?.takeIf { it.hasResult }
-        isVisible = result != null
-        if (result == null) return
-        val text = result.text?.takeIf(String::isNotBlank)
+    fun setTranscript(transcript: VoiceTranscript?, onTranscribe: (() -> Unit)? = null) {
+        val showTranscribe = transcript == null && onTranscribe != null
+        isVisible = transcript?.isShown == true || showTranscribe
+        binding.transcribeLink.isVisible = showTranscribe
+        binding.transcribeLink.setOnClickListener(onTranscribe?.let { action -> OnClickListener { action() } })
+        binding.header.isVisible = transcript?.isShown == true
+        binding.headerLabel.isShimmering = transcript?.isPending == true
+        if (transcript == null || !isVisible) {
+            showText(null)
+            return
+        }
+        val text = transcript.text?.takeIf(String::isNotBlank)
         when {
-            result.error != null || result.status == VoiceTranscriptStatus.FAILED -> {
+            transcript.isPending -> {
+                showHeader(R.string.stream_ui_voice_transcript_transcribing, R.color.stream_ui_text_color_primary)
+                showText(null)
+            }
+            transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> {
                 showHeader(R.string.stream_ui_voice_transcript_unavailable, R.color.stream_ui_text_color_secondary)
                 showText(null)
             }
@@ -116,4 +137,15 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
         if (fragmentManager.findFragmentByTag(FullTranscriptDialogFragment.TAG) != null) return
         FullTranscriptDialogFragment.newInstance(text).show(fragmentManager, FullTranscriptDialogFragment.TAG)
     }
+}
+
+/**
+ * Requests transcripts of the voice recordings of this message, or null when the current user can't: without the
+ * capability, given as [canTranscribe], or for a message the server has not stored or doesn't transcribe.
+ */
+internal fun Message.transcribeAction(canTranscribe: Boolean): (() -> Unit)? {
+    if (!canTranscribe || !isTranscribable) return null
+    val messageId = id
+    // The client shows the recordings as transcribing until the transcripts arrive, or until the request fails.
+    return { ChatClient.instance().transcribeMessage(messageId).enqueue() }
 }

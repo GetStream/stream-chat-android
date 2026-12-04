@@ -117,8 +117,9 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
      * Shows audio track.
      *
      * @param attachments attachments of type "audio_recording".
+     * @param onTranscribe Requests transcripts of the recordings, or null when the current user can't.
      */
-    public fun showAudioAttachments(attachments: List<Attachment>) {
+    public fun showAudioAttachments(attachments: List<Attachment>, onTranscribe: (() -> Unit)? = null) {
         logger.d { "[showAudioAttachments] attachments.size: ${attachments.size}" }
         resetCurrentAttachments()
         removeAllViews()
@@ -126,10 +127,12 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
         val audiosAttachment = attachments.filter { attachment -> attachment.isAudioRecording() }
         this.audioAttachments = audiosAttachment
 
-        audiosAttachment.forEachIndexed(::addAttachmentPlayerView)
+        audiosAttachment.forEachIndexed { index, attachment ->
+            addAttachmentPlayerView(index, attachment, onTranscribe)
+        }
     }
 
-    private fun addAttachmentPlayerView(index: Int, attachment: Attachment) {
+    private fun addAttachmentPlayerView(index: Int, attachment: Attachment, onTranscribe: (() -> Unit)?) {
         logger.d { "[addAttachmentPlayerView] index: $index" }
 
         AudioRecordPlayerView(context).apply {
@@ -164,7 +167,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
         }
 
         VoiceTranscriptView(context).apply {
-            setTranscript(attachment.voiceTranscript)
+            setTranscript(attachment.voiceTranscript, onTranscribe)
         }.let(::addView)
     }
 

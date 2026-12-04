@@ -24,6 +24,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
@@ -32,8 +35,11 @@ import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Date
 
 internal class VoiceTranscriptViewTest : PaparazziViewTest() {
 
@@ -78,14 +84,61 @@ internal class VoiceTranscriptViewTest : PaparazziViewTest() {
     }
 
     @Test
-    fun `a pending transcript shows nothing`() {
-        val view = transcriptView(paparazzi.context, VoiceTranscript(status = VoiceTranscriptStatus.PENDING))
-
-        assertFalse(view.isVisible)
+    fun `transcribe link and transcribing`() {
+        snapshotColumn { context ->
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(ContextCompat.getColor(context, R.color.stream_ui_white))
+                addView(transcriptView(context, null, onTranscribe = {}))
+                addView(transcriptView(context, VoiceTranscript(status = VoiceTranscriptStatus.PENDING)))
+            }
+        }
     }
 
     @Test
-    fun `no transcript shows nothing`() {
+    fun `a pending transcript shows that it is transcribing`() {
+        val view = transcriptView(paparazzi.context, VoiceTranscript(status = VoiceTranscriptStatus.PENDING))
+
+        assertTrue(view.isVisible)
+        assertEquals("Transcribing\u2026", view.findViewById<TextView>(R.id.headerLabel).text)
+        assertTrue(view.findViewById<ShimmerTextView>(R.id.headerLabel).isShimmering)
+        assertFalse(view.findViewById<View>(R.id.transcribeLink).isVisible)
+    }
+
+    @Test
+    fun `the transcribe link requests a transcript`() {
+        var requests = 0
+        val view = transcriptView(paparazzi.context, null, onTranscribe = { requests++ })
+
+        val link = view.findViewById<View>(R.id.transcribeLink)
+        assertTrue(link.isVisible)
+        link.performClick()
+
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun `no transcribe link when the transcript exists`() {
+        val view = transcriptView(paparazzi.context, Completed("Running late."), onTranscribe = {})
+
+        assertFalse(view.findViewById<View>(R.id.transcribeLink).isVisible)
+        assertFalse(view.findViewById<ShimmerTextView>(R.id.headerLabel).isShimmering)
+    }
+
+    @Test
+    fun `transcribeAction is given only for a stored message the user can transcribe`() {
+        val stored = Message(id = "m", type = MessageType.REGULAR, syncStatus = SyncStatus.COMPLETED)
+
+        assertNotNull(stored.transcribeAction(canTranscribe = true))
+        assertNotNull(stored.copy(type = MessageType.REPLY).transcribeAction(canTranscribe = true))
+        assertNull(stored.transcribeAction(canTranscribe = false))
+        assertNull(stored.copy(syncStatus = SyncStatus.SYNC_NEEDED).transcribeAction(canTranscribe = true))
+        assertNull(stored.copy(type = MessageType.EPHEMERAL).transcribeAction(canTranscribe = true))
+        assertNull(stored.copy(deletedAt = Date()).transcribeAction(canTranscribe = true))
+    }
+
+    @Test
+    fun `no transcript and no way to request one shows nothing`() {
         val view = transcriptView(paparazzi.context, null)
 
         assertFalse(view.isVisible)
@@ -109,8 +162,12 @@ internal class VoiceTranscriptViewTest : PaparazziViewTest() {
         assertEquals("No speech detected", view.findViewById<TextView>(R.id.headerLabel).text)
     }
 
-    private fun transcriptView(context: Context, transcript: VoiceTranscript?) = VoiceTranscriptView(context).apply {
-        setTranscript(transcript)
+    private fun transcriptView(
+        context: Context,
+        transcript: VoiceTranscript?,
+        onTranscribe: (() -> Unit)? = null,
+    ) = VoiceTranscriptView(context).apply {
+        setTranscript(transcript, onTranscribe)
     }
 
     private companion object {

@@ -23,6 +23,37 @@
     >
 
     <LinearLayout
+        android:id="@+id/transcribeLink"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible"
+        >
+
+        <ImageView
+            android:id="@+id/transcribeIcon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/stream_ui_ic_sparkle"
+            />
+
+        <TextView
+            android:id="@+id/transcribeLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/stream_ui_spacing_tiny"
+            android:text="@string/stream_ui_voice_transcript_transcribe"
+            android:textColor="@color/stream_ui_accent_blue"
+            android:textSize="@dimen/stream_ui_text_small"
+            android:textStyle="bold"
+            />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -38,7 +69,7 @@
             android:src="@drawable/stream_ui_ic_sparkle"
             />
 
-        <TextView
+        <io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.ShimmerTextView
             android:id="@+id/headerLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

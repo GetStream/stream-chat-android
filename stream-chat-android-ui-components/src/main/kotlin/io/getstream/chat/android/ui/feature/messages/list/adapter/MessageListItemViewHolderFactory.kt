@@ -143,6 +143,18 @@ public open class MessageListItemViewHolderFactory {
     }
 
     /**
+     * Whether the current user can request transcripts of voice recordings.
+     */
+    private var canTranscribeVoiceMessages: () -> Boolean = { false }
+
+    /**
+     * Setter for [canTranscribeVoiceMessages].
+     */
+    internal fun setCanTranscribeVoiceMessages(canTranscribeVoiceMessages: () -> Boolean) {
+        this.canTranscribeVoiceMessages = canTranscribeVoiceMessages
+    }
+
+    /**
      * Setter for [audioRecordViewStyle].
      */
     internal fun setAudioRecordViewStyle(style: MessageViewStyle<AudioRecordPlayerViewStyle>) {
@@ -275,6 +287,7 @@ public open class MessageListItemViewHolderFactory {
             listeners,
             textTransformer,
             audioRecordViewStyle,
+            canTranscribeVoiceMessages = canTranscribeVoiceMessages,
         )
     }
 
@@ -432,6 +445,7 @@ public open class MessageListItemViewHolderFactory {
             decorators = decoratorProvider.decorators,
             listeners = listeners,
             messageTextTransformer = textTransformer,
+            canTranscribeVoiceMessages = canTranscribeVoiceMessages,
         )
     }
 
