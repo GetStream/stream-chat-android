@@ -691,6 +691,9 @@ internal interface ChatApi {
     fun translate(messageId: String, language: String): Call<Message>
 
     @CheckResult
+    fun transcribeMessage(messageId: String): Call<Unit>
+
+    @CheckResult
     fun og(url: String): Call<Attachment>
 
     @CheckResult

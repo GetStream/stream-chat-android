@@ -22,8 +22,10 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.squareup.moshi.JsonClass
 import java.util.Date
 
+@JsonClass(generateAdapter = true)
 @Entity(tableName = CHANNEL_CONFIG_INNER_ENTITY_TABLE_NAME)
 internal data class ChannelConfigInnerEntity(
     @PrimaryKey
@@ -59,8 +61,10 @@ internal data class ChannelConfigInnerEntity(
     val scheduledMessagesMaxPerUser: Int?,
     val scheduledMessagesMaxLeadTimeSeconds: Int?,
     val scheduledMessagesMinLeadTimeSeconds: Int?,
+    val voiceTranscription: Boolean,
 )
 
+@JsonClass(generateAdapter = true)
 @Entity(
     tableName = COMMAND_INNER_ENTITY_TABLE_NAME,
     foreignKeys = [
@@ -85,6 +89,7 @@ internal data class CommandInnerEntity(
     var id: Int = hashCode()
 }
 
+@JsonClass(generateAdapter = true)
 internal data class ChannelConfigEntity(
     @Embedded val channelConfigInnerEntity: ChannelConfigInnerEntity,
     @Relation(parentColumn = "channelType", entityColumn = "channelType", entity = CommandInnerEntity::class)

@@ -21,6 +21,7 @@ import io.getstream.chat.android.client.extensions.enrichWithCid
 import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
+import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
 import io.getstream.chat.android.client.internal.offline.repository.factory.internal.DatabaseRepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.factory.RepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.noop.NoOpScheduledMessageRepository
@@ -105,7 +106,8 @@ public class RepositoryFacade private constructor(
 
     @VisibleForTesting
     public fun Channel.enrichChannel(messageMap: Map<String, List<Message>>, defaultConfig: Config): Channel = copy(
-        config = selectChannelConfig(type)?.config ?: defaultConfig,
+        // A channel can override its type's config, so its own stored copy wins over the per-type row.
+        config = config.takeIf { hasOwnConfig } ?: selectChannelConfig(type)?.config ?: defaultConfig,
         messages = if (messageMap.containsKey(cid)) {
             val fullList = (messageMap[cid] ?: error("Messages must be in the map")) + messages
             fullList.distinctBy(Message::id)

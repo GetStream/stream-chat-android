@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.ChannelEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.MemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.ReplyAttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity
@@ -497,6 +498,7 @@ internal fun randomChannelEntity(
     autoTranslationEnabled: Boolean = randomBoolean(),
     autoTranslationLanguages: List<String> = listOf(randomString()),
     activeMemberCount: Int? = randomInt(),
+    config: ChannelConfigEntity? = null,
 ): ChannelEntity = ChannelEntity(
     type = type,
     channelId = channelId,
@@ -531,6 +533,7 @@ internal fun randomChannelEntity(
     autoTranslationEnabled = autoTranslationEnabled,
     autoTranslationLanguages = autoTranslationLanguages,
     activeMemberCount = activeMemberCount,
+    config = config,
 )
 
 internal fun randomAnswerEntity(

@@ -189,4 +189,10 @@ public data class Config(
      * the app. The server moves a closer date later, to the first whole minute at least this far ahead.
      */
     val scheduledMessagesMinLeadTimeSeconds: Int? = null,
+
+    /**
+     * Whether Stream transcribes every voice recording sent to the channel. Off by default. A transcript can still be
+     * requested for a single message when this is off.
+     */
+    val voiceTranscription: Boolean = false,
 )
