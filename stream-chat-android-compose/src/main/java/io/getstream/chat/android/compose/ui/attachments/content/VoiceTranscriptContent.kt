@@ -56,6 +56,7 @@ import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import java.text.BreakIterator
 
@@ -262,6 +263,7 @@ private fun VoiceTranscriptContentPreview() {
         Column {
             VoiceTranscriptContent(
                 transcript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
                     text = "Quick update on the Friday brief: I moved the review to 3pm and added the pricing " +
                         "section. Can you take another look before then? I'll also send the revised numbers tonight.",
                     languages = listOf(TranscriptLanguage("en")),
@@ -269,9 +271,19 @@ private fun VoiceTranscriptContentPreview() {
                 isMine = false,
                 onViewFullTranscript = {},
             )
-            VoiceTranscriptContent(transcript = VoiceTranscript(text = ""), isMine = false, onViewFullTranscript = {})
             VoiceTranscriptContent(
-                transcript = VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED),
+                transcript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
+                    text = "",
+                ),
+                isMine = false,
+                onViewFullTranscript = {},
+            )
+            VoiceTranscriptContent(
+                transcript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.FAILED,
+                    error = VoiceTranscriptError.UNAVAILABLE,
+                ),
                 isMine = true,
                 onViewFullTranscript = {},
             )
