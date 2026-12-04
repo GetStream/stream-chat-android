@@ -106,7 +106,14 @@ public fun AIMarkdown(
 ) {
     val linesTooDeep = remember(text) { hasLineNestedDeeperThan(text, MaxMarkdownDepth) }
     val links = rememberReplyLinks(text)
-    val markdownState = rememberParsedMarkdown(if (linesTooDeep) "" else text, links)
+    val parsed = rememberParsedMarkdown(if (linesTooDeep) "" else text, links)
+    // Built here, as the release javadoc task cannot read the renderer's sealed State in a signature.
+    val markdownState = remember(parsed) {
+        parsed.tree.fold(
+            onSuccess = { State.Success(it, parsed.content, linksLookedUp = true, referenceLinkHandler = links) },
+            onFailure = { State.Error(it, links) },
+        )
+    }
     val limitedComponents = remember(components) { components.withTableLimits() }
     Markdown(
         state = markdownState,
@@ -122,7 +129,7 @@ public fun AIMarkdown(
             if (tooDeep) {
                 PlainText(text, modifier)
             } else {
-                MarkdownBlocks(state, components, links, modifier)
+                MarkdownBlocks(state.node, state.content, components, links, modifier)
             }
         },
         error = { modifier -> PlainText(text, modifier) },
@@ -138,19 +145,22 @@ private val NoImages = NoOpImageTransformerImpl()
 /**
  * Draws each top-level block of the reply on its own, so a reply that grows while it streams
  * redraws only the blocks that changed rather than all of them.
+ *
+ * Not `State.Success`: the release javadoc task cannot read that sealed class and fails the build.
  */
 @Composable
 private fun MarkdownBlocks(
-    state: State.Success,
+    root: ASTNode,
+    content: String,
     components: MarkdownComponents,
     links: ReplyLinks,
     modifier: Modifier,
 ) {
     Column(modifier) {
-        state.node.children.forEachIndexed { index, node ->
+        root.children.forEachIndexed { index, node ->
             // What the block's reference links resolve to, the only links it reads while it's drawn.
-            val blockLinks = referenceLabels(node, state.content).associateWith(links::find)
-            key(index) { MarkdownBlock(BlockSource(node, state.content, blockLinks), components) }
+            val blockLinks = referenceLabels(node, content).associateWith(links::find)
+            key(index) { MarkdownBlock(BlockSource(node, content, blockLinks), components) }
         }
     }
 }
@@ -213,11 +223,11 @@ private fun referenceLabels(node: ASTNode, content: String): Set<String> {
  * streams in faster than it parses still shows its progress.
  */
 @Composable
-private fun rememberParsedMarkdown(content: String, links: ReplyLinks): State {
+private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedText {
     // A flavour per reply, as a parse of the replaced reply may still be running with its own.
     val flavour = remember(links) { GFMFlavourDescriptor() }
     val parsed = remember(links) {
-        mutableStateOf(ParsedText(content, parse(content, links, flavour)))
+        mutableStateOf(parse(content, links, flavour))
     }
     val latest by rememberUpdatedState(content)
     LaunchedEffect(parsed) {
@@ -225,24 +235,22 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): State {
             .conflate()
             .collect { next ->
                 if (next != parsed.value.content) {
-                    parsed.value = ParsedText(next, withContext(Dispatchers.Default) { parse(next, links, flavour) })
+                    parsed.value = withContext(Dispatchers.Default) { parse(next, links, flavour) }
                 }
             }
     }
-    return parsed.value.state
+    return parsed.value
 }
 
-private class ParsedText(val content: String, val state: State)
+// The parse of [content]: its tree, or the error that stopped it.
+private class ParsedText(val content: String, val tree: Result<ASTNode>)
 
 // Parses [content] as the renderer does, storing the links it defines in [links].
-private fun parse(content: String, links: ReplyLinks, flavour: MarkdownFlavourDescriptor): State =
-    runCatching { MarkdownParser(flavour).buildMarkdownTreeFromString(content) }.fold(
-        onSuccess = { tree ->
-            storeLinks(tree, content, links)
-            State.Success(tree, content, linksLookedUp = true, referenceLinkHandler = links)
-        },
-        onFailure = { State.Error(it, links) },
-    )
+private fun parse(content: String, links: ReplyLinks, flavour: MarkdownFlavourDescriptor): ParsedText {
+    val tree = runCatching { MarkdownParser(flavour).buildMarkdownTreeFromString(content) }
+    tree.onSuccess { storeLinks(it, content, links) }
+    return ParsedText(content, tree)
+}
 
 /**
  * Stores each link of [tree] in [links] by its label, in the order of the text, as the renderer
