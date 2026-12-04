@@ -297,8 +297,10 @@ public class ScheduledMessageListController(
     /**
      * Saves the text, the attachments and the mentions of [message] as the new content of the scheduled message with
      * [id], and keeps its date. The change is saved locally first, then [ScheduledMessageListEvent.MessageSaved] is
-     * sent. When it is refused before it is saved, the reason is sent as an event instead. When the server answers
-     * that the message was already sent or deleted, [ScheduledMessageListEvent.MessageGone] is sent.
+     * sent. When it is refused before it is saved, [ScheduledMessageListEvent.MessageSaved] is not sent, and the
+     * reason is sent as an event, except for a quote of a deleted message, which the row of the message shows. When
+     * the server answers that the message was already sent or deleted, [ScheduledMessageListEvent.MessageGone] is
+     * sent.
      *
      * @param id The ID of the scheduled message.
      * @param message The new content, built by a composer from [messageToEdit].
@@ -332,8 +334,9 @@ public class ScheduledMessageListController(
      * Schedules the content of [message] at [scheduledAt] as a new message that replaces the scheduled message with
      * [id], which the server failed to send and can't change. Once the new message is saved locally, the failed one
      * is deleted, then [onResult] is called and [ScheduledMessageListEvent.MessageSaved] is sent. Scheduling and
-     * deleting finish also when the controller is closed meanwhile. When it is refused before it is saved, the reason
-     * is sent as an event instead.
+     * deleting finish also when the controller is closed meanwhile. When it is refused before it is saved,
+     * [ScheduledMessageListEvent.MessageSaved] is not sent, and the reason is sent as an event, except for a quote of
+     * a deleted message, which the row of the message shows.
      *
      * @param id The ID of the scheduled message the server failed to send.
      * @param message The new content, built by a composer from [messageToEdit].
