@@ -49,6 +49,7 @@ internal class DatabaseUserRepository(
     private var writeCleared = false
 
     // Counts the commits that changed the cache, so a read that started before one does not cache what it read.
+    @Volatile
     private var cacheVersion = 0
 
     init {
@@ -115,7 +116,7 @@ internal class DatabaseUserRepository(
     override suspend fun selectUser(userId: String): User? {
         val inWrite = store.isInWrite()
         knownUser(userId, inWrite)?.let { return it }
-        val version = cacheVersion()
+        val version = cacheVersion
         val user = userDao.select(userId)?.let(::toModel) ?: return null
         // The current user's row is stored under another id than the user's, and can differ from the row of that id.
         if (user.id == userId) remember(listOf(user), inWrite, version)
@@ -127,7 +128,7 @@ internal class DatabaseUserRepository(
         val knownUsers = ids.mapNotNull { knownUser(it, inWrite) }
         val missingUserIds = ids.minus(knownUsers.map(User::id).toSet())
         if (missingUserIds.isEmpty()) return knownUsers
-        val version = cacheVersion()
+        val version = cacheVersion
         return knownUsers + userDao.select(missingUserIds).map(::toModel).also { remember(it, inWrite, version) }
     }
 
@@ -150,8 +151,6 @@ internal class DatabaseUserRepository(
         }
         publishCache()
     }
-
-    private fun cacheVersion(): Int = synchronized(userCache) { cacheVersion }
 
     private fun cacheWrite() {
         if (!writeCleared && writeUsers.isEmpty()) return
