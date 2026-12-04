@@ -25,6 +25,8 @@ tasks.withType<KotlinCompile>().configureEach {
 }
 
 dependencies {
+    // TEMPORARY, to test Dependency Review: a version with a known critical advisory. Removed in the next commit.
+    implementation("org.apache.commons:commons-text:1.9")
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.annotation)
