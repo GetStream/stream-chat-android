@@ -17,6 +17,8 @@
 package io.getstream.chat.android.compose.ui.threads
 
 import androidx.annotation.UiThread
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -45,6 +47,18 @@ internal class ThreadsScreenTest : MockedChatClientTest {
     fun prepare() {
         whenever(mockClientState.user) doReturn MutableStateFlow(randomUser())
         whenever(mockClientState.connectionState) doReturn MutableStateFlow(ConnectionState.Connected)
+    }
+
+    @Test
+    @UiThread
+    fun `applies the modifier to the root layout`() {
+        composeTestRule.setContent {
+            ChatTheme {
+                ThreadsScreen(modifier = Modifier.testTag("CustomRoot"))
+            }
+        }
+
+        composeTestRule.onNodeWithTag("CustomRoot").assertExists()
     }
 
     @Test
