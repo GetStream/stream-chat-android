@@ -47,8 +47,9 @@ public data class VoiceTranscript(
  */
 public enum class VoiceTranscriptStatus {
     /**
-     * Queued or running. The result replaces it with `message.updated`. Set only for automatic transcription: a
-     * transcription requested on demand has no transcript until it finishes.
+     * Queued or running. The result replaces it with `message.updated`. For a transcription requested on demand, the
+     * backend stores no transcript until it finishes: the requesting device sets the status in its in-memory state
+     * only, and a newer copy of the message from the server, such as after a reaction, clears it before the result.
      */
     PENDING,
 

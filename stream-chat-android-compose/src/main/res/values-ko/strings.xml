@@ -458,4 +458,6 @@
   <string name="stream_compose_voice_transcript_no_speech">"음성이 감지되지 않았습니다"</string>
   <string name="stream_compose_voice_transcript_unavailable">"텍스트 변환을 사용할 수 없음"</string>
   <string name="stream_compose_voice_transcript_view_full">"전체 텍스트 변환 보기"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"텍스트 변환 중…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"텍스트로 변환"</string>
 </resources>

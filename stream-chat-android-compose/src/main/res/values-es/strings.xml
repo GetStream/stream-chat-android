@@ -477,4 +477,6 @@
   <string name="stream_compose_voice_transcript_no_speech">"No se detectó voz"</string>
   <string name="stream_compose_voice_transcript_unavailable">"Transcripción no disponible"</string>
   <string name="stream_compose_voice_transcript_view_full">"Ver transcripción completa"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"Transcribiendo…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"Transcribir"</string>
 </resources>
