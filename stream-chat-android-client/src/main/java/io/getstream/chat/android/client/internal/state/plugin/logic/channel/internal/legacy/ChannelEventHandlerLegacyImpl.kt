@@ -33,6 +33,7 @@ import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.MessageDeliveredEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -67,14 +68,17 @@ import io.getstream.chat.android.client.events.UserUpdatedEvent
 import io.getstream.chat.android.client.events.VoteCastedEvent
 import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
+import io.getstream.chat.android.client.extensions.internal.addMark
 import io.getstream.chat.android.client.extensions.internal.processPoll
 import io.getstream.chat.android.client.extensions.internal.toMessageReminderInfo
 import io.getstream.chat.android.client.extensions.internal.truncatedBefore
+import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.internal.state.event.handler.internal.utils.toChannelUserRead
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelEventHandler
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.ChannelStateLegacyImpl
 import io.getstream.chat.android.client.internal.state.utils.internal.mergePartialUpdate
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 
 internal class ChannelEventHandlerLegacyImpl(
@@ -172,6 +176,7 @@ internal class ChannelEventHandlerLegacyImpl(
             is ReactionNewEvent -> upsertMessage(event.message)
             is ReactionUpdateEvent -> upsertMessage(event.message)
             is ReactionDeletedEvent -> upsertMessage(event.message)
+            is MessageMarkAddedEvent -> addMark(event.mark)
             // Member events
             is MemberAddedEvent -> {
                 stateLogic.addMember(event.member)
@@ -307,12 +312,18 @@ internal class ChannelEventHandlerLegacyImpl(
         }
         val ownReactions = oldMessage?.ownReactions ?: message.ownReactions
         val updatedMessage = message.copy(createdLocallyAt = createdLocallyAt, ownReactions = ownReactions)
+            .withMarksFrom(oldMessage)
         stateLogic.upsertMessage(updatedMessage)
         stateLogic.delsertPinnedMessage(updatedMessage)
     }
 
     private fun getMessage(id: String): Message? {
         return mutableState.visibleMessages.value[id]?.copy()
+    }
+
+    private fun addMark(mark: MessageMark) {
+        val message = mutableState.getMessageById(mark.messageId) ?: return
+        upsertMessage(message.addMark(mark, getCurrentUserId()))
     }
 
     private fun updateReminder(messageId: String, reminder: MessageReminder) {

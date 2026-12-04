@@ -171,6 +171,8 @@ public fun LazyItemScope.MessageItem(
                                             bottom = position.y + coords.size.height,
                                         ),
                                         groupPosition = messageListItemState.groupPosition,
+                                        playedMarksEnabled = messageListItemState.playedMarksEnabled,
+                                        channelMemberCount = messageListItemState.channelMemberCount,
                                     )
                                 }
                             }

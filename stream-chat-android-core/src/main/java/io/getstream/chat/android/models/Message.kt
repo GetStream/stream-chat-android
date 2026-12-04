@@ -312,6 +312,18 @@ public data class Message(
      */
     val mentionedRoles: List<String> = emptyList(),
 
+    /**
+     * The marks other users put on the current user's message, keyed by mark type (for example
+     * [MessageMark.TYPE_PLAYED]). Empty on other users' messages, and on deleted messages, quoted messages and search
+     * results, which the server sends without marks.
+     */
+    val markGroups: Map<String, MarkGroup> = emptyMap(),
+
+    /**
+     * The marks the current user put on another user's message. Empty on the current user's own messages.
+     */
+    val ownMarks: List<MessageMark> = emptyList(),
+
 ) : CustomObject, ComparableFieldProvider {
     public companion object {
         /**
@@ -439,6 +451,8 @@ public data class Message(
         if (mentionedChannel) append(", mentionedChannel=true")
         if (mentionedGroups.isNotEmpty()) append(", mentionedGroups=").append(mentionedGroups)
         if (mentionedRoles.isNotEmpty()) append(", mentionedRoles=").append(mentionedRoles)
+        if (markGroups.isNotEmpty()) append(", markGroups=").append(markGroups)
+        if (ownMarks.isNotEmpty()) append(", ownMarks=").append(ownMarks)
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
         append(")")
     }.toString()
@@ -503,6 +517,8 @@ public data class Message(
         private var mentionedChannel: Boolean = false
         private var mentionedGroups: List<UserGroup> = emptyList()
         private var mentionedRoles: List<String> = emptyList()
+        private var markGroups: Map<String, MarkGroup> = emptyMap()
+        private var ownMarks: List<MessageMark> = emptyList()
 
         @Suppress("DEPRECATION")
         public constructor(message: Message) : this() {
@@ -560,6 +576,8 @@ public data class Message(
             mentionedChannel = message.mentionedChannel
             mentionedGroups = message.mentionedGroups
             mentionedRoles = message.mentionedRoles
+            markGroups = message.markGroups
+            ownMarks = message.ownMarks
         }
 
         public fun withId(id: String): Builder = apply { this.id = id }
@@ -662,8 +680,12 @@ public data class Message(
         public fun withMentionedRoles(mentionedRoles: List<String>): Builder = apply {
             this.mentionedRoles = mentionedRoles
         }
+        public fun withMarkGroups(markGroups: Map<String, MarkGroup>): Builder = apply {
+            this.markGroups = markGroups
+        }
+        public fun withOwnMarks(ownMarks: List<MessageMark>): Builder = apply { this.ownMarks = ownMarks }
 
-        @Suppress("DEPRECATION")
+        @Suppress("DEPRECATION", "LongMethod")
         public fun build(): Message {
             val resolvedMember = member ?: channelRole?.let { MemberInfo(channelRole = it) }
             return Message(
@@ -721,6 +743,8 @@ public data class Message(
                 mentionedChannel = mentionedChannel,
                 mentionedGroups = mentionedGroups,
                 mentionedRoles = mentionedRoles,
+                markGroups = markGroups,
+                ownMarks = ownMarks,
             )
         }
     }

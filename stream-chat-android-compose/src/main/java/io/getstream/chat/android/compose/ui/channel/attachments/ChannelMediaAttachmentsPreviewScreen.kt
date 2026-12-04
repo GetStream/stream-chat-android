@@ -45,6 +45,8 @@ import io.getstream.chat.android.compose.ui.attachments.preview.MediaGalleryPrev
 import io.getstream.chat.android.compose.ui.attachments.preview.MediaGalleryPreviewShareIcon
 import io.getstream.chat.android.compose.ui.attachments.preview.MediaGalleryPreviewSharingInProgressIndicator
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.GalleryMediaEffect
+import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaGalleryPlayerState
+import io.getstream.chat.android.compose.ui.attachments.preview.internal.MediaPlayedMarkEffect
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.VideoPlaybackControls
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.rememberMediaGalleryPlayerState
 import io.getstream.chat.android.compose.ui.theme.ChannelMediaAttachmentsPreviewBottomBarParams
@@ -149,7 +151,7 @@ private fun ChannelMediaAttachmentsPreviewContent(
         items.map(ChannelAttachmentsViewState.Content.Item::attachment)
     }
     val playerState = rememberMediaGalleryPlayerState(onPlaybackError = onVideoPlaybackError)
-    GalleryMediaEffect(playerState, pagerState.currentPage, attachments)
+    ChannelMediaPlayerEffects(playerState, pagerState.currentPage, items, attachments)
     var isImmersive by remember { mutableStateOf(false) }
     // Scaffold padding is intentionally ignored to prevent content shifting when toggling immersive mode
     @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
@@ -243,6 +245,25 @@ private fun ChannelMediaAttachmentsPreviewBottomBar(
                 }
             },
         ),
+    )
+}
+
+/**
+ * Prepares the media of [currentPage] and marks its message as played once its video plays.
+ */
+@Composable
+private fun ChannelMediaPlayerEffects(
+    playerState: MediaGalleryPlayerState,
+    currentPage: Int,
+    items: List<ChannelAttachmentsViewState.Content.Item>,
+    attachments: List<Attachment>,
+) {
+    GalleryMediaEffect(playerState, currentPage, attachments)
+    val currentItem = items.getOrNull(currentPage)
+    MediaPlayedMarkEffect(
+        player = playerState.player,
+        message = currentItem?.message,
+        mediaKey = currentItem?.attachment,
     )
 }
 

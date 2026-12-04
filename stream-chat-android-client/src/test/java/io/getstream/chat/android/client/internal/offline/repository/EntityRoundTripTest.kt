@@ -79,9 +79,11 @@ import io.getstream.chat.android.models.Device
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
 import io.getstream.chat.android.models.MessageReminderInfo
@@ -377,6 +379,7 @@ internal class EntityRoundTripTest {
         private val QUOTED_MESSAGE_FIELDS_NOT_STORED = setOf(
             "reactionCounts", "reactionScores", "reactionGroups", "latestReactions", "ownReactions", "replyTo",
             "replyMessageId", "skipPushNotification", "skipEnrichUrl", "moderation", "sharedLocation", "deletedForMe",
+            "markGroups", "ownMarks",
         )
 
         // Only the content that can be scheduled is stored.
@@ -385,7 +388,7 @@ internal class EntityRoundTripTest {
             "reactionGroups", "syncStatus", "latestReactions", "ownReactions", "deletedAt", "updatedLocallyAt",
             "createdLocallyAt", "shadowed", "i18n", "channelInfo", "pinnedBy", "threadParticipants",
             "moderationDetails", "moderation", "messageTextUpdatedAt", "poll", "reminder", "channelRole", "member",
-            "mentionedChannelMembers", "deletedForMe",
+            "mentionedChannelMembers", "deletedForMe", "markGroups", "ownMarks",
         )
 
         /** The [user] as the repository reads it back, from the entity the repository wrote for it. */
@@ -547,6 +550,7 @@ private val config = Config(
     scheduledMessagesMaxPerUser = 2,
     scheduledMessagesMaxLeadTimeSeconds = 3,
     scheduledMessagesMinLeadTimeSeconds = 4,
+    markTypes = listOf("played"),
 )
 
 private val attachment = Attachment(
@@ -735,6 +739,13 @@ private val message = Message(
     mentionedChannel = true,
     mentionedGroups = listOf(UserGroup(id = "group", name = "Group")),
     mentionedRoles = listOf("admin"),
+    markGroups = mapOf(
+        MessageMark.TYPE_PLAYED to MarkGroup(
+            count = 2,
+            latestBy = listOf(MessageMark(MessageMark.TYPE_PLAYED, "message", "bob", date(9))),
+        ),
+    ),
+    ownMarks = listOf(MessageMark(MessageMark.TYPE_PLAYED, "message", "alice", date(10))),
 )
 
 private val messages = listOf(message, quoted).associateBy(Message::id)

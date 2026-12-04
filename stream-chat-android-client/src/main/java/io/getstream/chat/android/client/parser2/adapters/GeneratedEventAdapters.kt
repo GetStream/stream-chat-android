@@ -37,6 +37,7 @@ import io.getstream.chat.android.network.models.MemberRemovedEvent
 import io.getstream.chat.android.network.models.MemberUpdatedEvent
 import io.getstream.chat.android.network.models.MessageDeletedEvent
 import io.getstream.chat.android.network.models.MessageDeliveredEvent
+import io.getstream.chat.android.network.models.MessageMarkAddedEvent
 import io.getstream.chat.android.network.models.MessageNewEvent
 import io.getstream.chat.android.network.models.MessageReadEvent
 import io.getstream.chat.android.network.models.MessageUpdatedEvent
@@ -120,6 +121,9 @@ internal fun generatedEventAdapters(moshi: Moshi): Map<String, JsonAdapter<WSEve
     },
     EventType.REACTION_DELETED to generatedEventAdapter<ReactionDeletedEvent>(moshi) {
         mapOf("cid" to cid, "user" to user, "message" to message, "reaction" to reaction)
+    },
+    EventType.MESSAGE_MARK_ADDED to generatedEventAdapter<MessageMarkAddedEvent>(moshi) {
+        mapOf("cid" to cid, "user" to user)
     },
     EventType.MEMBER_ADDED to generatedEventAdapter<MemberAddedEvent>(moshi) { mapOf("cid" to cid, "user" to user) },
     EventType.MEMBER_REMOVED to generatedEventAdapter<MemberRemovedEvent>(moshi) {

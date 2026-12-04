@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.events.HasMessage
 import io.getstream.chat.android.client.events.HasPoll
 import io.getstream.chat.android.client.events.HasReminder
 import io.getstream.chat.android.client.events.MessageDeletedEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
@@ -37,8 +38,10 @@ import io.getstream.chat.android.client.events.TypingStopEvent
 import io.getstream.chat.android.client.events.VoteCastedEvent
 import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
+import io.getstream.chat.android.client.extensions.internal.addMark
 import io.getstream.chat.android.client.extensions.internal.processPoll
 import io.getstream.chat.android.client.extensions.internal.toMessageReminderInfo
+import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.TypingEventPruner
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.thread.internal.ThreadMutableState
 import io.getstream.chat.android.client.plugin.listeners.ThreadQueryListener
@@ -150,11 +153,11 @@ internal class ThreadLogic(
                             ?: event.message.replyTo,
                         ownReactions = ownReactions,
                         poll = poll,
-                    )
+                    ).withMarksFrom(originalMessage)
                 } else {
                     event.message.copy(
                         ownReactions = ownReactions,
-                    )
+                    ).withMarksFrom(originalMessage)
                 }
             }
         val shownIds = mutableSetOf<String>()
@@ -229,6 +232,19 @@ internal class ThreadLogic(
         ?: TypingEventPruner(channelId, coroutineScope) { _, typingEvent ->
             mutableState.setTyping(typingEvent)
         }.also { typingEventPruner = it }
+
+    internal fun handleMarkEvents(currentUserId: String?, events: List<MessageMarkAddedEvent>) {
+        // Several marks on one message can arrive in a batch, so each one builds on the previous result.
+        val messages = mutableMapOf<String, Message>()
+        events.forEach { event ->
+            val messageId = event.mark.messageId
+            val message = messages[messageId] ?: getMessage(messageId) ?: return@forEach
+            messages[messageId] = message.addMark(event.mark, currentUserId)
+        }
+        if (messages.isNotEmpty()) {
+            upsertMessages(messages.values.toList())
+        }
+    }
 
     internal fun handleReminderEvents(events: List<HasReminder>) {
         val messages = events.mapNotNull { event ->
