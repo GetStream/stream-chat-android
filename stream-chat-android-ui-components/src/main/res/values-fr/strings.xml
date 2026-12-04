@@ -208,4 +208,11 @@
   <string name="stream_ui_user_status_last_seen_just_now">"Dernière vue à l\'instant"</string>
   <string name="stream_ui_user_status_online">"En ligne"</string>
   <string name="stream_ui_yesterday">"Hier"</string>
+
+  <string name="stream_ui_voice_transcript_title">"Transcription"</string>
+  <string name="stream_ui_voice_transcript_no_speech">"Aucune parole détectée"</string>
+  <string name="stream_ui_voice_transcript_unavailable">"Transcription indisponible"</string>
+  <string name="stream_ui_voice_transcript_view_full">"Voir la transcription complète"</string>
+  <string name="stream_ui_voice_transcript_transcribing">"Transcription en cours…"</string>
+  <string name="stream_ui_voice_transcript_transcribe">"Transcrire"</string>
 </resources>

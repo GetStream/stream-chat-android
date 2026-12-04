@@ -23,15 +23,25 @@
     android:padding="6dp"
     >
 
-    <io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AudioRecordPlayerView
-        android:id="@+id/playerView"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"/>
+        android:orientation="vertical"
+        >
+
+        <io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AudioRecordPlayerView
+            android:id="@+id/playerView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            />
+
+        <io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.VoiceTranscriptView
+            android:id="@+id/transcriptView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            />
+    </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/uploadingContainer"

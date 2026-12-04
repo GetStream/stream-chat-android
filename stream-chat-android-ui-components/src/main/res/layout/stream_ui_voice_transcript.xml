@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (c) 2014-2026 Stream.io Inc. All rights reserved.
+
+    Licensed under the Stream License;
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+      https://github.com/GetStream/stream-chat-android/blob/main/LICENSE
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    tools:parentTag="androidx.appcompat.widget.LinearLayoutCompat"
+    >
+
+    <LinearLayout
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        >
+
+        <ImageView
+            android:id="@+id/headerIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/stream_ui_ic_sparkle"
+            />
+
+        <TextView
+            android:id="@+id/headerLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/stream_ui_spacing_tiny"
+            android:textColor="@color/stream_ui_text_color_primary"
+            android:textSize="@dimen/stream_ui_text_small"
+            tools:text="@string/stream_ui_voice_transcript_title"
+            />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/transcriptText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stream_ui_spacing_tiny"
+        android:textColor="@color/stream_ui_text_color_primary"
+        android:textSize="@dimen/stream_ui_text_small"
+        android:visibility="gone"
+        tools:text="Quick update on the Friday brief: I moved the review to 3pm."
+        tools:visibility="visible"
+        />
+
+    <TextView
+        android:id="@+id/viewFullTranscript"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/stream_ui_spacing_tiny"
+        android:background="?selectableItemBackground"
+        android:text="@string/stream_ui_voice_transcript_view_full"
+        android:textColor="@color/stream_ui_accent_blue"
+        android:textSize="@dimen/stream_ui_text_small"
+        android:visibility="gone"
+        tools:visibility="visible"
+        />
+</merge>

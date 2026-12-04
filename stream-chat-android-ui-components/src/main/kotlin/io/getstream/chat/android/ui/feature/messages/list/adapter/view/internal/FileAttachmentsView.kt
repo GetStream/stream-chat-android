@@ -487,6 +487,7 @@ private class RecordingFileAttachmentViewHolder(
             item.waveformData?.also {
                 playerView.setWaveBars(it)
             }
+            transcriptView.setTranscript(item.voiceTranscript.takeIf { isSuccess })
 
             if (item.uploadState is Attachment.UploadState.Idle ||
                 item.uploadState is Attachment.UploadState.InProgress ||
