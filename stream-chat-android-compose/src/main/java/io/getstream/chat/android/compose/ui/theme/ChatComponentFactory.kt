@@ -2811,7 +2811,9 @@ public interface ChatComponentFactory {
             modifier = params.modifier,
             attachmentState = params.state,
             showFileSize = { true },
-            onItemClick = ::onFileAttachmentContentItemClick,
+            onItemClick = { previewHandlers, attachment ->
+                onFileAttachmentContentItemClick(previewHandlers, attachment, params.state.message)
+            },
         )
     }
 

@@ -18,6 +18,7 @@ package io.getstream.chat.android.compose.state.mediagallerypreview
 
 import android.os.Parcelable
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.User
 import kotlinx.parcelize.Parcelize
 import java.util.Date
@@ -38,6 +39,8 @@ import java.util.Date
  * @param attachments The list of attachments contained in the original message.
  * @param updatedAt The date when the message was last updated.
  * @param createdAt The date when the message was created.
+ * @param cid The CID of the channel the message belongs to.
+ * @param playedByMe Whether the current user already marked the message as played.
  */
 @Parcelize
 internal data class MediaGalleryPreviewActivityState(
@@ -49,6 +52,8 @@ internal data class MediaGalleryPreviewActivityState(
     val attachments: List<MediaGalleryPreviewActivityAttachmentState>,
     val updatedAt: Date?,
     val createdAt: Date?,
+    val cid: String = "",
+    val playedByMe: Boolean = false,
 ) : Parcelable
 
 /**
@@ -64,6 +69,8 @@ internal fun Message.toMediaGalleryPreviewActivityState(): MediaGalleryPreviewAc
         attachments = this.attachments.map { it.toMediaGalleryPreviewActivityAttachmentState() },
         updatedAt = this.updatedAt,
         createdAt = this.createdAt,
+        cid = this.cid,
+        playedByMe = this.ownMarks.any { it.type == MessageMark.TYPE_PLAYED },
     )
 
 /**
@@ -81,4 +88,20 @@ internal fun MediaGalleryPreviewActivityState.toMessage(): Message =
         attachments = this.attachments.map { it.toAttachment() }.toMutableList(),
         updatedAt = this.updatedAt,
         createdAt = this.createdAt,
+        cid = this.cid,
+        ownMarks = ownPlayedMarks(messageId = this.messageId, played = this.playedByMe),
     )
+
+/**
+ * The own marks of a message the current user already played, rebuilt from a flag: the screen only needs to know
+ * that a played mark exists, so it does not send the same mark again.
+ *
+ * @param messageId The ID of the message.
+ * @param played Whether the current user already marked the message as played.
+ */
+internal fun ownPlayedMarks(messageId: String, played: Boolean): List<MessageMark> =
+    if (played) {
+        listOf(MessageMark(type = MessageMark.TYPE_PLAYED, messageId = messageId, userId = "", createdAt = Date(0)))
+    } else {
+        emptyList()
+    }

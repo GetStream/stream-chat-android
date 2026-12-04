@@ -51,6 +51,7 @@ import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.util.StreamAsyncImage
 import io.getstream.chat.android.compose.ui.util.clickable
 import io.getstream.chat.android.core.internal.StreamHandsOff
+import io.getstream.chat.android.models.Message
 
 /**
  * A Composable that displays a video player with support for thumbnails, play controls, and buffering indicators.
@@ -70,6 +71,7 @@ import io.getstream.chat.android.core.internal.StreamHandsOff
  * @param onPlaybackError Callback invoked when video playback encounters an error.
  * @param modifier Modifier to be applied to the player container.
  * @param thumbnailUrl Optional URL of the thumbnail image to display before playback starts.
+ * @param message The message that holds the media, marked as played once the playback advances. Null marks nothing.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -79,6 +81,7 @@ internal fun StreamMediaPlayerContent(
     onPlaybackError: (error: Throwable) -> Unit,
     modifier: Modifier = Modifier,
     thumbnailUrl: String? = null,
+    message: Message? = null,
 ) {
     val context = LocalContext.current
     var showThumbnail by remember { mutableStateOf(!playWhenReady) }
@@ -97,6 +100,7 @@ internal fun StreamMediaPlayerContent(
             player = null
         }
     }
+    MediaPlayedMarkEffect(player = player, message = message, mediaKey = assetUrl)
     // Prepare media
     LaunchedEffect(player, assetUrl) {
         val activePlayer = player

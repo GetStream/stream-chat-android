@@ -568,7 +568,7 @@ internal class AudioPlayerControllerTest {
         val onProgress = captureProgressListener(attachment)
         onProgress(progressAt(positionInMs = 0))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     @Test
@@ -582,7 +582,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
         onProgress(progressAt(positionInMs = 2 * PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker, times(1)).markPlayed(message)
+        verify(playedMarker, times(1)).markPlayed(eq(message), any())
     }
 
     @Test
@@ -594,11 +594,11 @@ internal class AudioPlayerControllerTest {
         val onProgress = captureProgressListener(attachment)
         onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
         onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
 
         onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS + PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker).markPlayed(message)
+        verify(playedMarker).markPlayed(eq(message), any())
     }
 
     @Test
@@ -611,7 +611,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = DURATION_IN_MS))
         onProgress(progressAt(positionInMs = 0))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     @Test
@@ -623,7 +623,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = 0))
         onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     @Test
@@ -636,7 +636,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = 0))
         onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     @Test
@@ -651,7 +651,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = DURATION_IN_MS))
         onProgress(progressAt(positionInMs = 0))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     @Test
@@ -664,11 +664,11 @@ internal class AudioPlayerControllerTest {
         val onProgress = captureProgressListener(attachment)
         onProgress(progressAt(positionInMs = 0))
         onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
 
         onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS + PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker).markPlayed(message)
+        verify(playedMarker).markPlayed(eq(message), any())
     }
 
     @Test
@@ -684,8 +684,8 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = 0))
         onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker).markPlayed(secondMessage)
-        verify(playedMarker, never()).markPlayed(firstMessage)
+        verify(playedMarker).markPlayed(eq(secondMessage), any())
+        verify(playedMarker, never()).markPlayed(eq(firstMessage), any())
     }
 
     @Test
@@ -704,7 +704,7 @@ internal class AudioPlayerControllerTest {
         onReplayProgress(progressAt(positionInMs = 0))
         onReplayProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker, times(2)).markPlayed(message)
+        verify(playedMarker, times(2)).markPlayed(eq(message), any())
     }
 
     @Test
@@ -718,7 +718,7 @@ internal class AudioPlayerControllerTest {
         onProgress(progressAt(positionInMs = 0))
         onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
 
-        verify(playedMarker, never()).markPlayed(any())
+        verify(playedMarker, never()).markPlayed(any(), any())
     }
 
     private fun captureProgressListener(attachment: Attachment, times: Int = 1): (ProgressData) -> Unit {

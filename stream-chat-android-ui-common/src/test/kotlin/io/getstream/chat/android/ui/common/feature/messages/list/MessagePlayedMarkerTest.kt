@@ -194,15 +194,59 @@ internal class MessagePlayedMarkerTest {
     }
 
     @Test
-    fun `sends a new request once the previous one succeeded`() {
-        // The server ignores a repeated mark. The message's own marks skip it once the mark event arrived.
+    fun `does not mark a message again once its mark succeeded`() {
+        // A screen can hold a copy of the message whose own marks never receive the new mark.
         val message = otherUserMessage()
         marker.markPlayed(message)
         completeRequest(Result.Success(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)))
 
         marker.markPlayed(message)
 
-        verify(chatClient, times(2)).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
+        verify(chatClient, times(1)).sendMessageMark(message.id, MessageMark.TYPE_PLAYED)
+    }
+
+    @Test
+    fun `reports the mark once the request succeeds`() {
+        val message = otherUserMessage()
+        var marked = 0
+        marker.markPlayed(message) { marked++ }
+        assertEquals(0, marked)
+
+        completeRequest(Result.Success(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)))
+
+        assertEquals(1, marked)
+    }
+
+    @Test
+    fun `does not report the mark when the request fails`() {
+        var marked = 0
+        marker.markPlayed(otherUserMessage()) { marked++ }
+
+        completeRequest(Result.Failure(Error.GenericError("Network error")))
+
+        assertEquals(0, marked)
+    }
+
+    @Test
+    fun `reports the mark right away for a message the current user already played`() {
+        val message = otherUserMessage().let {
+            it.copy(ownMarks = listOf(randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = it.id)))
+        }
+        var marked = 0
+
+        marker.markPlayed(message) { marked++ }
+
+        assertEquals(1, marked)
+        verifyNothingSent()
+    }
+
+    @Test
+    fun `does not report a mark for the current user's own message`() {
+        var marked = 0
+
+        marker.markPlayed(otherUserMessage().copy(user = User(id = CURRENT_USER_ID))) { marked++ }
+
+        assertEquals(0, marked)
     }
 
     private fun completeRequest(result: Result<MessageMark>) {
