@@ -26,7 +26,6 @@ import io.getstream.chat.android.client.internal.state.plugin.state.querychannel
 import io.getstream.chat.android.client.query.QueryChannelsSpec
 import io.getstream.chat.android.client.query.pagination.AnyChannelPaginationRequest
 import io.getstream.chat.android.models.Channel
-import io.getstream.chat.android.models.ChannelConfig
 import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.GroupedChannelsGroup
 import io.getstream.chat.android.models.MessageType
@@ -45,6 +44,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.Answers
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
@@ -95,7 +95,9 @@ internal class QueryChannelsLogicGroupedTest {
     fun `setGroupedQueryConfig waits until a result being applied is saved`() = runTest {
         // Given - applying a result is paused while it saves the group
         val saving = CompletableDeferred<Unit>()
-        whenever(queryChannelsDatabaseLogic.insertQueryChannels(any())) doSuspendableAnswer { saving.await() }
+        whenever(queryChannelsDatabaseLogic.storeStateForChannels(any(), anyOrNull())) doSuspendableAnswer {
+            saving.await()
+        }
         whenever(queryChannelsStateLogic.getChannels()) doReturn null
         val group = GroupedChannelsGroup(groupKey = GROUP_KEY, channels = emptyList(), next = null, prev = null)
         val config = GroupedQueryConfig(limit = null, pageSize = null, watch = true, presence = false)
@@ -130,7 +132,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then
         verify(queryChannelsStateLogic).resetToPage(emptySet())
-        verify(queryChannelsStateLogic).addChannelsState(channels)
+        verify(queryChannelsStateLogic).addChannelsState(channels, fromServer = true)
     }
 
     @Test
@@ -155,7 +157,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then
         verify(queryChannelsStateLogic).resetToPage(setOf("messaging:old1"))
-        verify(queryChannelsStateLogic).addChannelsState(newChannels)
+        verify(queryChannelsStateLogic).addChannelsState(newChannels, fromServer = true)
     }
 
     @Test
@@ -220,8 +222,8 @@ internal class QueryChannelsLogicGroupedTest {
         logic.applyGroupedResult(group, isFirstPage = true)
 
         // Then
-        verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(serverMessage, bounce)), other))
-        verify(queryChannelsDatabaseLogic).storeStateForChannels(setOf(channel, other))
+        verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(serverMessage, bounce)), other), fromServer = true)
+        verify(queryChannelsDatabaseLogic).storeStateForChannels(setOf(channel, other), queryChannelsSpec)
     }
 
     @Test
@@ -252,7 +254,7 @@ internal class QueryChannelsLogicGroupedTest {
         logic.applyGroupedResult(group, isFirstPage = true)
 
         // Then
-        verify(queryChannelsStateLogic).addChannelsState(listOf(channel))
+        verify(queryChannelsStateLogic).addChannelsState(listOf(channel), fromServer = true)
     }
 
     @Test
@@ -269,7 +271,7 @@ internal class QueryChannelsLogicGroupedTest {
             logic.applyGroupedResult(group, isFirstPage = true)
 
             // Then
-            verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(bounce))))
+            verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(bounce))), fromServer = true)
         }
 
     @Test
@@ -295,7 +297,7 @@ internal class QueryChannelsLogicGroupedTest {
             logic.applyGroupedResult(group, isFirstPage = true)
 
             // Then
-            verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(older, newer))))
+            verify(queryChannelsStateLogic).addChannelsState(listOf(channel.copy(messages = listOf(older, newer))), fromServer = true)
         }
 
     @Test
@@ -310,7 +312,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then
         verify(queryChannelsDatabaseLogic, never()).selectLocalOnlyMessages(any())
-        verify(queryChannelsStateLogic).addChannelsState(listOf(kept))
+        verify(queryChannelsStateLogic).addChannelsState(listOf(kept), fromServer = true)
     }
 
     @Test
@@ -330,7 +332,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then
         verify(queryChannelsStateLogic).resetToPage(emptySet())
-        verify(queryChannelsStateLogic).addChannelsState(group.channels)
+        verify(queryChannelsStateLogic).addChannelsState(group.channels, fromServer = true)
     }
 
     @Test
@@ -352,7 +354,7 @@ internal class QueryChannelsLogicGroupedTest {
         // Then - a paginated page resets nothing.
         verify(queryChannelsStateLogic, never()).resetToPage(any())
         verify(queryChannelsStateLogic, never()).setChannelsOffset(any())
-        verify(queryChannelsStateLogic).addChannelsState(newChannels)
+        verify(queryChannelsStateLogic).addChannelsState(newChannels, fromServer = true)
     }
 
     @Test
@@ -443,7 +445,7 @@ internal class QueryChannelsLogicGroupedTest {
     }
 
     @Test
-    fun `applyGroupedResult persists spec, configs, and channels to database`() = runTest {
+    fun `applyGroupedResult stores the spec and the channels together`() = runTest {
         // Given
         val channels = listOf(randomChannel(id = "ch1"), randomChannel(id = "ch2"))
         val group = GroupedChannelsGroup(
@@ -457,10 +459,8 @@ internal class QueryChannelsLogicGroupedTest {
         logic.applyGroupedResult(group, isFirstPage = true)
 
         // Then
-        verify(queryChannelsDatabaseLogic).insertQueryChannels(queryChannelsSpec)
-        val expectedConfigs = channels.map { ChannelConfig(it.type, it.config) }
-        verify(queryChannelsDatabaseLogic).insertChannelConfigs(expectedConfigs)
-        verify(queryChannelsDatabaseLogic).storeStateForChannels(channels.toSet())
+        verify(queryChannelsDatabaseLogic).storeStateForChannels(channels.toSet(), queryChannelsSpec)
+        verify(queryChannelsDatabaseLogic, never()).insertQueryChannels(any())
     }
 
     @Test
@@ -484,10 +484,10 @@ internal class QueryChannelsLogicGroupedTest {
         standardLogic.applyGroupedResult(group, isFirstPage = true)
 
         // Then — no state mutations on a non-Grouped logic.
-        verify(queryChannelsStateLogic, never()).addChannelsState(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
         verify(queryChannelsStateLogic, never()).setNextCursor(any())
         verify(queryChannelsStateLogic, never()).setEndOfChannels(any())
-        verify(queryChannelsDatabaseLogic, never()).insertQueryChannels(any())
+        verify(queryChannelsDatabaseLogic, never()).storeStateForChannels(any(), anyOrNull())
     }
 
     // endregion
@@ -555,7 +555,7 @@ internal class QueryChannelsLogicGroupedTest {
         logic.loadOfflineGroupedChannels()
 
         // Then — stale cache must NOT overwrite fresh data, but housekeeping setters still fire.
-        verify(queryChannelsStateLogic, never()).addChannelsState(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
         verify(queryChannelsStateLogic).initializeChannelsIfNeeded()
         verify(queryChannelsStateLogic).setLoadingFirstPage(false)
     }
@@ -576,7 +576,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then — no channels to add, state is initialized, and the loading flag is left alone so an
         // in-flight first page keeps its loader instead of falling through to the empty state.
-        verify(queryChannelsStateLogic, never()).addChannelsState(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
         verify(queryChannelsStateLogic).initializeChannelsIfNeeded()
         verify(queryChannelsStateLogic, never()).setLoadingFirstPage(any())
     }
@@ -596,7 +596,7 @@ internal class QueryChannelsLogicGroupedTest {
         logic.loadOfflineGroupedChannels()
 
         // Then
-        verify(queryChannelsStateLogic, never()).addChannelsState(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
         verify(queryChannelsStateLogic, never()).setLoadingFirstPage(any())
     }
 
@@ -696,7 +696,7 @@ internal class QueryChannelsLogicGroupedTest {
 
         // Then — Standard path's offline read goes through loadOfflineChannels(request), not this.
         verify(queryChannelsDatabaseLogic, never()).fetchChannelsFromCache(any(), any())
-        verify(queryChannelsStateLogic, never()).addChannelsState(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
         verify(queryChannelsStateLogic, never()).initializeChannelsIfNeeded()
         verify(queryChannelsStateLogic, never()).setLoadingFirstPage(any())
     }

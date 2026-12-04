@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.internal.offline
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatDatabase
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.WriteOutsideStoreCheck
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.ChannelEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.MemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
@@ -44,6 +45,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.TypingIndicatorsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserMuteEntity
+import io.getstream.chat.android.client.internal.offline.repository.factory.internal.DatabaseRepositoryFactory
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.FilterObject
 import io.getstream.chat.android.models.NeutralFilterObject
@@ -390,14 +392,18 @@ internal fun randomQueryChannelsEntity(
     predefinedSortValues = predefinedSortValues,
 )
 
-internal fun createRoomDB(): ChatDatabase =
+/**
+ * @param checkWrites Whether a change outside a store write fails, as in debug builds of the SDK. For the tests
+ * whose writes all go through the store of a [DatabaseRepositoryFactory].
+ */
+internal fun createRoomDB(checkWrites: Boolean = false): ChatDatabase =
     Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ChatDatabase::class.java)
         .allowMainThreadQueries()
         // Use a separate thread for Room transactions to avoid deadlocks. This means that tests that run Room
         // transactions can't use testCoroutines.scope.runBlockingTest, and have to simply use runBlocking instead.
         .setTransactionExecutor(Executors.newSingleThreadExecutor())
         .setQueryExecutor(Dispatchers.IO.asExecutor())
-        .build()
+        .let { ChatDatabase.build(it, if (checkWrites) WriteOutsideStoreCheck() else null) }
 
 internal fun randomLocationEntity(): LocationEntity =
     LocationEntity(

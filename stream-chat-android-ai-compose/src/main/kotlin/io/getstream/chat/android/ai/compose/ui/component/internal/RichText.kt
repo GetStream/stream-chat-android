@@ -16,21 +16,31 @@
 
 package io.getstream.chat.android.ai.compose.ui.component.internal
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
+import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBackground
+import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCode
-import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.rememberMarkdownState
+import com.mikepenz.markdown.compose.elements.material.MarkdownBasicText
+import io.getstream.chat.android.ai.compose.util.internal.AIMarkdown
+import io.getstream.chat.android.ai.compose.util.internal.OpenableLinkUriHandler
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.getTextInNode
@@ -63,16 +73,12 @@ internal fun RichText(
 }
 
 private val DefaultRichTextComponent: RichTextComponent = { text, modifier ->
-    // A new state per text, parsed synchronously: the library parses only a state's first text
-    // at once, so while StreamingText reveals a reply a later text would show nothing until its
-    // parse lands, and an older, shorter parse could land last and leave the reply cut short.
-    val markdownState = key(text) { rememberMarkdownState(content = text, immediate = true) }
-
-    Markdown(
-        modifier = modifier,
-        markdownState = markdownState,
-        components = MarkdownComponents,
-    )
+    // The model writes every link, so a tap opens only web and email links.
+    val uriHandler = LocalUriHandler.current
+    val linkHandler = remember(uriHandler) { OpenableLinkUriHandler(uriHandler) }
+    CompositionLocalProvider(LocalUriHandler provides linkHandler) {
+        AIMarkdown(text = text, modifier = modifier, components = MarkdownComponents)
+    }
 }
 
 private val CodeFence: MarkdownComponent = {
@@ -97,23 +103,48 @@ private val CodeFence: MarkdownComponent = {
             }
         } else {
             // Otherwise, render as a regular code
-            MarkdownHighlightedCode(
-                code = code,
-                language = language,
-                style = style,
-                showHeader = true,
-            )
+            Code(code, language, style)
         }
     }
 }
 
 private val CodeBlock: MarkdownComponent = {
-    MarkdownHighlightedCodeBlock(
-        content = it.content,
-        node = it.node,
-        style = it.typography.code,
-        showHeader = true,
-    )
+    MarkdownCodeBlock(content = it.content, node = it.node, style = it.typography.code) { code, language, style ->
+        Code(code, language, style)
+    }
+}
+
+/**
+ * How long a code block may be and still show with syntax highlighting.
+ *
+ * Each time a block's highlighting lands, the main thread lays the whole block out again, so a long
+ * block that streams in would block it for hundreds of milliseconds after every update.
+ */
+private const val MaxHighlightedCodeLength = 10_000
+
+// [code] with syntax highlighting, or without it when it's too long to highlight.
+@Composable
+private fun Code(code: String, language: String?, style: TextStyle) {
+    if (code.length <= MaxHighlightedCodeLength) {
+        MarkdownHighlightedCode(code = code, language = language, style = style, showHeader = true)
+    } else {
+        MarkdownCodeBackground(
+            color = LocalMarkdownColors.current.codeBackground,
+            shape = RoundedCornerShape(LocalMarkdownDimens.current.codeBackgroundCornerSize),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            showHeader = true,
+            language = language,
+            code = code,
+        ) {
+            MarkdownBasicText(
+                text = AnnotatedString(code),
+                style = style,
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(LocalMarkdownPadding.current.codeBlock),
+            )
+        }
+    }
 }
 
 private val MarkdownComponents = markdownComponents(

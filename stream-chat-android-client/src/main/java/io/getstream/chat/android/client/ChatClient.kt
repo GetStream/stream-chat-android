@@ -233,6 +233,8 @@ import io.getstream.chat.android.models.ScheduledMessage
 import io.getstream.chat.android.models.ScheduledMessageFailure
 import io.getstream.chat.android.models.ScheduledMessageQueryStatus
 import io.getstream.chat.android.models.ScheduledMessageStatus
+import io.getstream.chat.android.models.SearchAllEntity
+import io.getstream.chat.android.models.SearchAllResult
 import io.getstream.chat.android.models.SearchMessagesResult
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.Thread
@@ -386,17 +388,18 @@ internal constructor(
         return userScope + block(userScope.coroutineContext.job)
     }
 
+    /**
+     * The repositories of the user the client is initialized for. Without one they are empty and store nothing,
+     * so reading them never opens a database.
+     */
     @InternalStreamChatApi
     public val repositoryFacade: RepositoryFacade
-        get() = _repositoryFacade
-            ?: (getCurrentUser() ?: getStoredUser())
-                ?.let { user ->
-                    createRepositoryFacade(userScope, createRepositoryFactory(user))
-                        .also { _repositoryFacade = it }
-                }
-            ?: createRepositoryFacade(userScope)
+        get() = userRepositoryFacade.get() ?: emptyRepositoryFacade
 
-    private var _repositoryFacade: RepositoryFacade? = null
+    /** Set only by [initializeClientWithUser], so a user's repositories are created once. */
+    private val userRepositoryFacade = AtomicReference<RepositoryFacade?>(null)
+
+    private val emptyRepositoryFacade: RepositoryFacade by lazy { createRepositoryFacade() }
 
     private var pushNotificationReceivedListener: PushNotificationReceivedListener =
         PushNotificationReceivedListener { _, _ -> }
@@ -711,8 +714,16 @@ internal constructor(
 
             userState is UserState.NotSet -> {
                 logger.v { "[setUser] user is NotSet" }
+                val isReplacingUser = initializedUserId.get().let { it != null && it != user.id }
+                // The receipts are stored for the whole app, so the ones the other user queued would be reported
+                // as this user.
+                if (isReplacingUser) repository.clear()
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
+                // After the repositories are the ones of this user, so a start of the other user still to run loads
+                // them, and before this user is set, so no scheduled message change goes to the other user.
+                if (isReplacingUser) scheduledMessageManager.stop()
+                startScheduledMessages()
                 userStateService.onSetUser(user, isAnonymous)
                 connectingUser.set(user)
                 chatSocket.connectUser(user, isAnonymous)
@@ -780,7 +791,9 @@ internal constructor(
         val userJobCount = userScope.coroutineContext[Job]?.children?.count() ?: -1
         logger.v { "[initializeClientWithUser] clientJobCount: $clientJobCount, userJobCount: $userJobCount" }
         if (initializedUserId.get() != user.id) {
-            _repositoryFacade = createRepositoryFacade(userScope, createRepositoryFactory(user))
+            // Plugins set for another user without a connection, as a push notification does, are still listening.
+            plugins.forEach { it.onUserDisconnected() }
+            userRepositoryFacade.set(createRepositoryFacade(createRepositoryFactory(user)))
             plugins = pluginFactories.map { it.get(user) }
             initializedUserId.set(user.id)
         } else {
@@ -796,23 +809,23 @@ internal constructor(
         appSettingsManager.loadAppSettings()
         warmUp()
         messageReceiptReporter.start()
-        // A failure stops sending until the next connection, and is logged instead of crashing the app.
-        val scheduledMessagesExceptionHandler = CoroutineExceptionHandler { _, throwable ->
-            logger.e(throwable) { "[initializeClientWithUser] scheduled messages failed: $throwable" }
-        }
-        inheritScope { SupervisorJob(it) + scheduledMessagesExceptionHandler }
-            .launch { scheduledMessageManager.start(this) }
         logger.i { "[initializeClientWithUser] user.id: '${user.id}'completed" }
+    }
+
+    private fun startScheduledMessages() {
+        // A failure stops sending until the next connection, and is logged instead of crashing the app.
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            logger.e(throwable) { "[startScheduledMessages] scheduled messages failed: $throwable" }
+        }
+        inheritScope { SupervisorJob(it) + exceptionHandler }
+            .launch { scheduledMessageManager.start(this) }
     }
 
     private fun createRepositoryFactory(user: User): RepositoryFactory =
         repositoryFactoryProvider.createRepositoryFactory(user)
 
-    private fun createRepositoryFacade(
-        scope: CoroutineScope,
-        repositoryFactory: RepositoryFactory = NoOpRepositoryFactory,
-    ): RepositoryFacade =
-        RepositoryFacade.create(repositoryFactory, scope)
+    private fun createRepositoryFacade(repositoryFactory: RepositoryFactory = NoOpRepositoryFactory): RepositoryFacade =
+        RepositoryFacade.create(repositoryFactory)
 
     /**
      * Get the current settings of the app. Check [AppSettings].
@@ -985,6 +998,7 @@ internal constructor(
                 ),
                 isAnonymous = credentialConfig.isAnonymous,
             )
+            startScheduledMessages()
         }
     }
 
@@ -1776,6 +1790,7 @@ internal constructor(
 
     private suspend fun disconnectUserSuspend(flushPersistence: Boolean) {
         val userId = getCurrentUser()?.id
+        val disconnectedRepositoryFacade = userRepositoryFacade.get()
         initializedUserId.set(null)
         logger.d { "[disconnectUserSuspend] userId: '$userId', flushPersistence: $flushPersistence" }
 
@@ -1793,13 +1808,17 @@ internal constructor(
         scheduledMessageManager.stop()
 
         if (flushPersistence) {
-            repositoryFacade.clear()
+            // With no user set, the data left on the device is the stored user's.
+            val flushedRepositoryFacade = disconnectedRepositoryFacade
+                ?: getStoredUser()?.let { createRepositoryFacade(createRepositoryFactory(it)) }
+            flushedRepositoryFacade?.clearAndClose()
             userCredentialStorage.clear()
         }
 
         repository.clear()
 
-        _repositoryFacade = null
+        // A user set while this was running has repositories of its own, which stay.
+        userRepositoryFacade.compareAndSet(disconnectedRepositoryFacade, null)
         attachmentsSender.cancelJobs()
         appSettingsManager.clear()
         mutableClientState.clearState()
@@ -2236,6 +2255,46 @@ internal constructor(
             sort = sort,
         )
     }
+
+    /**
+     * Searches messages, users and channels with one query and returns one section per requested entity.
+     *
+     * The server picks how each section matches and sorts: messages match the query as full text, newest first.
+     * Users match it as a prefix of their name or username. Channels match it as a prefix of their name, and only
+     * channels the current user is a member of are searched. A section can fail on its own while the others return
+     * results, see [io.getstream.chat.android.models.SearchAllSection.error]. When every requested section fails, the
+     * call fails.
+     *
+     * To load the next page of a section, call this again with the same [query], that section in [entities] and its
+     * [io.getstream.chat.android.models.SearchAllSection.next] in [next]. Each requested section counts as one request
+     * against the rate limit. When every cursor passed fails to decode, for example because the query changed, the call
+     * fails. When only some of them fail, those sections start again from the first page, see
+     * [io.getstream.chat.android.models.SearchAllSection.isCursorRejected].
+     *
+     * When a newer search replaces this one, for example as the user types, cancel this call with [Call.cancel].
+     * That stops the request. Cancelling the coroutine that waits on [Call.await] does not stop it.
+     *
+     * @param query The search text, 1 to 80 characters after removing leading and trailing whitespace.
+     * @param entities The sections to search, for example [SearchAllEntity.MESSAGES]. Searches every section when
+     * null. Must not be empty, and every entity must be one the server knows, or the call fails.
+     * @param limit The number of results per section, 1 to 30. The server uses 10 when null.
+     * @param next The cursors of the next pages, keyed by entity. Every key must be an entity the server knows, or
+     * the call fails. Cursors of sections not in [entities] are ignored.
+     *
+     * @return Executable async [Call] responsible for the search.
+     */
+    @CheckResult
+    public fun searchAll(
+        query: String,
+        entities: Set<SearchAllEntity>? = null,
+        limit: Int? = null,
+        next: Map<SearchAllEntity, String>? = null,
+    ): Call<SearchAllResult> = api.searchAll(
+        query = query,
+        entities = entities,
+        limit = limit,
+        next = next,
+    )
 
     /**
      * Returns a list of messages pinned in the channel.
@@ -2948,7 +3007,7 @@ internal constructor(
             .doOnStart(userScope) {
                 plugins.forEach { listener ->
                     logger.v { "[deleteMessage] #doOnStart; plugin: ${listener::class.qualifiedName}" }
-                    listener.onMessageDeleteRequest(messageId)
+                    listener.onMessageDeleteRequest(messageId, hard)
                 }
             }
             .doOnResult(userScope) { result ->
@@ -3883,7 +3942,11 @@ internal constructor(
     @CheckResult
     public fun markMessageAsDelivered(messageId: String): Call<Boolean> =
         CoroutineCall(userScope) {
-            runCatching { messageReceiptManager.markMessageAsDelivered(messageId) }
+            runCatching {
+                // A push service can call this in a process where no user is set yet.
+                setUserWithoutConnectingIfNeeded()
+                messageReceiptManager.markMessageAsDelivered(messageId)
+            }
                 .fold(
                     onSuccess = { Result.Success(it) },
                     onFailure = { Result.Failure(Error.GenericError(it.message.orEmpty())) },
@@ -5410,7 +5473,9 @@ internal constructor(
      * The current user's scheduled messages known on this device: the pending ones first, then the failed ones, each
      * sorted by [ScheduledMessage.scheduledAt]. A change made with this client shows right away, and the events of
      * the user's other devices keep it up to date. [queryScheduledMessages] loads the ones this device does not know
-     * yet.
+     * yet. With the state plugin, the channel queries the plugin makes also load the ones of their channels, when the
+     * server sends them in [Channel.scheduledMessages], for example when a channel is watched with
+     * `watchChannelAsState` or its messages are paged.
      */
     public val scheduledMessages: StateFlow<List<ScheduledMessage>>
         get() = scheduledMessageManager.scheduledMessages
@@ -5426,6 +5491,17 @@ internal constructor(
      */
     public val hasLoadedAllScheduledMessages: StateFlow<Boolean>
         get() = scheduledMessageManager.hasLoadedAll
+
+    /**
+     * Emits a scheduled message deleted with [deleteScheduledMessage] that the server had already sent, so it is in
+     * its channel. It is emitted once the server answers the delete, after the message is removed from
+     * [scheduledMessages], and only to the collectors at that time. A server that does not tell an already sent
+     * message apart from one deleted on another device emits nothing. A delete of a message this device does not know
+     * emits nothing either: its call fails with the answer of the server.
+     */
+    @InternalStreamChatApi
+    public val deletedScheduledMessagesAlreadySent: Flow<ScheduledMessage>
+        get() = scheduledMessageManager.deletedAlreadySent
 
     /**
      * The current user's scheduled messages in a channel or a thread, from [scheduledMessages].
@@ -5517,6 +5593,10 @@ internal constructor(
      * locally first, and sent to the server like a new scheduled message (see [scheduleMessage]). An edit made
      * before the message reached the server goes out with it.
      *
+     * A pending [sendScheduledMessageNow] is kept when only the content changes: the edit is sent first, then the
+     * message is sent now. A [scheduledAt] other than the current date cancels it, unless its request was already
+     * sent, so the message is sent at that date.
+     *
      * The edit is refused before it is saved when the message starts with `/` in a channel that has commands, when it
      * quotes a message that was deleted, or when [scheduledAt] is further ahead than
      * [Config.scheduledMessagesMaxLeadTimeSeconds], as known from the channel config and messages saved on this
@@ -5545,7 +5625,8 @@ internal constructor(
 
     /**
      * Changes the date when a scheduled message is sent. The change is saved locally first, and sent to the server
-     * like a new scheduled message (see [scheduleMessage]).
+     * like a new scheduled message (see [scheduleMessage]). It cancels a pending [sendScheduledMessageNow] whose
+     * request was not sent yet, so the message is sent at the new date.
      *
      * It is refused before it is saved when the message quotes a message that was deleted, or when [scheduledAt] is
      * further ahead than [Config.scheduledMessagesMaxLeadTimeSeconds], as known from the channel config and messages
@@ -5586,6 +5667,9 @@ internal constructor(
      * once its pending changes and attachments are on the server, so it never goes out with older content.
      *
      * When the latest changes of the message failed to reach the server, they are sent again first.
+     *
+     * A [rescheduleMessage], or an [updateScheduledMessage] that changes the date, cancels it. An edit of the content
+     * alone keeps it. A send now already sent to the server is not cancelled.
      *
      * It is refused when the message quotes a message that was deleted, as known from the messages saved on this
      * device. A message the server failed to send ([ScheduledMessageFailure.ServerFailedPublishing]) can't be sent

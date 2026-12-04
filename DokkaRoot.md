@@ -55,8 +55,10 @@ Add one of the three packages below to your dependencies for your `module/app` l
 repositories {
   google()
   mavenCentral()
-  maven { url "https://jitpack.io" }
-  maven { url "https://stream-io-repo.com" }
+  maven {
+    url "https://stream-io-repo.com"
+    content { includeGroup "io.getstream" }
+  }
 }
 
 dependencies {

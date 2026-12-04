@@ -29,6 +29,7 @@ import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.MarkAllReadEvent
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.WriteRecorder
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.ReconnectGroupQueries
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelLogic
@@ -63,6 +64,7 @@ import io.getstream.chat.android.models.GroupedChannels
 import io.getstream.chat.android.models.GroupedChannelsGroup
 import io.getstream.chat.android.models.GroupedChannelsGroupQuery
 import io.getstream.chat.android.models.InFilterObject
+import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
@@ -401,6 +403,24 @@ internal class SyncManagerTest {
             // The timestamp moves to the newest skipped event so the same payload is not retried.
             assertEquals(createdAt, _syncState.value?.lastSyncedAt)
         }
+
+    @Test
+    fun `performSync refreshes the watched channels with their scheduled messages`() = runTest(testDispatcher) {
+        /* Given */
+        val createdAt = localDate()
+        val watchedChannel = randomChannel(type = "messaging", id = "watched")
+        givenOversizedSyncPayload(eventCount = 3, createdAt = createdAt, rawCreatedAt = streamDateFormatter.format(createdAt))
+        givenWatchedChannels(cids = setOf(watchedChannel.cid), foundChannels = listOf(watchedChannel))
+
+        /* When */
+        buildSyncManager(eventReplayMaxCount = 2).performSync(cids = listOf("1", "2"))
+
+        /* Then */
+        argumentCaptor<QueryChannelsRequest> {
+            verify(chatClient).queryChannelsInternal(capture())
+            assertEquals(true, firstValue.includeScheduledMessages)
+        }
+    }
 
     @Test
     fun `performSync adds the drafts of the refreshed watched channels to the global state`() =
@@ -786,6 +806,152 @@ internal class SyncManagerTest {
         verify(chatClient, never()).getSyncHistoryInternal(any(), any<String>(), any())
         verify(chatClient, never()).getSyncHistoryInternal(any(), any<Date>(), any())
         _syncState.value!!.lastSyncedAt!! shouldBeGreaterThan staleSyncedAt
+    }
+
+    @Test
+    fun `performSync keeps the checkpoint when the window has no events`() = runTest(testDispatcher) {
+        /* Given */
+        val syncedAt = Date(currentTime - 10_000)
+        _syncState.value = SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+        whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())) doReturn
+            TestCall(Result.Success(emptyList<ChatEvent>()).synced())
+
+        /* When */
+        buildSyncManager().performSync(cids = listOf("messaging:a"))
+
+        /* Then */
+        assertEquals(syncedAt, _syncState.value?.lastSyncedAt)
+        verify(repositoryFacade, never()).insertSyncState(any())
+    }
+
+    @Test
+    fun `performSync keeps the checkpoint when every event was skipped`() = runTest(testDispatcher) {
+        /* Given */
+        val syncedAt = Date(currentTime - 10_000)
+        _syncState.value = SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+        whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())) doReturn
+            TestCall(Result.Success(SyncedEvents(emptyList(), skippedCids = setOf("messaging:a"))))
+
+        /* When */
+        val outcome = buildSyncManager().performSync(cids = listOf("messaging:a"))
+
+        /* Then */
+        assertEquals(syncedAt, _syncState.value?.lastSyncedAt)
+        assertEquals(emptySet<String>(), outcome.syncedCids)
+    }
+
+    @Test
+    fun `performSync counts no channel as synced when the checkpoint does not cover the offline gap`() =
+        runTest(testDispatcher) {
+            /* Given */
+            val syncedAt = Date(currentTime - 10_000)
+            _syncState.value = SyncState(
+                userId = user.id,
+                lastSyncedAt = syncedAt,
+                rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+            )
+            whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())) doReturn
+                TestCall(Result.Success(emptyList<ChatEvent>()).synced())
+            val syncManager = buildSyncManager()
+
+            /* When */
+            val covered = syncManager.performSync(cids = listOf("messaging:a"))
+            val uncovered = syncManager.performSync(cids = listOf("messaging:a"), cursorCoversGap = false)
+
+            /* Then */
+            assertEquals(setOf("messaging:a"), covered.syncedCids)
+            assertEquals(emptySet<String>(), uncovered.syncedCids)
+        }
+
+    @Test
+    fun `a connect keeps the stored checkpoint`() = runTest(testDispatcher) {
+        /* Given */
+        givenFirstConnectWithoutChannels()
+        val syncedAt = Date(currentTime - 10_000)
+        whenever(repositoryFacade.selectSyncState(user.id)) doReturn SyncState(
+            userId = user.id,
+            lastSyncedAt = syncedAt,
+            rawLastSyncedAt = streamDateFormatter.format(syncedAt),
+        )
+
+        /* When */
+        buildSyncManager().onEvent(randomConnectedEvent(createdAt = localDate(), me = user))
+
+        /* Then */
+        assertEquals(syncedAt, _syncState.value?.lastSyncedAt)
+        verify(repositoryFacade, never()).insertSyncState(any())
+    }
+
+    @Test
+    fun `the first connect stores its checkpoint before the sync starts`() = runTest(testDispatcher) {
+        /* Given */
+        givenFirstConnectWithoutChannels()
+        val channelLogic: ChannelLogic = mock { on(it.cid) doReturn "messaging:a" }
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn listOf(channelLogic)
+        val connectedEvent = randomConnectedEvent(createdAt = localDate(), me = user)
+        var checkpointDuringSync: Date? = null
+        whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())).thenAnswer {
+            checkpointDuringSync = _syncState.value?.lastSyncedAt
+            TestCall(Result.Success(emptyList<ChatEvent>()).synced())
+        }
+
+        /* When */
+        buildSyncManager().onEvent(connectedEvent)
+
+        /* Then */
+        assertEquals(connectedEvent.createdAt, checkpointDuringSync)
+    }
+
+    @Test
+    fun `the first connect stores the connection time as the checkpoint`() = runTest(testDispatcher) {
+        /* Given */
+        givenFirstConnectWithoutChannels()
+        val connectedEvent = randomConnectedEvent(createdAt = Date(currentTime - 30_000), me = user)
+
+        /* When */
+        buildSyncManager().onEvent(connectedEvent)
+
+        /* Then */
+        verify(chatClient, never()).getSyncHistoryInternal(any(), any<Date>(), any())
+        assertEquals(connectedEvent.createdAt, _syncState.value?.lastSyncedAt)
+        assertEquals(connectedEvent.rawCreatedAt, _syncState.value?.rawLastSyncedAt)
+    }
+
+    @Test
+    fun `the reconnect after a first connect asks for the events since that connect`() = runTest(testDispatcher) {
+        /* Given */
+        givenFirstConnectWithoutChannels()
+        val firstConnect = randomConnectedEvent(createdAt = localDate(), me = user)
+        val syncManager = buildSyncManager()
+        syncManager.onEvent(firstConnect)
+        delay(60_000)
+        val channelLogic: ChannelLogic = mock { on(it.cid) doReturn "messaging:a" }
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn listOf(channelLogic)
+        whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())) doReturn
+            TestCall(Result.Success(emptyList<ChatEvent>()).synced())
+
+        /* When */
+        syncManager.onEvent(DisconnectedEvent(type = "type", createdAt = localDate(), rawCreatedAt = null))
+        syncManager.onEvent(randomConnectedEvent(createdAt = localDate(), me = user))
+
+        /* Then */
+        verify(chatClient).getSyncHistoryInternal(listOf("messaging:a"), firstConnect.rawCreatedAt, false)
+        assertEquals(firstConnect.createdAt, _syncState.value?.lastSyncedAt)
+    }
+
+    private fun givenFirstConnectWithoutChannels() {
+        whenever(logicRegistry.getActiveChannelsLogic()) doReturn emptyList()
+        whenever(logicRegistry.getActiveQueryChannelsLogic()) doReturn emptyList()
+        whenever(stateRegistry.getActiveChannelStates()) doReturn emptyMap()
+        whenever(stateRegistry.getTrackedWatchedChannels()) doReturn emptySet()
     }
 
     @Test
@@ -1815,6 +1981,32 @@ internal class SyncManagerTest {
     }
 
     @Test
+    fun `retryMessages should retry a hard delete as a hard delete`() = runTest(testDispatcher) {
+        verifyDeleteRetriedAs(hard = true)
+    }
+
+    @Test
+    fun `retryMessages should retry a soft delete as a soft delete`() = runTest(testDispatcher) {
+        verifyDeleteRetriedAs(hard = false)
+    }
+
+    private suspend fun TestScope.verifyDeleteRetriedAs(hard: Boolean) {
+        val message = randomMessage(deletedAt = localDate(), deletedForMe = false, syncStatus = SyncStatus.SYNC_NEEDED)
+        whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.SYNC_NEEDED)) doReturn listOf(message.id)
+        whenever(repositoryFacade.selectMessage(message.id)) doReturn message
+        whenever(repositoryFacade.selectIsHardDelete(message.id)) doReturn hard
+        val channelClient: ChannelClient = mock {
+            on(it.deleteMessage(message.id, hard)) doReturn message.asCall()
+        }
+        whenever(chatClient.channel(message.cid)) doReturn channelClient
+
+        val sut = buildSyncManager()
+        sut.retryMessages()
+
+        verify(channelClient).deleteMessage(message.id, hard)
+    }
+
+    @Test
     fun `retryMessages should retry deleting messages for me`() = runTest(testDispatcher) {
         val message = randomMessage(deletedAt = null, deletedForMe = true, syncStatus = SyncStatus.SYNC_NEEDED)
         whenever(repositoryFacade.selectMessageIdsBySyncState(syncStatus = SyncStatus.SYNC_NEEDED)) doReturn
@@ -1990,6 +2182,8 @@ internal class SyncManagerTest {
             val missingLogic: ChannelLogic = mock {
                 onBlocking { it.watch(any(), any()) } doReturn Result.Success(foundChannel)
             }
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.storeStateForChannels(any())) doSuspendableAnswer { writes.record("store") }
             whenever(logicRegistry.channel(foundChannelId)) doReturn foundLogic
             whenever(logicRegistry.channel(missingChannelId)) doReturn missingLogic
 
@@ -2005,8 +2199,9 @@ internal class SyncManagerTest {
                 ),
             )
 
-            verify(foundLogic).updateDataForChannel(foundChannel, foundChannel.messages.size)
+            verify(foundLogic).updateDataForChannel(foundChannel, foundChannel.messages.size, fromServer = true)
             verify(repositoryFacade).storeStateForChannels(listOf(foundChannel))
+            writes.shouldBeOneWrite("store")
             verify(missingLogic).watch(userPresence = true)
         }
 
@@ -2023,6 +2218,20 @@ internal class SyncManagerTest {
             assertEquals(channelIds.take(30).map(ChannelId::cid).toSet(), (firstValue.filter as InFilterObject).values)
             assertEquals(30, firstValue.limit)
             assertEquals(true, firstValue.presence)
+        }
+    }
+
+    @Test
+    fun `on reconnect, the active channels are queried with their scheduled messages`() = runTest(testDispatcher) {
+        val channelIds = (1..3).map { ChannelId.fromTypeAndId("messaging", "c$it")!! }
+        answerQueryWith { requestedIds -> Result.Success(channelsFor(requestedIds)) }
+        stubChannelLogics(channelIds)
+
+        reconnectWithActiveChannels(channelIds)
+
+        argumentCaptor<QueryChannelsRequest> {
+            verify(chatClient, times(1)).queryChannelsInternal(capture())
+            assertEquals(true, firstValue.includeScheduledMessages)
         }
     }
 
@@ -2100,8 +2309,8 @@ internal class SyncManagerTest {
         buildSyncManager(isAutomaticSyncOnReconnectEnabled = true).onEvent(randomConnectedEvent(me = user))
 
         verify(failedLogic).watch(userPresence = true)
-        verify(failedLogic, never()).updateDataForChannel(any(), any(), any(), any(), any(), any())
-        verify(loadedLogic).updateDataForChannel(loadedChannel, loadedChannel.messages.size)
+        verify(failedLogic, never()).updateDataForChannel(any(), any(), any(), any(), any(), any(), any())
+        verify(loadedLogic).updateDataForChannel(loadedChannel, loadedChannel.messages.size, fromServer = true)
         verify(loadedLogic, never()).watch(any(), any())
         verify(chatClient).queryChannelsInternal(
             argThat { (filter as InFilterObject).values == setOf(loadedChannelId.cid) },
@@ -2201,7 +2410,7 @@ internal class SyncManagerTest {
             whenever(stateRegistry.getActiveChannelStates()) doReturn mapOf(failedChannelId to failedChannelState)
             val failedLogic: ChannelLogic = mock {
                 // The fallback refresh fills the channel data
-                onBlocking { it.updateDataForChannel(any(), any(), any(), any(), any(), any()) } doAnswer {
+                onBlocking { it.updateDataForChannel(any(), any(), any(), any(), any(), any(), any()) } doAnswer {
                     failedChannelData.value = failedChannelData.value.copy(createdAt = createdAt)
                 }
                 onBlocking { it.watch(any(), any()) } doReturn Result.Success(failedChannel)
@@ -2211,7 +2420,7 @@ internal class SyncManagerTest {
             buildSyncManager(isAutomaticSyncOnReconnectEnabled = true, eventReplayMaxCount = 2)
                 .onEvent(randomConnectedEvent(me = user))
 
-            verify(failedLogic).updateDataForChannel(failedChannel, failedChannel.messages.size)
+            verify(failedLogic).updateDataForChannel(failedChannel, failedChannel.messages.size, fromServer = true)
             verify(failedLogic).watch(userPresence = true)
         }
 
@@ -2379,7 +2588,7 @@ internal class SyncManagerTest {
             syncManager.onEvent(randomConnectedEvent(me = user))
             delay(100)
 
-            verify(channelLogic).updateDataForChannel(channel, channel.messages.size)
+            verify(channelLogic).updateDataForChannel(channel, channel.messages.size, fromServer = true)
             verify(channelLogic, never()).watch(any(), any())
         }
 
@@ -3694,6 +3903,31 @@ internal class SyncManagerTest {
     }
 
     @Test
+    fun `a retried channel keeps its members' roles`() = runTest(testDispatcher) {
+        val member = randomMember(channelRole = "channel_moderator")
+        val channel = randomChannel(
+            type = "messaging",
+            createdAt = localDate(),
+            syncStatus = SyncStatus.SYNC_NEEDED,
+            members = listOf(member),
+        )
+        whenever(repositoryFacade.selectChannelCidsBySyncNeeded()) doReturn listOf(channel.cid)
+        whenever(repositoryFacade.selectChannel(channel.cid)) doReturn channel
+        whenever(chatClient.createChannel(eq("messaging"), eq(channel.id), any<CreateChannelParams>())) doReturn
+            TestCall(Result.Success(channel))
+
+        buildSyncManager().onEvent(randomConnectedEvent())
+
+        verify(chatClient).createChannel(
+            eq("messaging"),
+            eq(channel.id),
+            argThat<CreateChannelParams> {
+                members == listOf(MemberData(member.getUserId(), member.extraData, channelRole = "channel_moderator"))
+            },
+        )
+    }
+
+    @Test
     fun `a server distinct channel is retried with its own id`() = runTest(testDispatcher) {
         val channel = placeholderChannel(id = "!members-${randomString()}")
         whenever(repositoryFacade.selectChannelCidsBySyncNeeded()) doReturn listOf(channel.cid)
@@ -3913,6 +4147,205 @@ internal class SyncManagerTest {
 
         verify(chatClient).createChannel(eq("messaging"), eq(channel.id), any<CreateChannelParams>())
         verify(repositoryFacade, never()).deleteChannel(channel.cid)
+    }
+
+    @Test
+    fun `an outdated unsent reaction is removed from its message and deleted in one write`() =
+        runTest(testDispatcher) {
+            val reaction = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
+            val message = randomMessage(id = reaction.messageId, ownReactions = listOf(reaction))
+            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(1)
+            whenever(repositoryFacade.selectReactionById(1)) doReturn reaction
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.selectMessage(message.id)) doSuspendableAnswer {
+                writes.record("select")
+                message
+            }
+            whenever(repositoryFacade.insertMessage(any())) doSuspendableAnswer { writes.record("insert") }
+            whenever(repositoryFacade.deleteReaction(reaction)) doSuspendableAnswer { writes.record("delete") }
+
+            buildSyncManager().onEvent(randomConnectedEvent())
+
+            writes.shouldBeOneWrite("select", "insert", "delete")
+        }
+
+    @Test
+    fun `an unsorted placeholder is renamed in one write that ends before the create request`() =
+        runTest(testDispatcher) {
+            val placeholder = placeholderChannel(id = "!members-b, a")
+            whenever(repositoryFacade.selectChannelCidsBySyncNeeded()) doReturn listOf(placeholder.cid)
+            whenever(repositoryFacade.selectChannel(placeholder.cid)) doReturn placeholder
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.insertChannel(any<Channel>())) doSuspendableAnswer { writes.record("insert") }
+            whenever(repositoryFacade.replacePlaceholderChannel(any(), any())) doSuspendableAnswer {
+                writes.record("replace")
+            }
+            whenever(chatClient.createChannel(eq("messaging"), eq(""), any<CreateChannelParams>())) doAnswer {
+                writes.record("create")
+                TestCall(Result.Success(randomChannel(id = "!members-${randomString()}", type = "messaging")))
+            }
+
+            buildSyncManager().onEvent(randomConnectedEvent())
+
+            val (insert, replace, create) = writes.calls
+            insert.second.shouldNotBeNull()
+            replace shouldBeEqualTo ("replace" to insert.second)
+            create shouldBeEqualTo ("create" to null)
+        }
+
+    @Test
+    fun `a channel too old to create and its message are each deleted in a write`() = runTest(testDispatcher) {
+        val placeholder = placeholderChannel(id = "!members-a, b")
+        val message = failedUploadMessage().copy(cid = placeholder.cid)
+        delay(7_000)
+        whenever(repositoryFacade.selectChannelCidsBySyncNeeded()) doReturn listOf(placeholder.cid)
+        whenever(repositoryFacade.selectChannel(placeholder.cid)) doReturn placeholder
+        whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.AWAITING_ATTACHMENTS)) doReturn
+            listOf(message.id)
+        whenever(repositoryFacade.selectMessage(message.id)) doReturn message
+        val writes = RecordedWrites()
+        whenever(repositoryFacade.deleteChannel(placeholder.cid)) doSuspendableAnswer { writes.record("channel") }
+        whenever(repositoryFacade.deleteChannelMessage(message)) doSuspendableAnswer { writes.record("message") }
+
+        buildSyncManager().onEvent(randomConnectedEvent())
+
+        writes.calls.map { it.first } shouldBeEqualTo listOf("channel", "message")
+        writes.calls.forEach { it.second.shouldNotBeNull() }
+    }
+
+    @Test
+    fun `a message whose attachment upload failed is stored as failed in a write`() = runTest(testDispatcher) {
+        val message = failedUploadMessage()
+        whenever(repositoryFacade.selectMessageIdsBySyncState(message.syncStatus)) doReturn listOf(message.id)
+        whenever(repositoryFacade.selectMessage(message.id)) doReturn message
+        val writes = RecordedWrites()
+        whenever(repositoryFacade.insertMessage(any())) doSuspendableAnswer { writes.record("insert") }
+
+        buildSyncManager().retryMessages()
+
+        writes.shouldBeOneWrite("insert")
+    }
+
+    @Test
+    fun `start reads and hands back each channel stuck in progress in a write of its own`() =
+        runTest(testDispatcher) {
+            val channels = listOf(randomChannel(), randomChannel())
+            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
+                channels.map(Channel::cid)
+            val writes = RecordedWrites()
+            channels.forEach { channel ->
+                whenever(repositoryFacade.selectChannel(channel.cid)) doSuspendableAnswer {
+                    writes.record("select")
+                    channel
+                }
+            }
+            whenever(repositoryFacade.insertChannel(any<Channel>())) doSuspendableAnswer { writes.record("insert") }
+
+            buildSyncManager().start()
+
+            writes.shouldBeOneWriteForEachPair("select", "insert")
+        }
+
+    @Test
+    fun `start completes the old deletes and hands the messages stuck in progress back in one write`() =
+        runTest(testDispatcher) {
+            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.markDeletesInProgressAsCompleted(any())) doSuspendableAnswer {
+                writes.record("deletes")
+            }
+            whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)) doSuspendableAnswer {
+                writes.record("ids")
+                listOf(randomString())
+            }
+            whenever(repositoryFacade.updateMessageSyncStatus(any(), any())) doSuspendableAnswer {
+                writes.record("status")
+            }
+
+            buildSyncManager().start()
+
+            writes.shouldBeOneWrite("deletes", "ids", "status")
+        }
+
+    @Test
+    fun `start reads and hands back each reaction stuck in progress in a write of its own`() =
+        runTest(testDispatcher) {
+            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(1, 2)
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.selectReactionById(any())) doSuspendableAnswer {
+                writes.record("select")
+                randomReaction()
+            }
+            whenever(repositoryFacade.insertReaction(any())) doSuspendableAnswer { writes.record("insert") }
+
+            buildSyncManager().start()
+
+            writes.shouldBeOneWriteForEachPair("select", "insert")
+        }
+
+    @Test
+    fun `a mark all read event reads and stores the sync state in one write`() = runTest(testDispatcher) {
+        val syncState = SyncState(userId = user.id, markedAllReadAt = Date(1_000))
+        val writes = RecordedWrites()
+        whenever(repositoryFacade.selectSyncState(user.id)) doSuspendableAnswer {
+            writes.record("select")
+            syncState
+        }
+        whenever(repositoryFacade.insertSyncState(any())) doSuspendableAnswer { writes.record("insert") }
+
+        buildSyncManager().onEvent(MarkAllReadEvent(createdAt = Date(2_000), rawCreatedAt = "", user = user))
+
+        writes.shouldBeOneWrite("select", "insert")
+        _syncState.value?.markedAllReadAt shouldBeEqualTo Date(2_000)
+    }
+
+    @Test
+    fun `the watched channels refreshed when the sync has too many events are stored in one write`() =
+        runTest(testDispatcher) {
+            val watchedChannel = randomChannel(type = "messaging", id = "watched")
+            val error = Error.NetworkError(
+                serverErrorCode = ChatErrorCode.VALIDATION_ERROR.code,
+                message = "Too many events to sync, please use a more recent last_sync_at parameter",
+                statusCode = 400,
+            )
+            whenever(repositoryFacade.selectSyncState(any())) doReturn null
+            whenever(chatClient.getSyncHistoryInternal(any(), any<String>(), any())) doReturn
+                TestCall(Result.Failure(error).synced())
+            whenever(chatClient.getSyncHistoryInternal(any(), any<Date>(), any())) doReturn
+                TestCall(Result.Failure(error).synced())
+            givenWatchedChannels(cids = setOf(watchedChannel.cid), foundChannels = listOf(watchedChannel))
+            val writes = RecordedWrites()
+            whenever(repositoryFacade.storeStateForChannels(any())) doSuspendableAnswer { writes.record("store") }
+
+            buildSyncManager().performSync(cids = listOf("1", "2"))
+
+            writes.shouldBeOneWrite("store")
+        }
+
+    /** The repository calls a test asks it to record, each with the write it ran in, or null outside of one. */
+    private inner class RecordedWrites {
+        private val recorder = WriteRecorder().also { whenever(repositoryFacade.store) doReturn it.store }
+        val calls = mutableListOf<Pair<String, Int?>>()
+
+        fun record(call: String) {
+            calls += call to recorder.writes.takeIf { recorder.isWriting }
+        }
+
+        fun shouldBeOneWrite(vararg expectedCalls: String) {
+            calls.map { it.first } shouldBeEqualTo expectedCalls.toList()
+            calls.map { it.second }.distinct().single().shouldNotBeNull()
+        }
+
+        /** Two pairs of calls, the calls of a pair in one write and each pair in a write of its own. */
+        fun shouldBeOneWriteForEachPair(first: String, second: String) {
+            calls.map { it.first } shouldBeEqualTo listOf(first, second, first, second)
+            val (firstWrite, secondWrite) = calls.chunked(2).map { pair -> pair.map { it.second }.distinct().single() }
+            firstWrite.shouldNotBeNull()
+            secondWrite.shouldNotBeNull()
+            (firstWrite == secondWrite) shouldBeEqualTo false
+        }
     }
 
     private fun TestScope.localDate() = Date(currentTime)

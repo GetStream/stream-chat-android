@@ -48,6 +48,14 @@ composeCompiler {
     stabilityConfigurationFile = rootProject.layout.projectDirectory.file("compose_compiler_config.conf")
 }
 
+// The Compose plugin doesn't declare the stability configuration as a compile input, so cached builds would skip it.
+tasks.withType<KotlinCompile>().configureEach {
+    inputs.files(composeCompiler.stabilityConfigurationFile)
+        .withPropertyName("composeStabilityConfiguration")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .optional()
+}
+
 baselineProfile {
     baselineProfileOutputDir = "."
     filter {
@@ -83,7 +91,7 @@ dependencies {
     // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.constraintlayout.compose)
@@ -110,6 +118,8 @@ dependencies {
     // UI
     implementation(libs.reorderable)
     implementation(libs.shimmer.compose)
+
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Tests
     testImplementation(project(":stream-chat-android-test"))

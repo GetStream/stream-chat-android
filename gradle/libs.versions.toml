@@ -53,7 +53,6 @@ ituDateVersion = "1.10.2"
 json = "20240303"
 junit4 = "4.13.2"
 junit5 = "5.11.3"
-keyboardVisibilityEvent = "2.3.0"
 kluent = "1.73"
 kotest = "5.9.1"
 kotlin = "2.2.0"
@@ -61,7 +60,7 @@ kotlinBinaryValidator = "0.16.3"
 ksp = "2.2.0-2.0.2"
 leakCanary = "2.4"
 macroBenchmark = "1.2.3"
-markdown = "0.7.3"
+markdown = "0.7.18"
 markdownRenderer = "0.38.1"
 markwon = "4.6.2"
 materialComponents = "1.12.0"
@@ -69,11 +68,9 @@ mlkitGenaiPrompt = "1.0.0-beta4"
 mockitoKotlin = "5.4.0"
 mockito = "5.14.2"
 moshi = "1.15.1"
-ok2curl = "0.8.0"
 okhttp = "4.12.0"
 orgJson = "20260814"
 paparazzi = "1.3.5"
-permissionx = "1.8.1"
 photoview = "1.0.2"
 re2j = "1.8"
 reorderable = "2.4.0"
@@ -86,9 +83,8 @@ shot = "6.1.0"
 streamConventions = "1.1.3"
 streamLog = "1.3.2"
 streamPush = "1.3.1"
-streamResult = "1.4.1"
+streamResult = "1.4.2"
 testParameterInjector = "1.12"
-threetenbp = "1.7.0"
 timber = "5.0.1"
 turbine = "1.2.0"
 work = "2.9.1"
@@ -181,7 +177,6 @@ junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.re
 junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit5"}
 junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junit5"}
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit5"}
-keyboardvisibilityevent = { module = "net.yslibrary.keyboardvisibilityevent:keyboardvisibilityevent", version.ref = "keyboardVisibilityEvent"}
 kluent = { module = "org.amshove.kluent:kluent", version.ref = "kluent"}
 kotest-assertions-json = { module = "io.kotest:kotest-assertions-json", version.ref = "kotest" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines"}
@@ -197,7 +192,6 @@ markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-
 markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon"}
 markwon-ext-strikethrough = { module = "io.noties.markwon:ext-strikethrough", version.ref = "markwon"}
 markwon-linkify = { module = "io.noties.markwon:linkify", version.ref = "markwon"}
-markwon-image = { module = "io.noties.markwon:image", version.ref = "markwon"}
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitGenaiPrompt"}
 mockito = { module = "org.mockito:mockito-core", version.ref = "mockito"}
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockitoKotlin"}
@@ -205,12 +199,10 @@ moshi = { module = "com.squareup.moshi:moshi", version.ref = "moshi"}
 moshi-adapters = { module = "com.squareup.moshi:moshi-adapters", version.ref = "moshi"}
 moshi-kotlin = { module = "com.squareup.moshi:moshi-kotlin", version.ref = "moshi"}
 moshi-codegen = { module = "com.squareup.moshi:moshi-kotlin-codegen", version.ref = "moshi"}
-ok2curl = { module = "com.github.mrmike:ok2curl", version.ref = "ok2curl"}
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp"}
 okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp"}
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp"}
 org-json = { module = "org.json:json", version.ref = "orgJson"}
-permissionx = { module = "com.guolindev.permissionx:permissionx", version.ref = "permissionx"}
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable"}
 re2j = { module = "com.google.re2j:re2j", version.ref = "re2j"}
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit"}
@@ -231,7 +223,6 @@ stream-photoview-dialog = { module = "io.getstream:photoview-dialog", version.re
 stream-result = { module = "io.getstream:stream-result", version.ref = "streamResult"}
 stream-result-call = { module = "io.getstream:stream-result-call", version.ref = "streamResult"}
 test-parameter-injector = { module = "com.google.testparameterinjector:test-parameter-injector", version.ref = "testParameterInjector"}
-threetenbp = { module = "org.threeten:threetenbp", version.ref = "threetenbp"}
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber"}
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine"}
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }

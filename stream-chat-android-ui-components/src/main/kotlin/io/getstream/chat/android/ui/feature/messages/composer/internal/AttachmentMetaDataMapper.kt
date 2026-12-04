@@ -17,6 +17,7 @@
 package io.getstream.chat.android.ui.feature.messages.composer.internal
 
 import android.content.Context
+import io.getstream.chat.android.client.extensions.EXTRA_DURATION
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.ui.common.helper.internal.AttachmentStorageHelper.Companion.EXTRA_SOURCE_URI
 import io.getstream.chat.android.ui.common.helper.internal.StorageHelper
@@ -34,7 +35,11 @@ internal fun AttachmentMetaData.toAttachment(context: Context): Attachment? {
     if (fileFromUri == null && uri != null) {
         return null
     }
-    val extra = uri?.let { mapOf(EXTRA_SOURCE_URI to it.toString()) } ?: emptyMap()
+    val extra = buildMap {
+        putAll(extraData)
+        uri?.let { put(EXTRA_SOURCE_URI, it.toString()) }
+        if (videoLength > 0) put(EXTRA_DURATION, videoLength.toFloat())
+    }
     return Attachment(
         upload = fileFromUri,
         type = type,
@@ -44,4 +49,15 @@ internal fun AttachmentMetaData.toAttachment(context: Context): Attachment? {
         title = title,
         extraData = extra,
     )
+}
+
+/**
+ * Removes the device content URI that [toAttachment] stores for the composer, so it is not sent as custom data.
+ */
+internal fun List<Attachment>.withoutSourceUri(): List<Attachment> = map { attachment ->
+    if (EXTRA_SOURCE_URI in attachment.extraData) {
+        attachment.copy(extraData = attachment.extraData - EXTRA_SOURCE_URI)
+    } else {
+        attachment
+    }
 }

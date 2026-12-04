@@ -16,7 +16,9 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.factory.internal
 
+import androidx.room.withTransaction
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatDatabase
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.DatabaseChannelRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.DatabaseChannelConfigRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.DatabaseMessageRepository
@@ -52,13 +54,23 @@ internal class DatabaseRepositoryFactory(
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : RepositoryFactory {
 
+    /** Runs the writes of every repository of this factory, so the ones made inside a write share its transaction. */
+    val store = ChatStore { block ->
+        val writeCheck = database.writeCheck
+        if (writeCheck != null) {
+            writeCheck.duringWrite { database.withTransaction { block() } }
+        } else {
+            database.withTransaction { block() }
+        }
+    }
+
     private var repositoriesCache: MutableMap<Class<out Any>, Any> = mutableMapOf()
 
     override fun createUserRepository(): UserRepository {
         val databaseUserRepository = repositoriesCache[UserRepository::class.java] as? DatabaseUserRepository?
 
         return databaseUserRepository ?: run {
-            DatabaseUserRepository(scope, database.userDao(), DEFAULT_CACHE_SIZE).also { repository ->
+            DatabaseUserRepository(scope, store, database.userDao(), DEFAULT_CACHE_SIZE).also { repository ->
                 repositoriesCache[UserRepository::class.java] = repository
             }
         }
@@ -69,7 +81,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[ChannelConfigRepository::class.java] as? DatabaseChannelConfigRepository?
 
         return databaseChannelConfigRepository ?: run {
-            DatabaseChannelConfigRepository(database.channelConfigDao()).also { repository ->
+            DatabaseChannelConfigRepository(store, database.channelConfigDao()).also { repository ->
                 repositoriesCache[ChannelConfigRepository::class.java] = repository
             }
         }
@@ -84,7 +96,7 @@ internal class DatabaseRepositoryFactory(
 
         return databaseChannelRepository ?: run {
             DatabaseChannelRepository(
-                scope,
+                store,
                 database.channelStateDao(),
                 getUser,
                 getMessage,
@@ -104,7 +116,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[QueryChannelsRepository::class.java] as? QueryChannelsRepository?
 
         return databaseQueryChannelsRepository ?: run {
-            DatabaseQueryChannelsRepository(database.queryChannelsDao()).also { repository ->
+            DatabaseQueryChannelsRepository(store, database.queryChannelsDao()).also { repository ->
                 repositoriesCache[QueryChannelsRepository::class.java] = repository
             }
         }
@@ -120,6 +132,7 @@ internal class DatabaseRepositoryFactory(
 
         return repository ?: run {
             DatabaseThreadsRepository(
+                store = store,
                 threadDao = database.threadDao(),
                 threadOrderDao = database.threadOrderDao(),
                 getUser = getUser,
@@ -139,7 +152,7 @@ internal class DatabaseRepositoryFactory(
 
         return databaseMessageRepository ?: run {
             DatabaseMessageRepository(
-                scope,
+                store,
                 database.messageDao(),
                 database.replyMessageDao(),
                 database.pollDao(),
@@ -158,7 +171,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[ReactionRepository::class.java] as? DatabaseReactionRepository?
 
         return databaseReactionRepository ?: run {
-            DatabaseReactionRepository(database.reactionDao(), getUser).also { repository ->
+            DatabaseReactionRepository(store, database.reactionDao(), getUser).also { repository ->
                 repositoriesCache[ReactionRepository::class.java] = repository
             }
         }
@@ -169,7 +182,7 @@ internal class DatabaseRepositoryFactory(
             repositoriesCache[SyncStateRepository::class.java] as? DatabaseSyncStateRepository?
 
         return databaseSyncStateRepository ?: run {
-            DatabaseSyncStateRepository(database.syncStateDao()).also { repository ->
+            DatabaseSyncStateRepository(store, database.syncStateDao()).also { repository ->
                 repositoriesCache[SyncStateRepository::class.java] = repository
             }
         }
@@ -179,12 +192,16 @@ internal class DatabaseRepositoryFactory(
      * Creates the [ScheduledMessageRepository].
      *
      * @param getUser Function returning a [User] for a given ID.
+     * @param getMessage Function returning the saved [Message] with a given ID, if any.
      */
-    fun createScheduledMessageRepository(getUser: suspend (userId: String) -> User): ScheduledMessageRepository {
+    fun createScheduledMessageRepository(
+        getUser: suspend (userId: String) -> User,
+        getMessage: suspend (messageId: String) -> Message?,
+    ): ScheduledMessageRepository {
         val repository = repositoriesCache[ScheduledMessageRepository::class.java] as? ScheduledMessageRepository?
 
         return repository ?: run {
-            DatabaseScheduledMessageRepository(database.scheduledMessageDao(), getUser).also {
+            DatabaseScheduledMessageRepository(store, database.scheduledMessageDao(), getUser, getMessage).also {
                 repositoriesCache[ScheduledMessageRepository::class.java] = it
             }
         }

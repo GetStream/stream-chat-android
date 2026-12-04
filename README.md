@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GetStream/stream-chat-android/actions/workflows/build-and-test.yml"><img src="https://github.com/GetStream/stream-chat-android/workflows/Build%20and%20test/badge.svg" /></a>
-  <a href="https://android-arsenal.com/api?level=21"><img alt="API" src="https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat"/></a>
+  <a href="https://github.com/GetStream/stream-chat-android/actions/workflows/pr-checks.yml?query=branch%3Adevelop+event%3Apush"><img src="https://github.com/GetStream/stream-chat-android/actions/workflows/pr-checks.yml/badge.svg?branch=develop&event=push" /></a>
+  <img alt="API" src="https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat"/>
   <a href="https://github.com/GetStream/stream-chat-android/releases"><img src="https://img.shields.io/github/v/release/GetStream/stream-chat-android" /></a>
 </p>
 
@@ -18,13 +18,13 @@
 
 <div align="center">
 
-![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.44%20MB-lightgreen)
-![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.79%20MB-lightgreen)
-![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.47%20MB-lightgreen)
-![stream-chat-android-ai-compose](https://img.shields.io/badge/stream--chat--android--ai--compose-2.26%20MB-lightgreen)
+![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.48%20MB-lightgreen)
+![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.83%20MB-lightgreen)
+![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.78%20MB-lightgreen)
+![stream-chat-android-ai-compose](https://img.shields.io/badge/stream--chat--android--ai--compose-2.29%20MB-lightgreen)
 ![stream-chat-android-ai-ondevice](https://img.shields.io/badge/stream--chat--android--ai--ondevice-1.66%20MB-lightgreen)
 ![stream-chat-android-ai-a2ui](https://img.shields.io/badge/stream--chat--android--ai--a2ui-.27%20MB-lightgreen)
-![stream-chat-android-ai-openui](https://img.shields.io/badge/stream--chat--android--ai--openui-.80%20MB-lightgreen)
+![stream-chat-android-ai-openui](https://img.shields.io/badge/stream--chat--android--ai--openui-.81%20MB-lightgreen)
 
 </div>
 
@@ -44,13 +44,14 @@ The Android SDK supports both Kotlin and Java, but *we strongly recommend using 
 
 * [Register](https://getstream.io/chat/trial/): Create an account and get an API key for Stream Chat
 * [Chat Tutorial](https://getstream.io/tutorials/android-chat/#kotlin): Learn the basics of the SDK by building a simple messaging app (Kotlin or Java)
+* [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-android/) for Claude Code, Cursor, and Codex
+* [MCP Server](https://mcp.getstream.io/mcp)
 * [UI Components sample app](/stream-chat-android-ui-components-sample): Full messaging app with threads, reactions, optimistic UI updates and offline storage
 * [Compose UI Components sample app](/stream-chat-android-compose-sample): Messaging sample app built with Jetpack Compose!
 * [Client Documentation](https://getstream.io/chat/docs/android/?language=kotlin)
 * [UI Components Documentation](https://getstream.io/chat/docs/sdk/android/)
 * [Compose UI Components Documentation](https://getstream.io/chat/docs/sdk/android/compose/overview/)
 * [API docs](https://getstream.github.io/stream-chat-android/): Full generated docs from Dokka
-* [Jetpack Compose Planning](https://github.com/orgs/GetStream/projects/6): Jetpack Compose public project management board and milestone overview
 
 ## 👩‍💻 Free for Makers 👨‍💻
 
@@ -75,7 +76,7 @@ This SDK has one low-level artifact you can build on:
   - [Sample app](/stream-chat-android-ui-components-sample)
   - [Documentation](https://getstream.io/chat/docs/sdk/android/ui/overview/)
 
-**For AI assistants** there are three separate artifacts. No other Chat SDK artifact depends on them:
+**For AI assistants** there are four separate artifacts. No other Chat SDK artifact depends on them:
 
 - [**AI Compose Components**](/stream-chat-android-ai-compose): Composables for AI replies: streaming text, reasoning and tool-call steps, tool approvals and a composer.
   - [Sample app](/stream-chat-android-ai-compose-sample)
@@ -93,20 +94,29 @@ The best place to start is the [Compose Chat Messaging Tutorial](https://getstre
 
 ## 🛠️ Installation and Getting Started 🚀
 
-Releases are published to the [Stream Maven repository](https://browse.stream-io-repo.com/releases/stream-chat-android). Add it to your `settings.gradle.kts`:
+Releases are published to the [Stream Maven repository](https://browse.stream-io-repo.com/releases/stream-chat-android). Add it to your `settings.gradle.kts`, limited to Stream's artifacts:
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io")
-        maven("https://stream-io-repo.com")
+        maven("https://stream-io-repo.com") {
+            content { includeGroup("io.getstream") }
+        }
     }
 }
 ```
 
 Earlier versions remain available from Maven Central.
+
+Releases are signed with the `Stream signing GPG key <support@getstream.io>`, available on [keyserver.ubuntu.com](https://keyserver.ubuntu.com) and [keys.openpgp.org](https://keys.openpgp.org). Its fingerprint is:
+
+```
+8D7A 3921 31F5 C43D C622  3BF9 CDED 0C9A 7CB9 25F7
+```
+
+Releases before 2026-11-13 are signed with the previous key, `23FAA776A6D5DC9E`, which was revoked on that date.
 
 See the [Dependencies](https://getstream.io/chat/docs/sdk/android/basics/dependencies/) and [Getting Started](https://getstream.io/chat/docs/sdk/android/client/overview/) pages of the documentation.
 
@@ -124,7 +134,7 @@ git clone git@github.com:GetStream/stream-chat-android.git
 
 Next, open [Android Studio](https://developer.android.com/studio) and open the newly created project folder. You'll want to run the [`stream-chat-android-compose-sample`](/stream-chat-android-compose-sample) module.
 
-Since Compose is a highly customizable SDK, we're eager to hear your feedback on how it helps you build complex Chat UI. Join us in [this repo's discussions](https://github.com/GetStream/stream-chat-android/discussions) or tweet at us [@getstream_io](https://twitter.com/getstream_io)!
+Since Compose is a highly customizable SDK, we're eager to hear your feedback on how it helps you build complex Chat UI. [Open an issue](https://github.com/GetStream/stream-chat-android/issues) or reach us on X at [@getstream_io](https://x.com/getstream_io)!
 
 ### Sample App
 
@@ -171,18 +181,12 @@ When utilizing **R8**, the rules for shrinking and obfuscation are applied autom
 
 If you are using **ProGuard**, you will need to add the following rules from [client](https://github.com/GetStream/stream-chat-android/blob/main/stream-chat-android-client/consumer-proguard-rules.pro) and [ui-common](https://github.com/GetStream/stream-chat-android/blob/main/stream-chat-android-ui-common/consumer-proguard-rules.pro) modules to your application.
 
-You might also need apply rules for [Coroutines](https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/jvm/resources/META-INF/proguard/coroutines.pro), [Retrofit](https://github.com/square/retrofit/blob/master/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro), [kotlin-reflect](https://github.com/JetBrains/kotlin/blob/master/core/reflection.jvm/resources/META-INF/proguard/kotlin-reflect.pro) and [OkHttp](https://github.com/square/okhttp/blob/master/okhttp/src/jvmMain/resources/META-INF/proguard/okhttp3.pro) which are dependencies of the SDK.
-
-## 💼 We are hiring!
-
-We've recently closed a [\$38 million Series B funding round](https://techcrunch.com/2021/03/04/stream-raises-38m-as-its-chat-and-activity-feed-apis-power-communications-for-1b-users/) and we keep actively growing.
-Our APIs are used by more than a billion end-users, and you'll have a chance to make a huge impact on the product within a team of the strongest engineers all over the world.
-Check out our current openings and apply via [Stream's website](https://getstream.io/team/#jobs).
+You might also need apply rules for [Coroutines](https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/jvm/resources/META-INF/proguard/coroutines.pro), [Retrofit](https://github.com/square/retrofit/blob/master/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro), [kotlin-reflect](https://github.com/JetBrains/kotlin/blob/master/core/reflection.jvm/resources/META-INF/proguard/kotlin-reflect.pro) and [OkHttp](https://github.com/square/okhttp) which are dependencies of the SDK.
 
 ## License
 
 ```
-Copyright (c) 2014-2022 Stream.io Inc. All rights reserved.
+Copyright (c) 2014-2026 Stream.io Inc. All rights reserved.
 
 Licensed under the Stream License;
 you may not use this file except in compliance with the License.

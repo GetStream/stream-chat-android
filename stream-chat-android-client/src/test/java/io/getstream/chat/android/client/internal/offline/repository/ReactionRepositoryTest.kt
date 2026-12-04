@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.offline.repository
 
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.DatabaseReactionRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.toEntity
@@ -48,7 +49,7 @@ internal class ReactionRepositoryTest {
         runTest {
             currentUser = randomUser()
             reactionDao = mock()
-            reactionRepo = DatabaseReactionRepository(reactionDao) { currentUser }
+            reactionRepo = DatabaseReactionRepository(testChatStore(), reactionDao) { currentUser }
         }
     }
 

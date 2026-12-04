@@ -19,9 +19,7 @@ package io.getstream.chat.android.client.internal.offline.integration
 import android.content.Context
 import androidx.annotation.CallSuper
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.ChatEventListener
@@ -31,6 +29,7 @@ import io.getstream.chat.android.client.channel.ChannelClient
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
+import io.getstream.chat.android.client.internal.offline.createRoomDB
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatDatabase
 import io.getstream.chat.android.client.internal.offline.repository.factory.internal.DatabaseRepositoryFactory
 import io.getstream.chat.android.client.parser2.SyncedEvents
@@ -50,8 +49,6 @@ import io.getstream.chat.android.randomString
 import io.getstream.chat.android.test.TestCall
 import io.getstream.chat.android.test.TestCoroutineRule
 import io.getstream.result.Result
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -64,7 +61,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.util.Date
-import java.util.concurrent.Executors
 
 /**
  * Sets up a ChatDomain object with a mocked ChatClient.
@@ -84,7 +80,7 @@ internal open class BaseDomainTest2 : SynchronizedCoroutineTest {
     /** a mock for the channel client */
     lateinit var channelClientMock: ChannelClient
 
-    private lateinit var db: ChatDatabase
+    protected lateinit var db: ChatDatabase
 
     protected lateinit var repos: RepositoryFacade
 
@@ -164,27 +160,13 @@ internal open class BaseDomainTest2 : SynchronizedCoroutineTest {
         return client
     }
 
-    internal fun createRoomDb(): ChatDatabase {
-        return Room
-            .inMemoryDatabaseBuilder(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                ChatDatabase::class.java,
-            )
-            .allowMainThreadQueries()
-            // Use a separate thread for Room transactions to avoid deadlocks
-            // This means that tests that run Room transactions can't use testCoroutines.scope.runBlockingTest,
-            // and have to simply use runBlocking instead
-            .setTransactionExecutor(Executors.newSingleThreadExecutor())
-            .setQueryExecutor(Dispatchers.IO.asExecutor())
-            .build()
-    }
+    internal fun createRoomDb(): ChatDatabase = createRoomDB(checkWrites = true)
 
     private fun createChatDomain(client: ChatClient, db: ChatDatabase): Unit = runTest {
         val context = ApplicationProvider.getApplicationContext() as Context
 
         repos = RepositoryFacade.create(
             DatabaseRepositoryFactory(db, data.user1, this, emptySet()),
-            getTestScope(),
             Config(connectEventsEnabled = true, muteEnabled = true),
         )
 

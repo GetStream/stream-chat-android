@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.internal.offline.integration.BaseDomainTest2
 import io.getstream.chat.android.randomAttachment
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomString
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.coInvoking
@@ -70,5 +71,15 @@ internal class MessageRepositoryTest : BaseDomainTest2() {
     @Test
     fun `When inserting more than 999 messages Should not throw SQLiteException`(): Unit = runTest {
         coInvoking { repos.insertMessages(List(1000) { randomMessage() }) } shouldNotThrow (SQLiteException::class)
+    }
+
+    @Test
+    fun `When deleting the poll of a stored message Should remove the poll`(): Unit = runTest {
+        val poll = randomPoll()
+        repos.insertMessage(randomMessage(poll = poll, deletedAt = null, deletedForMe = false))
+
+        repos.deletePoll(poll.id)
+
+        db.pollDao().getPoll(poll.id) `should be equal to` null
     }
 }

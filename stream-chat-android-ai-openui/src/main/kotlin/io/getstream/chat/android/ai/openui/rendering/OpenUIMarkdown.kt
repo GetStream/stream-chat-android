@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,10 +59,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
-import com.mikepenz.markdown.model.rememberMarkdownState
+import io.getstream.chat.android.ai.compose.util.internal.AIMarkdown
 import io.getstream.chat.android.ai.openui.R
 import io.getstream.chat.android.ai.openui.icons.ContentCopy
 import io.getstream.chat.android.ai.openui.utils.OpenUILink
@@ -96,10 +94,8 @@ internal fun OpenUIMarkdown(
     val theme = OpenUITheme.current
     val base = style ?: theme.typography.body
     val textColor = color ?: theme.colors.textPrimary
-    // A new state per text, parsed synchronously, so a streaming text never shows an older parse.
-    val state = key(text) { rememberMarkdownState(content = text, immediate = true) }
-    Markdown(
-        markdownState = state,
+    AIMarkdown(
+        text = text,
         modifier = modifier.fillMaxWidth(),
         colors = markdownColor(
             text = textColor,

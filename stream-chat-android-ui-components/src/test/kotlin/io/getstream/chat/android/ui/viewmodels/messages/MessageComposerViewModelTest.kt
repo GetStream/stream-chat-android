@@ -46,6 +46,7 @@ import io.getstream.chat.android.test.asCall
 import io.getstream.chat.android.ui.common.feature.messages.composer.MessageComposerController
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.DefaultUserLookupHandler
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
+import io.getstream.chat.android.ui.common.helper.internal.AttachmentStorageHelper.Companion.EXTRA_SOURCE_URI
 import io.getstream.chat.android.ui.common.state.messages.Edit
 import io.getstream.chat.android.ui.common.state.messages.MessageMode
 import io.getstream.chat.android.ui.common.state.messages.Reply
@@ -71,6 +72,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.io.File
 
 @ExperimentalCoroutinesApi
 @ExtendWith(TestCoroutineExtension::class)
@@ -157,6 +159,36 @@ internal class MessageComposerViewModelTest {
             captor.firstValue.attachments.size `should be equal to` 2
             viewModel.messageComposerState.value.attachments.size `should be equal to` 0
         }
+
+    @Test
+    fun `Given picked attachments When sending the message Should not send their source URI`() = runTest {
+        val chatClient: ChatClient = mock()
+        val viewModel = Fixture(chatClient = chatClient)
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenChannelState()
+            .givenSendMessage()
+            .get()
+        val upload = File("video.mp4")
+
+        viewModel.addAttachments(
+            listOf(
+                Attachment(upload = upload, extraData = mapOf(EXTRA_SOURCE_URI to "uri:1", "duration" to 3.0)),
+                Attachment(upload = upload, extraData = mapOf(EXTRA_SOURCE_URI to "uri:2")),
+            ),
+        )
+        viewModel.sendMessage()
+
+        val captor = argumentCaptor<Message>()
+        verify(chatClient).sendMessage(
+            channelType = eq("messaging"),
+            channelId = eq("123"),
+            message = captor.capture(),
+            isRetrying = eq(false),
+        )
+        captor.firstValue.attachments.map { it.extraData } `should be equal to` listOf(mapOf("duration" to 3.0), emptyMap())
+        captor.firstValue.attachments.map { it.upload } `should be equal to` listOf(upload, upload)
+    }
 
     @Test
     fun `Given message composer When selecting attachments and deselecting them Should display the correct number of selected attachments`() =

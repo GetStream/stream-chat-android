@@ -76,6 +76,7 @@ import io.getstream.chat.android.models.Role
 import io.getstream.chat.android.models.ScheduledMessage
 import io.getstream.chat.android.models.ScheduledMessageFailure
 import io.getstream.chat.android.models.ScheduledMessageStatus
+import io.getstream.chat.android.models.SearchAllSectionError
 import io.getstream.chat.android.models.SearchWarning
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
@@ -168,6 +169,7 @@ import io.getstream.chat.android.network.models.Command as CommandDto
 import io.getstream.chat.android.network.models.FileUploadConfig as UploadConfigDto
 import io.getstream.chat.android.network.models.Role as RoleDto
 import io.getstream.chat.android.network.models.ScheduledMessageStatus as ScheduledMessageStatusDto
+import io.getstream.chat.android.network.models.SearchAllSectionError as SearchAllSectionErrorResponse
 import io.getstream.chat.android.network.models.SearchWarning as SearchWarningResponse
 import io.getstream.chat.android.network.models.ThreadParticipant as ThreadParticipantDto
 import io.getstream.chat.android.network.models.UserGroupMember as UserGroupMemberDto
@@ -1085,7 +1087,7 @@ internal class DomainMapping(
 
     internal fun ChannelMemberResponse.toDomain(): Member =
         Member(
-            user = user?.toDomain() ?: User(id = userId),
+            user = user?.toDomain() ?: userTransformer.transform(User(id = userId)),
             createdAt = createdAt,
             updatedAt = updatedAt,
             isInvited = invited,
@@ -1652,6 +1654,14 @@ internal class DomainMapping(
     )
 
     /**
+     * Transforms [SearchAllSectionErrorResponse] to [SearchAllSectionError].
+     */
+    internal fun SearchAllSectionErrorResponse.toDomain(): SearchAllSectionError = SearchAllSectionError(
+        code = SearchAllSectionError.Code(code.value),
+        message = message,
+    )
+
+    /**
      * Transforms [ThreadStateResponse] into [Thread], or null when it lacks the parent message or the last
      * message date the domain thread requires.
      */
@@ -1708,7 +1718,7 @@ internal class DomainMapping(
      * Transforms [ThreadParticipantDto] into [ThreadParticipant]
      */
     internal fun ThreadParticipantDto.toDomain(): ThreadParticipant = ThreadParticipant(
-        user = user?.toDomain() ?: User(id = userId.orEmpty()),
+        user = user?.toDomain() ?: userTransformer.transform(User(id = userId.orEmpty())),
         lastThreadMessageAt = lastThreadMessageAt,
     )
 
@@ -1761,13 +1771,22 @@ internal class DomainMapping(
      * Transforms the generated [ScheduledMessageResponse] into a domain [ScheduledMessage]. Its content becomes a
      * [Message] with the ID, channel, author and update date of the scheduled message, created at its scheduled date,
      * and the declared fields a message request sends back from [Message.extraData] kept there, so the message can be
-     * passed back to an edit as it is.
+     * passed back to an edit as it is. [Message.replyTo] is the quoted message, when the server sends it: it does not
+     * when the quoted message is gone, the user can't see it, or the server could not read it.
      */
     internal fun ScheduledMessageResponse.toDomain(): ScheduledMessage = ScheduledMessage(
         id = id,
         cid = cid,
         channel = channel?.let {
-            ChannelInfo(cid = it.cid, id = it.id, type = it.type, name = it.name, image = it.image)
+            ChannelInfo(
+                cid = it.cid,
+                id = it.id,
+                type = it.type,
+                memberCount = it.memberCount ?: 0,
+                name = it.name,
+                image = it.image,
+                members = it.members.map { member -> member.toDomain() },
+            )
         },
         message = message.toDomain(
             id = id,
@@ -1802,6 +1821,7 @@ internal class DomainMapping(
         parentId = parentId,
         showInChannel = showInChannel ?: false,
         replyMessageId = quotedMessageId,
+        replyTo = quotedMessage?.toDomain(),
         attachments = attachments.orEmpty().map { it.toDomain() },
         mentionedUsersIds = mentionedUsers.orEmpty(),
         mentionedHere = mentionedHere ?: false,

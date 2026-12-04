@@ -38,6 +38,7 @@ import io.getstream.chat.android.client.internal.state.plugin.logic.querychannel
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.parser2.SyncedEvents
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.client.query.CreateChannelParams
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.sync.SyncState
@@ -304,7 +305,7 @@ internal class SyncManager(
                 val sync = Any()
                 activeSync.value = sync
                 syncScope.launch {
-                    onConnectionEstablished(currentUserId, sync)
+                    onConnectionEstablished(currentUserId, sync, event)
                     // Children of this job, so a cancelled reconnect starts none of them.
                     supervisorScope {
                         launch { syncOfflineDraftMessages() }
@@ -347,7 +348,7 @@ internal class SyncManager(
      * Handles connection recover in the SDK.
      * This method will sync the data, retry failed entities, update channels data, etc.
      */
-    private suspend fun onConnectionEstablished(userId: String, sync: Any) {
+    private suspend fun onConnectionEstablished(userId: String, sync: Any, connectedEvent: ConnectedEvent) {
         logger.i { "[onConnectionEstablished] >>> userId: $userId, isFirstConnect: $isFirstConnect" }
         try {
             val online = clientState.isOnline
@@ -361,12 +362,19 @@ internal class SyncManager(
                 logger.v { "[onConnectionEstablished] syncState: ${syncState.value?.stringify()}" }
                 updateAllReadStateForDate(userId, currentDate = Date(now()))
             }
+            // Without a checkpoint, the next reconnect would ask only for the events sent after it. Stored before the
+            // recovery, which a disconnect can cut short.
+            val hadCheckpoint = syncState.value?.lastSyncedAt != null
+            if (!hadCheckpoint) {
+                updateLastSyncedDate(connectedEvent.createdAt, connectedEvent.rawCreatedAt)
+            }
             if (isAutomaticSyncOnReconnectEnabled) {
                 logger.i { "[onConnectionEstablished] performing sync and restoring active channels" }
                 // The first connect does not refresh the grouped lists, so it has no kept pages to watch again.
                 val outcome = performSync(
                     watch = !isFirstConnect.get() && groupedListsWatch(),
                     groupedListsFirst = true,
+                    cursorCoversGap = hadCheckpoint,
                 )
                 restoreActiveChannels(
                     syncedCids = outcome.syncedCids,
@@ -406,8 +414,13 @@ internal class SyncManager(
     /**
      * @param groupedListsFirst Whether the channels of grouped lists go first, so the cap on the request covers them. A
      * grouped list keeps its loaded pages after a reconnect only when the request covered them.
+     * @param cursorCoversGap Whether the stored checkpoint predates the disconnect, so it covers the offline gap.
      */
-    private suspend fun performSync(watch: Boolean, groupedListsFirst: Boolean): SyncOutcome {
+    private suspend fun performSync(
+        watch: Boolean,
+        groupedListsFirst: Boolean,
+        cursorCoversGap: Boolean = true,
+    ): SyncOutcome {
         logger.i { "[performSync] watch: $watch, groupedListsFirst: $groupedListsFirst" }
         val groupedCids = if (groupedListsFirst) groupedListCidsToSync() else emptyList()
         val cids = (groupedCids + activeChannelCidsToSync()).distinct().ifEmpty {
@@ -415,7 +428,7 @@ internal class SyncManager(
             repos.selectSyncState(currentUserId)?.activeChannelIds.orEmpty().withoutPlaceholders()
         }
         return mutex.withLock {
-            performSync(cids, watch)
+            performSync(cids, watch, cursorCoversGap)
         }
     }
 
@@ -467,21 +480,28 @@ internal class SyncManager(
     /**
      * Requests the events of [cids] since the last sync and emits them. When the events cannot be replayed, the watched
      * channels are refreshed with `queryChannels` instead.
+     *
+     * @param cursorCoversGap Whether the stored checkpoint predates the disconnect. When it doesn't, no channel
+     * counts as synced.
      */
     @VisibleForTesting
-    internal suspend fun performSync(cids: List<String>, watch: Boolean = false): SyncOutcome {
+    internal suspend fun performSync(
+        cids: List<String>,
+        watch: Boolean = false,
+        cursorCoversGap: Boolean = true,
+    ): SyncOutcome {
         logger.d { "[performSync] cids.size: ${cids.size}, watch: $watch" }
         if (cids.isEmpty()) {
             logger.w { "[performSync] rejected (cids is empty)" }
             return SyncOutcome()
         }
         val syncState = syncState.value ?: repos.selectSyncState(currentUserId)
-        val lastSyncAt = syncState?.lastSyncedAt ?: Date(now())
+        val lastSyncAt = syncState?.lastSyncedAt ?: serverClockOffset.estimatedServerTime()
         val rawLastSyncAt = syncState?.rawLastSyncedAt
         logger.v { "[performSync] lastSyncAt: $lastSyncAt, rawLastSyncAt: $rawLastSyncAt" }
         if (lastSyncAt.exceedsMaxSyncAge()) {
             logger.i { "[performSync] skipping sync; lastSyncAt ($lastSyncAt) is older than $SYNC_MAX_AGE_DAYS days" }
-            updateLastSyncedDate(latestEventDate = Date(now()), rawLatestEventDate = null)
+            updateLastSyncedDate(latestEventDate = serverClockOffset.estimatedServerTime(), rawLatestEventDate = null)
             return SyncOutcome()
         }
         val cappedCids = cids.take(SYNC_MAX_CIDS)
@@ -503,15 +523,14 @@ internal class SyncManager(
         }
         val sortedEvents = result.value.events.sortedBy { it.createdAt }
         logger.v { "[performSync] succeed; events.size: ${sortedEvents.size}" }
-        val syncedCids = syncedCids(cappedCids, result.value, hasCursor = syncState?.lastSyncedAt != null)
+        val hasCursor = cursorCoversGap && syncState?.lastSyncedAt != null
+        val syncedCids = syncedCids(cappedCids, result.value, hasCursor)
 
         if (sortedEvents.size > eventReplayMaxCount) {
             return SyncOutcome(refreshedCids = skipEventReplay(sortedEvents, cappedCids))
         }
 
         val latestEvent = sortedEvents.lastOrNull()
-        val latestEventDate = latestEvent?.createdAt ?: Date(now())
-        val rawLatestEventDate = latestEvent?.rawCreatedAt
         sortedEvents.forEach {
             if (it is MarkAllReadEvent) {
                 logger.v { "[performSync] found MarkAllReadEvent (in ${sortedEvents.size} events)" }
@@ -520,8 +539,8 @@ internal class SyncManager(
         }
         when {
             sortedEvents.isEmpty() -> logger.w { "[performSync] rejected (no events to emit)" }
-            sameInstant(rawLastSyncAt, rawLatestEventDate) ->
-                logger.w { "[performSync] rejected (rawLatestEventDate equals to rawLastSyncAt)" }
+            sameInstant(rawLastSyncAt, latestEvent?.rawCreatedAt) ->
+                logger.w { "[performSync] rejected (the latest event is at rawLastSyncAt)" }
             else -> {
                 events.emit(sortedEvents)
                 // The emission swallows a cancellation, and a replay that was cut short must be requested again.
@@ -529,8 +548,9 @@ internal class SyncManager(
                 logger.v { "[performSync] events emission completed" }
             }
         }
-        // Stored after the replay, so events that were not applied are requested again by the next sync.
-        updateLastSyncedDate(latestEventDate, rawLatestEventDate)
+        // Stored after the replay, so events that were not applied are requested again by the next sync. Without an
+        // event the checkpoint stays: the device clock can run ahead of the server's and skip the next window's events.
+        latestEvent?.let { updateLastSyncedDate(it.createdAt, it.rawCreatedAt) }
         return SyncOutcome(syncedCids = syncedCids)
     }
 
@@ -550,7 +570,7 @@ internal class SyncManager(
             logger.e { "[skipRefusedEventRange] fallback refresh failed, keeping lastSyncedAt: ${refresh.error}" }
             return refresh.refreshedCids
         }
-        updateLastSyncedDate(latestEventDate = Date(now()), rawLatestEventDate = null)
+        updateLastSyncedDate(latestEventDate = serverClockOffset.estimatedServerTime(), rawLatestEventDate = null)
         return refresh.refreshedCids
     }
 
@@ -591,10 +611,9 @@ internal class SyncManager(
     }
 
     /**
-     * Store the date of the latest events sync.
-     * The date should be updated whenever the sync endpoint returns a successful response.
+     * Stores the sync checkpoint: the server time the next sync requests events from.
      *
-     * @param latestEventDate The date of the last event returned by the sync endpoint.
+     * @param latestEventDate The date of the last event returned by the sync endpoint, or another server time.
      */
     private suspend fun updateLastSyncedDate(latestEventDate: Date, rawLatestEventDate: String?) {
         logger.d { "[updateLastSyncedDate] latestEventDate: $latestEventDate, rawLatestEventDate: $rawLatestEventDate" }
@@ -619,16 +638,18 @@ internal class SyncManager(
             return
         }
         logger.d { "[updateAllReadStateForDate] userId: $userId, currentDate: $currentDate" }
-        val syncState = repos.selectSyncState(userId)?.let { selectedState ->
-            logger.v {
-                "[updateAllReadStateForDate] selectedState.activeCids.zie: ${selectedState.activeChannelIds.size}"
-            }
-            when (selectedState.markedAllReadAt?.before(currentDate)) {
-                true -> selectedState.copy(markedAllReadAt = currentDate).also { newState ->
-                    repos.insertSyncState(newState)
+        val syncState = repos.write {
+            repos.selectSyncState(userId)?.let { selectedState ->
+                logger.v {
+                    "[updateAllReadStateForDate] selectedState.activeCids.zie: ${selectedState.activeChannelIds.size}"
                 }
+                when (selectedState.markedAllReadAt?.before(currentDate)) {
+                    true -> selectedState.copy(markedAllReadAt = currentDate).also { newState ->
+                        repos.insertSyncState(newState)
+                    }
 
-                else -> selectedState
+                    else -> selectedState
+                }
             }
         } ?: SyncState(userId)
         setSyncState(syncState)
@@ -660,26 +681,32 @@ internal class SyncManager(
         rescueStuckInProgress("channels") {
             val cids = repos.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)
             logger.d { "[rescueEntitiesStuckInProgress] cids.size: ${cids.size}" }
+            // A write for each, so one that fails keeps the ones before it handed back.
             cids.forEach { cid ->
-                val channel = repos.selectChannel(cid) ?: return@forEach
-                repos.insertChannel(channel.copy(syncStatus = SyncStatus.SYNC_NEEDED))
+                repos.write {
+                    repos.selectChannel(cid)?.let { repos.insertChannel(it.copy(syncStatus = SyncStatus.SYNC_NEEDED)) }
+                }
             }
         }
         rescueStuckInProgress("messages") {
-            // An old delete left in progress almost always reached the backend and lost only its result, and the
-            // retry would just remove it locally. A delete for the current user has no local date to tell its age.
-            repos.markDeletesInProgressAsCompleted(deletedBefore = Date(now() - syncMaxThreshold.millis))
-            val messageIds = repos.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)
-            logger.d { "[rescueEntitiesStuckInProgress] messageIds.size: ${messageIds.size}" }
-            // Status only, since every insert of a deleted message is dropped
-            messageIds.forEach { id -> repos.updateMessageSyncStatus(id, SyncStatus.SYNC_NEEDED) }
+            repos.write {
+                // An old delete left in progress almost always reached the backend and lost only its result, and the
+                // retry would just remove it locally. A delete for the current user has no local date to tell its age.
+                repos.markDeletesInProgressAsCompleted(deletedBefore = Date(now() - syncMaxThreshold.millis))
+                val messageIds = repos.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)
+                logger.d { "[rescueEntitiesStuckInProgress] messageIds.size: ${messageIds.size}" }
+                // Status only, since every insert of a deleted message is dropped
+                messageIds.forEach { id -> repos.updateMessageSyncStatus(id, SyncStatus.SYNC_NEEDED) }
+            }
         }
         rescueStuckInProgress("reactions") {
             val reactionIds = repos.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)
             logger.d { "[rescueEntitiesStuckInProgress] reactionIds.size: ${reactionIds.size}" }
             reactionIds.forEach { id ->
-                val reaction = repos.selectReactionById(id) ?: return@forEach
-                repos.insertReaction(reaction.copy(syncStatus = SyncStatus.SYNC_NEEDED))
+                repos.write {
+                    repos.selectReactionById(id)
+                        ?.let { repos.insertReaction(it.copy(syncStatus = SyncStatus.SYNC_NEEDED)) }
+                }
             }
         }
     }
@@ -978,7 +1005,10 @@ internal class SyncManager(
             filter = Filters.`in`("cid", missingChannelIds.map(ChannelId::cid)),
             offset = 0,
             limit = missingChannelIds.size,
-        ).apply { presence = userPresence }
+        ).apply {
+            presence = userPresence
+            includeScheduledMessages = true
+        }
         logger.v { "[updateActiveChannels] request: $request" }
         when (val result = chatClient.queryChannelsInternal(request).await()) {
             is Result.Success -> updateFoundActiveChannels(missingChannelIds, result.value.channels)
@@ -994,10 +1024,10 @@ internal class SyncManager(
         foundChannels.forEach { channel ->
             ChannelId.fromTypeAndId(channel.type, channel.id)
                 ?.let(logicRegistry::channel)
-                ?.updateDataForChannel(channel, channel.messages.size)
+                ?.updateDataForChannel(channel, channel.messages.size, fromServer = true)
         }
         mutableGlobalState.updateChannelDrafts(foundChannels)
-        repos.storeStateForChannels(foundChannels)
+        repos.write { repos.storeStateForChannels(foundChannels) }
         val foundCids = foundChannels.mapTo(mutableSetOf(), Channel::cid)
         val stillMissingChannelIds = requestedIds.filterNot { it.cid in foundCids }
         logger.v { "[updateActiveChannels] stillMissingCids.size: ${stillMissingChannelIds.size}" }
@@ -1065,7 +1095,10 @@ internal class SyncManager(
                 filter = Filters.`in`("cid", batch),
                 offset = 0,
                 limit = batch.size,
-            ).apply { presence = userPresence }
+            ).apply {
+                presence = userPresence
+                includeScheduledMessages = true
+            }
             logger.v { "[refreshActiveWatchedChannels] request: $request" }
             chatClient.queryChannelsInternal(request)
                 .await()
@@ -1078,10 +1111,10 @@ internal class SyncManager(
                     foundChannels.forEach { channel ->
                         ChannelId.fromTypeAndId(channel.type, channel.id)
                             ?.let(logicRegistry::channel)
-                            ?.updateDataForChannel(channel, channel.messages.size)
+                            ?.updateDataForChannel(channel, channel.messages.size, fromServer = true)
                     }
                     mutableGlobalState.updateChannelDrafts(foundChannels)
-                    repos.storeStateForChannels(foundChannels)
+                    repos.write { repos.storeStateForChannels(foundChannels) }
                     foundChannels.mapTo(refreshedCids, Channel::cid)
                 }
             // Stop at the first failure: the remaining requests would be spent on a refresh the
@@ -1118,7 +1151,7 @@ internal class SyncManager(
             val channel = repos.selectChannel(cid) ?: return@forEach
             val result = if (channel.createdAt.exceedsSyncThreshold()) {
                 logger.w { "[retryChannels] outdated channel($cid)" }
-                repos.deleteChannel(cid)
+                repos.write { repos.deleteChannel(cid) }
                 uncreatedCids += cid
                 discardedCids += cid
                 Result.Success(Unit)
@@ -1126,7 +1159,7 @@ internal class SyncManager(
                 logger.v { "[retryChannels] sending channel($cid)" }
                 val params = CreateChannelParams(
                     members = channel.members.map { member ->
-                        MemberData(member.getUserId(), extraData = member.extraData)
+                        MemberData(member.getUserId(), extraData = member.extraData, channelRole = member.channelRole)
                     },
                     extraData = channel.extraData,
                 )
@@ -1139,8 +1172,10 @@ internal class SyncManager(
                 if (retriedCid != cid) {
                     // The create stores and replaces the placeholder regenerated from the members, so one stored with
                     // another member order is renamed first, or it would be left behind next to the regenerated one
-                    repos.insertChannel(channel.copy(id = retriedCid.substringAfter(':')))
-                    repos.replacePlaceholderChannel(cid, retriedCid)
+                    repos.write {
+                        repos.insertChannel(channel.copy(id = retriedCid.substringAfter(':')))
+                        repos.replacePlaceholderChannel(cid, retriedCid)
+                    }
                 }
                 // The server rejects the placeholder id, so it resolves the distinct channel from the members
                 val channelId = if (isPlaceholder) "" else channel.id
@@ -1308,7 +1343,7 @@ internal class SyncManager(
 
     private suspend fun markMessageAsFailed(message: Message): Result<Unit> = try {
         val failed = message.copy(syncStatus = SyncStatus.FAILED_PERMANENTLY, updatedLocallyAt = Date(now()))
-        repos.insertMessage(failed)
+        repos.write { repos.insertMessage(failed) }
         logicRegistry.channelFromMessage(failed)?.upsertMessage(failed)
         logicRegistry.getActiveQueryThreadsLogic().forEach { it.upsertMessage(failed) }
         logicRegistry.threadFromMessage(failed)?.upsertMessage(failed)
@@ -1357,7 +1392,7 @@ internal class SyncManager(
             logger.w { "[retryDeletionOfMessageWithSyncedAttachments] outdated deleting($id)" }
             removeMessage(message).await()
         } else {
-            channelClient.deleteMessage(message.id).await()
+            channelClient.deleteMessage(message.id, hard = repos.selectIsHardDelete(id)).await()
         }
     }
 
@@ -1398,12 +1433,16 @@ internal class SyncManager(
             try {
                 logger.d { "[removeReaction] reaction.id: ${reaction.id}" }
                 // A dropped deletion leaves its message alone: the reaction is still on the server.
-                if (reaction.deletedAt == null) {
-                    removeReactionFromState(reaction)
-                    repos.selectMessage(reaction.messageId)?.let { repos.insertMessage(it.removeMyReaction(reaction)) }
+                val onMessage = reaction.deletedAt == null
+                if (onMessage) removeReactionFromState(reaction)
+                // One write, so a failure leaves the row for the next sync to drop again.
+                repos.write {
+                    if (onMessage) {
+                        repos.selectMessage(reaction.messageId)
+                            ?.let { repos.insertMessage(it.removeMyReaction(reaction)) }
+                    }
+                    repos.deleteReaction(reaction)
                 }
-                // Deleted last, so a failure above leaves the row for the next sync to drop again.
-                repos.deleteReaction(reaction)
                 logger.v { "[removeReaction] completed: ${reaction.id}" }
                 Result.Success(Unit)
             } catch (e: Throwable) {
@@ -1430,7 +1469,7 @@ internal class SyncManager(
         return CoroutineCall(syncScope) {
             try {
                 logger.d { "[removeMessage] message.id: ${message.id}" }
-                repos.deleteChannelMessage(message)
+                repos.write { repos.deleteChannelMessage(message) }
                 logicRegistry.channelFromMessage(message)?.deleteMessage(message)
                 logicRegistry.getActiveQueryThreadsLogic().forEach { it.deleteMessage(message) }
                 logicRegistry.threadFromMessage(message)?.deleteMessage(message)

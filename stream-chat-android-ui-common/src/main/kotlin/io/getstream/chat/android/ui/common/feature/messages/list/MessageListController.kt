@@ -245,6 +245,9 @@ public class MessageListController(
     private val showUnreadButtonState = MutableStateFlow(true)
     private var lastProcessedReadMessageId: String? = null
     private var lastProcessedReadAt: Date? = null
+
+    @Volatile
+    private var isMarkUnreadPending = false
     private val originalTranslationsStore by lazy { MessageOriginalTranslationsStore.forChannel(cid) }
 
     /**
@@ -643,11 +646,13 @@ public class MessageListController(
             showUnreadButtonState,
             channelState.filterNotNull(),
             channelState.filterNotNull().flatMapLatest { it.read },
-        ) { shouldShowButton, channel, read ->
+            channelState.filterNotNull().flatMapLatest { it.loadedFromServer },
+        ) { shouldShowButton, channel, read, loadedFromServer ->
             computeUnreadLabel(
                 channelUserRead = read,
                 channel = channel,
                 shouldShowButton = shouldShowButton,
+                loadedFromServer = loadedFromServer,
             )
         }.launchIn(scope)
     }
@@ -664,12 +669,20 @@ public class MessageListController(
         channelUserRead: ChannelUserRead?,
         channel: ChannelState,
         shouldShowButton: Boolean,
+        loadedFromServer: Boolean,
     ) {
         channelUserRead
             ?.takeIf { !isStartedForThread }
             ?.takeIf { it.lastReadMessageId != null }
             ?.takeIf { it.movesUnreadBoundary() }
             ?.let { read ->
+                // The server answers a mark read from this list with a read state at the newest message it had, often
+                // together with messages that arrived since. Those arrived while the channel was open, so no label.
+                if (!isMarkUnreadPending && read.isAtOrAfterLastSeenMessage(channel.messages.value)) {
+                    lastProcessedReadMessageId = read.lastReadMessageId
+                    lastProcessedReadAt = read.lastRead
+                    return@let
+                }
                 // Delegate to the calculator for the complex unread label logic
                 val unreadLabel = unreadLabelCalculator.calculateUnreadLabel(
                     channelUserRead = read,
@@ -678,19 +691,33 @@ public class MessageListController(
                     shouldShowButton = shouldShowButton,
                 )
 
-                if (unreadLabel != null) {
-                    // Marking the read state as processed only on a produced label keeps the
-                    // recalculation open while the reason for a null result is transient, for
-                    // example a message list that has not loaded yet.
+                // A read state with unread messages but no label stays unprocessed, because the
+                // reason can be transient, for example a message list that has not loaded yet.
+                // One with nothing unread is processed, so messages that arrive while the channel
+                // is open only raise the count on this boundary and never produce a label. Only
+                // once loaded from the server, though: a stale cached read can say nothing is
+                // unread at the same boundary where the server then reports unread messages.
+                if (unreadLabel != null || (read.unreadMessages == 0 && loadedFromServer)) {
                     lastProcessedReadMessageId = read.lastReadMessageId
                     lastProcessedReadAt = read.lastRead
+                }
+                if (unreadLabel != null) {
                     unreadLabelState.value = unreadLabel
                 }
             }
     }
 
     /**
-     * Whether this read state moves the unread boundary since the last produced label.
+     * Whether this read state's last read message is the newest message this list marked read, or a newer one.
+     */
+    private fun ChannelUserRead.isAtOrAfterLastSeenMessage(messages: List<Message>): Boolean {
+        val lastSeenIndex = messages.indexOfFirst { it.id == lastSeenChannelMessageId }
+        val lastReadIndex = messages.indexOfFirst { it.id == lastReadMessageId }
+        return lastSeenIndex != -1 && lastReadIndex >= lastSeenIndex
+    }
+
+    /**
+     * Whether this read state moves the unread boundary since the last processed read state.
      *
      * Marking a message unread moves [ChannelUserRead.lastRead] back to the previous message, and
      * can keep [ChannelUserRead.lastReadMessageId] when that message was already the last read one,
@@ -1900,6 +1927,7 @@ public class MessageListController(
                     channelUserRead = channel.read.value,
                     channel = channel,
                     shouldShowButton = showUnreadButtonState.value,
+                    loadedFromServer = channel.loadedFromServer.value,
                 )
             }
             markChannelAsRead()
@@ -1913,6 +1941,7 @@ public class MessageListController(
         !(isMine(currentUserId) && isLocalOnly()) && !silent && !shadowed && deletedAt == null
 
     private fun markChannelAsRead() {
+        isMarkUnreadPending = false
         val (channelType, channelId) = cid.cidToTypeAndId()
         chatClient.markRead(channelType, channelId).enqueue(
             onError = { error ->
@@ -1977,6 +2006,7 @@ public class MessageListController(
         cid.cidToTypeAndId().let { (channelType, channelId) ->
             val call = when (val mode = mode.value) {
                 is MessageMode.Normal -> {
+                    isMarkUnreadPending = true
                     chatClient.markUnread(channelType, channelId, messageId = message.id)
                 }
 
@@ -1987,6 +2017,7 @@ public class MessageListController(
             call.enqueue { response ->
                 onResult(response)
                 if (response is Result.Failure) {
+                    isMarkUnreadPending = false
                     onActionResult(response.value) {
                         ErrorEvent.MarkUnreadError(it)
                     }
