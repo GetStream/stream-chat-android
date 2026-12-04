@@ -35,6 +35,7 @@ import io.getstream.chat.android.compose.ui.theme.VoiceTranscriptContentParams
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import org.junit.Rule
@@ -51,7 +52,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     @Test
     fun `a transcript that fits shows in full`() {
-        setContent(VoiceTranscript(text = "Running late."))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late."))
 
         composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
         composeTestRule.onNodeWithText(VIEW_FULL).assertDoesNotExist()
@@ -60,7 +61,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     @Test
     fun `a long transcript shows its start and opens in full in a sheet`() {
         val text = "word ".repeat(100).trim()
-        setContent(VoiceTranscript(text = text))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = text))
 
         composeTestRule.onNodeWithText(text).assertDoesNotExist()
         composeTestRule.onNodeWithText(text.transcriptPreview()!!).assertIsDisplayed()
@@ -77,7 +78,14 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         composeTestRule.setContent {
             ChatTheme {
                 FullTranscriptSheetHost {
-                    if (showMessage) VoiceRecording(VoiceTranscript(text = text))
+                    if (showMessage) {
+                        VoiceRecording(
+                            VoiceTranscript(
+                                status = VoiceTranscriptStatus.COMPLETED,
+                                text = text,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -91,7 +99,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     @Test
     fun `an empty transcript shows that no speech was detected`() {
-        setContent(VoiceTranscript(text = ""))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = ""))
 
         composeTestRule.onNodeWithText("No speech detected").assertIsDisplayed()
     }
@@ -106,14 +114,14 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     @Test
     fun `a transcript with an unknown status shows its text`() {
-        setContent(VoiceTranscript(text = "Running late.", status = VoiceTranscriptStatus.UNKNOWN))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.UNKNOWN, text = "Running late."))
 
         composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
     }
 
     @Test
     fun `a failed transcript shows it is unavailable`() {
-        setContent(VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.FAILED, error = VoiceTranscriptError.UNAVAILABLE))
 
         composeTestRule.onNodeWithText("Transcript unavailable").assertIsDisplayed()
     }
@@ -127,7 +135,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
             }
         }
 
-        setContent(VoiceTranscript(text = "Running late."), factory)
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late."), factory)
 
         composeTestRule.onNodeWithText("Custom: Running late.").assertIsDisplayed()
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
@@ -142,7 +150,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
                 Text("Custom sheet: ${params.text.length}")
             }
         }
-        setContent(VoiceTranscript(text = text), factory)
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = text), factory)
 
         composeTestRule.onNodeWithText(VIEW_FULL).performClick()
 

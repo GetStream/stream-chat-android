@@ -80,6 +80,7 @@ import io.getstream.chat.android.models.Attachment.UploadState
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.previewdata.PreviewAttachmentData
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
@@ -445,6 +446,7 @@ internal fun AudioRecordAttachmentContentItemTranscripts() {
         AudioRecordAttachmentContentItem(
             attachment = recording.copy(
                 voiceTranscript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
                     text = "Quick update on the Friday brief: I moved the review to 3pm and added the pricing " +
                         "section. Can you take another look before then? I'll also send the revised numbers tonight.",
                     languages = listOf(TranscriptLanguage("en")),
@@ -453,13 +455,21 @@ internal fun AudioRecordAttachmentContentItemTranscripts() {
             playerState = playerState,
         )
         AudioRecordAttachmentContentItem(
-            attachment = recording.copy(voiceTranscript = VoiceTranscript(text = "")),
+            attachment = recording.copy(
+                voiceTranscript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.COMPLETED,
+                    text = "",
+                ),
+            ),
             playerState = playerState,
             isMine = true,
         )
         AudioRecordAttachmentContentItem(
             attachment = recording.copy(
-                voiceTranscript = VoiceTranscript(error = "unavailable", status = VoiceTranscriptStatus.FAILED),
+                voiceTranscript = VoiceTranscript(
+                    status = VoiceTranscriptStatus.FAILED,
+                    error = VoiceTranscriptError.UNAVAILABLE,
+                ),
             ),
             playerState = playerState,
         )
@@ -471,7 +481,7 @@ internal fun AudioRecordAttachmentContentItemLongTranscript() {
     AudioRecordAttachmentContentItem(
         attachment = PreviewAttachmentData.attachmentAudioRecording1.copy(
             assetUrl = PreviewAudioAssetUrl,
-            voiceTranscript = VoiceTranscript(text = PreviewLongTranscript),
+            voiceTranscript = VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = PreviewLongTranscript),
         ),
         playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
         isMine = true,
