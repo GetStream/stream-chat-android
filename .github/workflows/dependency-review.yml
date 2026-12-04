@@ -11,10 +11,14 @@ jobs:
     name: Dependency Review
     runs-on:
       group: github-public-amd64
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Dependency Review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           show-openssf-scorecard: true
           warn-on-openssf-scorecard-level: 3
+          # Wait for the Gradle dependencies of this pull request, which the Dependency Submission workflow submits.
+          # Pull requests from forks and from Dependabot cannot submit, so there is nothing to wait for.
+          retry-on-snapshot-warnings: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+          retry-on-snapshot-warnings-timeout: 600
