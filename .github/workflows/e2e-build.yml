@@ -53,9 +53,9 @@ jobs:
         with:
           # A PR merge commit and its base, to diff them. A merge queue entry can stack several pull requests on its base.
           fetch-depth: ${{ github.event_name == 'merge_group' && 50 || 2 }}
-      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
-      - uses: GetStream/android-ci-actions/actions/enable-kvm@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
+      - uses: GetStream/android-ci-actions/actions/setup-java@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
+      - uses: GetStream/android-ci-actions/actions/enable-kvm@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
+      - uses: GetStream/android-ci-actions/actions/setup-ruby@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
       # Only pushes to develop save a new cache; every other run restores the latest one.
       - name: Restore Gradle cache
         id: gradle_cache

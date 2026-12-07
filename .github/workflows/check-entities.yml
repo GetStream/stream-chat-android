@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: GetStream/android-ci-actions/actions/setup-java@43fd2c3ad51daa8cfe12a2cd4b30a71645372c62 # main
+      - uses: GetStream/android-ci-actions/actions/setup-java@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
       - name: Find touched DB Entities
         id: touchedEntities
         continue-on-error: true
