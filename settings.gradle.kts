@@ -25,7 +25,12 @@ pluginManagement {
 		// Fallback for the rest of the dependencies
 		mavenCentral()
 
-		maven("https://stream-io-repo.com")
+		maven("https://stream-io-repo.com") {
+			content {
+				// Subgroups too: a convention plugin's marker uses the plugin id as its group.
+				includeGroupAndSubgroups("io.getstream")
+			}
+		}
 	}
 	resolutionStrategy {
 		eachPlugin {
@@ -82,12 +87,6 @@ dependencyResolutionManagement {
 			}
 			mavenContent {
 				releasesOnly()
-			}
-		}
-
-		maven(url = "https://jitpack.io") {
-			content {
-				includeModule("com.github.jeziellago", "Markwon")
 			}
 		}
 
