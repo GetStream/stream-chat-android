@@ -42,5 +42,5 @@ jobs:
           # about the SDK.
           dependency-graph-include-configurations: releaseRuntimeClasspath|runtimeClasspath
           dependency-graph-exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'
-          # This job has its own cache entry, which nothing else would read.
-          cache-read-only: true
+          # Nothing else reads this job's cache, and caching loads Gradle's proprietary caching component.
+          cache-disabled: true
