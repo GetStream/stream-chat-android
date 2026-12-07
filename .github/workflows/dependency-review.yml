@@ -18,8 +18,7 @@ permissions:
 
 jobs:
   dependency-review:
-    # Not a release yet: this commit is the head of stream-build-conventions-android#121. Pin the release once it is out.
-    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@340d099583689290ca42c62c9dfa4e54512bf26b
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
     permissions:
       # The submission job needs it; the other two jobs of the workflow keep read access.
       contents: write
