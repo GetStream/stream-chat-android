@@ -70,8 +70,8 @@ private const val PreviewLength = 400
 internal val VoiceTranscript.hasResult: Boolean
     get() = when (status) {
         VoiceTranscriptStatus.PENDING -> false
-        VoiceTranscriptStatus.UNKNOWN -> !text.isNullOrBlank() || error != null
-        else -> true
+        VoiceTranscriptStatus.COMPLETED, VoiceTranscriptStatus.FAILED -> true
+        else -> !text.isNullOrBlank() || error != null
     }
 
 /**

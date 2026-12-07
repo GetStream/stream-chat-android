@@ -114,7 +114,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
 
     @Test
     fun `a transcript with an unknown status shows its text`() {
-        setContent(VoiceTranscript(status = VoiceTranscriptStatus.UNKNOWN, text = "Running late."))
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus("processing"), text = "Running late."))
 
         composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
     }
