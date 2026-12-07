@@ -23,7 +23,6 @@ import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.api2.model.dto.DownstreamFlagDto
 import io.getstream.chat.android.client.extensions.enrichWithCid
 import io.getstream.chat.android.client.extensions.internal.sortedByLastReply
-import io.getstream.chat.android.client.extensions.internal.voiceTranscriptErrorOf
 import io.getstream.chat.android.client.extensions.internal.voiceTranscriptStatusOf
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.core.internal.StreamHandsOff
@@ -95,6 +94,7 @@ import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
 import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField
@@ -1475,7 +1475,7 @@ internal class DomainMapping(
         status = voiceTranscriptStatusOf(status, error),
         text = text,
         languages = languages?.map { TranscriptLanguage(code = it.code) }.orEmpty(),
-        error = error?.let(::voiceTranscriptErrorOf),
+        error = error?.let(::VoiceTranscriptError),
     )
 
     /**

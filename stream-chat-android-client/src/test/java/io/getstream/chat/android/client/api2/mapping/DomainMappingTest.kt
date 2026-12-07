@@ -176,7 +176,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
-import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.Date
@@ -1369,7 +1368,7 @@ internal class DomainMappingTest {
     }
 
     @ParameterizedTest
-    @CsvSource("pending,PENDING", "completed,COMPLETED", "failed,FAILED", "processing,UNKNOWN")
+    @MethodSource("voiceTranscriptStatuses")
     fun `Attachment maps the voice transcript status`(wire: String, expected: VoiceTranscriptStatus) {
         val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
             voiceTranscript = AttachmentTranscriptResponse(status = wire),
@@ -1406,12 +1405,7 @@ internal class DomainMappingTest {
     }
 
     @ParameterizedTest
-    @CsvSource(
-        "too_large,TOO_LARGE",
-        "unsupported_format,UNSUPPORTED_FORMAT",
-        "unavailable,UNAVAILABLE",
-        "rate_limited,UNKNOWN",
-    )
+    @MethodSource("voiceTranscriptErrors")
     fun `Attachment maps the voice transcript error`(wire: String, expected: VoiceTranscriptError) {
         val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
             voiceTranscript = AttachmentTranscriptResponse(error = wire, status = "failed"),
@@ -2508,6 +2502,23 @@ internal class DomainMappingTest {
     }
 
     companion object {
+        // A value this version doesn't know is kept as the server sent it.
+        @JvmStatic
+        fun voiceTranscriptStatuses() = listOf(
+            Arguments.of("pending", VoiceTranscriptStatus.PENDING),
+            Arguments.of("completed", VoiceTranscriptStatus.COMPLETED),
+            Arguments.of("failed", VoiceTranscriptStatus.FAILED),
+            Arguments.of("processing", VoiceTranscriptStatus("processing")),
+        )
+
+        @JvmStatic
+        fun voiceTranscriptErrors() = listOf(
+            Arguments.of("too_large", VoiceTranscriptError.TOO_LARGE),
+            Arguments.of("unsupported_format", VoiceTranscriptError.UNSUPPORTED_FORMAT),
+            Arguments.of("unavailable", VoiceTranscriptError.UNAVAILABLE),
+            Arguments.of("rate_limited", VoiceTranscriptError("rate_limited")),
+        )
+
         @JvmStatic
         fun devicePushProviderArguments() = listOf(
             Arguments.of(PushProviderName.Apn, PushProvider.UNKNOWN),

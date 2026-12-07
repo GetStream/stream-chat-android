@@ -81,8 +81,8 @@ internal class AttachmentMapperTest {
                 VoiceTranscriptEntity(
                     text = it.text,
                     languages = it.languages.map { language -> language.code },
-                    error = it.error?.name?.lowercase(),
-                    status = it.status.name.lowercase(),
+                    error = it.error?.value,
+                    status = it.status.value,
                 )
             },
         )
@@ -145,8 +145,8 @@ internal class AttachmentMapperTest {
                 VoiceTranscriptEntity(
                     text = it.text,
                     languages = it.languages.map { language -> language.code },
-                    error = it.error?.name?.lowercase(),
-                    status = it.status.name.lowercase(),
+                    error = it.error?.value,
+                    status = it.status.value,
                 )
             },
         )

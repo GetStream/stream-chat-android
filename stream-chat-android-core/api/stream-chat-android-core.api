@@ -3402,24 +3402,40 @@ public final class io/getstream/chat/android/models/VoiceTranscript {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class io/getstream/chat/android/models/VoiceTranscriptError : java/lang/Enum {
+public final class io/getstream/chat/android/models/VoiceTranscriptError {
+	public static final field Companion Lio/getstream/chat/android/models/VoiceTranscriptError$Companion;
 	public static final field TOO_LARGE Lio/getstream/chat/android/models/VoiceTranscriptError;
 	public static final field UNAVAILABLE Lio/getstream/chat/android/models/VoiceTranscriptError;
-	public static final field UNKNOWN Lio/getstream/chat/android/models/VoiceTranscriptError;
 	public static final field UNSUPPORTED_FORMAT Lio/getstream/chat/android/models/VoiceTranscriptError;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lio/getstream/chat/android/models/VoiceTranscriptError;
-	public static fun values ()[Lio/getstream/chat/android/models/VoiceTranscriptError;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lio/getstream/chat/android/models/VoiceTranscriptError;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/models/VoiceTranscriptError;Ljava/lang/String;ILjava/lang/Object;)Lio/getstream/chat/android/models/VoiceTranscriptError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
-public final class io/getstream/chat/android/models/VoiceTranscriptStatus : java/lang/Enum {
+public final class io/getstream/chat/android/models/VoiceTranscriptError$Companion {
+}
+
+public final class io/getstream/chat/android/models/VoiceTranscriptStatus {
 	public static final field COMPLETED Lio/getstream/chat/android/models/VoiceTranscriptStatus;
+	public static final field Companion Lio/getstream/chat/android/models/VoiceTranscriptStatus$Companion;
 	public static final field FAILED Lio/getstream/chat/android/models/VoiceTranscriptStatus;
 	public static final field PENDING Lio/getstream/chat/android/models/VoiceTranscriptStatus;
-	public static final field UNKNOWN Lio/getstream/chat/android/models/VoiceTranscriptStatus;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lio/getstream/chat/android/models/VoiceTranscriptStatus;
-	public static fun values ()[Lio/getstream/chat/android/models/VoiceTranscriptStatus;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lio/getstream/chat/android/models/VoiceTranscriptStatus;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/models/VoiceTranscriptStatus;Ljava/lang/String;ILjava/lang/Object;)Lio/getstream/chat/android/models/VoiceTranscriptStatus;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/models/VoiceTranscriptStatus$Companion {
 }
 
 public final class io/getstream/chat/android/models/Vote : io/getstream/chat/android/models/querysort/ComparableFieldProvider {

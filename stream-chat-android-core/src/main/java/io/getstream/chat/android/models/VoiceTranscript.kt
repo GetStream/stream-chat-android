@@ -43,54 +43,64 @@ public data class VoiceTranscript(
 }
 
 /**
- * Where the transcription of a voice recording stands.
+ * Where the transcription of a voice recording stands. The server owns the values, so a [value] this version of the
+ * SDK doesn't know can arrive; compare with the constants and treat other values as unknown.
+ *
+ * @param value The status as the server sends it.
  */
-public enum class VoiceTranscriptStatus {
-    /**
-     * Queued or running. The result replaces it with `message.updated`. Set only for automatic transcription: a
-     * transcription requested on demand has no transcript until it finishes.
-     */
-    PENDING,
+@Immutable
+public data class VoiceTranscriptStatus(val value: String) {
 
-    /**
-     * Transcribed. [VoiceTranscript.text] is null or empty when the recording contains no speech.
-     */
-    COMPLETED,
+    public companion object {
+        /**
+         * Queued or running. The result replaces it with `message.updated`. Set only for automatic transcription: a
+         * transcription requested on demand has no transcript until it finishes.
+         */
+        @JvmField
+        public val PENDING: VoiceTranscriptStatus = VoiceTranscriptStatus("pending")
 
-    /**
-     * Not transcribed, and not tried again. [VoiceTranscript.error] says why.
-     */
-    FAILED,
+        /**
+         * Transcribed. [VoiceTranscript.text] is null or empty when the recording contains no speech.
+         */
+        @JvmField
+        public val COMPLETED: VoiceTranscriptStatus = VoiceTranscriptStatus("completed")
 
-    /**
-     * A status this version of the SDK does not know.
-     */
-    UNKNOWN,
+        /**
+         * Not transcribed, and not tried again. [VoiceTranscript.error] says why.
+         */
+        @JvmField
+        public val FAILED: VoiceTranscriptStatus = VoiceTranscriptStatus("failed")
+    }
 }
 
 /**
- * Why a voice recording could not be transcribed.
+ * Why a voice recording could not be transcribed. The server owns the values, so a [value] this version of the SDK
+ * doesn't know can arrive.
+ *
+ * @param value The reason as the server sends it.
  */
-public enum class VoiceTranscriptError {
-    /**
-     * The recording is larger than the maximum size supported.
-     */
-    TOO_LARGE,
+@Immutable
+public data class VoiceTranscriptError(val value: String) {
 
-    /**
-     * The audio format of the recording could not be decoded.
-     */
-    UNSUPPORTED_FORMAT,
+    public companion object {
+        /**
+         * The recording is larger than the maximum size supported.
+         */
+        @JvmField
+        public val TOO_LARGE: VoiceTranscriptError = VoiceTranscriptError("too_large")
 
-    /**
-     * The recording could not be transcribed for another reason.
-     */
-    UNAVAILABLE,
+        /**
+         * The audio format of the recording could not be decoded.
+         */
+        @JvmField
+        public val UNSUPPORTED_FORMAT: VoiceTranscriptError = VoiceTranscriptError("unsupported_format")
 
-    /**
-     * A reason this version of the SDK does not know.
-     */
-    UNKNOWN,
+        /**
+         * The recording could not be transcribed for another reason.
+         */
+        @JvmField
+        public val UNAVAILABLE: VoiceTranscriptError = VoiceTranscriptError("unavailable")
+    }
 }
 
 /**

@@ -85,6 +85,16 @@ internal class AttachmentVoiceTranscriptDatabaseTest {
     }
 
     @Test
+    fun `a status and an error this version doesn't know are read back as stored`() = runTest {
+        val transcript = VoiceTranscript(
+            status = VoiceTranscriptStatus("processing"),
+            error = VoiceTranscriptError("rate_limited"),
+        )
+
+        storeAndRead(transcript) shouldBeEqualTo transcript
+    }
+
+    @Test
     fun `no transcript is read back as none`() = runTest {
         storeAndRead(null) shouldBeEqualTo null
     }
