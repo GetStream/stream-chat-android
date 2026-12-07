@@ -2,19 +2,26 @@ name: Dependency Review
 
 on:
   pull_request:
+  # Pushes to develop only submit the Gradle dependencies, which is what Dependabot alerts read.
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  # Every commit on develop keeps its own run: a commit without a submitted list makes all Gradle dependencies of
+  # the next pull request look newly added. A pull request only needs its latest commit.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   dependency-review:
-    name: Dependency Review
-    runs-on:
-      group: github-public-amd64
-    timeout-minutes: 5
-    steps:
-      - name: Dependency Review
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          show-openssf-scorecard: true
-          warn-on-openssf-scorecard-level: 3
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
+    permissions:
+      # The submission job needs it; the other two jobs of the workflow keep read access.
+      contents: write
+    with:
+      # The sample apps, the test and benchmark modules and the metrics module are not published.
+      exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'
