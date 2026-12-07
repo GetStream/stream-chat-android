@@ -72,6 +72,8 @@ import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.streamcdn.image.StreamCdnCropImageMode
 import io.getstream.chat.android.models.streamcdn.image.StreamCdnResizeImageMode
+import io.getstream.chat.android.ui.common.images.resizing.NoOpStreamCdnImageResizer
+import io.getstream.chat.android.ui.common.images.resizing.StreamCdnImageResizer
 import io.getstream.chat.android.ui.common.images.resizing.StreamCdnImageResizing
 import io.getstream.chat.android.ui.common.utils.AttachmentConstants
 import io.getstream.chat.android.ui.common.utils.extensions.getDisplayableName
@@ -166,9 +168,7 @@ public class MediaGalleryPreviewActivity : AppCompatActivity() {
                     mediaGallery = intent.getParcelable(KeyConfig) ?: MediaGalleryConfig(),
                 ),
                 streamCdnImageResizing = streamCdnImageResizing,
-                // The resizer isn't serializable, so it's carried through the injector like the imageLoader rather
-                // than the launching Intent; falls back to the default 2MP resizer when nothing was installed.
-                streamCdnImageResizer = MediaGalleryInjector.streamCdnImageResizer ?: DefaultStreamCdnImageResizer,
+                streamCdnImageResizer = resolveStreamCdnImageResizer(intent),
             ) {
                 SetupEdgeToEdge()
 
@@ -416,6 +416,19 @@ public class MediaGalleryPreviewActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * Resolves the resizer installed by the launching screen. The resizer isn't serializable, so it's carried through
+     * the injector like the imageLoader rather than the Intent. When the process was recreated the injector is empty,
+     * so an opt-out recorded in the Intent is honoured before falling back to the default 2MP resizer.
+     */
+    private fun resolveStreamCdnImageResizer(intent: Intent?): StreamCdnImageResizer =
+        MediaGalleryInjector.streamCdnImageResizer
+            ?: if (intent?.getBooleanExtra(KeyStreamCdnImageResizerDisabled, false) == true) {
+                NoOpStreamCdnImageResizer
+            } else {
+                DefaultStreamCdnImageResizer
+            }
+
     // The typed platform getter can throw a NullPointerException on API 33; IntentCompat only uses it from API 34.
     private inline fun <reified T> Intent.getParcelable(key: String): T? =
         IntentCompat.getParcelableExtra(this, key, T::class.java)
@@ -485,6 +498,12 @@ public class MediaGalleryPreviewActivity : AppCompatActivity() {
         private const val KeyConfig: String = "config"
 
         /**
+         * Represents the key for the boolean which records that the launching screen disabled Stream CDN image
+         * resizing, so the opt-out survives process death.
+         */
+        private const val KeyStreamCdnImageResizerDisabled: String = "streamCdnImageResizerDisabled"
+
+        /**
          * Used to build an [Intent] to start the [MediaGalleryPreviewActivity] with the required data.
          *
          * @param context The context to start the activity with.
@@ -523,6 +542,10 @@ public class MediaGalleryPreviewActivity : AppCompatActivity() {
                 putExtra(KeyStreamCdnResizeImagedHeightPercentage, streamCdnImageResizing.resizedHeightPercentage)
                 putExtra(KeyStreamCdnResizeImageMode, streamCdnImageResizing.resizeMode?.name)
                 putExtra(KeyStreamCdnResizeImageCropMode, streamCdnImageResizing.cropMode?.name)
+                putExtra(
+                    KeyStreamCdnImageResizerDisabled,
+                    MediaGalleryInjector.streamCdnImageResizer === NoOpStreamCdnImageResizer,
+                )
                 putExtra(KeySkipEnrichUrl, skipEnrichUrl)
 
                 // Customization config
