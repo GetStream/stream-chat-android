@@ -118,6 +118,7 @@ private fun DirectChannelInfoScaffold(
     val listState = rememberLazyListState()
     val paneTitleText = stringResource(id = UiCommonR.string.stream_ui_channel_info_contact_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.semantics { paneTitle = paneTitleText },
         topBar = {
             ChatTheme.componentFactory.DirectChannelInfoTopBar(

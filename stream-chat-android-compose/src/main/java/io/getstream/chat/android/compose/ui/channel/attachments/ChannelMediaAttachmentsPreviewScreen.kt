@@ -132,6 +132,7 @@ internal fun ChannelMediaAttachmentsPreviewScreen(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun ChannelMediaAttachmentsPreviewContent(
     items: List<ChannelAttachmentsViewState.Content.Item>,
@@ -154,6 +155,7 @@ private fun ChannelMediaAttachmentsPreviewContent(
     // Scaffold padding is intentionally ignored to prevent content shifting when toggling immersive mode
     @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = Modifier.fillMaxSize(),
         topBar = {
             AnimatedVisibility(

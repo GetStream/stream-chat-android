@@ -201,7 +201,7 @@ internal class DefaultChatComponentFactory : ChatComponentFactory
  *
  * ```kotlin
  * ChatTheme(
- *     componentFactory = object : ChatComponentFactory() {
+ *     componentFactory = object : ChatComponentFactory {
  *         @Composable
  *         override fun RowScope.ChannelListHeaderTrailingContent(
  *             params: ChannelListHeaderTrailingContentParams,
@@ -219,7 +219,7 @@ internal class DefaultChatComponentFactory : ChatComponentFactory
  * }
  * ```
  *
- * [ChatComponentFactory] can also be extended in a separate class and passed to the [ChatTheme] as shown:
+ * [ChatComponentFactory] can also be implemented in a separate class and passed to the [ChatTheme] as shown:
  *
  * ```kotlin
  * class MyChatComponentFactory : ChatComponentFactory {
@@ -237,7 +237,7 @@ internal class DefaultChatComponentFactory : ChatComponentFactory
  * }
  *
  * ChatTheme(
- *     componentFactory = MyComponentFactory()
+ *     componentFactory = MyChatComponentFactory(),
  * ) {
  *     // Your Chat screens
  * }

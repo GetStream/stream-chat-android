@@ -83,6 +83,7 @@ public fun CreatePollScreen(
     }
     val paneTitleText = stringResource(R.string.stream_compose_poll_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier
             .systemBarsPadding()
             .imePadding()

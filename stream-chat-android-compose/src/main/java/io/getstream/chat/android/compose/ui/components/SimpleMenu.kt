@@ -73,7 +73,10 @@ public fun SimpleMenu(
                     interactionSource = null,
                 ),
             shape = shape,
-            colors = CardDefaults.cardColors(containerColor = ChatTheme.colors.backgroundCoreElevation1),
+            colors = CardDefaults.cardColors(
+                containerColor = ChatTheme.colors.backgroundCoreElevation1,
+                contentColor = ChatTheme.colors.textPrimary,
+            ),
         ) {
             Column {
                 headerContent()

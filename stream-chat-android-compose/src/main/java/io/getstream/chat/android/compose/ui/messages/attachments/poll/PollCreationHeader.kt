@@ -71,6 +71,7 @@ public fun PollCreationHeader(
     trailingContent: @Composable (RowScope.() -> Unit)? = null,
 ) {
     Surface(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.fillMaxWidth(),
         color = ChatTheme.colors.backgroundCoreApp,
     ) {

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import io.getstream.chat.android.compose.ui.theme.ChatTheme
 
 /**
  * Wraps the content of a message in a bubble.
@@ -41,6 +42,7 @@ public fun MessageBubble(
     content: @Composable () -> Unit,
 ) {
     Surface(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier,
         shape = shape,
         color = color,
