@@ -54,22 +54,22 @@ internal class DatabaseMessageRepository(
     private val messageCache: LruCache<String, Message> = LruCache(cacheSize)
     private val replyMessageCache: LruCache<String, Message> = LruCache(cacheSize)
 
-    // The deleted messages whose delete is stored. Later inserts of them are skipped.
-    private val deletedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
+    // The messages whose row was removed. Later inserts of them are skipped, as no stored row tells they are deleted.
+    private val removedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
-    // The messages the running write deleted. They move to deletedMessageIds when the write commits.
-    private val writeDeletedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
+    // The messages the running write removed. They move to removedMessageIds when the write commits.
+    private val writeRemovedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
     init {
         store.onCommit {
-            deletedMessageIds.addAll(writeDeletedMessageIds)
-            writeDeletedMessageIds.clear()
+            removedMessageIds.addAll(writeRemovedMessageIds)
+            writeRemovedMessageIds.clear()
         }
         // A cached message that was never stored would make the next write of the same message be skipped.
         store.onRollback {
             messageCache.evictAll()
             replyMessageCache.evictAll()
-            writeDeletedMessageIds.clear()
+            writeRemovedMessageIds.clear()
         }
     }
 
@@ -169,7 +169,9 @@ internal class DatabaseMessageRepository(
         val inWrite = store.isInWrite()
         val validMessages = messages
             .filter { message -> message.isStorable() }
-            .filterNot { message -> isMarkedDeleted(message.id, inWrite) }
+            .filterNot { message -> isRemoved(message.id, inWrite) }
+            // The cache is written before the database, so a deleted copy there is stored or about to be.
+            .filterNot { message -> messageCache.get(message.id)?.isDeleted() == true }
 
         val messagesToInsert = validMessages
             .filter { messageCache.get(it.id) != it }
@@ -181,19 +183,22 @@ internal class DatabaseMessageRepository(
             .filter { replyMessageCache.get(it.id) != it }
             .map(Message::toReplyEntity)
 
-        val deletedIds = validMessages.filter { it.isDeleted() }.map { it.id }.toSet()
         val polls = (replyMessages + messages).mapNotNull { it.poll?.toEntity() }
 
         replyMessages.forEach { replyMessageCache.put(it.id, it) }
         validMessages.forEach { messageCache.put(it.id, it) }
         if (polls.isEmpty() && replyMessagesToInsert.isEmpty() && messagesToInsert.isEmpty()) return
         store.write {
-            // A delete can have committed while this insert waited for its turn to write.
-            val (deletedMeanwhile, storableMessages) = messagesToInsert
-                .partition { isMarkedDeleted(it.messageInnerEntity.id, inWrite = true) }
-            deletedMeanwhile.forEach { messageCache.remove(it.messageInnerEntity.id) }
-            // Only what this write stores: a message skipped as cached may still wait to be stored by another insert.
-            storableMessages.map { it.messageInnerEntity.id }.filterTo(writeDeletedMessageIds, deletedIds::contains)
+            // Read inside the write, so a delete that committed while this insert waited for its turn is seen.
+            val storedDeletedIds = messageDao.selectDeletedIds(messagesToInsert.map { it.messageInnerEntity.id })
+                .toSet()
+            val (skippedMessages, storableMessages) = messagesToInsert.partition {
+                val id = it.messageInnerEntity.id
+                id in storedDeletedIds || isRemoved(id, inWrite = true)
+            }
+            skippedMessages.forEach { messageCache.remove(it.messageInnerEntity.id) }
+            // Caches the stored deleted copies, so the next copies of these messages are skipped before the write.
+            if (storedDeletedIds.isNotEmpty()) fetchMessagesFromDB(storedDeletedIds.toList())
             if (polls.isNotEmpty()) pollDao.insertPolls(polls)
             replyMessagesToInsert.takeUnless { it.isEmpty() }
                 ?.let { replyMessageDao.insert(it) }
@@ -202,8 +207,8 @@ internal class DatabaseMessageRepository(
         }
     }
 
-    private fun isMarkedDeleted(messageId: String, inWrite: Boolean): Boolean =
-        messageId in deletedMessageIds || (inWrite && messageId in writeDeletedMessageIds)
+    private fun isRemoved(messageId: String, inWrite: Boolean): Boolean =
+        messageId in removedMessageIds || (inWrite && messageId in writeRemovedMessageIds)
 
     /**
      * Inserts a messages.
@@ -221,10 +226,7 @@ internal class DatabaseMessageRepository(
         val entity = message.toEntity()
             .let { it.copy(messageInnerEntity = it.messageInnerEntity.copy(hardDelete = hard)) }
         messageCache.put(message.id, message)
-        store.write {
-            writeDeletedMessageIds.add(message.id)
-            messageDao.insert(listOf(entity))
-        }
+        store.write { messageDao.insert(listOf(entity)) }
     }
 
     private fun Message.isStorable(): Boolean =
@@ -309,7 +311,7 @@ internal class DatabaseMessageRepository(
     override suspend fun deleteChannelMessage(message: Message) {
         messageCache.remove(message.id)
         store.write {
-            writeDeletedMessageIds.add(message.id)
+            writeRemovedMessageIds.add(message.id)
             messageDao.deleteMessage(message.cid, message.id)
         }
     }
@@ -321,7 +323,7 @@ internal class DatabaseMessageRepository(
             replyMessageCache.remove(it)
         }
         store.write {
-            writeDeletedMessageIds.addAll(ids)
+            writeRemovedMessageIds.addAll(ids)
             messageDao.deleteMessages(ids)
         }
     }
@@ -335,7 +337,7 @@ internal class DatabaseMessageRepository(
         return messageDao.selectIdsBySyncStatus(syncStatus)
     }
 
-    // Bypasses deletedMessageIds, which drops every insert of a deleted message, the outcome of its own deletion too.
+    // Bypasses insertMessages, which drops every insert of a stored deleted message, its own deletion's outcome too.
     override suspend fun updateMessageSyncStatus(messageId: String, syncStatus: SyncStatus) {
         store.write { messageDao.updateSyncStatus(messageId, syncStatus) }
         messageCache[messageId]?.let { messageCache.put(messageId, it.copy(syncStatus = syncStatus)) }
@@ -438,28 +440,17 @@ internal class DatabaseMessageRepository(
     }
 
     /** Fetches messages from [MessageDao] and cache values in [LruCache]. */
-    private suspend fun fetchMessagesFromDB(messageIds: List<String>): List<Message> {
-        val inWrite = store.isInWrite()
-        return messageDao.select(messageIds)
+    private suspend fun fetchMessagesFromDB(messageIds: List<String>): List<Message> =
+        messageDao.select(messageIds)
             .map { entity ->
                 entity.toMessage()
-                    .also { updateCache(it, inWrite) }
+                    .also { messageCache.put(it.id, it) }
             }
-    }
 
-    private suspend fun fetchMessageFromDB(messageId: String): Message? {
-        val inWrite = store.isInWrite()
-        return messageDao.select(messageId)
+    private suspend fun fetchMessageFromDB(messageId: String): Message? =
+        messageDao.select(messageId)
             ?.toMessage()
-            ?.also { updateCache(it, inWrite) }
-    }
-
-    private fun updateCache(message: Message, inWrite: Boolean) {
-        messageCache.put(message.id, message)
-        if (!message.isDeleted()) return
-        // A row read inside a write may be one the write itself stored.
-        if (inWrite) writeDeletedMessageIds.add(message.id) else deletedMessageIds.add(message.id)
-    }
+            ?.also { messageCache.put(it.id, it) }
 
     private suspend fun MessageEntity.toMessage(): Message =
         this.toModel(getUser, ::selectRepliedMessage, ::getPoll).filterReactions()

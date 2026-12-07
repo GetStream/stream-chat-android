@@ -311,6 +311,16 @@ internal interface MessageDao {
     @Query("UPDATE $MESSAGE_ENTITY_TABLE_NAME SET member = :member WHERE cid = :cid AND userId = :userId")
     suspend fun updateMemberByCidAndUserId(cid: String, userId: String, member: MemberInfoEntity?)
 
+    /** The ids among [ids] whose stored message is deleted. */
+    suspend fun selectDeletedIds(ids: List<String>): List<String> =
+        ids.selectInChunks { chunk -> selectDeletedIdsChunked(chunk) }
+
+    @Query(
+        "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE id IN (:ids) AND (deletedAt IS NOT NULL OR deletedForMe = 1)",
+    )
+    suspend fun selectDeletedIdsChunked(ids: List<String>): List<String>
+
     @Query("SELECT hardDelete FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id = :id")
     suspend fun selectHardDelete(id: String): Boolean?
 
