@@ -52,7 +52,6 @@ internal class DatabaseMessageRepository(
     // (saving a few trips to the db when you get 10 likes on 1 message)
 
     private val messageCache: LruCache<String, Message> = LruCache(cacheSize)
-    private val replyMessageCache: LruCache<String, Message> = LruCache(cacheSize)
 
     // The deleted messages whose delete is stored. Later inserts of them are skipped.
     private val deletedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
@@ -68,7 +67,6 @@ internal class DatabaseMessageRepository(
         // A cached message that was never stored would make the next write of the same message be skipped.
         store.onRollback {
             messageCache.evictAll()
-            replyMessageCache.evictAll()
             writeDeletedMessageIds.clear()
         }
     }
@@ -84,7 +82,7 @@ internal class DatabaseMessageRepository(
         pagination: AnyChannelPaginationRequest?,
     ): List<Message> =
         selectMessagesEntitiesForChannel(cid, pagination)
-            .map { it.toMessage() }
+            .toMessages()
 
     /**
      * Select messages for a thread in a desired page.
@@ -94,21 +92,20 @@ internal class DatabaseMessageRepository(
      */
     override suspend fun selectMessagesForThread(messageId: String, limit: Int): List<Message> =
         messageDao.messagesForThread(messageId, limit)
-            .map { it.toMessage() }
+            .toMessages()
 
     override suspend fun selectAllUserMessages(userId: String): List<Message> =
         messageDao.selectByUserId(userId)
-            .map { it.toMessage() }
+            .toMessages()
 
     override suspend fun selectAllChannelUserMessages(cid: String, userId: String): List<Message> =
         messageDao.selectByCidAndUserId(cid, userId)
-            .map { it.toMessage() }
+            .toMessages()
 
     override suspend fun updateChannelUserMessagesMember(cid: String, userId: String, member: MemberInfo?) {
         val entity = member?.toEntity()
-        // The caches are read before the database, so they follow the edit straight away.
-        patchCachedMember(messageCache, cid, userId, member)
-        patchCachedMember(replyMessageCache, cid, userId, member)
+        // The cache is read before the database, so it follows the edit straight away.
+        patchCachedMember(cid, userId, member)
         // One write, so no other write runs between the two updates.
         store.write {
             messageDao.updateMemberByCidAndUserId(cid, userId, entity)
@@ -116,19 +113,14 @@ internal class DatabaseMessageRepository(
         }
     }
 
-    private fun patchCachedMember(
-        cache: LruCache<String, Message>,
-        cid: String,
-        userId: String,
-        member: MemberInfo?,
-    ) {
-        cache.snapshot().values
+    private fun patchCachedMember(cid: String, userId: String, member: MemberInfo?) {
+        messageCache.snapshot().values
             .filter { message -> message.cid == cid && message.hasOutdatedMemberInfo(userId, member) }
-            .forEach { message -> cache.put(message.id, message.withRefreshedMemberInfo(userId, member)) }
+            .forEach { message -> messageCache.put(message.id, message.withRefreshedMemberInfo(userId, member)) }
     }
 
     private suspend fun selectRepliedMessage(messageId: String): Message? =
-        replyMessageCache[messageId] ?: replyMessageDao.selectById(messageId)?.toModel(getUser, ::getPoll)
+        replyMessageDao.selectById(messageId)?.toModel(getUser, ::getPoll)
 
     /**
      * Selects messages by IDs.
@@ -171,20 +163,15 @@ internal class DatabaseMessageRepository(
             .filter { message -> message.isStorable() }
             .filterNot { message -> isMarkedDeleted(message.id, inWrite) }
 
-        val messagesToInsert = validMessages
-            .filter { messageCache.get(it.id) != it }
-            .map(Message::toEntity)
-        val replyMessages = validMessages
-            .mapNotNull { message -> message.replyTo }
-
-        val replyMessagesToInsert = replyMessages
-            .filter { replyMessageCache.get(it.id) != it }
-            .map(Message::toReplyEntity)
+        val changedMessages = validMessages.filter { messageCache.get(it.id) != it }
+        val messagesToInsert = changedMessages.map(Message::toEntity)
+        // A quoted message is stored with the message quoting it, so an unchanged message stores neither.
+        val replyMessagesToInsert = changedMessages.mapNotNull { message -> message.replyTo?.toReplyEntity() }
+        val replyMessages = validMessages.mapNotNull { message -> message.replyTo }
 
         val deletedIds = validMessages.filter { it.isDeleted() }.map { it.id }.toSet()
         val polls = (replyMessages + messages).mapNotNull { it.poll?.toEntity() }
 
-        replyMessages.forEach { replyMessageCache.put(it.id, it) }
         validMessages.forEach { messageCache.put(it.id, it) }
         if (polls.isEmpty() && replyMessagesToInsert.isEmpty() && messagesToInsert.isEmpty()) return
         store.write {
@@ -291,13 +278,11 @@ internal class DatabaseMessageRepository(
      */
     override suspend fun deleteChannelMessagesBefore(cid: String, hideMessagesBefore: Date) {
         messageCache.evictAll()
-        replyMessageCache.evictAll()
         store.write { messageDao.deleteChannelMessagesBefore(cid, hideMessagesBefore) }
     }
 
     override suspend fun deleteChannelMessages(cid: String) {
         messageCache.evictAll()
-        replyMessageCache.evictAll()
         store.write { messageDao.deleteMessages(cid) }
     }
 
@@ -316,10 +301,7 @@ internal class DatabaseMessageRepository(
 
     override suspend fun deleteMessages(messages: List<Message>) {
         val ids = messages.map { it.id }
-        ids.forEach {
-            messageCache.remove(it)
-            replyMessageCache.remove(it)
-        }
+        ids.forEach { messageCache.remove(it) }
         store.write {
             writeDeletedMessageIds.addAll(ids)
             messageDao.deleteMessages(ids)
@@ -357,20 +339,18 @@ internal class DatabaseMessageRepository(
      * @param syncStatus [SyncStatus]
      */
     override suspend fun selectMessageBySyncState(syncStatus: SyncStatus): List<Message> {
-        return messageDao.selectBySyncStatus(syncStatus).map { it.toMessage() }
+        return messageDao.selectBySyncStatus(syncStatus).toMessages()
     }
 
     override suspend fun selectMessagesWithPoll(pollId: String): List<Message> =
-        messageDao.selectMessagesWithPoll(pollId).map { it.toMessage() }
+        messageDao.selectMessagesWithPoll(pollId).toMessages()
 
     override suspend fun evictMessage(messageId: String) {
         messageCache.remove(messageId)
-        replyMessageCache.remove(messageId)
     }
 
     override suspend fun evictMessages() {
         messageCache.evictAll()
-        replyMessageCache.evictAll()
     }
 
     override suspend fun deletePoll(pollId: String) = store.write {
@@ -379,7 +359,6 @@ internal class DatabaseMessageRepository(
 
     override suspend fun clear() {
         messageCache.evictAll()
-        replyMessageCache.evictAll()
         store.write {
             messageDao.deleteAll()
             messageDao.deleteAllDrafts()
@@ -441,10 +420,8 @@ internal class DatabaseMessageRepository(
     private suspend fun fetchMessagesFromDB(messageIds: List<String>): List<Message> {
         val inWrite = store.isInWrite()
         return messageDao.select(messageIds)
-            .map { entity ->
-                entity.toMessage()
-                    .also { updateCache(it, inWrite) }
-            }
+            .toMessages()
+            .onEach { updateCache(it, inWrite) }
     }
 
     private suspend fun fetchMessageFromDB(messageId: String): Message? {
@@ -463,6 +440,17 @@ internal class DatabaseMessageRepository(
 
     private suspend fun MessageEntity.toMessage(): Message =
         this.toModel(getUser, ::selectRepliedMessage, ::getPoll).filterReactions()
+
+    /** Reads the quoted messages of the whole list at once. */
+    private suspend fun List<MessageEntity>.toMessages(): List<Message> {
+        val quotedIds = mapNotNull { it.messageInnerEntity.replyToId }.distinct()
+        val quoted = when {
+            quotedIds.isEmpty() -> emptyMap()
+            else -> replyMessageDao.selectByIds(quotedIds)
+                .associate { it.replyMessageInnerEntity.id to it.toModel(getUser, ::getPoll) }
+        }
+        return map { it.toModel(getUser, { id -> quoted[id] }, ::getPoll).filterReactions() }
+    }
 
     private suspend fun getPoll(pollId: String): Poll? =
         pollDao.getPoll(pollId)?.toModel(getUser)
