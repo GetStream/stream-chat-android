@@ -7,79 +7,22 @@ on:
     branches: [develop]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   # Every commit on develop keeps its own run: a commit without a submitted list makes all Gradle dependencies of
   # the next pull request look newly added. A pull request only needs its latest commit.
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
-  gradle-dependencies:
-    name: Resolve the Gradle dependencies
-    # Resolving needs no GitHub token, so it does not need the runner group that the other two jobs need.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      # GitHub replaces an earlier list only when this name is the same, so it must not follow a renamed
-      # workflow or job.
-      GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR: dependency_submission-dependency-submission
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 17
-      # GitHub cannot read Gradle dependencies from the build files, so Gradle resolves them into a list.
-      - name: Generate the dependency graph
-        uses: gradle/actions/dependency-submission@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-        with:
-          dependency-graph: generate-and-upload
-          # Only what the published modules ship: their runtime classpaths, without the sample apps, the test and
-          # benchmark modules, the test classpaths and the build tooling. Alerts for anything else would not be
-          # about the SDK.
-          dependency-graph-include-configurations: releaseRuntimeClasspath|runtimeClasspath
-          dependency-graph-exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'
-          # The list is only handed to the next job.
-          artifact-retention-days: 1
-          # This job has its own cache entry, which nothing else would read.
-          cache-read-only: true
-
-  dependency-submission:
-    name: Dependency Submission
-    needs: gradle-dependencies
-    # Pull requests from forks and from Dependabot get a read-only token, which cannot submit.
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
-    # The submission goes through the GitHub API, which the org's IP allow list refuses from standard runners.
-    runs-on:
-      group: github-public-amd64
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - name: Submit the dependency graph
-        uses: gradle/actions/dependency-submission@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-        with:
-          dependency-graph: download-and-submit
-          cache-disabled: true
-
   dependency-review:
-    name: Dependency Review
-    # After the submission, never next to it: GitHub caches what it answers to the review's request, so a review
-    # that asks before the Gradle dependencies are in keeps getting the answer without them.
-    needs: dependency-submission
-    # Still runs when the submission was skipped (forks, Dependabot) or failed: everything but Gradle is reviewed.
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-    runs-on:
-      group: github-public-amd64
-    timeout-minutes: 5
-    steps:
-      - name: Dependency Review
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          show-openssf-scorecard: true
-          warn-on-openssf-scorecard-level: 3
+    # Not a release yet: this commit is the head of stream-build-conventions-android#121. Pin the release once it is out.
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@340d099583689290ca42c62c9dfa4e54512bf26b
+    permissions:
+      # The submission job needs it; the other two jobs of the workflow keep read access.
+      contents: write
+    with:
+      # The sample apps, the test and benchmark modules and the metrics module are not published.
+      exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'
