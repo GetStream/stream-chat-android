@@ -37,7 +37,12 @@ updates:
       - dependency-name: "io.getstream.java.library"
       - dependency-name: "io.getstream.java.platform"
       - dependency-name: "io.getstream.publish"
+      - dependency-name: "gradle-wrapper"
     groups:
       stream-conventions:
         patterns:
           - "io.getstream.*"
+    ignore:
+      # A new major Gradle version is an upgrade to plan, so only minor and patch releases are proposed.
+      - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-major"]
