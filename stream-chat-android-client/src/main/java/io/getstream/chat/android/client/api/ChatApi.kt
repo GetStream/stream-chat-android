@@ -273,6 +273,8 @@ internal interface ChatApi {
         entities: Set<SearchAllEntity>?,
         limit: Int?,
         next: Map<SearchAllEntity, String>?,
+        channelsMatchMemberNames: Boolean,
+        messagesIncludeMembers: Boolean,
     ): Call<SearchAllResult>
 
     @CheckResult

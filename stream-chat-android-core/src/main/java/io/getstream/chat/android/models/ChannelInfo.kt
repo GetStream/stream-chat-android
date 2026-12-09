@@ -28,8 +28,9 @@ import androidx.compose.runtime.Immutable
  * @param memberCount Number of members in the channel.
  * @param name Channel's name.
  * @param image Channel's image.
- * @param members Some members of the channel. Only the summary of a scheduled message has them: up to 4 members, the
- * oldest first. A summary read from the device after a restart keeps only the ID, the name and the image of their
+ * @param members Some members of the channel, up to 4, the oldest first. Only two places fill them: the summary of a
+ * scheduled message, and the channel of a message found by `ChatClient.searchAll` with `messagesIncludeMembers`. A
+ * scheduled message summary read from the device after a restart keeps only the ID, the name and the image of their
  * users.
  */
 @Immutable

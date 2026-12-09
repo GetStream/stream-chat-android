@@ -30,8 +30,14 @@ import com.squareup.moshi.Json
  */
 @com.squareup.moshi.JsonClass(generateAdapter = true)
 internal data class SearchAllRequest(
+    @Json(name = "channels_match_member_names")
+    internal val channelsMatchMemberNames: Boolean? = null,
+
     @Json(name = "limit")
     internal val limit: Int? = null,
+
+    @Json(name = "messages_include_members")
+    internal val messagesIncludeMembers: Boolean? = null,
 
     @Json(name = "query")
     internal val query: String? = null,
