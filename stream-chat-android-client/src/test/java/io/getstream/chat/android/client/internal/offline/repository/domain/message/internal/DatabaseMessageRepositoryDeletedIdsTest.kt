@@ -316,7 +316,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     private fun repository() = DatabaseMessageRepository(
         store = store,
         messageDao = messageDao,
-        replyMessageDao = mock(),
+        replyMessageDao = mock { onBlocking { selectByIds(any()) } doReturn emptyList() },
         pollDao = mock<PollDao>(),
         getUser = { randomUser(id = it) },
         currentUser = randomUser(),

@@ -22,6 +22,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.ReplyAttachmentEntity
 
 @Dao
@@ -30,6 +31,13 @@ internal interface ReplyMessageDao {
     @Query("SELECT * FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE id = :id")
     @Transaction
     suspend fun selectById(id: String): ReplyMessageEntity?
+
+    suspend fun selectByIds(ids: List<String>): List<ReplyMessageEntity> =
+        ids.selectInChunks { chunk -> selectByIdsChunked(chunk) }
+
+    @Query("SELECT * FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE id IN (:ids)")
+    @Transaction
+    suspend fun selectByIdsChunked(ids: List<String>): List<ReplyMessageEntity>
 
     @Transaction
     suspend fun insert(replyMessageEntities: List<ReplyMessageEntity>) {

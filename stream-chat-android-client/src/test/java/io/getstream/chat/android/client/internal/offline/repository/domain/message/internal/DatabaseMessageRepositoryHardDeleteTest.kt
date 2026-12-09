@@ -110,7 +110,7 @@ internal class DatabaseMessageRepositoryHardDeleteTest {
     private fun repository(dao: MessageDao = messageDao) = DatabaseMessageRepository(
         store = testChatStore(),
         messageDao = dao,
-        replyMessageDao = mock(),
+        replyMessageDao = mock { onBlocking { selectByIds(any()) } doReturn emptyList() },
         pollDao = mock<PollDao>(),
         getUser = { randomUser(id = it) },
         currentUser = randomUser(),
