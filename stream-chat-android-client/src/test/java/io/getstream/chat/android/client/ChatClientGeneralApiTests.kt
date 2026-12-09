@@ -277,10 +277,42 @@ internal class ChatClientGeneralApiTests : BaseChatClientTest() {
             .givenSearchAllResult(RetroSuccess(response).toRetrofitCall())
             .get()
 
-        val result = sut.searchAll(query = "team", entities = entities, limit = 5, next = next).await()
+        val result = sut.searchAll(
+            query = "team",
+            entities = entities,
+            limit = 5,
+            next = next,
+            channelsMatchMemberNames = true,
+            messagesIncludeMembers = false,
+        ).await()
 
         verifySuccess(result, response)
-        verify(api).searchAll(query = "team", entities = entities, limit = 5, next = next)
+        verify(api).searchAll(
+            query = "team",
+            entities = entities,
+            limit = 5,
+            next = next,
+            channelsMatchMemberNames = true,
+            messagesIncludeMembers = false,
+        )
+    }
+
+    @Test
+    fun `searchAll leaves the member flags off by default`() = runTest {
+        val sut = Fixture()
+            .givenSearchAllResult(RetroSuccess(SearchAllResult()).toRetrofitCall())
+            .get()
+
+        sut.searchAll(query = "team").await()
+
+        verify(api).searchAll(
+            query = "team",
+            entities = null,
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = false,
+        )
     }
 
     @Test
@@ -574,7 +606,7 @@ internal class ChatClientGeneralApiTests : BaseChatClientTest() {
         }
 
         fun givenSearchAllResult(result: Call<SearchAllResult>) = apply {
-            whenever(api.searchAll(any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(result)
+            whenever(api.searchAll(any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(result)
         }
 
         fun givenSearchMessagesResult(result: Call<SearchMessagesResult>) = apply {

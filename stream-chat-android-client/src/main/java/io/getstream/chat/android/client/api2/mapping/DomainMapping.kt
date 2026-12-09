@@ -707,9 +707,13 @@ internal class DomainMapping(
 
     /**
      * Transforms the generated [SearchResultMessage] into a domain [Message], with the channel info of the channel
-     * the result carries.
+     * the result carries, its members included.
      */
-    internal fun SearchResultMessage.toDomain(): Message = toMessageResponse().toDomain(channel?.toChannelInfo())
+    internal fun SearchResultMessage.toDomain(): Message = toMessageResponse().toDomain(
+        channel?.let { channel ->
+            channel.toChannelInfo().copy(members = channel.members.orEmpty().map { it.toDomain() })
+        },
+    )
 
     /**
      * The [MessageResponse] this search result extends: every field but the channel, so the result maps through the

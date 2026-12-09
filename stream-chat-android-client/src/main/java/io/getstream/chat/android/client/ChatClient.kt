@@ -2306,10 +2306,10 @@ internal constructor(
      * Searches messages, users and channels with one query and returns one section per requested entity.
      *
      * The server picks how each section matches and sorts: messages match the query as full text, newest first.
-     * Users match it as a prefix of their name or username. Channels match it as a prefix of their name, and only
-     * channels the current user is a member of are searched. A section can fail on its own while the others return
-     * results, see [io.getstream.chat.android.models.SearchAllSection.error]. When every requested section fails, the
-     * call fails.
+     * Users match it as a prefix of their name or username. Channels match it as a prefix of their name, or also of a
+     * member's name with [channelsMatchMemberNames], and only channels the current user is a member of are searched.
+     * A section can fail on its own while the others return results, see
+     * [io.getstream.chat.android.models.SearchAllSection.error]. When every requested section fails, the call fails.
      *
      * To load the next page of a section, call this again with the same [query], that section in [entities] and its
      * [io.getstream.chat.android.models.SearchAllSection.next] in [next]. Each requested section counts as one request
@@ -2326,20 +2326,30 @@ internal constructor(
      * @param limit The number of results per section, 1 to 30. The server uses 10 when null.
      * @param next The cursors of the next pages, keyed by entity. Every key must be an entity the server knows, or
      * the call fails. Cursors of sections not in [entities] are ignored.
+     * @param channelsMatchMemberNames If true, the channels section also matches the query as a prefix of a member's
+     * name, so a channel without a name, such as a one-to-one conversation, can be found by who is in it. Any
+     * member's name counts, the current user's included.
+     * @param messagesIncludeMembers If true, the [Message.channelInfo] of each message result includes up to 4
+     * members of its channel, oldest first, in [io.getstream.chat.android.models.ChannelInfo.members].
      *
      * @return Executable async [Call] responsible for the search.
      */
     @CheckResult
+    @JvmOverloads
     public fun searchAll(
         query: String,
         entities: Set<SearchAllEntity>? = null,
         limit: Int? = null,
         next: Map<SearchAllEntity, String>? = null,
+        channelsMatchMemberNames: Boolean = false,
+        messagesIncludeMembers: Boolean = false,
     ): Call<SearchAllResult> = api.searchAll(
         query = query,
         entities = entities,
         limit = limit,
         next = next,
+        channelsMatchMemberNames = channelsMatchMemberNames,
+        messagesIncludeMembers = messagesIncludeMembers,
     )
 
     /**
