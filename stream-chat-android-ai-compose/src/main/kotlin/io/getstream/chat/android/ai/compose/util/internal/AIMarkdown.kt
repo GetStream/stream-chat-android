@@ -45,8 +45,11 @@ import com.mikepenz.markdown.model.NoOpImageTransformerImpl
 import com.mikepenz.markdown.model.ReferenceLinkHandler
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
@@ -57,6 +60,7 @@ import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 import java.util.concurrent.ConcurrentHashMap
 
@@ -235,7 +239,11 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedTe
             .conflate()
             .collect { next ->
                 if (next != parsed.value.content) {
-                    parsed.value = withContext(Dispatchers.Default) { parse(next, links, flavour) }
+                    parsed.value = withContext(Dispatchers.Default) {
+                        // Stops the parse once the reply is replaced or leaves the screen.
+                        val job = coroutineContext.job
+                        parse(next, links, flavour, CancellationToken { job.ensureActive() })
+                    }
                 }
             }
     }
@@ -246,8 +254,18 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedTe
 private class ParsedText(val content: String, val tree: Result<ASTNode>)
 
 // Parses [content] as the renderer does, storing the links it defines in [links].
-private fun parse(content: String, links: ReplyLinks, flavour: MarkdownFlavourDescriptor): ParsedText {
-    val tree = runCatching { MarkdownParser(flavour).buildMarkdownTreeFromString(content) }
+private fun parse(
+    content: String,
+    links: ReplyLinks,
+    flavour: MarkdownFlavourDescriptor,
+    cancellation: CancellationToken = CancellationToken.NonCancellable,
+): ParsedText {
+    // As a CharSequence: the String overload is deprecated.
+    val text: CharSequence = content
+    val tree = runCatching {
+        MarkdownParser(flavour, cancellationToken = cancellation).buildMarkdownTreeFromString(text)
+    }
+    tree.onFailure { if (it is CancellationException) throw it }
     tree.onSuccess { storeLinks(it, content, links) }
     return ParsedText(content, tree)
 }
