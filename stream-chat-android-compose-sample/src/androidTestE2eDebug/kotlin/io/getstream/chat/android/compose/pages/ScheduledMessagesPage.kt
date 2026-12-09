@@ -217,6 +217,10 @@ class ScheduledMessagesPage {
             val sendNowQueued
                 get() = By.text(appContext.getString(ComposeR.string.stream_compose_scheduled_message_list_send_now_queued))
 
+            /** Shown when an edit of a message is saved. */
+            val saved
+                get() = By.text(appContext.getString(ComposeR.string.stream_compose_scheduled_message_edit_saved))
+
             /** Shown when the user taps a message that is sending. */
             val stillSending
                 get() = By.text(appContext.getString(ComposeR.string.stream_compose_scheduled_message_list_still_sending))

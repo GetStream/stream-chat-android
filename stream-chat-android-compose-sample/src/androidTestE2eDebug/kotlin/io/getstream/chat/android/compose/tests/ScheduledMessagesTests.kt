@@ -41,6 +41,7 @@ import io.getstream.chat.android.compose.robots.assertScheduledMessageIsNotShown
 import io.getstream.chat.android.compose.robots.assertScheduledMessageListedFromBanner
 import io.getstream.chat.android.compose.robots.assertScheduledMessageQuoteDeletedBanner
 import io.getstream.chat.android.compose.robots.assertScheduledMessageReply
+import io.getstream.chat.android.compose.robots.assertScheduledMessageSavedNotice
 import io.getstream.chat.android.compose.robots.assertScheduledMessageSendNowQueued
 import io.getstream.chat.android.compose.robots.assertScheduledMessageSentSnackbar
 import io.getstream.chat.android.compose.robots.assertScheduledMessageStays
@@ -165,7 +166,10 @@ class ScheduledMessagesTests : StreamTestCase() {
                 .openScheduledMessagesFromBanner()
                 .editScheduledMessage(sampleText, editedText)
         }
-        step("THEN the server has the edit") {
+        step("THEN user sees that the edit is saved") {
+            userRobot.assertScheduledMessageSavedNotice()
+        }
+        step("AND the server has the edit") {
             backendRobot.waitForScheduledMessage(editedText)
         }
         step("AND the list shows the new text, at the same time") {
@@ -275,7 +279,10 @@ class ScheduledMessagesTests : StreamTestCase() {
                 .openScheduledMessagesFromBanner()
                 .editAndRescheduleScheduledMessage(sampleText, editedText, hour = 10)
         }
-        step("THEN the server has the new message") {
+        step("THEN user sees that the edit is saved") {
+            userRobot.assertScheduledMessageSavedNotice()
+        }
+        step("AND the server has the new message") {
             backendRobot.waitForScheduledMessage(editedText)
         }
         step("AND the list shows the new message instead of the failed one") {

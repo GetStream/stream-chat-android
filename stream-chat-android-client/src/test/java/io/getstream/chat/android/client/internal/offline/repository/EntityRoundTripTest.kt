@@ -107,8 +107,12 @@ import io.getstream.chat.android.models.ScheduledMessageStatus
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadParticipant
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField
@@ -574,6 +578,12 @@ private val attachment = Attachment(
     upload = File("/upload.png"),
     uploadState = Attachment.UploadState.Success,
     extraData = mapOf("key" to "value"),
+    voiceTranscript = VoiceTranscript(
+        status = VoiceTranscriptStatus.FAILED,
+        text = "transcript",
+        languages = listOf(TranscriptLanguage("en")),
+        error = VoiceTranscriptError.TOO_LARGE,
+    ),
 )
 
 // An attachment gains the id of its row, so the models that hold one hold it with the id.

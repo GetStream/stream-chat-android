@@ -16,11 +16,11 @@ jobs:
     name: Build Compose sample APK
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
-      - uses: GetStream/android-ci-actions/actions/setup-java@main
+      - uses: GetStream/android-ci-actions/actions/setup-java@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
       - name: Resolve build identity
         id: build_identity
         run: |
@@ -47,7 +47,7 @@ jobs:
             -PsampleAppVersionCode=${{ steps.build_identity.outputs.version_code }} \
             -PsampleAppBuildSha=${{ steps.build_identity.outputs.sha }} \
             --stacktrace
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: compose-sample-apk
           path: stream-chat-android-compose-sample/build/outputs/apk/demo/release/stream-chat-android-compose-sample-demo-release.apk
@@ -61,7 +61,7 @@ jobs:
     runs-on:
       group: github-public-amd64
     steps:
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: compose-sample-apk
       - name: Attach APK to release under a constant name

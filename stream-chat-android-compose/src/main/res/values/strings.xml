@@ -542,4 +542,5 @@
     <string name="stream_compose_scheduled_message_edit_title">Edit scheduled message</string>
     <string name="stream_compose_scheduled_message_edit_quote_deleted">The quoted message was deleted</string>
     <string name="stream_compose_scheduled_message_edit_remove_quote">Remove quote</string>
+    <string name="stream_compose_scheduled_message_edit_saved">Scheduled message saved</string>
 </resources>

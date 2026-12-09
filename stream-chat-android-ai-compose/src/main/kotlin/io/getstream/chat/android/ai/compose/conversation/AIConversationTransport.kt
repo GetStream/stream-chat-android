@@ -27,13 +27,10 @@ package io.getstream.chat.android.ai.compose.conversation
  * class AgentTransport(
  *     private val channel: ChannelState,
  *     private val agent: AgentApi,
- *     private val scope: CoroutineScope,
  * ) : AIConversationTransport<AgentMessage> {
  *
- *     override fun connect(feed: AIConversationFeed<AgentMessage>) {
- *         scope.launch {
- *             channel.messages.collect { messages -> feed.update(messages = messages.map(::AgentMessage)) }
- *         }
+ *     override suspend fun follow(feed: AIConversationFeed<AgentMessage>) {
+ *         channel.messages.collect { messages -> feed.update(messages = messages.map(::AgentMessage)) }
  *     }
  *
  *     override suspend fun send(request: AIConversationRequest<AgentMessage>) {
@@ -51,17 +48,51 @@ package io.getstream.chat.android.ai.compose.conversation
 public interface AIConversationTransport<M : AIMessage> {
 
     /**
+     * Tells [feed] what the conversation holds for as long as the state lives: its messages each
+     * time they change, whether there are older ones to load, and what the agent says it is doing.
+     *
+     * The state calls it once, as it is made, in a coroutine of its own scope, so the feed is
+     * called on the state's thread. Suspend for as long as you follow the conversation, such as
+     * while collecting a flow: the coroutine is cancelled with the state's scope, which stops the
+     * following, so the transport needs no scope of its own. An exception it throws, other than a
+     * cancellation, fails the state's scope.
+     *
+     * A transport is followed once per state: a new state, such as one `rememberAIConversationState`
+     * makes when its keys change, calls it again with a new feed, and the old state's coroutine is
+     * cancelled.
+     *
+     * By default it calls [connect], for a transport written before this function.
+     *
+     * @param feed Where to tell the state what the conversation holds.
+     */
+    public suspend fun follow(feed: AIConversationFeed<M>) {
+        @Suppress("DEPRECATION")
+        connect(feed)
+    }
+
+    /**
      * Starts telling [feed] what the conversation holds: its messages each time they change,
      * whether there are older ones to load, and what the agent says it is doing. The state calls
-     * it once, as it is made. Call the feed on the state's thread.
+     * it once, as it is made, through [follow]'s default. Call the feed on the state's thread.
      *
      * A transport is connected once per state: a new state, such as one `rememberAIConversationState`
      * makes when its keys change, calls it again with a new feed. Follow the latest feed, and stop
      * following an old one once its [AIConversationFeed.isConnected] is false.
      *
+     * A transport that overrides [follow] does not override this.
+     *
      * @param feed Where to tell the state what the conversation holds.
      */
-    public fun connect(feed: AIConversationFeed<M>)
+    @Deprecated(
+        message = "Override follow(feed), which suspends while it follows the conversation and is " +
+            "cancelled with the state's scope, so the transport needs no scope of its own.",
+        replaceWith = ReplaceWith("follow(feed)"),
+    )
+    public fun connect(feed: AIConversationFeed<M>) {
+        throw UnsupportedOperationException(
+            "${this::class.qualifiedName ?: "This transport"} overrides neither follow(feed) nor connect(feed).",
+        )
+    }
 
     /**
      * Sends what the person asks. Return once the agent has the request: its reply arrives through

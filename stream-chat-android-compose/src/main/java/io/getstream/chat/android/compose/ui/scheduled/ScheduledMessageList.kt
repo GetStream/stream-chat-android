@@ -253,6 +253,10 @@ private fun ScheduledMessageListEvents(
                     context.getString(R.string.stream_compose_scheduled_messages_sent),
                     StreamSnackbarVariant.Default,
                 )
+                is ScheduledMessageListEvent.MessageSaved -> showSnackbar(
+                    context.getString(R.string.stream_compose_scheduled_message_edit_saved),
+                    StreamSnackbarVariant.Default,
+                )
                 is ScheduledMessageListEvent.ActionFailed -> showSnackbar(
                     context.getString(R.string.stream_compose_scheduled_message_list_action_failed),
                     StreamSnackbarVariant.Error,

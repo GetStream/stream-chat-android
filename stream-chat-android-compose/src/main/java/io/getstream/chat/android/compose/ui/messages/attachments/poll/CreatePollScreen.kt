@@ -53,6 +53,7 @@ import io.getstream.chat.android.models.CreatePollParams
  *  (via back press or discard). Resets the ViewModel state.
  * @param onCreatePoll Called when the user submits a new poll configuration.
  * @param onCreatePollLabel Semantic / accessibility label for the poll creation button that triggers [onCreatePoll].
+ * @param modifier The modifier to be applied to the root layout of the screen.
  */
 @Suppress("LongMethod")
 @Composable
@@ -60,6 +61,7 @@ public fun CreatePollScreen(
     onBack: () -> Unit,
     onCreatePoll: (CreatePollParams) -> Unit,
     onCreatePollLabel: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val viewModel: CreatePollViewModel = viewModel(
         factory = CreatePollViewModelFactory(ChatTheme.config.polls),
@@ -81,7 +83,7 @@ public fun CreatePollScreen(
     }
     val paneTitleText = stringResource(R.string.stream_compose_poll_title)
     Scaffold(
-        modifier = Modifier
+        modifier = modifier
             .systemBarsPadding()
             .imePadding()
             .semantics { paneTitle = paneTitleText },

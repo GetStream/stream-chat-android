@@ -475,4 +475,5 @@
   <string name="stream_compose_scheduled_message_edit_title">"Modifica messaggio programmato"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"Il messaggio citato è stato eliminato"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Rimuovi citazione"</string>
+  <string name="stream_compose_scheduled_message_edit_saved">"Messaggio programmato salvato"</string>
 </resources>

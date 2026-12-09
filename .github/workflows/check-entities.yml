@@ -19,10 +19,10 @@ jobs:
       entities: ${{ steps.touchedEntities.outputs.touchedEntities }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: GetStream/android-ci-actions/actions/setup-java@main
+      - uses: GetStream/android-ci-actions/actions/setup-java@3fdd2bd39a7324d93d78d2e1ca33c429e6e1b1b7 # main
       - name: Find touched DB Entities
         id: touchedEntities
         continue-on-error: true
@@ -47,7 +47,7 @@ jobs:
       group: github-public-amd64
     steps:
       - name: Find Comment
-        uses: peter-evans/find-comment@v4
+        uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
         id: fc
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -55,7 +55,7 @@ jobs:
           body-includes: DB Entities have been updated. Do we need to upgrade DB Version?
 
       - name: Create or update comment
-        uses: peter-evans/create-or-update-comment@v5
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
           issue-number: ${{ github.event.pull_request.number }}

@@ -456,4 +456,5 @@
   <string name="stream_compose_scheduled_message_edit_title">"予約メッセージを編集"</string>
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"引用したメッセージは削除されました"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"引用を削除"</string>
+  <string name="stream_compose_scheduled_message_edit_saved">"予約メッセージを保存しました"</string>
 </resources>

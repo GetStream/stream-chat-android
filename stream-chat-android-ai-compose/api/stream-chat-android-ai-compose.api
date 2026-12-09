@@ -152,7 +152,9 @@ public final class io/getstream/chat/android/ai/compose/conversation/AIConversat
 }
 
 public abstract interface class io/getstream/chat/android/ai/compose/conversation/AIConversationTransport {
-	public abstract fun connect (Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;)V
+	public fun connect (Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;)V
+	public fun follow (Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun follow$suspendImpl (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun loadOlderMessages (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun loadOlderMessages$suspendImpl (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun rate (Lio/getstream/chat/android/ai/compose/conversation/AIMessage;Lio/getstream/chat/android/ai/compose/conversation/AIMessageRating;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -162,6 +164,8 @@ public abstract interface class io/getstream/chat/android/ai/compose/conversatio
 }
 
 public final class io/getstream/chat/android/ai/compose/conversation/AIConversationTransport$DefaultImpls {
+	public static fun connect (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;)V
+	public static fun follow (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lio/getstream/chat/android/ai/compose/conversation/AIConversationFeed;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun loadOlderMessages (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun rate (Lio/getstream/chat/android/ai/compose/conversation/AIConversationTransport;Lio/getstream/chat/android/ai/compose/conversation/AIMessage;Lio/getstream/chat/android/ai/compose/conversation/AIMessageRating;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

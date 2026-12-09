@@ -20,7 +20,10 @@ import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.UiThread
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
@@ -52,6 +55,18 @@ internal class ChannelScreenTest : MockedChatClientTest {
     fun prepare() {
         whenever(mockClientState.user) doReturn MutableStateFlow(randomUser())
         whenever(mockClientState.connectionState) doReturn MutableStateFlow(ConnectionState.Connected)
+    }
+
+    @Test
+    @UiThread
+    fun `applies the modifier to the root layout`() {
+        composeTestRule.setContent {
+            ChatTheme {
+                ChannelScreen(modifier = Modifier.testTag("CustomRoot"))
+            }
+        }
+
+        composeTestRule.onNodeWithTag("CustomRoot").assertExists()
     }
 
     @Test
@@ -93,11 +108,12 @@ internal class ChannelScreenTest : MockedChatClientTest {
 private const val EntryFocusWindowElapsedMs = 2_100L
 
 @Composable
-private fun ChannelScreen() {
+private fun ChannelScreen(modifier: Modifier = Modifier) {
     ChannelScreen(
         viewModelFactory = ChannelViewModelFactory(
             context = ApplicationProvider.getApplicationContext(),
             channelId = randomCID(),
         ),
+        modifier = modifier,
     )
 }

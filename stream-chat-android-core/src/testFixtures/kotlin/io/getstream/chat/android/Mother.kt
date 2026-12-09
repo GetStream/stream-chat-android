@@ -68,6 +68,7 @@ import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
 import io.getstream.chat.android.models.ThreadParticipant
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -77,6 +78,9 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserBlock
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.result.Error
@@ -715,6 +719,7 @@ public fun randomAttachment(
     upload: File? = randomFile(),
     uploadState: Attachment.UploadState? = Attachment.UploadState.Success,
     extraData: Map<String, Any> = randomExtraData(),
+    voiceTranscript: VoiceTranscript? = null,
 ): Attachment {
     return Attachment(
         authorName = authorName,
@@ -737,8 +742,16 @@ public fun randomAttachment(
         upload = upload,
         uploadState = uploadState,
         extraData = extraData,
+        voiceTranscript = voiceTranscript,
     )
 }
+
+public fun randomVoiceTranscript(
+    status: VoiceTranscriptStatus = VoiceTranscriptStatus.COMPLETED,
+    text: String? = randomString(),
+    languages: List<TranscriptLanguage> = listOf(TranscriptLanguage(code = randomString())),
+    error: VoiceTranscriptError? = null,
+): VoiceTranscript = VoiceTranscript(status = status, text = text, languages = languages, error = error)
 
 public fun randomMediaAttachment(): Attachment = randomAttachment(
     type = listOf(
