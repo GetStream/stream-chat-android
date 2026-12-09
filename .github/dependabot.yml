@@ -1,4 +1,9 @@
 version: 2
+# Dependabot can't reach the repository that serves the Stream convention plugins unless it is declared here.
+registries:
+  stream-maven:
+    type: maven-repository
+    url: https://stream-io-repo.com
 updates:
   - package-ecosystem: github-actions
     # The composite actions under .github/actions are only checked when listed.
@@ -25,6 +30,8 @@ updates:
 
   - package-ecosystem: gradle
     directory: /
+    registries:
+      - stream-maven
     schedule:
       interval: daily
     labels:
@@ -71,6 +78,8 @@ updates:
   - package-ecosystem: gradle
     directory: /
     target-branch: v6
+    registries:
+      - stream-maven
     schedule:
       interval: daily
     labels:
