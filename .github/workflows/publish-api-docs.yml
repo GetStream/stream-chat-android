@@ -7,7 +7,7 @@ on:
 
 jobs:
   docs:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/publish-api-docs.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/publish-api-docs.yml@8a04423d70cb03e6f6133bc050971fa2fc4a79a3 # v1.7.0
     permissions:
       contents: write
     secrets:
