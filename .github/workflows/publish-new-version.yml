@@ -39,7 +39,7 @@ jobs:
     permissions:
       contents: read
     name: Pre release check
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     environment: 'publish'
     steps:
       - name: Check

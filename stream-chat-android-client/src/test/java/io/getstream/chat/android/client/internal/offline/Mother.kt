@@ -26,6 +26,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.ReplyAttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.VoiceTranscriptEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.AnswerEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.LocationEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.MemberInfoEntity
@@ -233,6 +234,7 @@ internal fun randomAttachmentEntity(
     originalWidth: Int? = randomInt(),
     uploadState: UploadStateEntity? = null,
     extraData: Map<String, Any> = emptyMap(),
+    voiceTranscript: VoiceTranscriptEntity? = randomVoiceTranscriptEntity(),
 ): AttachmentEntity = AttachmentEntity(
     id = id,
     messageId = messageId,
@@ -256,6 +258,7 @@ internal fun randomAttachmentEntity(
     originalWidth = originalWidth,
     uploadState = uploadState,
     extraData = extraData,
+    voiceTranscript = voiceTranscript,
 )
 
 internal fun randomReplyAttachmentEntity(
@@ -281,6 +284,7 @@ internal fun randomReplyAttachmentEntity(
     originalWidth: Int? = randomInt(),
     uploadState: UploadStateEntity? = null,
     extraData: Map<String, Any> = emptyMap(),
+    voiceTranscript: VoiceTranscriptEntity? = randomVoiceTranscriptEntity(),
 ): ReplyAttachmentEntity = ReplyAttachmentEntity(
     id = id,
     messageId = messageId,
@@ -304,6 +308,7 @@ internal fun randomReplyAttachmentEntity(
     originalWidth = originalWidth,
     uploadState = uploadState,
     extraData = extraData,
+    voiceTranscript = voiceTranscript,
 )
 
 internal fun randomMemberInfoEntity(
@@ -569,3 +574,10 @@ internal fun randomVoteEntity(
     updatedAt = updatedAt,
     userId = userId,
 )
+
+internal fun randomVoiceTranscriptEntity(
+    text: String? = randomString(),
+    languages: List<String>? = listOf(randomString()),
+    error: String? = null,
+    status: String? = "completed",
+): VoiceTranscriptEntity = VoiceTranscriptEntity(text = text, languages = languages, error = error, status = status)

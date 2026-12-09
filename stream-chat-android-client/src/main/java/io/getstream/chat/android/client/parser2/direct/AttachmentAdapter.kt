@@ -24,6 +24,7 @@ import io.getstream.chat.android.client.api2.mapping.DomainMapping
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.network.infrastructure.Serializer
 import io.getstream.chat.android.network.models.Action
+import io.getstream.chat.android.network.models.AttachmentTranscriptResponse
 import io.getstream.chat.android.network.models.Field
 import io.getstream.chat.android.network.models.Images
 
@@ -43,6 +44,7 @@ internal class AttachmentAdapter(
         Serializer.moshi.adapter<List<Field>>(Types.newParameterizedType(List::class.java, Field::class.java))
     }
     private val giphyAdapter by lazy { Serializer.moshi.adapter(Images::class.java) }
+    private val voiceTranscriptAdapter by lazy { Serializer.moshi.adapter(AttachmentTranscriptResponse::class.java) }
 
     override fun fromJson(reader: JsonReader): Attachment? {
         if (reader.peek() == JsonReader.Token.NULL) return reader.nextNull()
@@ -74,6 +76,7 @@ internal class AttachmentAdapter(
         var footerIcon: String? = null
         var giphy: Images? = null
         var pretext: String? = null
+        var voiceTranscript: AttachmentTranscriptResponse? = null
 
         while (reader.hasNext()) {
             when (reader.selectName(KEYS)) {
@@ -101,6 +104,7 @@ internal class AttachmentAdapter(
                 19 -> footerIcon = JsonParsingUtils.readNullableString(reader)
                 20 -> giphy = giphyAdapter.fromJson(reader)
                 21 -> pretext = JsonParsingUtils.readNullableString(reader)
+                22 -> voiceTranscript = voiceTranscriptAdapter.fromJson(reader)
                 else -> {
                     reader.skipName()
                     reader.skipValue()
@@ -132,6 +136,7 @@ internal class AttachmentAdapter(
             footerIcon = footerIcon,
             giphy = giphy,
             pretext = pretext,
+            voiceTranscript = voiceTranscript,
         )
     }
 
@@ -160,6 +165,7 @@ internal class AttachmentAdapter(
             "footer_icon",
             "giphy",
             "pretext",
+            "voice_transcript",
         )
     }
 

@@ -58,12 +58,15 @@ import io.getstream.chat.android.compose.viewmodel.scheduled.ScheduledMessageLis
  * show the scheduled messages of that channel only, and the ID of a thread too to show its scheduled replies only.
  * @param title The title of the header. Also the screen's `paneTitle` semantic, announced by TalkBack when the
  * screen appears as a pane.
+ * @param modifier The modifier to be applied to the root layout of the screen. The screen applies no window
+ * insets: in an edge-to-edge window, pass `Modifier.safeDrawingPadding()` to keep it clear of the system bars.
  * @param onBackPressed Called when the user taps the back button.
  */
 @Composable
 public fun ScheduledMessagesScreen(
     viewModelFactory: ScheduledMessageListViewModelFactory = ScheduledMessageListViewModelFactory(),
     title: String = stringResource(R.string.stream_compose_scheduled_message_list_title),
+    modifier: Modifier = Modifier,
     onBackPressed: () -> Unit = {},
 ) {
     val viewModel: ScheduledMessageListViewModel = viewModel(factory = viewModelFactory)
@@ -74,7 +77,7 @@ public fun ScheduledMessagesScreen(
     LaunchedEffect(viewModel) { viewModel.setSearchQuery(searchQuery) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(ChatTheme.colors.backgroundCoreApp)
             .semantics { paneTitle = title },

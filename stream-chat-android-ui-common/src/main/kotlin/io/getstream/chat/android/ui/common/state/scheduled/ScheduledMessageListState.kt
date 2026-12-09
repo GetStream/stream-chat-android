@@ -130,6 +130,12 @@ public abstract class ScheduledMessageListEvent internal constructor() {
     public data object SentNow : ScheduledMessageListEvent()
 
     /**
+     * An edit of a message was saved on this device. It is sent to the server once its attachments are uploaded and
+     * the device is online.
+     */
+    public data object MessageSaved : ScheduledMessageListEvent()
+
+    /**
      * An action on a scheduled message failed.
      *
      * @property error Why the action failed.

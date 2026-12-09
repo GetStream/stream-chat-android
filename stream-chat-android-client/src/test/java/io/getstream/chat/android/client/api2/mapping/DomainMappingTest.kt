@@ -105,6 +105,7 @@ import io.getstream.chat.android.models.Role
 import io.getstream.chat.android.models.SearchWarning
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -115,12 +116,16 @@ import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
 import io.getstream.chat.android.models.UserId
 import io.getstream.chat.android.models.UserTransformer
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.chat.android.models.querysort.QuerySortByField.Companion.ascByName
 import io.getstream.chat.android.models.querysort.QuerySortByField.Companion.descByName
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.chat.android.network.models.Action
+import io.getstream.chat.android.network.models.AttachmentTranscriptResponse
 import io.getstream.chat.android.network.models.AutomodMode
 import io.getstream.chat.android.network.models.ChannelConfigWithInfo
 import io.getstream.chat.android.network.models.ChannelMemberResponse
@@ -145,6 +150,7 @@ import io.getstream.chat.android.network.models.ReadReceiptsResponse
 import io.getstream.chat.android.network.models.ReminderResponseData
 import io.getstream.chat.android.network.models.SharedLocationResponseData
 import io.getstream.chat.android.network.models.SortParamRequest
+import io.getstream.chat.android.network.models.TranscriptLanguageResponse
 import io.getstream.chat.android.network.models.TruncateChannelResponse
 import io.getstream.chat.android.network.models.TypingIndicatorsResponse
 import io.getstream.chat.android.network.models.UpdateChannelPartialResponse
@@ -1341,6 +1347,87 @@ internal class DomainMappingTest {
     }
 
     @Test
+    fun `Attachment maps the voice transcript`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(
+                text = "Running late",
+                languages = listOf(TranscriptLanguageResponse(code = "en"), TranscriptLanguageResponse(code = "it")),
+                status = "completed",
+            ),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript shouldBeEqualTo VoiceTranscript(
+            status = VoiceTranscriptStatus.COMPLETED,
+            text = "Running late",
+            languages = listOf(TranscriptLanguage(code = "en"), TranscriptLanguage(code = "it")),
+        )
+        domain.extraData.containsKey("voice_transcript") shouldBeEqualTo false
+    }
+
+    @ParameterizedTest
+    @MethodSource("voiceTranscriptStatuses")
+    fun `Attachment maps the voice transcript status`(wire: String, expected: VoiceTranscriptStatus) {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(status = wire),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo expected
+    }
+
+    @Test
+    fun `Attachment maps a voice transcript without a status to completed`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(text = "Running late"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo VoiceTranscriptStatus.COMPLETED
+    }
+
+    @Test
+    fun `Attachment maps a voice transcript with an error and without a status to failed`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(error = "too_large"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.status shouldBeEqualTo VoiceTranscriptStatus.FAILED
+    }
+
+    @ParameterizedTest
+    @MethodSource("voiceTranscriptErrors")
+    fun `Attachment maps the voice transcript error`(wire: String, expected: VoiceTranscriptError) {
+        val attachment = Mother.randomAttachment(type = "voiceRecording").copy(
+            voiceTranscript = AttachmentTranscriptResponse(error = wire, status = "failed"),
+        )
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript?.error shouldBeEqualTo expected
+    }
+
+    @Test
+    fun `Attachment without a voice transcript maps it to null`() {
+        val attachment = Mother.randomAttachment(type = "voiceRecording")
+        val sut = Fixture().get()
+
+        val domain = with(sut) { attachment.toDomain() }
+
+        domain.voiceTranscript shouldBeEqualTo null
+    }
+
+    @Test
     fun `Attachment keeps the giphy map the UI reads`() {
         val giphy = mapOf("original" to mapOf("url" to "https://giphy.com/o.gif", "width" to "480"))
         val attachment = Mother.randomAttachment(type = "giphy", custom = mapOf("giphy" to giphy))
@@ -2415,6 +2502,23 @@ internal class DomainMappingTest {
     }
 
     companion object {
+        // A value this version doesn't know is kept as the server sent it.
+        @JvmStatic
+        fun voiceTranscriptStatuses() = listOf(
+            Arguments.of("pending", VoiceTranscriptStatus.PENDING),
+            Arguments.of("completed", VoiceTranscriptStatus.COMPLETED),
+            Arguments.of("failed", VoiceTranscriptStatus.FAILED),
+            Arguments.of("processing", VoiceTranscriptStatus("processing")),
+        )
+
+        @JvmStatic
+        fun voiceTranscriptErrors() = listOf(
+            Arguments.of("too_large", VoiceTranscriptError.TOO_LARGE),
+            Arguments.of("unsupported_format", VoiceTranscriptError.UNSUPPORTED_FORMAT),
+            Arguments.of("unavailable", VoiceTranscriptError.UNAVAILABLE),
+            Arguments.of("rate_limited", VoiceTranscriptError("rate_limited")),
+        )
+
         @JvmStatic
         fun devicePushProviderArguments() = listOf(
             Arguments.of(PushProviderName.Apn, PushProvider.UNKNOWN),

@@ -19,6 +19,8 @@ package io.getstream.chat.android.compose.ui.scheduled
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -116,6 +118,13 @@ internal class ScheduledMessagesScreenTest {
         composeTestRule.onNodeWithText("Hello there", substring = true, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag("Stream_BackButton").performClick()
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun `applies the modifier to the root layout`() {
+        setContent(modifier = Modifier.testTag("CustomRoot"))
+
+        composeTestRule.onNodeWithTag("CustomRoot").assertExists()
     }
 
     @Test
@@ -437,6 +446,7 @@ internal class ScheduledMessagesScreenTest {
     }
 
     private fun setContent(
+        modifier: Modifier = Modifier,
         onBackPressed: () -> Unit = {},
         componentFactory: ChatComponentFactory = object : ChatComponentFactory {},
     ) {
@@ -444,6 +454,7 @@ internal class ScheduledMessagesScreenTest {
             ChatTheme(componentFactory = componentFactory) {
                 ScheduledMessagesScreen(
                     viewModelFactory = ScheduledMessageListViewModelFactory(chatClient = client),
+                    modifier = modifier,
                     onBackPressed = onBackPressed,
                 )
             }

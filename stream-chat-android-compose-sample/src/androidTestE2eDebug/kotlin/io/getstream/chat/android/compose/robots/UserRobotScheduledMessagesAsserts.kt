@@ -161,6 +161,12 @@ fun UserRobot.assertScheduledMessageDeletedAlreadySentNotice(): UserRobot {
     return this
 }
 
+/** Asserts the notice that an edit of a scheduled message was saved. */
+fun UserRobot.assertScheduledMessageSavedNotice(): UserRobot {
+    assertTrue(Snackbar.saved.waitDisplayed())
+    return this
+}
+
 /** Asserts the notice that a message sent now while offline is sent once back online. */
 fun UserRobot.assertScheduledMessageSendNowQueued(): UserRobot {
     assertTrue(Snackbar.sendNowQueued.waitDisplayed())
