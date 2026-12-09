@@ -1,4 +1,9 @@
 version: 2
+# Dependabot can't reach the repository that serves the Stream convention plugins unless it is declared here.
+registries:
+  stream-maven:
+    type: maven-repository
+    url: https://stream-io-repo.com
 updates:
   - package-ecosystem: github-actions
     # The composite actions under .github/actions are only checked when listed.
@@ -25,6 +30,8 @@ updates:
 
   - package-ecosystem: gradle
     directory: /
+    registries:
+      - stream-maven
     schedule:
       interval: daily
     labels:
@@ -46,3 +53,43 @@ updates:
       # A new major Gradle version is an upgrade to plan, so only minor and patch releases are proposed.
       - dependency-name: "gradle-wrapper"
         update-types: ["version-update:semver-major"]
+
+  # The v6 maintenance branch. Dependabot reads this file only from the default branch.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: v6
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 4
+      exclude:
+        - "GetStream/*"
+    labels:
+      - "pr:ci"
+    groups:
+      stream-conventions:
+        patterns:
+          - "GetStream/stream-build-conventions-android"
+          - "GetStream/stream-build-conventions-android/*"
+      stream-ci-actions:
+        patterns:
+          - "GetStream/android-ci-actions/*"
+
+  - package-ecosystem: gradle
+    directory: /
+    target-branch: v6
+    registries:
+      - stream-maven
+    schedule:
+      interval: daily
+    labels:
+      - "pr:ci"
+    allow:
+      - dependency-name: "io.getstream.project"
+      - dependency-name: "io.getstream.android.library"
+      - dependency-name: "io.getstream.android.application"
+      - dependency-name: "io.getstream.java.library"
+    groups:
+      stream-conventions:
+        patterns:
+          - "io.getstream.*"
