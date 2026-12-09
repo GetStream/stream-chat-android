@@ -20,9 +20,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.MarkdownElement
@@ -37,14 +43,25 @@ import com.mikepenz.markdown.model.MarkdownColors
 import com.mikepenz.markdown.model.MarkdownTypography
 import com.mikepenz.markdown.model.NoOpImageTransformerImpl
 import com.mikepenz.markdown.model.ReferenceLinkHandler
-import com.mikepenz.markdown.model.rememberMarkdownState
+import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
+import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
+import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import org.intellij.markdown.parser.CancellationToken
+import org.intellij.markdown.parser.MarkdownParser
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -93,19 +110,17 @@ public fun AIMarkdown(
 ) {
     val linesTooDeep = remember(text) { hasLineNestedDeeperThan(text, MaxMarkdownDepth) }
     val links = rememberReplyLinks(text)
-    // A new state per text, parsed synchronously: the library parses only a state's first text
-    // at once, so while a reply streams in a later text would show nothing until its parse lands,
-    // and an older, shorter parse could land last and leave the reply cut short.
-    val markdownState = key(text) {
-        rememberMarkdownState(
-            content = if (linesTooDeep) "" else text,
-            referenceLinkHandler = links,
-            immediate = true,
+    val parsed = rememberParsedMarkdown(if (linesTooDeep) "" else text, links)
+    // Built here, as the release javadoc task cannot read the renderer's sealed State in a signature.
+    val markdownState = remember(parsed) {
+        parsed.tree.fold(
+            onSuccess = { State.Success(it, parsed.content, linksLookedUp = true, referenceLinkHandler = links) },
+            onFailure = { State.Error(it, links) },
         )
     }
     val limitedComponents = remember(components) { components.withTableLimits() }
     Markdown(
-        markdownState = markdownState,
+        state = markdownState,
         colors = colors,
         typography = typography,
         modifier = modifier,
@@ -156,7 +171,12 @@ private fun MarkdownBlocks(
 
 @Composable
 private fun MarkdownBlock(block: BlockSource, components: MarkdownComponents) {
-    MarkdownElement(block.node, components, block.content)
+    if (block.node.type == MarkdownTokenTypes.EOL || block.node.type == MarkdownTokenTypes.WHITE_SPACE) {
+        MarkdownElement(block.node, components, block.content)
+    } else {
+        // Drawn in its own layer, so a block that changes doesn't record the others' drawing again.
+        Column(Modifier.graphicsLayer()) { MarkdownElement(block.node, components, block.content) }
+    }
 }
 
 /**
@@ -199,6 +219,86 @@ private fun referenceLabels(node: ASTNode, content: String): Set<String> {
 }
 
 /**
+ * The parse of [content], with [links] holding the links it defines.
+ *
+ * The first text of a reply, and a text that replaces it, is parsed at once, so it shows on its
+ * first frame. A text that only grows the reply is parsed on a background thread while the last
+ * parse stays on screen. Parses run one at a time, each on the latest text, so a reply that
+ * streams in faster than it parses still shows its progress.
+ */
+@Composable
+private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedText {
+    // A flavour per reply, as a parse of the replaced reply may still be running with its own.
+    val flavour = remember(links) { GFMFlavourDescriptor() }
+    val parsed = remember(links) {
+        mutableStateOf(parse(content, links, flavour))
+    }
+    val latest by rememberUpdatedState(content)
+    LaunchedEffect(parsed) {
+        snapshotFlow { latest }
+            .conflate()
+            .collect { next ->
+                if (next != parsed.value.content) {
+                    parsed.value = withContext(Dispatchers.Default) {
+                        // Stops the parse once the reply is replaced or leaves the screen.
+                        val job = coroutineContext.job
+                        parse(next, links, flavour, CancellationToken { job.ensureActive() })
+                    }
+                }
+            }
+    }
+    return parsed.value
+}
+
+// The parse of [content]: its tree, or the error that stopped it.
+private class ParsedText(val content: String, val tree: Result<ASTNode>)
+
+// Parses [content] as the renderer does, storing the links it defines in [links].
+private fun parse(
+    content: String,
+    links: ReplyLinks,
+    flavour: MarkdownFlavourDescriptor,
+    cancellation: CancellationToken = CancellationToken.NonCancellable,
+): ParsedText {
+    // As a CharSequence: the String overload is deprecated.
+    val text: CharSequence = content
+    val tree = runCatching {
+        MarkdownParser(flavour, cancellationToken = cancellation).buildMarkdownTreeFromString(text)
+    }
+    tree.onFailure { if (it is CancellationException) throw it }
+    tree.onSuccess { storeLinks(it, content, links) }
+    return ParsedText(content, tree)
+}
+
+/**
+ * Stores each link of [tree] in [links] by its label, in the order of the text, as the renderer
+ * looks a link up by its label or address before it opens it.
+ */
+private fun storeLinks(tree: ASTNode, content: String, links: ReplyLinks) {
+    val pending = ArrayDeque<ASTNode>()
+    pending.addLast(tree)
+    while (pending.isNotEmpty()) {
+        val node = pending.removeLast()
+        when (node.type) {
+            MarkdownElementTypes.LINK_DEFINITION -> storeLink(node, MarkdownElementTypes.LINK_LABEL, content, links)
+            MarkdownElementTypes.INLINE_LINK -> storeLink(node, MarkdownElementTypes.LINK_TEXT, content, links)
+            MarkdownElementTypes.AUTOLINK -> {
+                val address = node.children.firstOrNull { it.type.name == MarkdownElementTypes.AUTOLINK.name } ?: node
+                val url = address.getUnescapedTextInNode(content)
+                links.store(url, url)
+            }
+        }
+        node.children.asReversed().forEach(pending::addLast)
+    }
+}
+
+private fun storeLink(link: ASTNode, labelType: IElementType, content: String, links: ReplyLinks) {
+    val label = link.findChildOfType(labelType)?.getUnescapedTextInNode(content) ?: return
+    val destination = link.findChildOfType(MarkdownElementTypes.LINK_DESTINATION)?.getUnescapedTextInNode(content)
+    links.store(label, destination)
+}
+
+/**
  * The reference links of a reply, kept while it only grows, such as while it streams in, and
  * replaced when its text is replaced, so a link from an earlier text never resolves.
  */
@@ -221,7 +321,7 @@ private class ReplyLineage {
  * The links the parser finds in a reply, by label, as the renderer resolves reference links.
  */
 private class ReplyLinks : ReferenceLinkHandler {
-    // The library also parses each text on a background thread.
+    // A growing reply is parsed on a background thread while the main thread reads the links.
     private val stored = ConcurrentHashMap<String, String>()
 
     override fun store(label: String, destination: String?) {
