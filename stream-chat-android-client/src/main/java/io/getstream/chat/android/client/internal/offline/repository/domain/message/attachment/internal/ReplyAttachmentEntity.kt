@@ -64,6 +64,8 @@ internal data class ReplyAttachmentEntity(
     @Embedded
     var uploadState: UploadStateEntity? = null,
     val extraData: Map<String, Any>,
+    @Embedded(prefix = "voice_transcript_")
+    val voiceTranscript: VoiceTranscriptEntity? = null,
 ) {
     companion object {
         internal const val REPLY_ATTACHMENT_ENTITY_TABLE_NAME = "reply_attachment_inner_entity"

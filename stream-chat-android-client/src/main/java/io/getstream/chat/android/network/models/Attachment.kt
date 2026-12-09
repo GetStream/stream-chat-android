@@ -95,4 +95,7 @@ internal data class Attachment(
 
     @Json(name = "giphy")
     internal val giphy: io.getstream.chat.android.network.models.Images? = null,
+
+    @Json(name = "voice_transcript")
+    internal val voiceTranscript: io.getstream.chat.android.network.models.AttachmentTranscriptResponse? = null,
 )
