@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   compare-sdk-sizes:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-checks.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-checks.yml@8a04423d70cb03e6f6133bc050971fa2fc4a79a3 # v1.7.0
     with:
       modules: "stream-chat-android-client stream-chat-android-offline stream-chat-android-ui-components stream-chat-android-compose"
       metrics-project: "stream-chat-android-metrics"
