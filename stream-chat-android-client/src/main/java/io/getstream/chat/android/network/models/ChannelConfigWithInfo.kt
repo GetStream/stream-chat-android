@@ -147,6 +147,9 @@ internal data class ChannelConfigWithInfo(
     @Json(name = "blocklists")
     internal val blocklists: List<io.getstream.chat.android.network.models.BlockListOptions>? = null,
 
+    @Json(name = "mark_types")
+    internal val markTypes: List<String>? = null,
+
     @Json(name = "automod_thresholds")
     internal val automodThresholds: io.getstream.chat.android.network.models.Thresholds? = null,
 

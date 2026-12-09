@@ -41,6 +41,7 @@ import io.getstream.chat.android.network.models.BlockUsersResponse
 import io.getstream.chat.android.network.models.ChannelStateResponse
 import io.getstream.chat.android.network.models.ChannelStateResponseFields
 import io.getstream.chat.android.network.models.CreateGuestResponse
+import io.getstream.chat.android.network.models.CreateMessageMarkResponse
 import io.getstream.chat.android.network.models.CreateReminderResponse
 import io.getstream.chat.android.network.models.CreateUserGroupResponse
 import io.getstream.chat.android.network.models.DeleteChannelResponse
@@ -62,6 +63,8 @@ import io.getstream.chat.android.network.models.MarkDeliveredResponse
 import io.getstream.chat.android.network.models.MarkReadResponse
 import io.getstream.chat.android.network.models.MembersResponse
 import io.getstream.chat.android.network.models.MessageActionResponse
+import io.getstream.chat.android.network.models.MessageMarkResponse
+import io.getstream.chat.android.network.models.MessageMarkWithUserResponse
 import io.getstream.chat.android.network.models.MuteChannelResponse
 import io.getstream.chat.android.network.models.ParsedPredefinedFilterResponse
 import io.getstream.chat.android.network.models.PollOptionResponse
@@ -69,6 +72,7 @@ import io.getstream.chat.android.network.models.PollResponse
 import io.getstream.chat.android.network.models.PollVoteResponse
 import io.getstream.chat.android.network.models.QueryBannedUsersResponse
 import io.getstream.chat.android.network.models.QueryChannelsResponse
+import io.getstream.chat.android.network.models.QueryMessageMarksResponse
 import io.getstream.chat.android.network.models.QueryReactionsResponse
 import io.getstream.chat.android.network.models.QueryThreadsResponse
 import io.getstream.chat.android.network.models.QueryUsersResponse
@@ -221,6 +225,37 @@ internal object MoshiChatApiTestArguments {
             duration = "1ms",
             message = Mother.randomMessageResponse(),
             reaction = Mother.randomReactionResponse(),
+        ),
+    )
+
+    @JvmStatic
+    fun sendMessageMarkInput() = endpointArgs(
+        CreateMessageMarkResponse(
+            created = true,
+            duration = "1ms",
+            mark = MessageMarkResponse(
+                createdAt = Date(),
+                messageId = randomString(),
+                type = "played",
+                userId = randomString(),
+            ),
+        ),
+    )
+
+    @JvmStatic
+    fun queryMessageMarksInput() = endpointArgs(
+        QueryMessageMarksResponse(
+            duration = "1ms",
+            marks = listOf(
+                MessageMarkWithUserResponse(
+                    createdAt = Date(),
+                    messageId = randomString(),
+                    type = "played",
+                    userId = randomString(),
+                    user = Mother.randomUserResponse(),
+                ),
+            ),
+            next = randomString(),
         ),
     )
 

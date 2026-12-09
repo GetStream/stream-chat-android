@@ -63,6 +63,7 @@ import io.getstream.chat.android.models.ConnectionState
 import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessagesState
 import io.getstream.chat.android.models.Option
 import io.getstream.chat.android.models.Poll
@@ -1019,6 +1020,8 @@ public class MessageListController(
         val parentMessageId = (_mode.value as? MessageMode.MessageThread)?.parentMessage?.id
         val currentUser = user.value
         val channelConfig = channelState.value?.channelConfig?.value
+        val playedMarksEnabled = channelConfig?.markTypes?.contains(MessageMark.TYPE_PLAYED) == true
+        val channelMemberCount = channelState.value?.membersCount?.value ?: 0
         val groupedMessages = mutableListOf<MessageListItemState>()
         val membersMap = members.associateBy { it.user.id }
         val sortedReads = reads
@@ -1122,6 +1125,8 @@ public class MessageListController(
                         showOriginalText = messagesInOriginalLanguage.contains(message.id),
                         readEventsEnabled = channelConfig?.readEventsEnabled ?: true,
                         deliveryEventsEnabled = channelConfig?.deliveryEventsEnabled ?: true,
+                        playedMarksEnabled = playedMarksEnabled,
+                        channelMemberCount = channelMemberCount,
                     ),
                 )
             }

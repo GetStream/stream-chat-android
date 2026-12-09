@@ -24,11 +24,14 @@ import androidx.compose.ui.geometry.Rect
 import io.getstream.chat.android.ui.common.state.messages.list.MessagePosition
 
 /**
- * Snapshot of the selected message's window-space bounds and its group position in the list.
+ * Snapshot of the selected message's window-space bounds, its group position in the list, and the channel values its
+ * footer needs to show the played mark.
  */
 internal data class SelectedMessageSnapshot(
     val bounds: Rect,
     val groupPosition: MessagePosition,
+    val playedMarksEnabled: Boolean = false,
+    val channelMemberCount: Int = 0,
 )
 
 /**

@@ -144,6 +144,9 @@ internal data class MessageWithChannelResponse(
     @Json(name = "mentioned_roles")
     internal val mentionedRoles: List<String>? = null,
 
+    @Json(name = "own_marks")
+    internal val ownMarks: List<io.getstream.chat.android.network.models.OwnMarkResponse>? = null,
+
     @Json(name = "thread_participants")
     internal val threadParticipants: List<io.getstream.chat.android.network.models.UserResponse>? = null,
 
@@ -155,6 +158,9 @@ internal data class MessageWithChannelResponse(
 
     @Json(name = "image_labels")
     internal val imageLabels: Map<String, List<String>>? = null,
+
+    @Json(name = "mark_groups")
+    internal val markGroups: Map<String, io.getstream.chat.android.network.models.MarkGroupResponse>? = null,
 
     @Json(name = "member")
     internal val member: io.getstream.chat.android.network.models.ChannelMemberPartialResponse? = null,

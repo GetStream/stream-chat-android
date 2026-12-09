@@ -161,4 +161,7 @@ public object ChannelCapabilities {
 
     /** Ability to update a thread. */
     public const val UPDATE_THREAD: String = "update-thread"
+
+    /** Ability to mark other users' messages, for example as played. */
+    public const val SEND_MESSAGE_MARK: String = "send-message-mark"
 }

@@ -45,9 +45,11 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.FileUploadConfig
 import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
 import io.getstream.chat.android.models.MessageReminder
@@ -126,9 +128,13 @@ import io.getstream.chat.android.network.models.GetApplicationResponse
 import io.getstream.chat.android.network.models.GetMessageResponse
 import io.getstream.chat.android.network.models.GetOGResponse
 import io.getstream.chat.android.network.models.Images
+import io.getstream.chat.android.network.models.MarkGroupResponse
+import io.getstream.chat.android.network.models.MessageMarkResponse
+import io.getstream.chat.android.network.models.MessageMarkWithUserResponse
 import io.getstream.chat.android.network.models.MessageResponse
 import io.getstream.chat.android.network.models.MessageWithChannelResponse
 import io.getstream.chat.android.network.models.ModerationV2Response
+import io.getstream.chat.android.network.models.OwnMarkResponse
 import io.getstream.chat.android.network.models.OwnUserResponse
 import io.getstream.chat.android.network.models.PendingMessageResponse
 import io.getstream.chat.android.network.models.PollOptionResponseData
@@ -397,6 +403,7 @@ internal val MESSAGE_HIDDEN_CUSTOM_KEYS = setOf(
     "id",
     "image_labels",
     "latest_reactions",
+    "mark_groups",
     "member",
     "mentioned_channel",
     "mentioned_channel_members",
@@ -408,6 +415,7 @@ internal val MESSAGE_HIDDEN_CUSTOM_KEYS = setOf(
     "message_text_updated_at",
     "mml",
     "moderation",
+    "own_marks",
     "own_reactions",
     "parent_id",
     "pin_expires",
@@ -692,6 +700,8 @@ internal class DomainMapping(
                 .mapNotNull { (userId, memberInfo) -> memberInfo?.let { userId to it.toDomain() } }
                 .toMap(),
             deletedForMe = deletedForMe ?: false,
+            markGroups = markGroups.orEmpty().mapValues { (type, group) -> group.toDomain(type, messageId = id) },
+            ownMarks = ownMarks.orEmpty().map { it.toDomain(messageId = id) },
             extraData = messageExtraData(),
         ).let(messageTransformer::transform)
 
@@ -756,6 +766,8 @@ internal class DomainMapping(
         reactionGroups = reactionGroups,
         reminder = reminder,
         sharedLocation = sharedLocation,
+        ownMarks = ownMarks,
+        markGroups = markGroups,
     )
 
     /**
@@ -826,6 +838,8 @@ internal class DomainMapping(
         reactionGroups = reactionGroups,
         reminder = reminder,
         sharedLocation = sharedLocation,
+        ownMarks = ownMarks,
+        markGroups = markGroups,
     )
 
     // V1 moderation is injected into the message custom data by the auto-mod bounce path rather than
@@ -1077,6 +1091,47 @@ internal class DomainMapping(
         .filterKeys { it != EMOJI_CODE_KEY }
         .mapNotNull { (key, value) -> value?.let { key to it } }
         .toMap()
+
+    /**
+     * Transforms [MarkGroupResponse] to the [MarkGroup] of the marks of [type] on the message with [messageId].
+     */
+    private fun MarkGroupResponse.toDomain(type: String, messageId: String): MarkGroup = MarkGroup(
+        count = count,
+        latestBy = latestBy.map { marker ->
+            MessageMark(type = type, messageId = messageId, userId = marker.userId, createdAt = marker.createdAt)
+        },
+    )
+
+    /**
+     * Transforms [OwnMarkResponse] to the current user's [MessageMark] on the message with [messageId].
+     */
+    private fun OwnMarkResponse.toDomain(messageId: String): MessageMark = MessageMark(
+        type = type,
+        messageId = messageId,
+        userId = currentUserIdProvider().orEmpty(),
+        createdAt = createdAt,
+    )
+
+    /**
+     * Transforms [MessageMarkResponse] to [MessageMark].
+     */
+    internal fun MessageMarkResponse.toDomain(): MessageMark = MessageMark(
+        type = type,
+        messageId = messageId,
+        userId = userId,
+        createdAt = createdAt,
+    )
+
+    /**
+     * Transforms [MessageMarkWithUserResponse] to [MessageMark].
+     */
+    internal fun MessageMarkWithUserResponse.toDomain(): MessageMark = MessageMark(
+        type = type,
+        messageId = messageId,
+        userId = userId,
+        createdAt = createdAt,
+        user = user.toDomain(),
+    )
 
     /**
      * Transforms [ReactionGroupResponse] to [ReactionGroup].
@@ -1604,6 +1659,7 @@ internal class DomainMapping(
         scheduledMessagesMaxPerUser = scheduledMessagesMaxPerUser,
         scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
         scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
+        markTypes = markTypes.orEmpty(),
     )
 
     /**

@@ -678,6 +678,7 @@ public final class io/getstream/chat/android/compose/ui/attachments/preview/Medi
 
 public final class io/getstream/chat/android/compose/ui/attachments/preview/MediaPreviewActivity$Companion {
 	public final fun getIntent (Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+	public final fun getIntent (Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lio/getstream/chat/android/models/Message;)Landroid/content/Intent;
 	public static synthetic fun getIntent$default (Lio/getstream/chat/android/compose/ui/attachments/preview/MediaPreviewActivity$Companion;Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Landroid/content/Intent;
 }
 
@@ -2643,15 +2644,17 @@ public final class io/getstream/chat/android/compose/ui/theme/AttachmentTypeSyst
 
 public final class io/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams {
 	public static final field $stable I
-	public fun <init> (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;)V
-	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/getstream/chat/android/models/Attachment;
 	public final fun component2 ()Z
 	public final fun component3 ()Landroidx/compose/ui/Modifier;
-	public final fun copy (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;
+	public final fun component4 ()Lio/getstream/chat/android/models/Message;
+	public final fun copy (Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;)Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;Lio/getstream/chat/android/models/Attachment;ZLandroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/AudioAttachmentItemParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachment ()Lio/getstream/chat/android/models/Attachment;
+	public final fun getMessage ()Lio/getstream/chat/android/models/Message;
 	public final fun getModifier ()Landroidx/compose/ui/Modifier;
 	public fun hashCode ()I
 	public final fun isMine ()Z
@@ -3714,6 +3717,7 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun MessageDeletedContent (Lio/getstream/chat/android/compose/ui/theme/MessageDeletedContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun MessageFailedIcon (Lio/getstream/chat/android/compose/ui/theme/MessageFailedIconParams;Landroidx/compose/runtime/Composer;I)V
 	public fun MessageFooterContent (Lio/getstream/chat/android/compose/ui/theme/MessageFooterContentParams;Landroidx/compose/runtime/Composer;I)V
+	public fun MessageFooterPlayedMark (Lio/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams;Landroidx/compose/runtime/Composer;I)V
 	public fun MessageFooterStatusIndicator (Lio/getstream/chat/android/compose/ui/theme/MessageFooterStatusIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public fun MessageFooterUploadingContent (Lio/getstream/chat/android/compose/ui/theme/MessageFooterUploadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun MessageGiphyContent (Lio/getstream/chat/android/compose/ui/theme/MessageGiphyContentParams;Landroidx/compose/runtime/Composer;I)V
@@ -3925,6 +3929,7 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun MessageDeletedContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageDeletedContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun MessageFailedIcon (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageFailedIconParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun MessageFooterContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageFooterContentParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun MessageFooterPlayedMark (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun MessageFooterStatusIndicator (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageFooterStatusIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun MessageFooterUploadingContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageFooterUploadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun MessageGiphyContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/MessageGiphyContentParams;Landroidx/compose/runtime/Composer;I)V
@@ -4157,16 +4162,18 @@ public final class io/getstream/chat/android/compose/ui/theme/FileAttachmentCont
 
 public final class io/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams {
 	public static final field $stable I
-	public fun <init> (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)V
-	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/getstream/chat/android/models/Attachment;
 	public final fun component2 ()Z
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4 ()Landroidx/compose/ui/Modifier;
-	public final fun copy (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;
+	public final fun component5 ()Lio/getstream/chat/android/models/Message;
+	public final fun copy (Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;)Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;Lio/getstream/chat/android/models/Attachment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/models/Message;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/FileAttachmentItemParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachment ()Lio/getstream/chat/android/models/Attachment;
+	public final fun getMessage ()Lio/getstream/chat/android/models/Message;
 	public final fun getModifier ()Landroidx/compose/ui/Modifier;
 	public final fun getShowFileSize ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
@@ -5497,6 +5504,21 @@ public final class io/getstream/chat/android/compose/ui/theme/MessageFooterConte
 	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/MessageFooterContentParams;Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/MessageFooterContentParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMessageItem ()Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;Landroidx/compose/ui/Modifier;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;
+	public final fun component2 ()Landroidx/compose/ui/Modifier;
+	public final fun copy (Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams;Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/MessageFooterPlayedMarkParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessageItem ()Lio/getstream/chat/android/ui/common/state/messages/list/MessageItemState;
+	public final fun getModifier ()Landroidx/compose/ui/Modifier;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -7473,6 +7495,7 @@ public final class io/getstream/chat/android/compose/viewmodel/messages/AudioPla
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun pause ()V
 	public final fun playOrPause (Lio/getstream/chat/android/models/Attachment;)V
+	public final fun playOrPause (Lio/getstream/chat/android/models/Attachment;Lio/getstream/chat/android/models/Message;)V
 	public final fun reset (Lio/getstream/chat/android/models/Attachment;)V
 	public final fun seekTo (Lio/getstream/chat/android/models/Attachment;F)V
 	public final fun startSeek (Lio/getstream/chat/android/models/Attachment;)V

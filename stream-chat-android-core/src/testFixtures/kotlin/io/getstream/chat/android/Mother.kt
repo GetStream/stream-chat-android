@@ -37,10 +37,12 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.FileUploadConfig
 import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
 import io.getstream.chat.android.models.MessageReminder
@@ -405,6 +407,8 @@ public fun randomMessage(
     mentionedChannel: Boolean = randomBoolean(),
     mentionedRoles: List<String> = emptyList(),
     mentionedGroups: List<UserGroup> = emptyList(),
+    markGroups: Map<String, MarkGroup> = emptyMap(),
+    ownMarks: List<MessageMark> = emptyList(),
 ): Message = Message(
     id = id,
     cid = cid,
@@ -458,6 +462,22 @@ public fun randomMessage(
     mentionedChannel = mentionedChannel,
     mentionedRoles = mentionedRoles,
     mentionedGroups = mentionedGroups,
+    markGroups = markGroups,
+    ownMarks = ownMarks,
+)
+
+public fun randomMessageMark(
+    type: String = randomString(),
+    messageId: String = randomString(),
+    userId: String = randomString(),
+    createdAt: Date = randomDate(),
+    user: User? = null,
+): MessageMark = MessageMark(
+    type = type,
+    messageId = messageId,
+    userId = userId,
+    createdAt = createdAt,
+    user = user,
 )
 
 public fun randomPendingMessage(

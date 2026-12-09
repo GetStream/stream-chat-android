@@ -53,6 +53,7 @@ import io.getstream.chat.android.client.utils.attachment.isVideo
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.messages.attachments.AttachmentState
 import io.getstream.chat.android.compose.ui.attachments.preview.handler.AttachmentPreviewHandler
+import io.getstream.chat.android.compose.ui.attachments.preview.handler.MediaAttachmentPreviewHandler
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
 import io.getstream.chat.android.compose.ui.components.attachments.files.FileTypeIcon
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
@@ -92,7 +93,9 @@ public fun FileAttachmentContent(
     onItemClick: (
         previewHandlers: List<AttachmentPreviewHandler>,
         attachment: Attachment,
-    ) -> Unit = ::onFileAttachmentContentItemClick,
+    ) -> Unit = { previewHandlers, attachment ->
+        onFileAttachmentContentItemClick(previewHandlers, attachment, attachmentState.message)
+    },
 ) {
     val message = attachmentState.message
     val previewHandlers = ChatTheme.attachmentPreviewHandlers
@@ -147,6 +150,7 @@ public fun FileAttachmentContent(
                             attachment = attachment,
                             isMine = attachmentState.isMine,
                             showFileSize = showFileSize,
+                            message = message,
                         ),
                     )
                 }
@@ -324,12 +328,21 @@ public fun FileAttachmentImage(
  * @param previewHandlers A list of preview handlers from which a suitable handler
  * will be looked for.
  * @param attachment The attachment being clicked.
+ * @param message The message that holds [attachment], or null when it is unknown.
  */
 internal fun onFileAttachmentContentItemClick(
     previewHandlers: List<AttachmentPreviewHandler>,
     attachment: Attachment,
+    message: Message? = null,
 ) {
-    previewHandlers.firstOrNull { it.canHandle(attachment) }?.handleAttachmentPreview(attachment)
+    val handler = previewHandlers.firstOrNull { it.canHandle(attachment) } ?: return
+    // Only the SDK's own media handler takes the message. Any other handler, including one that wraps the media
+    // handler by delegation, keeps getting the call it always got.
+    if (message != null && handler is MediaAttachmentPreviewHandler) {
+        handler.handleAttachmentPreview(attachment, message)
+    } else {
+        handler.handleAttachmentPreview(attachment)
+    }
 }
 
 @Preview(showBackground = true)

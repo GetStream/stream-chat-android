@@ -125,6 +125,8 @@ public fun MessageActions(
         showMessageFooter = false,
         isPreviewMode = true,
         groupPosition = selectedMessageSnapshot?.groupPosition ?: MessagePosition.NONE,
+        playedMarksEnabled = selectedMessageSnapshot?.playedMarksEnabled ?: false,
+        channelMemberCount = selectedMessageSnapshot?.channelMemberCount ?: 0,
     )
     val messageAlignment = ChatTheme.messageAlignmentProvider.provideMessageAlignment(messageItemState)
     val bubbleAlignmentPadding = when (messageAlignment) {

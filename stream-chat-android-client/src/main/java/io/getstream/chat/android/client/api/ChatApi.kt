@@ -51,6 +51,7 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.PendingMessage
@@ -60,6 +61,7 @@ import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.PushSchedule
 import io.getstream.chat.android.models.QueryDraftsResult
+import io.getstream.chat.android.models.QueryMessageMarksResult
 import io.getstream.chat.android.models.QueryPollAnswersResult
 import io.getstream.chat.android.models.QueryPollVotesResult
 import io.getstream.chat.android.models.QueryPollsResult
@@ -318,6 +320,17 @@ internal interface ChatApi {
 
     @CheckResult
     fun deleteReaction(messageId: String, reactionType: String): Call<Message>
+
+    @CheckResult
+    fun sendMessageMark(messageId: String, type: String): Call<MessageMark>
+
+    @CheckResult
+    fun queryMessageMarks(
+        messageId: String,
+        type: String?,
+        limit: Int?,
+        next: String?,
+    ): Call<QueryMessageMarksResult>
 
     @CheckResult
     fun deleteMessage(

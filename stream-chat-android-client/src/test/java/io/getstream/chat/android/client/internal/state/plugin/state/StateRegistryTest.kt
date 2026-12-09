@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -136,6 +137,28 @@ internal class StateRegistryTest {
 
             assertEquals(listOf(inChannel), channel.scheduledMessages)
         }
+    }
+
+    @Test
+    fun `activeChannel returns null for a channel without state and does not create one`() {
+        listOf(stateRegistry, legacyStateRegistry).forEach { registry ->
+            assertNull(registry.activeChannel("messaging", "123"))
+            assertFalse(registry.isActiveChannel(messaging123))
+        }
+    }
+
+    @Test
+    fun `activeChannel returns the state of a channel the registry holds`() {
+        listOf(stateRegistry, legacyStateRegistry).forEach { registry ->
+            val state = registry.channel("messaging", "123")
+
+            assertSame(state, registry.activeChannel("messaging", "123"))
+        }
+    }
+
+    @Test
+    fun `activeChannel returns null for a malformed cid`() {
+        assertNull(stateRegistry.activeChannel("", "123"))
     }
 
     @Test

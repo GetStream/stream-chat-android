@@ -65,6 +65,7 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.NoOpChannelTransformer
 import io.getstream.chat.android.models.NoOpMessageTransformer
@@ -108,6 +109,7 @@ import io.getstream.chat.android.network.models.CreateDraftRequest
 import io.getstream.chat.android.network.models.CreateDraftResponse
 import io.getstream.chat.android.network.models.CreateGuestRequest
 import io.getstream.chat.android.network.models.CreateGuestResponse
+import io.getstream.chat.android.network.models.CreateMessageMarkRequest
 import io.getstream.chat.android.network.models.CreatePollOptionRequest
 import io.getstream.chat.android.network.models.CreatePollRequest
 import io.getstream.chat.android.network.models.CreateReminderRequest
@@ -142,6 +144,9 @@ import io.getstream.chat.android.network.models.QueryBannedUsersPayload
 import io.getstream.chat.android.network.models.QueryChannelsResponse
 import io.getstream.chat.android.network.models.QueryDraftsRequest
 import io.getstream.chat.android.network.models.QueryMembersPayload
+import io.getstream.chat.android.network.models.QueryMessageMarksFilter
+import io.getstream.chat.android.network.models.QueryMessageMarksRequest
+import io.getstream.chat.android.network.models.QueryMessageMarksResponse
 import io.getstream.chat.android.network.models.QueryPollVotesRequest
 import io.getstream.chat.android.network.models.QueryPollsRequest
 import io.getstream.chat.android.network.models.QueryReactionsRequest
@@ -520,6 +525,64 @@ internal class MoshiChatApiTest {
         )
         result `should be instance of` expected
         verifyBlocking(api, times(1)) { queryReactions(messageId, expectedRequest) }
+    }
+
+    @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#sendMessageMarkInput")
+    fun testSendMessageMark(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.createMessageMark(any(), any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val messageId = randomString()
+        val result = sut.sendMessageMark(messageId, MessageMark.TYPE_PLAYED).await()
+        // then
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) {
+            createMessageMark(messageId, CreateMessageMarkRequest(type = MessageMark.TYPE_PLAYED))
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#queryMessageMarksInput")
+    fun testQueryMessageMarks(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.queryMessageMarks(any(), any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val messageId = randomString()
+        val limit = randomInt()
+        val next = randomString()
+        val result = sut.queryMessageMarks(messageId, MessageMark.TYPE_PLAYED, limit, next).await()
+        // then
+        val expectedRequest = QueryMessageMarksRequest(
+            limit = limit,
+            next = next,
+            filter = QueryMessageMarksFilter(type = MessageMark.TYPE_PLAYED),
+        )
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) { queryMessageMarks(messageId, expectedRequest) }
+    }
+
+    @Test
+    fun `queryMessageMarks without a type sends no filter`() = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.queryMessageMarks(any(), any()) }.thenRespond(QueryMessageMarksResponse(duration = "1ms"))
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val messageId = randomString()
+        sut.queryMessageMarks(messageId, type = null, limit = null, next = null).await()
+        // then
+        verifyBlocking(api, times(1)) { queryMessageMarks(messageId, QueryMessageMarksRequest()) }
     }
 
     @ParameterizedTest

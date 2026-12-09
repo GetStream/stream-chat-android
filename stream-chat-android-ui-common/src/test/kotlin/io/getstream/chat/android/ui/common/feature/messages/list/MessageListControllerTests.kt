@@ -40,6 +40,7 @@ import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.InitializationState
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.MessagesState
 import io.getstream.chat.android.models.PollOption
@@ -363,6 +364,48 @@ internal class MessageListControllerTests {
 
         val messageItem = controller.messageListState.value.messageItems.filterIsInstance<MessageItemState>().first()
         messageItem.deliveryEventsEnabled `should be equal to` false
+    }
+
+    @Test
+    fun `When the channel type lists played marks Should enable them on message items`() = runTest {
+        val messagesState = MutableStateFlow(listOf(randomMessage()))
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenChannelState(
+                messagesState = messagesState,
+                config = Config(markTypes = listOf(MessageMark.TYPE_PLAYED)),
+            )
+            .get()
+
+        val messageItem = controller.messageListState.value.messageItems.filterIsInstance<MessageItemState>().first()
+        messageItem.playedMarksEnabled `should be equal to` true
+    }
+
+    @Test
+    fun `When the channel type does not list played marks Should disable them on message items`() = runTest {
+        val messagesState = MutableStateFlow(listOf(randomMessage()))
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenChannelState(messagesState = messagesState, config = Config(markTypes = listOf("other")))
+            .get()
+
+        val messageItem = controller.messageListState.value.messageItems.filterIsInstance<MessageItemState>().first()
+        messageItem.playedMarksEnabled `should be equal to` false
+    }
+
+    @Test
+    fun `When the channel has members Should propagate the member count to message items`() = runTest {
+        val messagesState = MutableStateFlow(listOf(randomMessage()))
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenChannelState(messagesState = messagesState, membersCountState = MutableStateFlow(2))
+            .get()
+
+        val messageItem = controller.messageListState.value.messageItems.filterIsInstance<MessageItemState>().first()
+        messageItem.channelMemberCount `should be equal to` 2
     }
 
     // footer visibility

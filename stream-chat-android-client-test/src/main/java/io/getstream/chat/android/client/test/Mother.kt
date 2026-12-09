@@ -33,6 +33,7 @@ import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.MessageDeliveredEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -73,6 +74,7 @@ import io.getstream.chat.android.models.FilterObject
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.NeutralFilterObject
 import io.getstream.chat.android.models.Poll
@@ -91,6 +93,7 @@ import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageMark
 import io.getstream.chat.android.randomMessageReminder
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomPollAnswer
@@ -274,6 +277,26 @@ public fun randomReactionNewEvent(
         reaction = reaction,
     )
 }
+
+public fun randomMessageMarkAddedEvent(
+    createdAt: Date = Date(),
+    user: User = randomUser(),
+    cid: String = randomCID(),
+    channelType: String = randomString(),
+    channelId: String = randomString(),
+    mark: MessageMark = randomMessageMark(userId = user.id),
+    parentId: String? = null,
+): MessageMarkAddedEvent = MessageMarkAddedEvent(
+    type = EventType.MESSAGE_MARK_ADDED,
+    createdAt = createdAt,
+    rawCreatedAt = streamFormatter.format(createdAt),
+    user = user,
+    cid = cid,
+    channelType = channelType,
+    channelId = channelId,
+    mark = mark,
+    parentId = parentId,
+)
 
 public fun randomMessageReadEvent(
     createdAt: Date = Date(),

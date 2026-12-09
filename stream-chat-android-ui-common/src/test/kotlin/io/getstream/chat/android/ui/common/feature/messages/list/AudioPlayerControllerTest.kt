@@ -25,6 +25,7 @@ import io.getstream.chat.android.client.extensions.EXTRA_WAVEFORM_DATA
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.randomAttachment
+import io.getstream.chat.android.randomMessage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -43,6 +44,7 @@ import org.mockito.kotlin.whenever
 internal class AudioPlayerControllerTest {
 
     private lateinit var audioPlayer: AudioPlayer
+    private lateinit var playedMarker: MessagePlayedMarker
     private lateinit var controller: AudioPlayerController
 
     @BeforeEach
@@ -51,7 +53,12 @@ internal class AudioPlayerControllerTest {
             on { currentState } doReturn AudioState.IDLE
             on { currentPlayingId } doReturn NO_ID
         }
-        controller = AudioPlayerController(audioPlayer) { RECORDING_URI }
+        playedMarker = mock()
+        controller = AudioPlayerController(
+            audioPlayer = audioPlayer,
+            getRecordingUri = { RECORDING_URI },
+            playedMarker = playedMarker,
+        )
     }
 
     @Test
@@ -85,7 +92,7 @@ internal class AudioPlayerControllerTest {
 
     @Test
     fun `play rejects attachment without recording uri`() {
-        val controller = AudioPlayerController(audioPlayer) { null }
+        val controller = AudioPlayerController(audioPlayer = audioPlayer, getRecordingUri = { null })
 
         controller.play(audioRecordingAttachment())
 
@@ -552,6 +559,183 @@ internal class AudioPlayerControllerTest {
         assertEquals(0, state.speeds.size)
     }
 
+    @Test
+    fun `togglePlayback with a message marks nothing before the playback advances`() {
+        val attachment = audioRecordingAttachment()
+        val message = randomMessage()
+
+        controller.togglePlayback(attachment, message)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message marks it once the playback advances`() {
+        val attachment = audioRecordingAttachment()
+        val message = randomMessage()
+
+        controller.togglePlayback(attachment, message)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+        onProgress(progressAt(positionInMs = 2 * PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker, times(1)).markPlayed(eq(message), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message counts the advance from the position where the playback started`() {
+        val attachment = audioRecordingAttachment()
+        val message = randomMessage()
+
+        controller.togglePlayback(attachment, message)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
+        onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
+        verify(playedMarker, never()).markPlayed(any(), any())
+
+        onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS + PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker).markPlayed(eq(message), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message marks nothing when the playback ends right away`() {
+        // A track resumed at its end reports its full position and completes, without playing.
+        val attachment = audioRecordingAttachment()
+
+        controller.togglePlayback(attachment, randomMessage())
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = DURATION_IN_MS))
+        onProgress(progressAt(positionInMs = 0))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    @Test
+    fun `togglePlayback without a message marks nothing`() {
+        val attachment = audioRecordingAttachment()
+
+        controller.togglePlayback(attachment)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    @Test
+    fun `togglePlayback without a message drops the pending mark`() {
+        val attachment = audioRecordingAttachment()
+
+        controller.togglePlayback(attachment, randomMessage())
+        controller.togglePlayback(attachment)
+        val onProgress = captureProgressListener(attachment, times = 2)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message marks nothing when a regular audio file seeked to its end completes`() {
+        // A regular audio file has no duration of its own, so the seek waits for the first progress.
+        val attachment = audioFileAttachment()
+        controller.seekTo(attachment, 1f)
+
+        controller.togglePlayback(attachment, randomMessage())
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = DURATION_IN_MS))
+        onProgress(progressAt(positionInMs = 0))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message marks it once a regular audio file advances from its seek position`() {
+        val attachment = audioFileAttachment()
+        val message = randomMessage()
+        controller.seekTo(attachment, 0.5f)
+
+        controller.togglePlayback(attachment, message)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS))
+        verify(playedMarker, never()).markPlayed(any(), any())
+
+        onProgress(progressAt(positionInMs = HALF_DURATION_IN_MS + PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker).markPlayed(eq(message), any())
+    }
+
+    @Test
+    fun `togglePlayback of another track marks the message of that track`() {
+        val first = audioRecordingAttachment()
+        val second = audioRecordingAttachment()
+        val firstMessage = randomMessage()
+        val secondMessage = randomMessage()
+
+        controller.togglePlayback(first, firstMessage)
+        controller.togglePlayback(second, secondMessage)
+        val onProgress = captureProgressListener(second)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker).markPlayed(eq(secondMessage), any())
+        verify(playedMarker, never()).markPlayed(eq(firstMessage), any())
+    }
+
+    @Test
+    fun `togglePlayback with a message marks it again on a later play`() {
+        val attachment = audioRecordingAttachment()
+        val message = randomMessage()
+        controller.togglePlayback(attachment, message)
+        val onProgress = captureProgressListener(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+        onProgress(progressAt(positionInMs = 0))
+
+        controller.reset()
+        controller.togglePlayback(attachment, message)
+        val onReplayProgress = captureProgressListener(attachment, times = 2)
+        onReplayProgress(progressAt(positionInMs = 0))
+        onReplayProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker, times(2)).markPlayed(eq(message), any())
+    }
+
+    @Test
+    fun `reset drops the pending mark`() {
+        val attachment = audioRecordingAttachment()
+        controller.togglePlayback(attachment, randomMessage())
+        val onProgress = captureProgressListener(attachment)
+
+        controller.reset()
+        controller.play(attachment)
+        onProgress(progressAt(positionInMs = 0))
+        onProgress(progressAt(positionInMs = PROGRESS_STEP_IN_MS))
+
+        verify(playedMarker, never()).markPlayed(any(), any())
+    }
+
+    private fun captureProgressListener(attachment: Attachment, times: Int = 1): (ProgressData) -> Unit {
+        val progressCaptor = argumentCaptor<(ProgressData) -> Unit>()
+        verify(audioPlayer, times(times)).registerOnProgressStateChange(
+            eq(attachment.audioHash),
+            progressCaptor.capture(),
+        )
+        return progressCaptor.lastValue
+    }
+
+    private fun progressAt(positionInMs: Int) = ProgressData(
+        currentPosition = positionInMs,
+        progress = positionInMs.toFloat() / DURATION_IN_MS,
+        duration = DURATION_IN_MS,
+    )
+
     private fun playAndCaptureListeners(attachment: Attachment): PlayerListeners {
         controller.play(attachment)
         val stateCaptor = argumentCaptor<(AudioState) -> Unit>()
@@ -592,6 +776,7 @@ internal class AudioPlayerControllerTest {
         private const val DURATION_IN_SECONDS = 10f
         private const val DURATION_IN_MS = 10_000
         private const val HALF_DURATION_IN_MS = 5_000
+        private const val PROGRESS_STEP_IN_MS = 50
         private val WAVEFORM = listOf(0.1f, 0.5f, 0.9f)
     }
 }

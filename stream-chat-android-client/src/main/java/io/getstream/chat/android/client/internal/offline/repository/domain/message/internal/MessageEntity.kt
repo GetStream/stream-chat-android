@@ -155,6 +155,10 @@ internal data class MessageInnerEntity(
     val deletedForMe: Boolean = false,
     /** Whether the current user's request deleting the message is a hard delete */
     val hardDelete: Boolean = false,
+    /** The marks other users put on the current user's message, keyed by mark type */
+    val markGroups: Map<String, MarkGroupEntity> = emptyMap(),
+    /** The marks the current user put on another user's message */
+    val ownMarks: List<MessageMarkEntity> = emptyList(),
 )
 
 internal const val MESSAGE_ENTITY_TABLE_NAME = "stream_chat_message"

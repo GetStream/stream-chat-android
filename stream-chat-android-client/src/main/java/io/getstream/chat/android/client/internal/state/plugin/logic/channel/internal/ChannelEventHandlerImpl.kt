@@ -33,6 +33,7 @@ import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.MessageDeliveredEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -68,9 +69,11 @@ import io.getstream.chat.android.client.events.VoteCastedEvent
 import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
+import io.getstream.chat.android.client.extensions.internal.addMark
 import io.getstream.chat.android.client.extensions.internal.processPoll
 import io.getstream.chat.android.client.extensions.internal.toMessageReminderInfo
 import io.getstream.chat.android.client.extensions.internal.truncatedBefore
+import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.internal.state.event.handler.internal.utils.toChannelUserRead
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.ChannelStateImpl
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
@@ -199,7 +202,7 @@ internal class ChannelEventHandlerImpl(
                 val enrichedMessage = event.message.copy(
                     poll = event.message.poll ?: originalMessage?.poll,
                     ownReactions = originalMessage?.ownReactions ?: event.message.ownReactions,
-                )
+                ).withMarksFrom(originalMessage)
                 // Update message in state
                 state.updateMessage(enrichedMessage)
                 // Update Quoted Messages references
@@ -248,6 +251,9 @@ internal class ChannelEventHandlerImpl(
             is ReactionNewEvent -> updateMessageWithReaction(event.message)
             is ReactionUpdateEvent -> updateMessageWithReaction(event.message)
             is ReactionDeletedEvent -> updateMessageWithReaction(event.message)
+            is MessageMarkAddedEvent -> state.updateMessageById(event.mark.messageId) { message ->
+                message.addMark(event.mark, getCurrentUserId())
+            }
             // Member events
             is MemberAddedEvent -> {
                 state.addMember(event)
@@ -408,7 +414,7 @@ internal class ChannelEventHandlerImpl(
 
     private fun updateMessageWithReaction(message: Message) {
         state.updateMessageFromEvent(message) { old, new ->
-            new.copy(ownReactions = old.ownReactions)
+            new.copy(ownReactions = old.ownReactions).withMarksFrom(old)
         }
     }
 
