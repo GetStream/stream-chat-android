@@ -98,7 +98,11 @@ internal class DatabaseChannelRepository(
             val updatedChannels = channels
                 .map { channelCache[it.cid]?.let { cachedChannel -> it.combine(cachedChannel) } ?: it }
                 .map { it.copy(activeMemberCount = it.activeMemberCount ?: storedActiveMemberCounts[it.cid]) }
-                .map { channel -> storedConfigs[channel.cid]?.let { channel.copy(config = it) } ?: channel }
+                // Only when the cache gave none: a write cached after the read above carries a newer config.
+                .map { channel ->
+                    storedConfigs[channel.cid]?.takeUnless { channel.hasOwnConfig }?.let { channel.copy(config = it) }
+                        ?: channel
+                }
                 .map { it.withoutTruncatedMessages() }
                 .map { if (it.isReadTrackedLocally()) it.preserveLocallyTrackedReads(storedReadsByCid[it.cid]) else it }
                 // Cleared before the comparison below, as the cached copies hold no live locations.
