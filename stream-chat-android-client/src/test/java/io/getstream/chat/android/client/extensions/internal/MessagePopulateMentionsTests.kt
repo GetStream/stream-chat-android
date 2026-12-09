@@ -110,6 +110,15 @@ internal class MessagePopulateMentionsTests {
     }
 
     @ParameterizedTest
+    @MethodSource("longerNonAsciiWordArguments")
+    fun `populateMentions should still add a member whose name is the start of a longer non-ASCII word`(
+        name: String,
+        text: String,
+    ) {
+        populateMentions(text = text, member = randomUser(id = "member", name = name)) shouldBeEqualTo listOf("member")
+    }
+
+    @ParameterizedTest
     @MethodSource("blankNameArguments")
     fun `populateMentions should not add a member with a blank name`(name: String) {
         populateMentions(text = "mail me at x@y.com, see you @  8", member = randomUser(id = "member", name = name))
@@ -170,6 +179,14 @@ internal class MessagePopulateMentionsTests {
             Arguments.of("Alex Smith", "@alex smith is here"),
             Arguments.of("a.b", "@a.b"),
             Arguments.of("太郎", "@太郎さん"),
+            Arguments.of("민수", "@민수님 안녕"),
+            Arguments.of("Иван", "спасибо @ивану"),
+        )
+
+        @JvmStatic
+        fun longerNonAsciiWordArguments(): List<Arguments> = listOf(
+            Arguments.of("Jos", "@josé"),
+            Arguments.of("Иван", "@иванов"),
         )
 
         @JvmStatic
