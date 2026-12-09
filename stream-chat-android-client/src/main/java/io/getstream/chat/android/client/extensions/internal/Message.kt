@@ -61,8 +61,11 @@ public fun Message.updateUsers(users: Map<String, User>): Message =
 /**
  * Fills [Message.mentionedUsersIds] based on [Message.text] and [Channel.members].
  *
- * It combines the users found in the input with pre-set [Message.mentionedUsersIds], in case someone
- * is manually added as a mention. Currently only searches through the channel members for possible mentions.
+ * A member is added when the text contains `@` followed by the member's name, ignoring case, and the name is not
+ * followed by an ASCII letter, digit or underscore. The boundary is ASCII only, so a mention followed directly by text
+ * in a script without spaces, such as `@太郎さん`, still matches. Members with a blank name and the author of the
+ * message are never added from the text. The ids already in [Message.mentionedUsersIds] are always kept, in case
+ * someone is manually added as a mention. Only the channel members are searched.
  *
  * @param channel The channel whose members we can check for the mention.
  */
@@ -72,11 +75,11 @@ public fun Message.populateMentions(channel: Channel): Message {
         return this
     }
     val text = text.lowercase()
+    val authorId = user.id
     val mentions = mentionedUsersIds.toMutableSet() + channel.members.mapNotNullTo(mutableListOf()) { member ->
-        if (text.contains("@${member.user.name.lowercase()}")) {
-            member.user.id
-        } else {
-            null
+        val name = member.user.name.lowercase()
+        member.user.id.takeIf {
+            it != authorId && name.isNotBlank() && Regex("@${Regex.escape(name)}(?![a-z0-9_])").containsMatchIn(text)
         }
     }
     return copy(mentionedUsersIds = mentions.toList())
