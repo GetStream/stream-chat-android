@@ -38,7 +38,7 @@ jobs:
 
       - name: Upload test results
         if: failure()
-        uses: actions/upload-artifact@v4.4.3
+        uses: actions/upload-artifact@v7.0.2
         continue-on-error: true
         with:
           name: report
@@ -49,7 +49,7 @@ jobs:
         run: |
           git add --intent-to-add --all
           git diff --binary > snapshots.patch
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ github.event.inputs.record == 'true' }}
         with:
           name: snapshots-patch

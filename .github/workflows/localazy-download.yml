@@ -32,7 +32,7 @@ jobs:
           git diff --binary > translations.patch
           if [ -s translations.patch ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ steps.changes.outputs.changed == 'true' }}
         with:
           name: translations-patch
