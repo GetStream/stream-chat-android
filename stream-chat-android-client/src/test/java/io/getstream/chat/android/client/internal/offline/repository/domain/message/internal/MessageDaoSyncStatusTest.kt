@@ -99,6 +99,22 @@ internal class MessageDaoSyncStatusTest {
         messageDao.selectHardDelete("missing") shouldBeEqualTo null
     }
 
+    @Test
+    fun `selectDeletes returns the deletes of the deleted messages among the given ids`() = runTest {
+        val deleted = message(SyncStatus.COMPLETED, deletedAt = before)
+        val deletedForMe = message(SyncStatus.SYNC_NEEDED, deletedForMe = true)
+        val sent = message(SyncStatus.COMPLETED)
+        val notAsked = message(SyncStatus.COMPLETED, deletedAt = before)
+        listOf(deleted, deletedForMe, sent, notAsked).forEach { messageDao.insert(it.toEntity()) }
+
+        val deletes = messageDao.selectDeletes(listOf(deleted.id, deletedForMe.id, sent.id, "missing"))
+
+        deletes.toSet() shouldBeEqualTo setOf(
+            StoredDelete(deleted.id, before, SyncStatus.COMPLETED),
+            StoredDelete(deletedForMe.id, null, SyncStatus.SYNC_NEEDED),
+        )
+    }
+
     private fun message(
         syncStatus: SyncStatus,
         deletedAt: Date? = null,
