@@ -15,7 +15,7 @@ jobs:
     name: Upload strings to Localazy
     runs-on: { group: github-public-amd64 }
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - uses: localazy/upload@v1
         with:
           read_key: ${{ secrets.LOCALAZY_READ_KEY }}

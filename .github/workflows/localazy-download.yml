@@ -17,7 +17,7 @@ jobs:
       changed: ${{ steps.changes.outputs.changed }}
       sha: ${{ steps.changes.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - uses: GetStream/android-ci-actions/actions/setup-java@main
       - uses: localazy/download@v1.1.0
         with:
@@ -51,7 +51,7 @@ jobs:
       pull-requests: write
     steps:
       # The commit the patch was made on, so a merge in between can't break it.
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.localazy-download.outputs.sha }}
       - uses: actions/download-artifact@v4.1.8

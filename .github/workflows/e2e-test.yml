@@ -34,7 +34,7 @@ jobs:
     outputs:
       required: ${{ steps.scope.outputs.required }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - uses: GetStream/android-ci-actions/actions/setup-ruby@main
       - name: Decide whether the e2e tests run
         id: scope
@@ -59,7 +59,7 @@ jobs:
     outputs:
       launch_id: ${{ env.LAUNCH_ID }}
     steps:
-      - uses: actions/checkout@v4.1.1
+      - uses: actions/checkout@v7.0.1
       - uses: GetStream/android-ci-actions/actions/setup-ruby@main
       - uses: GetStream/android-ci-actions/actions/allure-launch@main
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
@@ -88,7 +88,7 @@ jobs:
       LAUNCH_ID: ${{ needs.allure_testops_launch.outputs.launch_id }}
       E2E_REQUIRED: ${{ needs.e2e-scope.outputs.required || 'true' }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - uses: actions/download-artifact@v4.1.8
         continue-on-error: true
         with:

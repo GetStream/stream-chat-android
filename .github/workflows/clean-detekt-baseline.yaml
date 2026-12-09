@@ -11,7 +11,7 @@ jobs:
     runs-on: { group: github-public-amd64 }
     steps:
       - name: Check out code
-        uses: actions/checkout@v3.1.0
+        uses: actions/checkout@v7.0.1
         with:
           token: ${{ secrets.STREAM_PUBLIC_BOT_TOKEN }}
       - uses: GetStream/android-ci-actions/actions/setup-java@main

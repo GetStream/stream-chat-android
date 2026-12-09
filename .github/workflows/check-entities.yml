@@ -19,7 +19,7 @@ jobs:
       entities: ${{ steps.touchedEntities.outputs.touchedEntities }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v3.1.0
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - uses: GetStream/android-ci-actions/actions/setup-java@main
