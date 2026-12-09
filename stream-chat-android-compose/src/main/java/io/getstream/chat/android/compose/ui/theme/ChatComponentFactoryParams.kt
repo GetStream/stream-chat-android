@@ -2580,11 +2580,14 @@ public data class AudioRecordAttachmentContentParams(
  * @param attachment The audio attachment to render.
  * @param isMine Whether the message is sent by the current user or not.
  * @param modifier Modifier for styling.
+ * @param message The message that holds [attachment], marked as played once its playback advances. Null marks
+ * nothing.
  */
 public data class AudioAttachmentItemParams(
     val attachment: Attachment,
     val isMine: Boolean,
     val modifier: Modifier = Modifier,
+    val message: Message? = null,
 )
 
 /**
@@ -2652,12 +2655,15 @@ public data class CustomAttachmentContentParams(
  * @param isMine Whether the message is sent by the current user.
  * @param showFileSize Whether to show the file size.
  * @param modifier Modifier for styling.
+ * @param message The message that holds [attachment]. An audio file in it is marked as played once its playback
+ * advances. Null marks nothing.
  */
 public data class FileAttachmentItemParams(
     val attachment: Attachment,
     val isMine: Boolean,
     val showFileSize: (Attachment) -> Boolean,
     val modifier: Modifier = Modifier,
+    val message: Message? = null,
 )
 
 /**
@@ -2667,6 +2673,17 @@ public data class FileAttachmentItemParams(
  * @param modifier Modifier for styling.
  */
 public data class MessageFooterStatusIndicatorParams(
+    val messageItem: MessageItemState,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for the [ChatComponentFactory.MessageFooterPlayedMark] component.
+ *
+ * @param messageItem The message item state. Its message has at least one played mark.
+ * @param modifier Modifier for styling.
+ */
+public data class MessageFooterPlayedMarkParams(
     val messageItem: MessageItemState,
     val modifier: Modifier = Modifier,
 )

@@ -115,6 +115,7 @@ import io.getstream.chat.android.compose.ui.components.messages.DefaultMessageRe
 import io.getstream.chat.android.compose.ui.components.messages.GiphyMessageContent
 import io.getstream.chat.android.compose.ui.components.messages.MessageComposerQuotedMessage
 import io.getstream.chat.android.compose.ui.components.messages.MessageFooter
+import io.getstream.chat.android.compose.ui.components.messages.MessagePlayedMark
 import io.getstream.chat.android.compose.ui.components.messages.MessageText
 import io.getstream.chat.android.compose.ui.components.messages.MessageThreadFooter
 import io.getstream.chat.android.compose.ui.components.messages.QuotedMessage
@@ -1255,6 +1256,21 @@ public interface ChatComponentFactory {
             isMessageDelivered = params.messageItem.isMessageDelivered,
             readEventsEnabled = params.messageItem.readEventsEnabled,
             deliveryEventsEnabled = params.messageItem.deliveryEventsEnabled,
+        )
+    }
+
+    /**
+     * The default played mark of the message footer, shown first in the footer of the current user's message once
+     * other members played it. It reads "Played" in a channel with two members, and "Played by" with the number of
+     * members otherwise, up to "99+".
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun MessageFooterPlayedMark(params: MessageFooterPlayedMarkParams) {
+        MessagePlayedMark(
+            modifier = params.modifier,
+            messageItem = params.messageItem,
         )
     }
 
@@ -2779,6 +2795,7 @@ public interface ChatComponentFactory {
             modifier = params.modifier,
             attachment = params.attachment,
             isMine = params.isMine,
+            message = params.message,
             viewModelFactory = viewModelFactory,
         )
     }
@@ -2794,7 +2811,9 @@ public interface ChatComponentFactory {
             modifier = params.modifier,
             attachmentState = params.state,
             showFileSize = { true },
-            onItemClick = ::onFileAttachmentContentItemClick,
+            onItemClick = { previewHandlers, attachment ->
+                onFileAttachmentContentItemClick(previewHandlers, attachment, params.state.message)
+            },
         )
     }
 
@@ -2861,6 +2880,7 @@ public interface ChatComponentFactory {
                     attachment = params.attachment,
                     isMine = params.isMine,
                     modifier = params.modifier,
+                    message = params.message,
                 ),
             )
         } else {

@@ -19,7 +19,9 @@ package io.getstream.chat.android.ui.common.state.messages.list
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelUserRead
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.User
 import java.util.Date
 
@@ -73,6 +75,8 @@ public sealed class HasMessageListItemState : MessageListItemState() {
  * @param isPreviewMode Whether the message is displayed as a preview (e.g. inside the selected message menu).
  * @param readEventsEnabled Whether read events are enabled for the channel.
  * @param deliveryEventsEnabled Whether delivery events are enabled for the channel.
+ * @param playedMarksEnabled Whether the channel's type lists [MessageMark.TYPE_PLAYED] in its [Config.markTypes].
+ * @param channelMemberCount The number of members in the channel.
  */
 public data class MessageItemState(
     public override val message: Message = Message(),
@@ -91,6 +95,8 @@ public data class MessageItemState(
     public val isPreviewMode: Boolean = false,
     public val readEventsEnabled: Boolean = true,
     public val deliveryEventsEnabled: Boolean = true,
+    public val playedMarksEnabled: Boolean = false,
+    public val channelMemberCount: Int = 0,
 ) : HasMessageListItemState()
 
 /**

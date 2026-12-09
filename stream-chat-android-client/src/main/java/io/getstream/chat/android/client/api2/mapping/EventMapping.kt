@@ -43,6 +43,7 @@ import io.getstream.chat.android.client.events.MemberRemovedEvent
 import io.getstream.chat.android.client.events.MemberUpdatedEvent
 import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.MessageDeliveredEvent
+import io.getstream.chat.android.client.events.MessageMarkAddedEvent
 import io.getstream.chat.android.client.events.MessageReadEvent
 import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -113,6 +114,7 @@ import io.getstream.chat.android.network.models.MemberRemovedEvent as GeneratedM
 import io.getstream.chat.android.network.models.MemberUpdatedEvent as GeneratedMemberUpdatedEvent
 import io.getstream.chat.android.network.models.MessageDeletedEvent as GeneratedMessageDeletedEvent
 import io.getstream.chat.android.network.models.MessageDeliveredEvent as GeneratedMessageDeliveredEvent
+import io.getstream.chat.android.network.models.MessageMarkAddedEvent as GeneratedMessageMarkAddedEvent
 import io.getstream.chat.android.network.models.MessageNewEvent as GeneratedMessageNewEvent
 import io.getstream.chat.android.network.models.MessageReadEvent as GeneratedMessageReadEvent
 import io.getstream.chat.android.network.models.MessageUpdatedEvent as GeneratedMessageUpdatedEvent
@@ -503,6 +505,7 @@ internal class EventMapping(
         is GeneratedReactionDeletedEvent -> toDomain()
         is GeneratedReactionNewEvent -> toDomain()
         is GeneratedReactionUpdatedEvent -> toDomain()
+        is GeneratedMessageMarkAddedEvent -> toDomain()
         is GeneratedNotificationAddedToChannelEvent -> toDomain()
         is GeneratedAIIndicatorUpdateEvent -> toDomain()
         is GeneratedAIIndicatorClearEvent -> toDomain()
@@ -707,6 +710,25 @@ internal class EventMapping(
             channelId = channelId,
             message = requireNotNull(message).toDomain(),
             reaction = requireNotNull(reaction).toDomain(),
+        )
+    }
+
+    /**
+     * Transforms the generated [GeneratedMessageMarkAddedEvent] to [MessageMarkAddedEvent].
+     */
+    private fun GeneratedMessageMarkAddedEvent.toDomain(): MessageMarkAddedEvent = with(domainMapping) {
+        val cid = requireNotNull(cid)
+        val (channelType, channelId) = cid.cidToTypeAndId()
+        return MessageMarkAddedEvent(
+            type = type,
+            createdAt = createdAt.date,
+            rawCreatedAt = createdAt.raw,
+            user = requireNotNull(user).toDomain(),
+            cid = cid,
+            channelType = channelType,
+            channelId = channelId,
+            mark = mark.toDomain(),
+            parentId = parentId,
         )
     }
 

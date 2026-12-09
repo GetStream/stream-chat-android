@@ -24,6 +24,7 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.Reaction
@@ -685,6 +686,25 @@ public data class ReactionUpdateEvent(
     override val message: Message,
     override val reaction: Reaction,
 ) : CidEvent(), UserEvent, HasMessage, HasReaction
+
+/**
+ * Triggered when a user marks a message, for example as played. Only the author of the message and the user who
+ * marked it receive this event, on all their connections.
+ *
+ * @property mark The mark the [user] put on the message.
+ * @property parentId The ID of the thread's parent message when the marked message is a thread reply.
+ */
+public data class MessageMarkAddedEvent(
+    override val type: String,
+    override val createdAt: Date,
+    override val rawCreatedAt: String,
+    override val user: User,
+    override val cid: String,
+    override val channelType: String,
+    override val channelId: String,
+    val mark: MessageMark,
+    val parentId: String?,
+) : CidEvent(), UserEvent
 
 /**
  * Triggered when a user starts typing

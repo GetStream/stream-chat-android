@@ -182,6 +182,17 @@ public class StateRegistry @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Returns the [ChannelState] of the channel if the registry already holds it, without creating it. Unlike
+     * [channel], it returns null for a channel this process has not loaded, or for a malformed cid.
+     *
+     * @param channelType The channel type. ie messaging.
+     * @param channelId The channel id. ie 123.
+     */
+    @InternalStreamChatApi
+    public fun activeChannel(channelType: String, channelId: String): ChannelState? =
+        ChannelId.fromTypeAndId(channelType, channelId)?.let(::activeChannel)
+
     /** Returns the channel's state if it has one, without creating it. */
     internal fun activeChannel(channelId: ChannelId): ChannelState? =
         if (useLegacyChannelState) legacyChannels[channelId] else channels[channelId]

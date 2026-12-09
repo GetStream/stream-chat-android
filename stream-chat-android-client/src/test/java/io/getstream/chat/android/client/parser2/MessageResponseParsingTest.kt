@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.parser2
 
 import io.getstream.chat.android.client.api2.mapping.DomainMapping
 import io.getstream.chat.android.client.parser2.testdata.MessageFixtures
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.NoOpChannelTransformer
 import io.getstream.chat.android.models.NoOpMessageTransformer
 import io.getstream.chat.android.models.NoOpUserTransformer
@@ -25,6 +26,7 @@ import io.getstream.chat.android.network.models.MessageResponse
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.Date
 
 internal class MessageResponseParsingTest {
     private val mapping = DomainMapping(
@@ -68,5 +70,60 @@ internal class MessageResponseParsingTest {
         assertEquals("", message.user.language)
         // The exact instant depends on the calendar the date parser uses for year 1; it only has to parse.
         assertTrue((message.user.createdAt?.time ?: 0) < 0) { "createdAt = ${message.user.createdAt}" }
+    }
+
+    @Test
+    fun `The marks on the current user's message map to mark groups`() {
+        val response = message(
+            """
+            , "mark_groups": {
+              "played": {
+                "count": 3,
+                "latest_by": [
+                  { "user_id": "listener-2", "created_at": "2026-11-12T10:00:02.000Z" },
+                  { "user_id": "listener-1", "created_at": "2026-11-12T10:00:01.000Z" }
+                ]
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val message = with(mapping) { response.toDomain() }
+
+        val group = message.markGroups.getValue(MessageMark.TYPE_PLAYED)
+        assertEquals(3, group.count)
+        assertEquals(
+            listOf(
+                MessageMark(MessageMark.TYPE_PLAYED, "message-id", "listener-2", Date(MARKED_AT_MILLIS + 2_000)),
+                MessageMark(MessageMark.TYPE_PLAYED, "message-id", "listener-1", Date(MARKED_AT_MILLIS + 1_000)),
+            ),
+            group.latestBy,
+        )
+        assertTrue(message.ownMarks.isEmpty())
+    }
+
+    @Test
+    fun `The current user's marks on another user's message map to own marks`() {
+        val response = message(""", "own_marks": [{ "type": "played", "created_at": "2026-11-12T10:00:00.000Z" }]""")
+
+        val message = with(mapping) { response.toDomain() }
+
+        assertEquals(
+            listOf(MessageMark(MessageMark.TYPE_PLAYED, "message-id", "user-1", Date(MARKED_AT_MILLIS))),
+            message.ownMarks,
+        )
+        assertTrue(message.markGroups.isEmpty())
+    }
+
+    @Test
+    fun `A message without marks has none`() {
+        val message = with(mapping) { message("").toDomain() }
+
+        assertTrue(message.markGroups.isEmpty())
+        assertTrue(message.ownMarks.isEmpty())
+    }
+
+    private companion object {
+        private const val MARKED_AT_MILLIS = 1794477600000L
     }
 }

@@ -37,10 +37,12 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.FileUploadConfig
 import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
 import io.getstream.chat.android.models.MessageReminder
@@ -66,6 +68,7 @@ import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.ThreadInfo
 import io.getstream.chat.android.models.ThreadParticipant
+import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.UnreadChannel
 import io.getstream.chat.android.models.UnreadChannelByType
 import io.getstream.chat.android.models.UnreadCounts
@@ -75,6 +78,9 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserBlock
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.models.UserGroupMember
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.models.VotingVisibility
 import io.getstream.result.Error
@@ -401,6 +407,8 @@ public fun randomMessage(
     mentionedChannel: Boolean = randomBoolean(),
     mentionedRoles: List<String> = emptyList(),
     mentionedGroups: List<UserGroup> = emptyList(),
+    markGroups: Map<String, MarkGroup> = emptyMap(),
+    ownMarks: List<MessageMark> = emptyList(),
 ): Message = Message(
     id = id,
     cid = cid,
@@ -454,6 +462,22 @@ public fun randomMessage(
     mentionedChannel = mentionedChannel,
     mentionedRoles = mentionedRoles,
     mentionedGroups = mentionedGroups,
+    markGroups = markGroups,
+    ownMarks = ownMarks,
+)
+
+public fun randomMessageMark(
+    type: String = randomString(),
+    messageId: String = randomString(),
+    userId: String = randomString(),
+    createdAt: Date = randomDate(),
+    user: User? = null,
+): MessageMark = MessageMark(
+    type = type,
+    messageId = messageId,
+    userId = userId,
+    createdAt = createdAt,
+    user = user,
 )
 
 public fun randomPendingMessage(
@@ -695,6 +719,7 @@ public fun randomAttachment(
     upload: File? = randomFile(),
     uploadState: Attachment.UploadState? = Attachment.UploadState.Success,
     extraData: Map<String, Any> = randomExtraData(),
+    voiceTranscript: VoiceTranscript? = null,
 ): Attachment {
     return Attachment(
         authorName = authorName,
@@ -717,8 +742,16 @@ public fun randomAttachment(
         upload = upload,
         uploadState = uploadState,
         extraData = extraData,
+        voiceTranscript = voiceTranscript,
     )
 }
+
+public fun randomVoiceTranscript(
+    status: VoiceTranscriptStatus = VoiceTranscriptStatus.COMPLETED,
+    text: String? = randomString(),
+    languages: List<TranscriptLanguage> = listOf(TranscriptLanguage(code = randomString())),
+    error: VoiceTranscriptError? = null,
+): VoiceTranscript = VoiceTranscript(status = status, text = text, languages = languages, error = error)
 
 public fun randomMediaAttachment(): Attachment = randomAttachment(
     type = listOf(

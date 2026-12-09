@@ -93,12 +93,18 @@ internal class DeleteMessageListenerDatabase(
         store.writeOrRun {
             when (result) {
                 is Result.Success -> {
-                    messageRepository.insertMessage(
-                        result.value.copy(syncStatus = SyncStatus.COMPLETED),
-                    )
-                    // The deleted copy stored on request blocks later inserts of this message, so the status goes
-                    // alone.
-                    messageRepository.updateMessageSyncStatus(originalMessageId, SyncStatus.COMPLETED)
+                    val deleted = result.value.copy(syncStatus = SyncStatus.COMPLETED)
+                    if (deleted.deletedAt != null) {
+                        // Replaces the delete date of this device with the server's, which later copies of the
+                        // message are compared to.
+                        val hard = messageRepository.selectIsHardDelete(originalMessageId)
+                        messageRepository.insertDeletedMessage(deleted, hard)
+                    } else {
+                        messageRepository.insertMessage(deleted)
+                        // The deleted copy stored on request blocks later inserts of this message, so the status
+                        // goes alone.
+                        messageRepository.updateMessageSyncStatus(originalMessageId, SyncStatus.COMPLETED)
+                    }
                 }
                 is Result.Failure -> {
                     messageRepository.updateMessageSyncStatus(

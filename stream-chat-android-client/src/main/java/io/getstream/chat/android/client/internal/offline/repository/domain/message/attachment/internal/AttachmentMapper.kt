@@ -16,10 +16,14 @@
 
 package io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal
 
+import io.getstream.chat.android.client.extensions.internal.voiceTranscriptStatusOf
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_FAILED
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_IN_PROGRESS
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.UploadStateEntity.Companion.UPLOAD_STATE_SUCCESS
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.TranscriptLanguage
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.result.Error
 import java.io.File
 
@@ -51,6 +55,7 @@ internal fun Attachment.toEntity(messageId: String, index: Int): AttachmentEntit
         originalHeight = originalHeight,
         originalWidth = originalWidth,
         extraData = mutableExtraData,
+        voiceTranscript = voiceTranscript?.toEntity(),
     )
 }
 
@@ -82,6 +87,7 @@ internal fun Attachment.toReplyEntity(messageId: String, index: Int): ReplyAttac
         originalHeight = originalHeight,
         originalWidth = originalWidth,
         extraData = mutableExtraData,
+        voiceTranscript = voiceTranscript?.toEntity(),
     )
 }
 
@@ -106,6 +112,7 @@ internal fun AttachmentEntity.toModel(): Attachment = Attachment(
     originalHeight = originalHeight,
     originalWidth = originalWidth,
     extraData = extraData,
+    voiceTranscript = voiceTranscript?.toModel(),
 )
 
 internal fun ReplyAttachmentEntity.toModel(): Attachment = Attachment(
@@ -129,6 +136,21 @@ internal fun ReplyAttachmentEntity.toModel(): Attachment = Attachment(
     originalHeight = originalHeight,
     originalWidth = originalWidth,
     extraData = extraData,
+    voiceTranscript = voiceTranscript?.toModel(),
+)
+
+private fun VoiceTranscript.toEntity(): VoiceTranscriptEntity = VoiceTranscriptEntity(
+    text = text,
+    languages = languages.map { it.code },
+    error = error?.value,
+    status = status.value,
+)
+
+private fun VoiceTranscriptEntity.toModel(): VoiceTranscript = VoiceTranscript(
+    status = voiceTranscriptStatusOf(status, error),
+    text = text,
+    languages = languages.orEmpty().map(::TranscriptLanguage),
+    error = error?.let(::VoiceTranscriptError),
 )
 
 private fun Attachment.UploadState.toEntity(): UploadStateEntity {

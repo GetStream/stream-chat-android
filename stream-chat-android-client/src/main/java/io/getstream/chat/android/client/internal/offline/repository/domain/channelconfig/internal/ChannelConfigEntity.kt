@@ -59,6 +59,7 @@ internal data class ChannelConfigInnerEntity(
     val scheduledMessagesMaxPerUser: Int?,
     val scheduledMessagesMaxLeadTimeSeconds: Int?,
     val scheduledMessagesMinLeadTimeSeconds: Int?,
+    val markTypes: List<String> = emptyList(),
 )
 
 @Entity(

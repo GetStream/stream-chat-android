@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.react
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminderInfo
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.Reaction
@@ -34,7 +35,7 @@ import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
 import java.util.Date
 
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION", "LongMethod")
 internal suspend fun MessageEntity.toModel(
     getUser: suspend (userId: String) -> User,
     getReply: suspend (messageId: String) -> Message?,
@@ -95,6 +96,8 @@ internal suspend fun MessageEntity.toModel(
         member = member?.toModel(),
         mentionedChannelMembers = mentionedChannelMembers.toMemberInfoModels(),
         deletedForMe = deletedForMe,
+        markGroups = markGroups.mapValues { it.value.toModel(messageId = id) },
+        ownMarks = ownMarks.map { it.toModel(messageId = id) },
     )
 }
 
@@ -150,6 +153,8 @@ internal fun Message.toEntity(): MessageEntity = MessageEntity(
         member = memberInfoToEntity(),
         mentionedChannelMembers = mentionedChannelMembers.toMemberInfoEntities(),
         deletedForMe = deletedForMe,
+        markGroups = markGroups.mapValues { it.value.toEntity() },
+        ownMarks = ownMarks.map(MessageMark::toEntity),
     ),
     attachments = attachments.mapIndexed { index, attachment -> attachment.toEntity(id, index) },
     latestReactions = latestReactions.map(Reaction::toEntity),

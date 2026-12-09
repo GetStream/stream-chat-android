@@ -22,7 +22,9 @@ import io.getstream.chat.android.compose.ui.PIXEL_2_HDPI
 import io.getstream.chat.android.compose.ui.PaparazziComposeTest
 import io.getstream.chat.android.compose.util.extensions.toSet
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.previewdata.PreviewUserData
 import io.getstream.chat.android.ui.common.state.messages.list.MessageItemState
 import org.junit.Rule
@@ -48,6 +50,26 @@ internal class MessageFooterTest : PaparazziComposeTest {
                         id = "msg-1",
                         text = "Hello!",
                         createdAt = FixedDate,
+                        user = PreviewUserData.user1,
+                    ),
+                    isMine = true,
+                    showMessageFooter = true,
+                    ownCapabilities = ChannelCapabilities.toSet(),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `own edited message footer`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(
+                messageItem = MessageItemState(
+                    message = Message(
+                        id = "msg-own-edited",
+                        text = "Edited message",
+                        createdAt = FixedDate,
+                        messageTextUpdatedAt = FixedDate,
                         user = PreviewUserData.user1,
                     ),
                     isMine = true,
@@ -202,6 +224,88 @@ internal class MessageFooterTest : PaparazziComposeTest {
             )
         }
     }
+
+    @Test
+    fun `own message played in a direct channel`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(messageItem = playedMessageItem(playedCount = 1, channelMemberCount = 2))
+        }
+    }
+
+    @Test
+    fun `own message played in a group channel`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(messageItem = playedMessageItem(playedCount = 3, channelMemberCount = 5))
+        }
+    }
+
+    @Test
+    fun `own message played by more than 99 members`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(messageItem = playedMessageItem(playedCount = 150, channelMemberCount = 200))
+        }
+    }
+
+    @Test
+    fun `own edited message played`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(messageItem = playedMessageItem(playedCount = 3, channelMemberCount = 5, edited = true))
+        }
+    }
+
+    @Test
+    fun `own message played in a channel without played marks`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(
+                messageItem = playedMessageItem(playedCount = 3, channelMemberCount = 5, playedMarksEnabled = false),
+            )
+        }
+    }
+
+    @Test
+    fun `earlier own message played in a group`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(
+                messageItem = playedMessageItem(playedCount = 3, channelMemberCount = 5, showMessageFooter = false),
+            )
+        }
+    }
+
+    @Test
+    fun `earlier own edited message played in a group`() {
+        snapshotWithDarkModeRow {
+            MessageFooter(
+                messageItem = playedMessageItem(
+                    playedCount = 3,
+                    channelMemberCount = 5,
+                    showMessageFooter = false,
+                    edited = true,
+                ),
+            )
+        }
+    }
+
+    private fun playedMessageItem(
+        playedCount: Int,
+        channelMemberCount: Int,
+        showMessageFooter: Boolean = true,
+        edited: Boolean = false,
+        playedMarksEnabled: Boolean = true,
+    ) = MessageItemState(
+        message = Message(
+            id = "msg-played",
+            text = "Voice message",
+            createdAt = FixedDate,
+            messageTextUpdatedAt = FixedDate.takeIf { edited },
+            user = PreviewUserData.user1,
+            markGroups = mapOf(MessageMark.TYPE_PLAYED to MarkGroup(count = playedCount, latestBy = emptyList())),
+        ),
+        isMine = true,
+        showMessageFooter = showMessageFooter,
+        ownCapabilities = ChannelCapabilities.toSet(),
+        playedMarksEnabled = playedMarksEnabled,
+        channelMemberCount = channelMemberCount,
+    )
 }
 
 private val FixedDate: Date = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {

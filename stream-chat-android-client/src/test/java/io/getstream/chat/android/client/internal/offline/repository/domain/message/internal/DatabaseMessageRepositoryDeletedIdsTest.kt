@@ -32,6 +32,7 @@ import org.amshove.kluent.shouldBeNull
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
@@ -43,17 +44,11 @@ import java.util.Date
 
 internal class DatabaseMessageRepositoryDeletedIdsTest {
 
-    private val messageDao: MessageDao = mock()
+    private val messageDao: MessageDao = mock {
+        onBlocking { selectDeletes(any()) } doReturn emptyList()
+    }
     private val store: ChatStore = testChatStore()
-    private val sut = DatabaseMessageRepository(
-        store = store,
-        messageDao = messageDao,
-        replyMessageDao = mock(),
-        pollDao = mock<PollDao>(),
-        getUser = { randomUser(id = it) },
-        currentUser = randomUser(),
-        ignoredChannelTypes = emptySet(),
-    )
+    private val sut = repository()
 
     @Test
     fun `a deleted message inserted in a rolled back write is stored by a later insert`() = runTest {
@@ -128,6 +123,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
         sut.insertMessage(message)
 
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
+        verify(messageDao, never()).selectDeletes(any())
     }
 
     @Test
@@ -140,6 +136,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
         }
 
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
+        verify(messageDao, never()).selectDeletes(any())
     }
 
     @Test
@@ -163,25 +160,28 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     }
 
     @Test
-    fun `a deleted message read in a rolled back write is stored by a later insert`() = runTest {
+    fun `a message whose stored row is deleted is not inserted`() = runTest {
         val message = deletedMessage()
-        whenever(messageDao.select(message.id)) doReturn message.toEntity()
-        rolledBackWrite { sut.selectMessage(message.id) }
+        val other = storedMessage()
+        whenever(messageDao.selectDeletes(listOf(message.id, other.id))) doReturn listOf(message.storedDelete())
+        whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
 
-        sut.insertMessage(message.copy(text = "edited elsewhere"))
+        sut.insertMessages(listOf(message.copy(deletedAt = null), other))
 
-        verify(messageDao).insert(any<List<MessageEntity>>())
+        verifyInserted(other)
     }
 
     @Test
-    fun `deleted messages read together in a rolled back write are stored by a later insert`() = runTest {
+    fun `the next copy of a message skipped for its stored delete is skipped without a write`() = runTest {
         val message = deletedMessage()
+        whenever(messageDao.selectDeletes(listOf(message.id))) doReturn listOf(message.storedDelete())
         whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
-        rolledBackWrite { sut.selectMessages(listOf(message.id)) }
+        sut.insertMessage(message.copy(deletedAt = null))
 
-        sut.insertMessage(message.copy(text = "edited elsewhere"))
+        sut.insertMessage(message.copy(deletedAt = null))
 
-        verify(messageDao).insert(any<List<MessageEntity>>())
+        verify(messageDao, times(1)).selectDeletes(any())
+        verify(messageDao, never()).insert(any<List<MessageEntity>>())
     }
 
     @Test
@@ -212,25 +212,14 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     fun `a deleted message read outside a write is not inserted`() = runTest {
         val message = deletedMessage()
         whenever(messageDao.select(message.id)) doReturn message.toEntity()
+        whenever(messageDao.selectDeletes(listOf(message.id))) doReturn listOf(message.storedDelete())
+        whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
         sut.selectMessage(message.id)
 
         rolledBackWrite { sut.insertMessage(message.copy(text = "edited elsewhere")) }
         sut.insertMessage(message.copy(text = "edited elsewhere"))
 
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
-    }
-
-    @Test
-    fun `a rolled back write keeps the deletes stored before it`() = runTest {
-        val stored = deletedMessage()
-        val failed = deletedMessage()
-        sut.insertMessage(stored)
-        rolledBackWrite { sut.insertMessage(failed) }
-
-        sut.insertMessages(listOf(stored.copy(text = "edited elsewhere"), failed))
-
-        verifyInserted(stored)
-        verifyInserted(failed, times = 2)
     }
 
     @Test
@@ -281,6 +270,31 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     }
 
     @Test
+    fun `an insert that waited for a delete to be stored does not replace it`() = runTest {
+        val message = deletedMessage()
+        val delete = CompletableDeferred<Unit>()
+        var stored = false
+        whenever(messageDao.insert(any<List<MessageEntity>>())) doSuspendableAnswer {
+            delete.await()
+            stored = true
+        }
+        whenever(messageDao.selectDeletes(any())) doAnswer {
+            if (stored) listOf(message.storedDelete()) else emptyList()
+        }
+        whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
+        launch { sut.insertDeletedMessage(message, hard = false) }
+        runCurrent()
+        // Another repository, so the copy is not skipped as cached before it waits.
+        launch { repository().insertMessage(message.copy(deletedAt = null)) }
+        runCurrent()
+
+        delete.complete(Unit)
+        advanceUntilIdle()
+
+        verifyInserted(message)
+    }
+
+    @Test
     fun `an insert that waited for a removal that was rolled back stores the message`() = runTest {
         val message = storedMessage()
         val removal = CompletableDeferred<Unit>()
@@ -299,6 +313,16 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
         verifyInserted(message)
     }
 
+    private fun repository() = DatabaseMessageRepository(
+        store = store,
+        messageDao = messageDao,
+        replyMessageDao = mock { onBlocking { selectByIds(any()) } doReturn emptyList() },
+        pollDao = mock<PollDao>(),
+        getUser = { randomUser(id = it) },
+        currentUser = randomUser(),
+        ignoredChannelTypes = emptySet(),
+    )
+
     private suspend fun rolledBackWrite(block: suspend () -> Unit) {
         runCatching {
             store.write {
@@ -316,8 +340,12 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
 
     private fun deletedMessage(): Message = storedMessage().copy(deletedAt = Date(1_000))
 
+    private fun Message.storedDelete() = StoredDelete(id, deletedAt, syncStatus)
+
+    // Updated before the delete, so a copy that is not deleted is older than it.
     private fun storedMessage(): Message = randomMessage(
         syncStatus = SyncStatus.COMPLETED,
+        updatedAt = Date(500),
         deletedAt = null,
         deletedForMe = false,
         replyTo = null,

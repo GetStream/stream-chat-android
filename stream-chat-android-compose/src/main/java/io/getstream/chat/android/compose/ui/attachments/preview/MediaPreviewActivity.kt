@@ -47,8 +47,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.compose.R
+import io.getstream.chat.android.compose.state.mediagallerypreview.ownPlayedMarks
 import io.getstream.chat.android.compose.ui.attachments.preview.internal.StreamMediaPlayerContent
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageMark
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.R as UiCommonR
 /**
  * An Activity that is capable of playing video/audio stream.
@@ -60,6 +64,7 @@ public class MediaPreviewActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra(KEY_URL)
         val title = intent.getStringExtra(KEY_TITLE) ?: ""
+        val message = intent.toPreviewMessage()
 
         if (url.isNullOrEmpty() || ChatClient.isInitialized.not()) {
             finish()
@@ -75,6 +80,7 @@ public class MediaPreviewActivity : AppCompatActivity() {
                         .windowInsetsPadding(WindowInsets.systemBars),
                     url = url,
                     title = title,
+                    message = message,
                     onPlaybackError = {
                         Toast.makeText(
                             this,
@@ -94,6 +100,8 @@ public class MediaPreviewActivity : AppCompatActivity() {
      *
      * @param url The URL of the stream for playback.
      * @param title The name of the file for playback.
+     * @param message The message that holds the media, marked as played once the playback advances. Null marks
+     * nothing.
      * @param onPlaybackError Handler for playback errors.
      * @param onBackPressed Handler for back press action.
      */
@@ -102,6 +110,7 @@ public class MediaPreviewActivity : AppCompatActivity() {
         modifier: Modifier = Modifier,
         url: String,
         title: String,
+        message: Message?,
         onPlaybackError: (error: Throwable) -> Unit,
         onBackPressed: () -> Unit,
     ) {
@@ -119,6 +128,7 @@ public class MediaPreviewActivity : AppCompatActivity() {
                     assetUrl = url,
                     playWhenReady = true,
                     onPlaybackError = onPlaybackError,
+                    message = message,
                 )
             },
         )
@@ -173,6 +183,10 @@ public class MediaPreviewActivity : AppCompatActivity() {
     public companion object {
         private const val KEY_URL: String = "url"
         private const val KEY_TITLE: String = "title"
+        private const val KEY_MESSAGE_ID: String = "message_id"
+        private const val KEY_CID: String = "cid"
+        private const val KEY_AUTHOR_ID: String = "author_id"
+        private const val KEY_PLAYED_BY_ME: String = "played_by_me"
 
         /**
          * Used to build an [Intent] to start the [MediaPreviewActivity] with the required data.
@@ -186,6 +200,38 @@ public class MediaPreviewActivity : AppCompatActivity() {
                 putExtra(KEY_URL, url)
                 putExtra(KEY_TITLE, title)
             }
+        }
+
+        /**
+         * Used to build an [Intent] to start the [MediaPreviewActivity] for a media file of [message]. Once the
+         * playback advances, another user's message is marked as played for the current user, when the channel
+         * supports played marks.
+         *
+         * @param context The context to start the activity with.
+         * @param url The URL of the media file.
+         * @param title The name of the media file.
+         * @param message The message that holds the media file.
+         */
+        public fun getIntent(context: Context, url: String, title: String?, message: Message): Intent {
+            return getIntent(context, url, title).apply {
+                putExtra(KEY_MESSAGE_ID, message.id)
+                putExtra(KEY_CID, message.cid)
+                putExtra(KEY_AUTHOR_ID, message.user.id)
+                putExtra(KEY_PLAYED_BY_ME, message.ownMarks.any { it.type == MessageMark.TYPE_PLAYED })
+            }
+        }
+
+        /**
+         * The message an [Intent] from [getIntent] was built for, or null when it was built without one.
+         */
+        internal fun Intent.toPreviewMessage(): Message? {
+            val messageId = getStringExtra(KEY_MESSAGE_ID) ?: return null
+            return Message(
+                id = messageId,
+                cid = getStringExtra(KEY_CID).orEmpty(),
+                user = User(id = getStringExtra(KEY_AUTHOR_ID).orEmpty()),
+                ownMarks = ownPlayedMarks(messageId = messageId, played = getBooleanExtra(KEY_PLAYED_BY_ME, false)),
+            )
         }
     }
 }

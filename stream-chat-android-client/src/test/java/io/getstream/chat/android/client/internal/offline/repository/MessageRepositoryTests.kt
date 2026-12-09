@@ -45,7 +45,9 @@ import java.util.Date
 
 internal class MessageRepositoryTests {
 
-    private val messageDao: MessageDao = mock()
+    private val messageDao: MessageDao = mock {
+        onBlocking { selectDeletes(any()) } doReturn emptyList()
+    }
     private val replyMessageDao: ReplyMessageDao = mock {
         onBlocking { selectByIds(any()) } doReturn emptyList()
     }
