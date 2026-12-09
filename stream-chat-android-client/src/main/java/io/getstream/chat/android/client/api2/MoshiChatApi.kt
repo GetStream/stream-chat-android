@@ -1565,8 +1565,8 @@ constructor(
         }
     }
 
-    override fun transcribeMessage(messageId: String): Call<Unit> =
-        endpoint { transcribeMessage(id = messageId) }.toUnitCall()
+    override fun transcribeMessage(messageId: String): Call<Message> =
+        endpoint { transcribeMessage(id = messageId) }.mapDomain { it.message.toDomain() }
 
     override fun og(url: String): Call<Attachment> =
         endpoint { getOG(url = url) }.mapDomain { it.toDomain() }

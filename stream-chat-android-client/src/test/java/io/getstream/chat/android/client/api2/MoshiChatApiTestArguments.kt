@@ -519,7 +519,8 @@ internal object MoshiChatApiTestArguments {
         responseArguments(TranslateMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
 
     @JvmStatic
-    fun transcribeMessageInput() = endpointArgs(TranscribeMessageResponse(duration = "1ms"))
+    fun transcribeMessageInput() =
+        responseArguments(TranscribeMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
 
     @JvmStatic
     fun ogInput() = endpointArgs(Mother.randomGetOGResponse())

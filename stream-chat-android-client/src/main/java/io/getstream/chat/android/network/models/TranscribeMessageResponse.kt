@@ -32,4 +32,7 @@ import com.squareup.moshi.Json
 internal data class TranscribeMessageResponse(
     @Json(name = "duration")
     internal val duration: String,
+
+    @Json(name = "message")
+    internal val message: io.getstream.chat.android.network.models.MessageResponse,
 )

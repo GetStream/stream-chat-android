@@ -4861,16 +4861,18 @@ internal constructor(
     /**
      * Requests a transcript of the voice recordings of a message.
      *
-     * Transcription runs in the background: each transcript arrives later in [Attachment.voiceTranscript], with a
-     * `message.updated` event. Recordings that already have a transcript, or are being transcribed, are skipped, so
-     * the call can be repeated safely. It works in channels that don't transcribe automatically
-     * ([Config.voiceTranscription] off), but fails when voice transcription is not enabled for the app, or when the
-     * message is not a regular message or reply with a voice recording.
+     * Transcription runs in the background: each recording gets a pending [Attachment.voiceTranscript], then the
+     * transcript, each arriving with a `message.updated` event. Recordings that already have a transcript, or are
+     * being transcribed, are skipped, so the call can be repeated safely. It works in channels that don't transcribe
+     * automatically ([Config.voiceTranscription] off), but fails when voice transcription is not enabled for the app,
+     * or when the message is not a regular message or reply with a voice recording.
      *
      * @param messageId The ID of the message whose voice recordings to transcribe.
+     * @return The message with its transcripts as the request left them: existing ones, or pending for the recordings
+     * it queued.
      */
     @CheckResult
-    public fun transcribeMessage(messageId: String): Call<Unit> = api.transcribeMessage(messageId)
+    public fun transcribeMessage(messageId: String): Call<Message> = api.transcribeMessage(messageId)
 
     /**
      * Enriches the given URL with Open Graph data.

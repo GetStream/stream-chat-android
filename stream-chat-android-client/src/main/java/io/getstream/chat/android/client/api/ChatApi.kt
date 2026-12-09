@@ -704,7 +704,7 @@ internal interface ChatApi {
     fun translate(messageId: String, language: String): Call<Message>
 
     @CheckResult
-    fun transcribeMessage(messageId: String): Call<Unit>
+    fun transcribeMessage(messageId: String): Call<Message>
 
     @CheckResult
     fun og(url: String): Call<Attachment>
