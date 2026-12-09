@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
     with:
       save-gradle-cache: true
     secrets:
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
         with:
           cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/develop' }}
       - name: Detekt
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
         with:
           cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/develop' }}
       - name: Javadoc
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
       - name: Build
         run: ./gradlew assembleRelease
   remove-older-gradle-caches:
@@ -69,7 +69,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
     permissions:
       actions: write
-    uses: GetStream/stream-build-conventions-android/.github/workflows/gradle-cache-cleanup.yml@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/gradle-cache-cleanup.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
   rubocop:
     permissions:
       contents: read
