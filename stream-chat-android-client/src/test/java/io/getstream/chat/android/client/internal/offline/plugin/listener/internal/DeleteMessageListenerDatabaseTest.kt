@@ -42,6 +42,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.util.Date
 
 internal class DeleteMessageListenerDatabaseTest {
 
@@ -106,10 +107,35 @@ internal class DeleteMessageListenerDatabaseTest {
     }
 
     @Test
+    fun `when request is successful, the deleted message of the server is stored as completed`() = runTest {
+        listOf(true, false).forEach { hard ->
+            val testMessage = randomMessage(
+                cid = randomCID(),
+                syncStatus = SyncStatus.SYNC_NEEDED,
+                deletedAt = Date(),
+            )
+            whenever(messageRepository.selectIsHardDelete(testMessage.id)) doReturn hard
+
+            deleteMessageListenerState.onMessageDeleteResult(testMessage.id, Result.Success(testMessage))
+
+            verify(messageRepository).insertDeletedMessage(
+                argThat { message ->
+                    message.id == testMessage.id &&
+                        message.deletedAt == testMessage.deletedAt &&
+                        message.syncStatus == SyncStatus.COMPLETED
+                },
+                eq(hard),
+            )
+            verify(messageRepository, never()).updateMessageSyncStatus(eq(testMessage.id), any())
+        }
+    }
+
+    @Test
     fun `when request is successful, the message should be updated as completed after request`() = runTest {
         val testMessage = randomMessage(
             cid = randomCID(),
             syncStatus = SyncStatus.SYNC_NEEDED,
+            deletedAt = null,
         )
 
         whenever(clientState.isNetworkAvailable) doReturn false

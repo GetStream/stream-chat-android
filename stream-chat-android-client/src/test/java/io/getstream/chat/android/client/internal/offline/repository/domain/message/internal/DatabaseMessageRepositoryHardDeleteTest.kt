@@ -38,7 +38,7 @@ import java.util.Date
 internal class DatabaseMessageRepositoryHardDeleteTest {
 
     private val messageDao: MessageDao = mock {
-        onBlocking { selectDeletedIds(any()) } doReturn emptyList()
+        onBlocking { selectDeletes(any()) } doReturn emptyList()
     }
 
     @ParameterizedTest

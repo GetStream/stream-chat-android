@@ -45,7 +45,7 @@ import java.util.Date
 internal class DatabaseMessageRepositoryDeletedIdsTest {
 
     private val messageDao: MessageDao = mock {
-        onBlocking { selectDeletedIds(any()) } doReturn emptyList()
+        onBlocking { selectDeletes(any()) } doReturn emptyList()
     }
     private val store: ChatStore = testChatStore()
     private val sut = repository()
@@ -123,7 +123,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
         sut.insertMessage(message)
 
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
-        verify(messageDao, never()).selectDeletedIds(any())
+        verify(messageDao, never()).selectDeletes(any())
     }
 
     @Test
@@ -136,7 +136,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
         }
 
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
-        verify(messageDao, never()).selectDeletedIds(any())
+        verify(messageDao, never()).selectDeletes(any())
     }
 
     @Test
@@ -163,7 +163,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     fun `a message whose stored row is deleted is not inserted`() = runTest {
         val message = deletedMessage()
         val other = storedMessage()
-        whenever(messageDao.selectDeletedIds(listOf(message.id, other.id))) doReturn listOf(message.id)
+        whenever(messageDao.selectDeletes(listOf(message.id, other.id))) doReturn listOf(message.storedDelete())
         whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
 
         sut.insertMessages(listOf(message.copy(deletedAt = null), other))
@@ -174,13 +174,13 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     @Test
     fun `the next copy of a message skipped for its stored delete is skipped without a write`() = runTest {
         val message = deletedMessage()
-        whenever(messageDao.selectDeletedIds(listOf(message.id))) doReturn listOf(message.id)
+        whenever(messageDao.selectDeletes(listOf(message.id))) doReturn listOf(message.storedDelete())
         whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
         sut.insertMessage(message.copy(deletedAt = null))
 
         sut.insertMessage(message.copy(deletedAt = null))
 
-        verify(messageDao, times(1)).selectDeletedIds(any())
+        verify(messageDao, times(1)).selectDeletes(any())
         verify(messageDao, never()).insert(any<List<MessageEntity>>())
     }
 
@@ -212,7 +212,7 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
     fun `a deleted message read outside a write is not inserted`() = runTest {
         val message = deletedMessage()
         whenever(messageDao.select(message.id)) doReturn message.toEntity()
-        whenever(messageDao.selectDeletedIds(listOf(message.id))) doReturn listOf(message.id)
+        whenever(messageDao.selectDeletes(listOf(message.id))) doReturn listOf(message.storedDelete())
         whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
         sut.selectMessage(message.id)
 
@@ -278,7 +278,9 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
             delete.await()
             stored = true
         }
-        whenever(messageDao.selectDeletedIds(any())) doAnswer { if (stored) listOf(message.id) else emptyList() }
+        whenever(messageDao.selectDeletes(any())) doAnswer {
+            if (stored) listOf(message.storedDelete()) else emptyList()
+        }
         whenever(messageDao.select(listOf(message.id))) doReturn listOf(message.toEntity())
         launch { sut.insertDeletedMessage(message, hard = false) }
         runCurrent()
@@ -338,8 +340,12 @@ internal class DatabaseMessageRepositoryDeletedIdsTest {
 
     private fun deletedMessage(): Message = storedMessage().copy(deletedAt = Date(1_000))
 
+    private fun Message.storedDelete() = StoredDelete(id, deletedAt, syncStatus)
+
+    // Updated before the delete, so a copy that is not deleted is older than it.
     private fun storedMessage(): Message = randomMessage(
         syncStatus = SyncStatus.COMPLETED,
+        updatedAt = Date(500),
         deletedAt = null,
         deletedForMe = false,
         replyTo = null,

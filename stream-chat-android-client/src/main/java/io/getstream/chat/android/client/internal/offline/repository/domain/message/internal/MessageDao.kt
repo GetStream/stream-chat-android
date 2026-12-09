@@ -311,15 +311,15 @@ internal interface MessageDao {
     @Query("UPDATE $MESSAGE_ENTITY_TABLE_NAME SET member = :member WHERE cid = :cid AND userId = :userId")
     suspend fun updateMemberByCidAndUserId(cid: String, userId: String, member: MemberInfoEntity?)
 
-    /** The ids among [ids] whose stored message is deleted. */
-    suspend fun selectDeletedIds(ids: List<String>): List<String> =
-        ids.selectInChunks { chunk -> selectDeletedIdsChunked(chunk) }
+    /** The stored deletes of the messages among [ids] that are deleted. */
+    suspend fun selectDeletes(ids: List<String>): List<StoredDelete> =
+        ids.selectInChunks { chunk -> selectDeletesChunked(chunk) }
 
     @Query(
-        "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME " +
+        "SELECT id, deletedAt, syncStatus FROM $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE id IN (:ids) AND (deletedAt IS NOT NULL OR deletedForMe = 1)",
     )
-    suspend fun selectDeletedIdsChunked(ids: List<String>): List<String>
+    suspend fun selectDeletesChunked(ids: List<String>): List<StoredDelete>
 
     @Query("SELECT hardDelete FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id = :id")
     suspend fun selectHardDelete(id: String): Boolean?
@@ -372,3 +372,15 @@ internal interface MessageDao {
         private const val NO_LIMIT: Int = -1
     }
 }
+
+/**
+ * The delete of a stored message.
+ *
+ * @param deletedAt When it was deleted for everyone, or null when it is deleted only for the current user.
+ * @param syncStatus [SyncStatus.COMPLETED] once the server has the delete.
+ */
+internal data class StoredDelete(
+    val id: String,
+    val deletedAt: Date?,
+    val syncStatus: SyncStatus,
+)

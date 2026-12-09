@@ -43,6 +43,7 @@ internal class DatabaseMessageRepositoryStoredDeleteTest {
     private lateinit var sut: DatabaseMessageRepository
 
     private val deletedAt = Date(1_000)
+    private val restoredAt = Date(2_000)
 
     @Before
     fun setUp() {
@@ -77,6 +78,119 @@ internal class DatabaseMessageRepositoryStoredDeleteTest {
 
         storedRow(deleted).deletedForMe shouldBeEqualTo true
         storedRow(deleted).text shouldBeEqualTo deleted.text
+    }
+
+    @Test
+    fun `a copy restored after the delete replaces a stored deleted message`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertMessage(deleted)
+        val other = repository()
+
+        other.insertMessage(deleted.restored())
+
+        storedRow(deleted).deletedAt shouldBeEqualTo null
+        storedRow(deleted).text shouldBeEqualTo "restored"
+        other.selectMessage(deleted.id)?.deletedAt shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a copy restored after the delete replaces a deleted message the repository cached`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertMessage(deleted)
+
+        sut.insertMessage(deleted.restored())
+
+        storedRow(deleted).deletedAt shouldBeEqualTo null
+        sut.selectMessage(deleted.id)?.deletedAt shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a copy updated when the message was deleted does not replace it`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertMessage(deleted)
+
+        repository().insertMessage(deleted.restored().copy(updatedAt = deletedAt))
+
+        storedRow(deleted).deletedAt shouldBeEqualTo deletedAt
+    }
+
+    @Test
+    fun `a copy without an update date does not replace a stored deleted message`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertMessage(deleted)
+
+        repository().insertMessage(deleted.restored().copy(updatedAt = null))
+
+        storedRow(deleted).deletedAt shouldBeEqualTo deletedAt
+    }
+
+    @Test
+    fun `a newer copy does not replace a delete that waits to be sent`() = runTest {
+        listOf(SyncStatus.SYNC_NEEDED, SyncStatus.IN_PROGRESS, SyncStatus.FAILED_PERMANENTLY).forEach { status ->
+            val deleted = message(deletedAt = deletedAt, syncStatus = status)
+            sut.insertMessage(deleted)
+
+            repository().insertMessage(deleted.restored())
+            sut.insertMessage(deleted.restored())
+
+            storedRow(deleted).deletedAt shouldBeEqualTo deletedAt
+        }
+    }
+
+    @Test
+    fun `a newer copy does not replace a stored message deleted for the user`() = runTest {
+        val deleted = message(deletedForMe = true)
+        sut.insertMessage(deleted)
+
+        repository().insertMessage(deleted.copy(deletedForMe = false, updatedAt = restoredAt))
+
+        storedRow(deleted).deletedForMe shouldBeEqualTo true
+    }
+
+    @Test
+    fun `a newer copy deleted for the user does not replace a stored deleted message`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertMessage(deleted)
+
+        repository().insertMessage(deleted.restored().copy(deletedForMe = true))
+
+        storedRow(deleted).deletedAt shouldBeEqualTo deletedAt
+    }
+
+    @Test
+    fun `a newer deleted copy does not clear the hard delete of a stored message`() = runTest {
+        val deleted = message(deletedAt = deletedAt)
+        sut.insertDeletedMessage(deleted, hard = true)
+
+        repository().insertMessage(deleted.copy(updatedAt = restoredAt))
+
+        sut.selectIsHardDelete(deleted.id) shouldBeEqualTo true
+    }
+
+    @Test
+    fun `a restored copy stays readable when another copy of the insert is skipped`() = runTest {
+        val skipped = message(deletedAt = deletedAt)
+        val restored = message(deletedAt = deletedAt)
+        sut.insertMessages(listOf(skipped, restored))
+        val other = repository()
+
+        other.insertMessages(listOf(skipped.copy(deletedAt = null), restored.restored()))
+
+        other.selectMessage(skipped.id)?.deletedAt shouldBeEqualTo deletedAt
+        other.selectMessage(restored.id)?.deletedAt shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a delete stored again is compared by its new date`() = runTest {
+        val deleted = message(deletedAt = deletedAt, syncStatus = SyncStatus.IN_PROGRESS)
+        sut.insertDeletedMessage(deleted, hard = false)
+        val laterDelete = Date(3_000)
+
+        sut.insertDeletedMessage(deleted.copy(deletedAt = laterDelete, syncStatus = SyncStatus.COMPLETED), hard = false)
+        repository().insertMessage(deleted.restored())
+        sut.insertMessage(deleted.restored())
+
+        storedRow(deleted).deletedAt shouldBeEqualTo laterDelete
     }
 
     @Test
@@ -147,6 +261,31 @@ internal class DatabaseMessageRepositoryStoredDeleteTest {
     }
 
     @Test
+    fun `a removed message is not stored again as a deleted message`() = runTest {
+        val message = message()
+        sut.insertMessage(message)
+        sut.deleteChannelMessage(message)
+
+        sut.insertDeletedMessage(message.copy(deletedAt = deletedAt), hard = false)
+
+        messageDao.select(message.id) shouldBeEqualTo null
+        sut.selectMessage(message.id) shouldBeEqualTo null
+    }
+
+    @Test
+    fun `a message removed in a write is not stored again as a deleted message in that write`() = runTest {
+        val message = message()
+        sut.insertMessage(message)
+
+        store.write {
+            sut.deleteChannelMessage(message)
+            sut.insertDeletedMessage(message.copy(deletedAt = deletedAt), hard = false)
+        }
+
+        messageDao.select(message.id) shouldBeEqualTo null
+    }
+
+    @Test
     fun `a deleted message removed with the messages of its channel is stored by a later insert`() = runTest {
         val deleted = message(deletedAt = deletedAt)
         sut.insertDeletedMessage(deleted, hard = false)
@@ -179,9 +318,17 @@ internal class DatabaseMessageRepositoryStoredDeleteTest {
         }
     }
 
-    private fun message(deletedAt: Date? = null, deletedForMe: Boolean = false): Message = randomMessage(
+    private fun Message.restored(): Message = copy(deletedAt = null, updatedAt = restoredAt, text = "restored")
+
+    // Updated before the delete, so a copy that is not deleted is older than it.
+    private fun message(
+        deletedAt: Date? = null,
+        deletedForMe: Boolean = false,
+        syncStatus: SyncStatus = SyncStatus.COMPLETED,
+    ): Message = randomMessage(
         cid = "messaging:general",
-        syncStatus = SyncStatus.COMPLETED,
+        syncStatus = syncStatus,
+        updatedAt = Date(500),
         deletedAt = deletedAt,
         deletedForMe = deletedForMe,
         replyTo = null,

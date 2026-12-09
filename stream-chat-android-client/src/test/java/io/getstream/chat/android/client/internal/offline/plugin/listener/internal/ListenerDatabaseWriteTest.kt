@@ -51,6 +51,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.stubbing.Answer
+import java.util.Date
 
 internal class ListenerDatabaseWriteTest {
 
@@ -90,6 +91,7 @@ internal class ListenerDatabaseWriteTest {
         ) {
             on { it.store } doReturn store
             onBlocking { it.selectMessage(any()) } doAnswer recorded { storedMessage }
+            onBlocking { it.selectIsHardDelete(any()) } doAnswer recorded { false }
             onBlocking { it.selectUsers(any()) } doAnswer recorded { emptyList<User>() }
             onBlocking { it.selectUserReactionToMessage(any(), any(), any()) } doAnswer recorded { reaction }
         }
@@ -154,7 +156,7 @@ internal class ListenerDatabaseWriteTest {
             },
             hook("delete message result") {
                 DeleteMessageListenerDatabase(store, clientState, repos, repos)
-                    .onMessageDeleteResult(message.id, Result.Success(message))
+                    .onMessageDeleteResult(message.id, Result.Success(message.copy(deletedAt = Date())))
             },
             hook("delete reaction request") {
                 storedMessage = message

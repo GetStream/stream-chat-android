@@ -171,7 +171,7 @@ internal class DatabaseMessageRepository(
             .filter { message -> message.isStorable() }
             .filterNot { message -> isRemoved(message.id, inWrite) }
             // The cache is written before the database, so a deleted copy there is stored or about to be.
-            .filterNot { message -> messageCache.get(message.id)?.isDeleted() == true }
+            .filterNot { message -> messageCache.get(message.id)?.blocks(message) == true }
 
         val messagesToInsert = validMessages
             .filter { messageCache.get(it.id) != it }
@@ -190,15 +190,16 @@ internal class DatabaseMessageRepository(
         if (polls.isEmpty() && replyMessagesToInsert.isEmpty() && messagesToInsert.isEmpty()) return
         store.write {
             // Read inside the write, so a delete that committed while this insert waited for its turn is seen.
-            val storedDeletedIds = messageDao.selectDeletedIds(messagesToInsert.map { it.messageInnerEntity.id })
-                .toSet()
+            val storedDeletes = messageDao.selectDeletes(messagesToInsert.map { it.messageInnerEntity.id })
+                .associateBy(StoredDelete::id)
             val (skippedMessages, storableMessages) = messagesToInsert.partition {
-                val id = it.messageInnerEntity.id
-                id in storedDeletedIds || isRemoved(id, inWrite = true)
+                val message = it.messageInnerEntity
+                storedDeletes[message.id]?.blocks(message) == true || isRemoved(message.id, inWrite = true)
             }
-            skippedMessages.forEach { messageCache.remove(it.messageInnerEntity.id) }
+            val skippedIds = skippedMessages.map { it.messageInnerEntity.id }
+            skippedIds.forEach { messageCache.remove(it) }
             // Caches the stored deleted copies, so the next copies of these messages are skipped before the write.
-            if (storedDeletedIds.isNotEmpty()) fetchMessagesFromDB(storedDeletedIds.toList())
+            skippedIds.filter(storedDeletes::containsKey).takeUnless { it.isEmpty() }?.let { fetchMessagesFromDB(it) }
             if (polls.isNotEmpty()) pollDao.insertPolls(polls)
             replyMessagesToInsert.takeUnless { it.isEmpty() }
                 ?.let { replyMessageDao.insert(it) }
@@ -209,6 +210,24 @@ internal class DatabaseMessageRepository(
 
     private fun isRemoved(messageId: String, inWrite: Boolean): Boolean =
         messageId in removedMessageIds || (inWrite && messageId in writeRemovedMessageIds)
+
+    private fun Message.blocks(copy: Message): Boolean =
+        isDeleted() && !isRestoredBy(copy.isDeleted(), copy.updatedAt, deletedAt, syncStatus)
+
+    private fun StoredDelete.blocks(copy: MessageInnerEntity): Boolean =
+        !isRestoredBy(copy.deletedAt != null || copy.deletedForMe, copy.updatedAt, deletedAt, syncStatus)
+
+    // A delete the server has gives way to the copy the server restored after it. Any other copy is older than
+    // the delete, and one still waiting to be sent is not known to the server yet.
+    private fun isRestoredBy(
+        copyDeleted: Boolean,
+        copyUpdatedAt: Date?,
+        deletedAt: Date?,
+        deleteStatus: SyncStatus,
+    ): Boolean = !copyDeleted &&
+        deleteStatus == SyncStatus.COMPLETED &&
+        deletedAt != null &&
+        copyUpdatedAt?.after(deletedAt) == true
 
     /**
      * Inserts a messages.
@@ -222,7 +241,7 @@ internal class DatabaseMessageRepository(
     // Unlike insertMessages, this stores a message already deleted or cached unchanged, and returns once it is
     // written, so the retry that reads the hard flag cannot run before it.
     override suspend fun insertDeletedMessage(message: Message, hard: Boolean) {
-        if (!message.isStorable()) return
+        if (!message.isStorable() || isRemoved(message.id, store.isInWrite())) return
         val entity = message.toEntity()
             .let { it.copy(messageInnerEntity = it.messageInnerEntity.copy(hardDelete = hard)) }
         messageCache.put(message.id, message)
