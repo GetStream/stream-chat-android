@@ -14,5 +14,5 @@ concurrency:
 
 jobs:
   pr-checklist:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/pr-quality.yml@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/pr-quality.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
     secrets: inherit
