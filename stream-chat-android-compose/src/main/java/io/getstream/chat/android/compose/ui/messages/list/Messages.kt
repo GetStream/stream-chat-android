@@ -59,7 +59,6 @@ import androidx.compose.ui.zIndex
 import io.getstream.chat.android.compose.handlers.DefaultLoadMoreThreshold
 import io.getstream.chat.android.compose.handlers.LoadMoreHandler
 import io.getstream.chat.android.compose.handlers.shouldLoadMore
-import io.getstream.chat.android.compose.ui.attachments.content.FullTranscriptSheetHost
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.MessageListHelperContentParams
@@ -175,102 +174,99 @@ internal fun Messages(
 
     val density = LocalDensity.current
 
-    // Hosted outside the lazy items, so a transcript sheet survives its message scrolling out of the list.
-    FullTranscriptSheetHost {
-        Box(modifier = modifier) {
-            LazyColumn(
-                modifier = Modifier
-                    .graphicsLayer { clip = false }
-                    .testTag("Stream_Messages")
-                    .fillMaxSize()
-                    // Scope the screen-reader ordering of the lazy items to the list itself, so the
-                    // explicit traversal indices below compete only with each other and not with
-                    // overlaid helper content such as the scroll-to-bottom button.
-                    .semantics { isTraversalGroup = true }
-                    .onSizeChanged {
-                        val bottomPadding = contentPadding.calculateBottomPadding()
-                        val topPadding = contentPadding.calculateTopPadding()
+    Box(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier
+                .graphicsLayer { clip = false }
+                .testTag("Stream_Messages")
+                .fillMaxSize()
+                // Scope the screen-reader ordering of the lazy items to the list itself, so the
+                // explicit traversal indices below compete only with each other and not with
+                // overlaid helper content such as the scroll-to-bottom button.
+                .semantics { isTraversalGroup = true }
+                .onSizeChanged {
+                    val bottomPadding = contentPadding.calculateBottomPadding()
+                    val topPadding = contentPadding.calculateTopPadding()
 
-                        val paddingPixels = with(density) {
-                            bottomPadding.roundToPx() + topPadding.roundToPx()
-                        }
-
-                        val parentSize = IntSize(
-                            width = it.width,
-                            height = it.height + paddingPixels,
-                        )
-                        messagesLazyListState.updateParentSize(parentSize)
-                    },
-                state = lazyListState,
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = messagesState.getVerticalArrangement(
-                    messagesVerticalArrangement = verticalArrangement,
-                    threadsVerticalArrangement = threadsVerticalArrangement,
-                ),
-                reverseLayout = true,
-                contentPadding = contentPadding,
-            ) {
-                // reverseLayout composes items bottom-up, which breaks the geometric ordering
-                // heuristic screen readers rely on. Order every lazy item explicitly instead:
-                // message items are read by descending index (index 0 is the newest message at the
-                // visual bottom), and the fixed items around them follow their visual position.
-                footerContent?.let { content ->
-                    item {
-                        Box(modifier = Modifier.itemTraversalOrder(FooterTraversalIndex)) {
-                            content.invoke()
-                        }
+                    val paddingPixels = with(density) {
+                        bottomPadding.roundToPx() + topPadding.roundToPx()
                     }
-                }
 
-                if (isLoadingMoreNewMessages && !endOfNewMessages) {
-                    item {
-                        Box(modifier = Modifier.itemTraversalOrder(LoadingNewerTraversalIndex)) {
-                            loadingMoreContent()
-                        }
-                    }
-                }
-
-                itemsIndexed(
-                    items = messages,
-                    key = { _, item -> item.id },
-                ) { index, item ->
-                    val messageItemModifier =
-                        if (item is MessageItemState && item.focusState == MessageFocused) {
-                            Modifier.onSizeChanged {
-                                messagesLazyListState.updateFocusedMessageSize(it)
-                            }
-                        } else {
-                            Modifier
-                        }
-
-                    val itemModifier = itemModifier(index, item)
-                    val finalItemModifier = messageItemModifier
-                        .then(itemModifier)
-                        .itemTraversalOrder(-index.toFloat())
-                    Box(modifier = finalItemModifier) {
-                        itemContent(item)
-                    }
-                }
-
-                if (isLoadingMoreOldMessages && !endOfOldMessages) {
-                    item {
-                        Box(modifier = Modifier.itemTraversalOrder(-messages.size.toFloat())) {
-                            loadingMoreContent()
-                        }
-                    }
-                }
-
-                headerContent?.let { content ->
-                    item {
-                        Box(modifier = Modifier.itemTraversalOrder(-messages.size.toFloat() - 1)) {
-                            content.invoke()
-                        }
+                    val parentSize = IntSize(
+                        width = it.width,
+                        height = it.height + paddingPixels,
+                    )
+                    messagesLazyListState.updateParentSize(parentSize)
+                },
+            state = lazyListState,
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = messagesState.getVerticalArrangement(
+                messagesVerticalArrangement = verticalArrangement,
+                threadsVerticalArrangement = threadsVerticalArrangement,
+            ),
+            reverseLayout = true,
+            contentPadding = contentPadding,
+        ) {
+            // reverseLayout composes items bottom-up, which breaks the geometric ordering
+            // heuristic screen readers rely on. Order every lazy item explicitly instead:
+            // message items are read by descending index (index 0 is the newest message at the
+            // visual bottom), and the fixed items around them follow their visual position.
+            footerContent?.let { content ->
+                item {
+                    Box(modifier = Modifier.itemTraversalOrder(FooterTraversalIndex)) {
+                        content.invoke()
                     }
                 }
             }
 
-            helperContent()
+            if (isLoadingMoreNewMessages && !endOfNewMessages) {
+                item {
+                    Box(modifier = Modifier.itemTraversalOrder(LoadingNewerTraversalIndex)) {
+                        loadingMoreContent()
+                    }
+                }
+            }
+
+            itemsIndexed(
+                items = messages,
+                key = { _, item -> item.id },
+            ) { index, item ->
+                val messageItemModifier =
+                    if (item is MessageItemState && item.focusState == MessageFocused) {
+                        Modifier.onSizeChanged {
+                            messagesLazyListState.updateFocusedMessageSize(it)
+                        }
+                    } else {
+                        Modifier
+                    }
+
+                val itemModifier = itemModifier(index, item)
+                val finalItemModifier = messageItemModifier
+                    .then(itemModifier)
+                    .itemTraversalOrder(-index.toFloat())
+                Box(modifier = finalItemModifier) {
+                    itemContent(item)
+                }
+            }
+
+            if (isLoadingMoreOldMessages && !endOfOldMessages) {
+                item {
+                    Box(modifier = Modifier.itemTraversalOrder(-messages.size.toFloat())) {
+                        loadingMoreContent()
+                    }
+                }
+            }
+
+            headerContent?.let { content ->
+                item {
+                    Box(modifier = Modifier.itemTraversalOrder(-messages.size.toFloat() - 1)) {
+                        content.invoke()
+                    }
+                }
+            }
         }
+
+        helperContent()
     }
 
     // reverseLayout influences the scrolling behavior.

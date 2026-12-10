@@ -90,7 +90,7 @@ internal fun VoiceTranscriptContent(
     modifier: Modifier = Modifier,
 ) {
     if (!transcript.hasResult) return
-    val text = transcript.text?.takeIf(String::isNotBlank)
+    val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -105,12 +105,12 @@ internal fun VoiceTranscriptContent(
         when {
             transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_unavailable),
-                color = ChatTheme.colors.textSecondary,
+                color = ChatTheme.colors.textTertiary,
             )
             // An empty transcript is the result for a recording without speech, not a missing one.
             text == null -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_no_speech),
-                color = ChatTheme.colors.textSecondary,
+                color = ChatTheme.colors.textTertiary,
             )
             else -> TranscriptText(
                 text = text,

@@ -59,6 +59,13 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     }
 
     @Test
+    fun `a transcript shows without the whitespace around it`() {
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = " Running late.\n"))
+
+        composeTestRule.onNodeWithText("Running late.").assertIsDisplayed()
+    }
+
+    @Test
     fun `a long transcript shows its start and opens in full in a sheet`() {
         val text = "word ".repeat(100).trim()
         setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = text))
