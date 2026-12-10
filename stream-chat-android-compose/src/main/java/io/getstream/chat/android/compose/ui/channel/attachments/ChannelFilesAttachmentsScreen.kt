@@ -103,6 +103,7 @@ private fun ChannelFilesAttachmentsContent(
     val listState = rememberLazyListState()
     val paneTitleText = stringResource(UiCommonR.string.stream_ui_channel_attachments_files_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.semantics { paneTitle = paneTitleText },
         topBar = {
             ChatTheme.componentFactory.ChannelFilesAttachmentsTopBar(

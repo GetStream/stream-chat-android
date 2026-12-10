@@ -53,7 +53,10 @@ internal fun SuggestionsMenu(
                     .heightIn(max = contentMaxHeight),
                 elevation = CardDefaults.cardElevation(defaultElevation = StreamTokens.elevation3),
                 shape = SuggestionsShape,
-                colors = CardDefaults.cardColors(containerColor = ChatTheme.colors.backgroundCoreElevation1),
+                colors = CardDefaults.cardColors(
+                    containerColor = ChatTheme.colors.backgroundCoreElevation1,
+                    contentColor = ChatTheme.colors.textPrimary,
+                ),
             ) {
                 content()
             }

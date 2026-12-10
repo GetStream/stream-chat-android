@@ -53,6 +53,7 @@ internal fun ContextualMenu(
     val colors = ChatTheme.colors
 
     Surface(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier,
         shape = RoundedCornerShape(StreamTokens.radiusMd),
         color = colors.backgroundCoreElevation2,

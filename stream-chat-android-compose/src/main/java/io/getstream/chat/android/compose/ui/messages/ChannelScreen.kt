@@ -229,6 +229,7 @@ public fun ChannelScreen(
 
     ChannelScreenContentBox(modifier) {
         Scaffold(
+            contentColor = ChatTheme.colors.textPrimary,
             modifier = Modifier.fillMaxSize(),
             // Order the regions for the screen reader: header, then list, then composer.
             topBar = {

@@ -188,6 +188,7 @@ private fun GroupChannelInfoScaffold(
     val listState = rememberLazyListState()
     val paneTitleText = stringResource(id = UiCommonR.string.stream_ui_channel_info_group_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.semantics { paneTitle = paneTitleText },
         topBar = {
             ChatTheme.componentFactory.GroupChannelInfoTopBar(

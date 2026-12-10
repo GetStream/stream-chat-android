@@ -136,6 +136,8 @@ public fun ChannelsScreen(
             .testTag("Stream_ChannelsScreen"),
     ) {
         Scaffold(
+            containerColor = ChatTheme.colors.backgroundCoreApp,
+            contentColor = ChatTheme.colors.textPrimary,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { paneTitle = title },

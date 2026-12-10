@@ -128,6 +128,7 @@ public fun ThreadList(
         else -> null
     }
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier,
         containerColor = ChatTheme.colors.backgroundCoreApp,
         topBar = {

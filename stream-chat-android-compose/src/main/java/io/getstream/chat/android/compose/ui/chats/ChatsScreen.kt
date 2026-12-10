@@ -192,6 +192,7 @@ public fun ChatsScreen(
     val listPane = remember(listContentMode, title) {
         movableContentOf { modifier: Modifier ->
             Scaffold(
+                contentColor = ChatTheme.colors.textPrimary,
                 modifier = modifier
                     .safeDrawingPadding()
                     .semantics { paneTitle = title },

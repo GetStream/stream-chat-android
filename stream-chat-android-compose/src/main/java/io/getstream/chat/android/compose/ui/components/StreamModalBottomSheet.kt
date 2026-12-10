@@ -69,6 +69,7 @@ internal fun StreamCardBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
+        contentColor = ChatTheme.colors.textPrimary,
         onDismissRequest = onDismissRequest,
         // The sheet renders in its own window, so the app-level `testTagsAsResourceId`
         // does not reach it; re-enable it here for UiAutomator access to the content tags.
@@ -138,6 +139,7 @@ internal fun StreamScreenBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
+        contentColor = ChatTheme.colors.textPrimary,
         onDismissRequest = onDismissRequest,
         // The sheet renders in its own window, so the app-level `testTagsAsResourceId`
         // does not reach it; re-enable it here for UiAutomator access to the content tags.
