@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.test.MockedChatClientTest
+import io.getstream.chat.android.compose.ui.theme.ChannelListHeaderParams
 import io.getstream.chat.android.compose.ui.theme.ChannelListHeaderTrailingContentParams
 import io.getstream.chat.android.compose.ui.theme.ChatComponentFactory
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
@@ -62,6 +63,23 @@ internal class ChannelsScreenContentColorTest : MockedChatClientTest {
         assertSlotContentColor(isInDarkMode = true, expected = StreamDesign.Colors.defaultDark().textPrimary)
     }
 
+    @Test
+    fun `a custom header gets the dark palette's primary text color`() {
+        var headerContentColor = Color.Unspecified
+        val factory = object : ChatComponentFactory {
+            @Composable
+            override fun ChannelListHeader(params: ChannelListHeaderParams) {
+                headerContentColor = LocalContentColor.current
+            }
+        }
+
+        assertContentColor(
+            factory = factory,
+            isInDarkMode = true,
+            expected = StreamDesign.Colors.defaultDark().textPrimary,
+        ) { headerContentColor }
+    }
+
     private fun assertSlotContentColor(isInDarkMode: Boolean, expected: Color) {
         var slotContentColor = Color.Unspecified
         val factory = object : ChatComponentFactory {
@@ -71,6 +89,15 @@ internal class ChannelsScreenContentColorTest : MockedChatClientTest {
             }
         }
 
+        assertContentColor(factory, isInDarkMode, expected) { slotContentColor }
+    }
+
+    private fun assertContentColor(
+        factory: ChatComponentFactory,
+        isInDarkMode: Boolean,
+        expected: Color,
+        captured: () -> Color,
+    ) {
         composeTestRule.setContent {
             ChatTheme(isInDarkMode = isInDarkMode, componentFactory = factory) {
                 ChannelsScreen()
@@ -78,6 +105,6 @@ internal class ChannelsScreenContentColorTest : MockedChatClientTest {
         }
         composeTestRule.waitForIdle()
 
-        assertEquals(expected, slotContentColor)
+        assertEquals(expected, captured())
     }
 }

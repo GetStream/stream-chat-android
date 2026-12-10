@@ -67,16 +67,33 @@ internal class ChannelScreenContentColorTest : MockedChatClientTest {
 
         composeTestRule.setContent {
             ChatTheme(isInDarkMode = true, componentFactory = factory) {
-                ChannelScreen(
-                    viewModelFactory = ChannelViewModelFactory(
-                        context = ApplicationProvider.getApplicationContext(),
-                        channelId = randomCID(),
-                    ),
-                )
+                ChannelScreen(viewModelFactory = viewModelFactory())
             }
         }
         composeTestRule.waitForIdle()
 
         assertEquals(StreamDesign.Colors.defaultDark().textPrimary, slotContentColor)
     }
+
+    @Test
+    fun `custom top bar content gets the dark palette's primary text color`() {
+        var topBarContentColor = Color.Unspecified
+
+        composeTestRule.setContent {
+            ChatTheme(isInDarkMode = true) {
+                ChannelScreen(
+                    viewModelFactory = viewModelFactory(),
+                    topBarContent = { topBarContentColor = LocalContentColor.current },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(StreamDesign.Colors.defaultDark().textPrimary, topBarContentColor)
+    }
+
+    private fun viewModelFactory() = ChannelViewModelFactory(
+        context = ApplicationProvider.getApplicationContext(),
+        channelId = randomCID(),
+    )
 }
