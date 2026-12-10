@@ -1664,6 +1664,7 @@ internal class DomainMapping(
         scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
         scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
         markTypes = markTypes.orEmpty(),
+        voiceTranscription = voiceTranscription,
     )
 
     /**

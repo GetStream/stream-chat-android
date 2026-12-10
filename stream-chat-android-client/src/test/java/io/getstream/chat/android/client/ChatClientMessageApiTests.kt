@@ -1080,6 +1080,35 @@ internal class ChatClientMessageApiTests : BaseChatClientTest() {
         verifyNetworkError(result, errorCode)
     }
 
+    @Test
+    fun transcribeMessageSuccess() = runTest {
+        // given
+        val messageId = randomString()
+        val message = randomMessage(id = messageId)
+        val sut = Fixture()
+            .givenTranscribeMessageResult(message.asCall())
+            .get()
+        // when
+        val result = sut.transcribeMessage(messageId).await()
+        // then
+        verifySuccess(result, message)
+        verify(api).transcribeMessage(messageId)
+    }
+
+    @Test
+    fun transcribeMessageError() = runTest {
+        // given
+        val messageId = randomString()
+        val errorCode = positiveRandomInt()
+        val sut = Fixture()
+            .givenTranscribeMessageResult(RetroError<Message>(errorCode).toRetrofitCall())
+            .get()
+        // when
+        val result = sut.transcribeMessage(messageId).await()
+        // then
+        verifyNetworkError(result, errorCode)
+    }
+
     internal inner class Fixture {
 
         fun givenGetMessageResult(result: Call<Message>) = apply {
@@ -1152,6 +1181,10 @@ internal class ChatClientMessageApiTests : BaseChatClientTest() {
 
         fun givenTranslateResult(result: Call<Message>) = apply {
             whenever(api.translate(any(), any())).thenReturn(result)
+        }
+
+        fun givenTranscribeMessageResult(result: Call<Message>) = apply {
+            whenever(api.transcribeMessage(any())).thenReturn(result)
         }
 
         fun givenUser(user: User) = apply {

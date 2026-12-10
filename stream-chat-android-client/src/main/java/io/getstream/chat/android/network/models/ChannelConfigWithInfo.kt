@@ -111,6 +111,12 @@ internal data class ChannelConfigWithInfo(
     @Json(name = "user_message_reminders")
     internal val userMessageReminders: Boolean,
 
+    // Patched: the spec marks `voice_transcription` required, but backends before v241.8.0 (CHA-5849, chat#19234) leave
+    // it out, and a parse failure fails every channel query and watch. On regen, make it required again only once every
+    // region runs v241.8.0 or later.
+    @Json(name = "voice_transcription")
+    internal val voiceTranscription: Boolean = false,
+
     @Json(name = "commands")
     internal val commands: List<io.getstream.chat.android.network.models.Command> = emptyList(),
 

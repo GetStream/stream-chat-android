@@ -400,6 +400,7 @@ internal object Mother {
         reactions = randomBoolean(),
         replies = randomBoolean(),
         quotes = randomBoolean(),
+        voiceTranscription = randomBoolean(),
         mutes = randomBoolean(),
         uploads = randomBoolean(),
         urlEnrichment = randomBoolean(),

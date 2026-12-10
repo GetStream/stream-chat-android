@@ -20,11 +20,16 @@ import io.getstream.chat.android.client.MockChatClientBuilder
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.client.internal.offline.randomChannelEntity
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toEntity
+import io.getstream.chat.android.models.ChannelConfig
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.randomChannel
+import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomUser
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -33,7 +38,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -41,6 +48,7 @@ import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Date
+import io.getstream.chat.android.models.Config as ChatConfig
 
 // Robolectric provides a working android.util.LruCache, which backs the channel cache.
 @RunWith(RobolectricTestRunner::class)
@@ -145,6 +153,38 @@ internal class DatabaseChannelRepositoryCacheTest {
         val written = argumentCaptor<List<ChannelEntity>>()
         verify(channelDao).insertMany(written.capture())
         assertEquals(7, written.firstValue.single().activeMemberCount)
+    }
+
+    @Test
+    fun `a config cached while an uncached channel reads the stored one is kept`() = testScope.runTest {
+        val channel = randomChannel(config = ChatConfig(), activeMemberCount = 3)
+        val stored = randomConfig(voiceTranscription = false)
+        val fresh = randomConfig(voiceTranscription = true)
+        val readStarted = CompletableDeferred<Unit>()
+        val releaseRead = CompletableDeferred<Unit>()
+        whenever(channelDao.select(listOf(channel.cid))) doSuspendableAnswer {
+            readStarted.complete(Unit)
+            releaseRead.await()
+            listOf(
+                randomChannelEntity(
+                    type = channel.type,
+                    channelId = channel.id,
+                    config = ChannelConfig(channel.type, stored).toEntity(),
+                ),
+            )
+        }
+
+        val withoutConfig = launch { sut.insertChannel(channel) }
+        readStarted.await()
+        sut.insertChannel(channel.copy(config = fresh))
+        releaseRead.complete(Unit)
+        withoutConfig.join()
+        advanceUntilIdle()
+
+        assertEquals(fresh, sut.selectChannel(channel.cid)?.config)
+        val written = argumentCaptor<List<ChannelEntity>>()
+        verify(channelDao, atLeastOnce()).insertMany(written.capture())
+        assertEquals(fresh.voiceTranscription, written.lastValue.single().config?.channelConfigInnerEntity?.voiceTranscription)
     }
 
     @Test

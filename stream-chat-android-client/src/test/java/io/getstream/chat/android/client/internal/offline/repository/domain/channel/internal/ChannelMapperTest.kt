@@ -20,12 +20,16 @@ import io.getstream.chat.android.client.MockChatClientBuilder
 import io.getstream.chat.android.client.internal.offline.randomChannelEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.toEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.toModel
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelConfig
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomChannelUserRead
+import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomMember
@@ -34,12 +38,14 @@ import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.util.Date
 
 internal class ChannelMapperTest {
 
     @Test
+    @Suppress("LongMethod")
     fun `Should map Channel to ChannelEntity correctly`() = runTest {
         val createdByUser = randomUser()
         val watchers = listOf(randomUser(), randomUser())
@@ -60,6 +66,7 @@ internal class ChannelMapperTest {
             read = reads,
             messages = listOf(lastMessage),
             membership = membership,
+            config = randomConfig(),
         ).copy(truncatedBy = truncatedByUser, autoTranslationEnabled = true, autoTranslationLanguages = setOf("fr", "de"))
 
         val expectedChannelEntity = ChannelEntity(
@@ -96,11 +103,17 @@ internal class ChannelMapperTest {
             autoTranslationEnabled = true,
             autoTranslationLanguages = listOf("fr", "de"),
             activeMemberCount = channel.activeMemberCount,
+            config = ChannelConfig(channel.type, channel.config).toEntity(),
         )
 
         val result = channel.toEntity()
 
         assertEquals(expectedChannelEntity, result)
+    }
+
+    @Test
+    fun `toEntity should not store a config the channel does not have`() = runTest {
+        assertNull(randomChannel(config = Config()).toEntity().config)
     }
 
     @Test
@@ -181,6 +194,7 @@ internal class ChannelMapperTest {
         val membership = randomMember()
         val draftMessage = randomDraftMessage()
         val truncatedByUser = randomUser()
+        val channelConfig = randomConfig()
 
         val channelEntity = randomChannelEntity(
             // A random truncation date would randomly drop the last message, which this test is not about
@@ -192,6 +206,7 @@ internal class ChannelMapperTest {
             lastMessageId = lastMessage.id,
             membership = membership.toEntity(),
             truncatedByUserId = truncatedByUser.id,
+            config = ChannelConfig(randomString(), channelConfig).toEntity(),
         )
 
         val expectedChannel = Channel(
@@ -229,6 +244,7 @@ internal class ChannelMapperTest {
             autoTranslationEnabled = channelEntity.autoTranslationEnabled,
             autoTranslationLanguages = channelEntity.autoTranslationLanguages.toSet(),
             activeMemberCount = channelEntity.activeMemberCount,
+            config = channelConfig,
         )
 
         val result = channelEntity.toModel(

@@ -24,6 +24,7 @@ import io.getstream.chat.android.client.extensions.internal.withoutTruncatedMess
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.toModel
+import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toModel
 import io.getstream.chat.android.client.persistance.repository.ChannelRepository
 import io.getstream.chat.android.client.utils.message.isPinned
 import io.getstream.chat.android.core.utils.date.minOf
@@ -85,10 +86,23 @@ internal class DatabaseChannelRepository(
             .takeUnless { it.isEmpty() }
             ?.let { cids -> channelDao.select(cids).associate { it.cid to it.activeMemberCount } }
             .orEmpty()
+        // A channel built without a config must not erase the one stored for it.
+        val storedConfigs = channels
+            .filter { !it.hasOwnConfig && channelCache[it.cid] == null }
+            .map { it.cid }
+            .takeUnless { it.isEmpty() }
+            ?.let { cids -> channelDao.select(cids).mapNotNull { entity -> entity.config?.let { entity.cid to it } } }
+            ?.associate { (cid, config) -> cid to config.toModel().config }
+            .orEmpty()
         val channelsToInsert = cacheMutex.withLock {
             val updatedChannels = channels
                 .map { channelCache[it.cid]?.let { cachedChannel -> it.combine(cachedChannel) } ?: it }
                 .map { it.copy(activeMemberCount = it.activeMemberCount ?: storedActiveMemberCounts[it.cid]) }
+                // Only when the cache gave none: a write cached after the read above carries a newer config.
+                .map { channel ->
+                    storedConfigs[channel.cid]?.takeUnless { channel.hasOwnConfig }?.let { channel.copy(config = it) }
+                        ?: channel
+                }
                 .map { it.withoutTruncatedMessages() }
                 .map { if (it.isReadTrackedLocally()) it.preserveLocallyTrackedReads(storedReadsByCid[it.cid]) else it }
                 // Cleared before the comparison below, as the cached copies hold no live locations.
@@ -375,6 +389,7 @@ internal class DatabaseChannelRepository(
             ),
             members = members,
             read = read,
+            config = config.takeIf { hasOwnConfig } ?: cachedChannel.config,
         ).keepingActiveMemberCountOf(cachedChannel).syncUnreadCountWithReads()
     }
 

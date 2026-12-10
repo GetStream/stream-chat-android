@@ -72,5 +72,6 @@ internal class ChannelConfigMapperTest {
         scheduledMessagesMaxLeadTimeSeconds = 10368000,
         scheduledMessagesMinLeadTimeSeconds = 60,
         markTypes = listOf("played"),
+        voiceTranscription = true,
     )
 }
