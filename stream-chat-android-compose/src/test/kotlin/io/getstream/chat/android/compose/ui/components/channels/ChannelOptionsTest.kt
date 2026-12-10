@@ -27,6 +27,7 @@ import io.getstream.chat.android.compose.ui.theme.ChatUiConfig
 import io.getstream.chat.android.compose.viewmodel.channels.ChannelListViewModel
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.previewdata.PreviewChannelData
 import io.getstream.chat.android.previewdata.PreviewUserData
@@ -129,6 +130,56 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         }
     }
 
+    @Test
+    fun `default dm channel actions with mark as unread`() {
+        val viewModel = mockChannelListViewModel()
+        snapshotWithDarkMode {
+            DefaultChannelOptions(
+                channel = DmChannel,
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                viewModel = viewModel,
+                isMarkUnreadChannelVisible = true,
+            )
+        }
+    }
+
+    @Test
+    fun `default dm channel actions with mark as read for soft unread channel`() {
+        val viewModel = mockChannelListViewModel()
+        snapshotWithDarkMode {
+            DefaultChannelOptions(
+                channel = DmChannel.copy(read = listOf(currentUserRead(softUnread = true))),
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                viewModel = viewModel,
+                isMarkUnreadChannelVisible = true,
+            )
+        }
+    }
+
+    @Test
+    fun `default group channel actions with mark as read for channel with unread messages`() {
+        val viewModel = mockChannelListViewModel()
+        snapshotWithDarkMode {
+            DefaultChannelOptions(
+                channel = PreviewChannelData.channelWithFewMembers.copy(
+                    read = listOf(currentUserRead(unreadMessages = 3)),
+                ),
+                ownCapabilities = setOf(ChannelCapabilities.LEAVE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                viewModel = viewModel,
+                isMarkUnreadChannelVisible = true,
+            )
+        }
+    }
+
+    private fun currentUserRead(unreadMessages: Int = 0, softUnread: Boolean = false) = ChannelUserRead(
+        user = PreviewUserData.user1,
+        lastReceivedEventDate = Date(0),
+        unreadMessages = unreadMessages,
+        lastRead = Date(0),
+        lastReadMessageId = null,
+        softUnread = softUnread,
+    )
+
     private fun mockChannelListViewModel(
         isUserMuted: Boolean = false,
         isUserBlocked: Boolean = false,
@@ -143,6 +194,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         channel: Channel,
         ownCapabilities: Set<String>,
         viewModel: ChannelListViewModel,
+        isMarkUnreadChannelVisible: Boolean = false,
     ) {
         ChatTheme(
             colors = ChatTheme.colors,
@@ -151,6 +203,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
                     optionsVisibility = ChannelOptionsVisibility(
                         isArchiveChannelVisible = true,
                         isPinChannelVisible = true,
+                        isMarkUnreadChannelVisible = isMarkUnreadChannelVisible,
                     ),
                 ),
             ),

@@ -102,6 +102,7 @@ import io.getstream.chat.android.compose.ui.components.channels.ChannelOptions
 import io.getstream.chat.android.compose.ui.components.channels.DraftPreviewContent
 import io.getstream.chat.android.compose.ui.components.channels.MessagePreviewContent
 import io.getstream.chat.android.compose.ui.components.channels.MessageReadStatusIcon
+import io.getstream.chat.android.compose.ui.components.channels.SoftUnreadIndicator
 import io.getstream.chat.android.compose.ui.components.channels.UnreadCountIndicator
 import io.getstream.chat.android.compose.ui.components.common.CommandChip
 import io.getstream.chat.android.compose.ui.components.common.ContextualMenuItem
@@ -478,6 +479,17 @@ public interface ChatComponentFactory {
             unreadCount = params.unreadCount,
             modifier = params.modifier,
         )
+    }
+
+    /**
+     * The default indicator in the channel item for a channel that the user marked as unread as a whole, without
+     * picking a message. It shows instead of [ChannelItemUnreadCountIndicator], as such a channel has no unread count.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun ChannelItemSoftUnreadIndicator(params: ChannelItemSoftUnreadIndicatorParams) {
+        SoftUnreadIndicator(modifier = params.modifier)
     }
 
     /**

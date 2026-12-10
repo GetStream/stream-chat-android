@@ -274,6 +274,15 @@ public data class ChannelItemUnreadCountIndicatorParams(
 )
 
 /**
+ * Parameters for [ChatComponentFactory.ChannelItemSoftUnreadIndicator].
+ *
+ * @param modifier Modifier for styling.
+ */
+public data class ChannelItemSoftUnreadIndicatorParams(
+    val modifier: Modifier = Modifier,
+)
+
+/**
  * Parameters for [ChatComponentFactory.ChannelItemReadStatusIndicator].
  *
  * @param channel The channel containing the message.

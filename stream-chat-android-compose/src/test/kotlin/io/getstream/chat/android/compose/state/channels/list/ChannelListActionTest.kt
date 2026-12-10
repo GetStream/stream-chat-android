@@ -29,6 +29,9 @@ internal class ChannelListActionTest {
             ChannelListAction.UnmuteChannel to R.string.stream_compose_channel_list_action_error_unmute_channel,
             ChannelListAction.PinChannel to R.string.stream_compose_channel_list_action_error_pin_channel,
             ChannelListAction.UnpinChannel to R.string.stream_compose_channel_list_action_error_unpin_channel,
+            ChannelListAction.MarkChannelUnread to
+                R.string.stream_compose_channel_list_action_error_mark_channel_unread,
+            ChannelListAction.MarkChannelRead to R.string.stream_compose_channel_list_action_error_mark_channel_read,
             ChannelListAction.ArchiveChannel to R.string.stream_compose_channel_list_action_error_archive_channel,
             ChannelListAction.UnarchiveChannel to R.string.stream_compose_channel_list_action_error_unarchive_channel,
             ChannelListAction.DeleteChannel to R.string.stream_compose_channel_list_action_error_delete_channel,
