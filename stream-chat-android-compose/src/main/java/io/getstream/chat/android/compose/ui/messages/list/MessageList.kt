@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResult
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResultType
+import io.getstream.chat.android.compose.ui.attachments.content.FullTranscriptSheetHost
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.MessageItemParams
@@ -329,22 +330,25 @@ public fun MessageList(
             )
 
             messages.isNotEmpty() -> {
-                Messages(
-                    modifier = modifier,
-                    contentPadding = contentPadding,
-                    messagesState = currentState,
-                    messagesLazyListState = messagesLazyListState,
-                    onMessagesStartReached = onMessagesPageStartReached,
-                    verticalArrangement = verticalArrangement,
-                    threadsVerticalArrangement = threadsVerticalArrangement,
-                    onLastVisibleMessageChanged = onLastVisibleMessageChanged,
-                    onScrolledToBottom = onScrolledToBottom,
-                    onMessagesEndReached = onMessagesPageEndReached,
-                    onScrollToBottom = onScrollToBottom,
-                    onScrollToFirstUnread = onScrollToFirstUnread,
-                    onDismissUnreadLabel = onDismissUnreadLabel,
-                    itemContent = itemContent,
-                )
+                // Hosted outside the lazy items, so a transcript sheet survives its message scrolling out of the list.
+                FullTranscriptSheetHost {
+                    Messages(
+                        modifier = modifier,
+                        contentPadding = contentPadding,
+                        messagesState = currentState,
+                        messagesLazyListState = messagesLazyListState,
+                        onMessagesStartReached = onMessagesPageStartReached,
+                        verticalArrangement = verticalArrangement,
+                        threadsVerticalArrangement = threadsVerticalArrangement,
+                        onLastVisibleMessageChanged = onLastVisibleMessageChanged,
+                        onScrolledToBottom = onScrolledToBottom,
+                        onMessagesEndReached = onMessagesPageEndReached,
+                        onScrollToBottom = onScrollToBottom,
+                        onScrollToFirstUnread = onScrollToFirstUnread,
+                        onDismissUnreadLabel = onDismissUnreadLabel,
+                        itemContent = itemContent,
+                    )
+                }
 
                 LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, onEvent = onPauseAudioRecordingAttachments)
             }
