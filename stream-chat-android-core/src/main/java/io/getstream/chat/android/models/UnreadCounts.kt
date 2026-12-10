@@ -43,11 +43,14 @@ public data class UnreadCounts(
  * @param cid The full channel identifier (e.g., "messaging:123").
  * @param messagesCount The number of unread messages in the channel.
  * @param lastRead The date when the last message was read in the channel.
+ * @param softUnread True when the user marked the whole channel as unread without picking a message. The channel is
+ * then listed with a [messagesCount] of 0.
  */
 public data class UnreadChannel(
     val cid: String,
     val messagesCount: Int,
     val lastRead: Date,
+    val softUnread: Boolean = false,
 )
 
 /**

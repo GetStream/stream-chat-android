@@ -68,12 +68,30 @@ internal class EventBatchUpdate private constructor(
     /**
      * Adds the message and updates the last message for the given channel.
      * Increments the unread count if the right conditions apply.
+     *
+     * @param isNewMessage Whether [message] was just sent, as opposed to edited or deleted.
      */
-    fun addMessageData(receivedEventDate: Date, cid: String, message: Message) {
+    fun addMessageData(receivedEventDate: Date, cid: String, message: Message, isNewMessage: Boolean) {
         addMessage(message)
         getCurrentChannel(cid)
-            ?.updateLastMessage(receivedEventDate, message, currentUserId, isLocalUnreadCountEnabled)
+            ?.updateLastMessage(receivedEventDate, message, currentUserId, isLocalUnreadCountEnabled, isNewMessage)
             ?.let(::addChannel)
+    }
+
+    /**
+     * Clears the current user's whole-channel unread mark on the stored channel [cid], as the server does when the
+     * user reacts in it.
+     */
+    fun clearSoftUnread(cid: String) {
+        val channel = getCurrentChannel(cid) ?: return
+        if (channel.read.none { it.user.id == currentUserId && it.softUnread }) return
+        addChannel(
+            channel.copy(
+                read = channel.read.map { read ->
+                    if (read.user.id == currentUserId) read.copy(softUnread = false) else read
+                },
+            ),
+        )
     }
 
     @Suppress("ForbiddenComment")

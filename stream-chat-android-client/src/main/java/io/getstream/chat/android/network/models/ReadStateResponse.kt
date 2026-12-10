@@ -47,4 +47,7 @@ internal data class ReadStateResponse(
 
     @Json(name = "last_read_message_id")
     internal val lastReadMessageId: String? = null,
+
+    @Json(name = "soft_unread")
+    internal val softUnread: Boolean? = null,
 )

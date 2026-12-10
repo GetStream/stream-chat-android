@@ -55,6 +55,47 @@ internal class MapConverterTest {
         converted shouldBeEqualTo readMap
     }
 
+    @Test
+    fun `A stored read written before the whole-channel unread mark existed is read without the mark`() {
+        val converter = MapConverter()
+        val read = ChannelUserReadEntity(
+            userId = data.user1.id,
+            lastReceivedEventDate = Date(),
+            unreadMessages = 0,
+            lastRead = Date(),
+            lastReadMessageId = null,
+            lastDeliveredAt = null,
+            lastDeliveredMessageId = null,
+            softUnread = true,
+        )
+        val stored = requireNotNull(converter.readMapToString(mutableMapOf(data.user1.id to read)))
+        val storedBeforeTheMark = stored.replace(",\"softUnread\":true", "")
+
+        val converted = converter.stringToReadMap(storedBeforeTheMark)
+
+        (storedBeforeTheMark != stored) shouldBeEqualTo true
+        converted shouldBeEqualTo mutableMapOf(data.user1.id to read.copy(softUnread = false))
+    }
+
+    @Test
+    fun `The whole-channel unread mark survives encoding`() {
+        val converter = MapConverter()
+        val readMap = mutableMapOf(
+            data.user1.id to ChannelUserReadEntity(
+                userId = data.user1.id,
+                lastReceivedEventDate = Date(),
+                unreadMessages = 0,
+                lastRead = Date(),
+                lastReadMessageId = null,
+                lastDeliveredAt = null,
+                lastDeliveredMessageId = null,
+                softUnread = true,
+            ),
+        )
+
+        converter.stringToReadMap(converter.readMapToString(readMap)) shouldBeEqualTo readMap
+    }
+
     // member maps
     @Test
     fun testNullMemberEncoding() {

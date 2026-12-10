@@ -395,6 +395,40 @@ internal class ChannelEventHandlerLegacyImplTest {
     }
 
     @Test
+    fun `When the current user's ReactionUpdateEvent is handled, Then the whole-channel unread mark is cleared`() {
+        val message = randomMessage()
+        val event = ReactionUpdateEvent(
+            type = EventType.REACTION_UPDATED,
+            createdAt = randomDate(),
+            rawCreatedAt = "",
+            user = randomUser(id = currentUserId),
+            cid = cid,
+            channelType = randomString(),
+            channelId = randomString(),
+            message = message,
+            reaction = randomReaction(),
+        )
+
+        handler.handle(event)
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When the current user's ReactionNewEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomReactionNewEvent(cid = cid, user = randomUser(id = currentUserId)))
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When another user's ReactionNewEvent is handled, Then the whole-channel unread mark is kept`() {
+        handler.handle(randomReactionNewEvent(cid = cid))
+
+        verify(stateLogic, never()).clearSoftUnread()
+    }
+
+    @Test
     fun `When ReactionUpdateEvent is handled, Then message is upserted`() {
         val message = randomMessage(latestReactions = listOf(randomReaction()))
         whenever(mutableState.visibleMessages).thenReturn(MutableStateFlow(mapOf(message.id to message)))

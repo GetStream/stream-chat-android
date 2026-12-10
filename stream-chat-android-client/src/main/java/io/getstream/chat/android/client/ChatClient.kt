@@ -4373,6 +4373,26 @@ internal constructor(
     }
 
     /**
+     * Marks the whole channel as unread, without picking a message. The channel then has an unread mark with no
+     * unread count: [ChannelUserRead.softUnread] is true and [ChannelUserRead.unreadMessages] stays 0. Marking the
+     * channel read, sending a message or reacting in it clears the mark.
+     *
+     * Needs the soft unread feature on the app; without it, the request fails. It also fails when the user already
+     * has the most channels marked this way that the app allows. A channel that already has unread messages, or is
+     * already marked, does not change.
+     *
+     * @param channelType Type of the channel.
+     * @param channelId Id of the channel.
+     */
+    @CheckResult
+    public fun markUnread(
+        channelType: String,
+        channelId: String,
+    ): Call<Unit> {
+        return api.markUnread(channelType, channelId)
+    }
+
+    /**
      * Marks the specified channel as unread.
      *
      * @param channelType Type of the channel.
