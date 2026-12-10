@@ -272,10 +272,9 @@ internal class ChannelStateLogic(
                 lastReadMessageId = serverRead.lastReadMessageId ?: localRead.lastReadMessageId,
                 lastDeliveredAt = serverRead.lastDeliveredAt ?: localRead.lastDeliveredAt,
                 lastDeliveredMessageId = serverRead.lastDeliveredMessageId ?: localRead.lastDeliveredMessageId,
-                // A whole-channel mark leaves the read position as it is, so a stale server read can't be told apart
-                // from a current one: like the count, the mark is never dropped here. A channel never has both a mark
-                // and a count.
-                softUnread = (localRead.softUnread || serverRead.softUnread) && localRead.unreadMessages == 0,
+                // A whole-channel mark leaves the read position as it is, so only the server knows it: a stored mark
+                // that was cleared elsewhere must not survive. A channel never has both a mark and a count.
+                softUnread = serverRead.softUnread && localRead.unreadMessages == 0,
                 // lastReceivedEventDate and unreadMessages are preserved from local (not set in copy)
             )
         } else {

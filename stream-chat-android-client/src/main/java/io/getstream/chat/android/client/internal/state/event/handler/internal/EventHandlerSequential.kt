@@ -786,6 +786,7 @@ internal class EventHandlerSequential(
                         .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessage(enrichedMessage)
                     batch.addThreadIfExists(enrichedMessage)
+                    if (event.user.id == currentUserId) batch.clearSoftUnread(event.cid)
                 }
                 is ReactionDeletedEvent -> {
                     val enrichedMessage = event.message.enrichWithOwnReactions(batch, currentUserId, event.user)
@@ -798,6 +799,7 @@ internal class EventHandlerSequential(
                         .withMarksFrom(batch.getCurrentMessage(event.message.id))
                     batch.addMessage(enrichedMessage)
                     batch.addThreadIfExists(enrichedMessage)
+                    if (event.user.id == currentUserId) batch.clearSoftUnread(event.cid)
                 }
                 is ChannelUserBannedEvent -> {
                     batch.getCurrentChannel(event.cid)?.let { channel ->

@@ -1865,10 +1865,9 @@ internal class ChannelStateImpl(
         // too low and never recovering, so never shrinking here is the safer error.
         val unreadMessages = maxOf(localRead.unreadMessages, serverRead.unreadMessages)
         return localRead.copy(
-            // A whole-channel mark leaves the read position as it is, so a stale server read can't be told apart
-            // from a current one: like the count, the mark is never dropped here. A channel never has both a mark
-            // and a count.
-            softUnread = (localRead.softUnread || serverRead.softUnread) && unreadMessages == 0,
+            // A whole-channel mark leaves the read position as it is, so only the server knows it: a stored mark
+            // that was cleared elsewhere must not survive. A channel never has both a mark and a count.
+            softUnread = serverRead.softUnread && unreadMessages == 0,
             user = serverRead.user,
             lastRead = maxOf(localRead.lastRead, serverRead.lastRead),
             lastReadMessageId = serverRead.lastReadMessageId ?: localRead.lastReadMessageId,

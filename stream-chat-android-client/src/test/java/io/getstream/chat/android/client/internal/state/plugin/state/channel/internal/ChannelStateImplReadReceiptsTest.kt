@@ -830,13 +830,13 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
         }
 
         @Test
-        fun `updateReads keeps the mark when the server read without it is not newer`() = runTest {
-            // A query response fetched before the mark event but applied after it.
+        fun `updateReads clears the mark when the server no longer has it at the same read position`() = runTest {
+            // Cleared on another device, for example by a reaction, which does not move the read position.
             channelState.replaceRead(softRead())
             // when
             channelState.updateReads(listOf(createRead(user = currentUser, unreadMessages = 0, lastRead = Date(1000))))
             // then
-            assertTrue(channelState.read.value?.softUnread == true)
+            assertEquals(false, channelState.read.value?.softUnread)
         }
 
         @Test

@@ -1688,7 +1688,7 @@ internal class ChannelStateLogicTest {
     }
 
     @Test
-    fun `Given a more recent local read with the mark, When an older server read without it arrives, Then the mark is kept`() {
+    fun `Given a more recent local read with the mark, When an older server read without it arrives, Then the mark is cleared`() {
         // given
         val localRead = randomChannelUserRead(
             user = user,
@@ -1704,7 +1704,7 @@ internal class ChannelStateLogicTest {
         channelStateLogic.updateDataForChannel(channel = randomChannel(read = listOf(serverRead)), messageLimit = 0)
 
         // then
-        verify(mutableState).upsertReads(eq(listOf(localRead)))
+        verify(mutableState).upsertReads(eq(listOf(localRead.copy(softUnread = false))))
     }
 
     @Test
