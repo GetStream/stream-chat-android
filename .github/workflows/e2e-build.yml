@@ -26,7 +26,7 @@ jobs:
       - uses: GetStream/android-ci-actions/actions/setup-ruby@main
       # Restores the cache develop saves for its E2E build. Only pushes to develop save caches.
       - name: Restore Gradle cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
