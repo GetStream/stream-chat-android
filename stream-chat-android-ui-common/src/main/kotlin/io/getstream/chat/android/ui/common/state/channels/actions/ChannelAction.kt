@@ -63,6 +63,16 @@ public data class PinChannel(override val channel: Channel) : ChannelAction()
 public data class UnpinChannel(override val channel: Channel) : ChannelAction()
 
 /**
+ * Marks the whole channel as unread, without picking a message.
+ */
+public data class MarkChannelUnread(override val channel: Channel) : ChannelAction()
+
+/**
+ * Marks the channel as read.
+ */
+public data class MarkChannelRead(override val channel: Channel) : ChannelAction()
+
+/**
  * Shows a dialog to archive the channel.
  */
 public data class ArchiveChannel(override val channel: Channel) : ChannelAction()

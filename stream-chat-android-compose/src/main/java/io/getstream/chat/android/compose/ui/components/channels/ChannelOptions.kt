@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
+import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.extensions.isArchive
 import io.getstream.chat.android.client.extensions.isPinned
 import io.getstream.chat.android.compose.R
@@ -34,12 +37,16 @@ import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.util.extensions.toSet
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.previewdata.PreviewChannelData
+import io.getstream.chat.android.previewdata.PreviewUserData
 import io.getstream.chat.android.ui.common.state.channels.actions.ArchiveChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.Cancel
 import io.getstream.chat.android.ui.common.state.channels.actions.ChannelAction
 import io.getstream.chat.android.ui.common.state.channels.actions.DeleteConversation
 import io.getstream.chat.android.ui.common.state.channels.actions.LeaveGroup
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelRead
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelUnread
 import io.getstream.chat.android.ui.common.state.channels.actions.MuteChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.PinChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.UnarchiveChannel
@@ -84,7 +91,34 @@ public fun ChannelOptions(
 /**
  * Builds the default list of channel options, based on the current user and the state of the channel.
  *
+ * The "Mark as Unread" / "Mark as Read" option needs the current user to read their unread state. This overload takes
+ * it from [ChatClient] when the client is initialized. Use the overload with `currentUser` when you have the user.
+ *
  * @param selectedChannel The currently selected channel.
+ * @param isMuted If the channel is muted or not.
+ * @param ownCapabilities Set of capabilities the user is given for the current channel.
+ * @return The list of channel option items to display.
+ */
+@Composable
+public fun buildDefaultChannelOptionsState(
+    selectedChannel: Channel,
+    isMuted: Boolean,
+    ownCapabilities: Set<String>,
+): List<ChannelOptionState> = buildDefaultChannelOptionsState(
+    selectedChannel = selectedChannel,
+    currentUser = if (ChatClient.isInitialized) ChatClient.instance().getCurrentUser() else null,
+    isMuted = isMuted,
+    ownCapabilities = ownCapabilities,
+)
+
+/**
+ * Builds the default list of channel options, based on the current user and the state of the channel.
+ *
+ * The "Mark as Unread" / "Mark as Read" option is opt-in via [ChannelOptionItemVisibility.isMarkUnreadChannelVisible]
+ * and needs the [ChannelCapabilities.READ_EVENTS] capability and a [currentUser].
+ *
+ * @param selectedChannel The currently selected channel.
+ * @param currentUser The currently logged in user, used to read their unread state in the channel.
  * @param isMuted If the channel is muted or not.
  * @param ownCapabilities Set of capabilities the user is given for the current channel.
  * @return The list of channel option items to display.
@@ -93,12 +127,14 @@ public fun ChannelOptions(
 @Composable
 public fun buildDefaultChannelOptionsState(
     selectedChannel: Channel,
+    currentUser: User?,
     isMuted: Boolean,
     ownCapabilities: Set<String>,
 ): List<ChannelOptionState> {
     val canLeaveChannel = ownCapabilities.contains(ChannelCapabilities.LEAVE_CHANNEL)
     val canDeleteChannel = ownCapabilities.contains(ChannelCapabilities.DELETE_CHANNEL)
     val canMuteChannel = ownCapabilities.contains(ChannelCapabilities.MUTE_CHANNEL)
+    val canReadEvents = ownCapabilities.contains(ChannelCapabilities.READ_EVENTS)
 
     val optionVisibility = ChatTheme.channelOptionsTheme.optionVisibility
     return listOfNotNull(
@@ -132,6 +168,11 @@ public fun buildDefaultChannelOptionsState(
         buildPinOption(
             canPinChannel = optionVisibility.isPinChannelVisible,
             selectedChannel = selectedChannel,
+        ),
+        buildMarkUnreadOption(
+            canMarkUnread = optionVisibility.isMarkUnreadChannelVisible && canReadEvents,
+            selectedChannel = selectedChannel,
+            currentUser = currentUser,
         ),
         buildArchiveOption(
             canArchiveChannel = optionVisibility.isArchiveChannelVisible,
@@ -189,6 +230,46 @@ private fun buildPinOption(
         iconPainter = painterResource(id = it.second),
         iconColor = ChatTheme.colors.textLowEmphasis,
         action = it.third,
+    )
+}
+
+/**
+ * Builds the mark unread option for a read channel, or the mark read option for a channel with an unread count or an
+ * unread mark. With no current user the unread state is unknown, so neither option shows.
+ *
+ * @param canMarkUnread If the user can mark the channel as unread or read.
+ * @param selectedChannel The currently selected channel.
+ * @param currentUser The currently logged in user.
+ */
+@Composable
+private fun buildMarkUnreadOption(
+    canMarkUnread: Boolean,
+    selectedChannel: Channel,
+    currentUser: User?,
+): ChannelOptionState? {
+    val currentUserId = currentUser?.id
+    if (!canMarkUnread || currentUserId == null) return null
+    val isUnread = selectedChannel.currentUserUnreadCount(currentUserId) > 0 ||
+        selectedChannel.currentUserSoftUnread(currentUserId)
+    val (title, icon, action) = if (isUnread) {
+        Triple(
+            R.string.stream_compose_selected_channel_menu_mark_as_read,
+            R.drawable.stream_compose_ic_check_circle,
+            MarkChannelRead(selectedChannel),
+        )
+    } else {
+        Triple(
+            R.string.stream_compose_selected_channel_menu_mark_as_unread,
+            R.drawable.stream_compose_ic_mark_as_unread,
+            MarkChannelUnread(selectedChannel),
+        )
+    }
+    return ChannelOptionState(
+        title = stringResource(id = title),
+        titleColor = ChatTheme.colors.textHighEmphasis,
+        iconPainter = painterResource(id = icon),
+        iconColor = ChatTheme.colors.textLowEmphasis,
+        action = action,
     )
 }
 
@@ -269,6 +350,7 @@ private fun ChannelOptionsPreview() {
         ChannelOptions(
             options = buildDefaultChannelOptionsState(
                 selectedChannel = PreviewChannelData.channelWithMessages,
+                currentUser = PreviewUserData.user1,
                 isMuted = false,
                 ownCapabilities = ChannelCapabilities.toSet(),
             ),

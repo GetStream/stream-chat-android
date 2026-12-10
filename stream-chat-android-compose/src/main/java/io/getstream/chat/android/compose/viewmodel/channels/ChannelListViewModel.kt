@@ -1039,6 +1039,27 @@ public class ChannelListViewModel internal constructor(
         chatClient.unpinChannel(channel.type, channel.id).enqueue()
     }
 
+    /**
+     * Marks the whole channel as unread, without picking a message. The channel then shows an unread mark with no
+     * unread count. Needs the soft unread feature on the app, or the request fails.
+     *
+     * @param channel The channel to mark as unread.
+     */
+    public fun markChannelUnread(channel: Channel) {
+        dismissChannelAction()
+        chatClient.markUnread(channel.type, channel.id).enqueue()
+    }
+
+    /**
+     * Marks the channel as read, which clears its unread count and its unread mark.
+     *
+     * @param channel The channel to mark as read.
+     */
+    public fun markChannelRead(channel: Channel) {
+        dismissChannelAction()
+        chatClient.markRead(channel.type, channel.id).enqueue()
+    }
+
     public fun archiveChannel(channel: Channel) {
         dismissChannelAction()
         chatClient.archiveChannel(

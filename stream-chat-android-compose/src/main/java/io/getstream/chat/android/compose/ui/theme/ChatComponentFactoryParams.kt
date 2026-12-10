@@ -62,6 +62,15 @@ public data class ChannelMediaAttachmentsPreviewBottomBarParams(
 )
 
 /**
+ * Parameters for the [ChatComponentFactory.ChannelItemSoftUnreadIndicator] component.
+ *
+ * @param modifier Modifier for styling.
+ */
+public data class ChannelItemSoftUnreadIndicatorParams(
+    val modifier: Modifier = Modifier,
+)
+
+/**
  * Parameters for the [ChatComponentFactory.MessageFooterStatusIndicator] component.
  *
  * @param messageItem The message item state.

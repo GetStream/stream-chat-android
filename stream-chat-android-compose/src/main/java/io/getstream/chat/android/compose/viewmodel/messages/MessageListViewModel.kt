@@ -172,6 +172,16 @@ public class MessageListViewModel(
         messageListController.updateLastSeenMessage(message)
     }
 
+    /**
+     * Marks the last message in the channel or thread as read. In a channel, not a thread, once the list has loaded, it
+     * also clears an unread mark that the user set on the whole channel, even when the list has no message. A mark set
+     * after the list already marked its last message read stays until the last message in the list changes. A marked
+     * empty list sends the request on every call.
+     */
+    public fun markLastMessageRead() {
+        messageListController.markLastMessageRead()
+    }
+
     internal fun onBottomEndRegionReached(
         baseMessageId: String,
         messageLimit: Int = messageListController.messageLimit,

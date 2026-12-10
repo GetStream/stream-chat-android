@@ -25,6 +25,8 @@ package io.getstream.chat.android.compose.ui.components.channels
  * @param isArchiveChannelVisible Visibility of the archive channel option.
  * @param isPinChannelVisible Visibility of the pin channel option.
  * @param isDeleteChannelVisible Visibility of the delete channel option.
+ * @param isMarkUnreadChannelVisible Visibility of the "Mark as Unread" and "Mark as Read" option. "Mark as Unread"
+ * marks the whole channel as unread and needs the soft unread feature on the app, so the option is off by default.
  *
  * @see [ChannelOptions]
  */
@@ -35,4 +37,5 @@ public data class ChannelOptionItemVisibility(
     val isArchiveChannelVisible: Boolean = false,
     val isPinChannelVisible: Boolean = false,
     val isDeleteChannelVisible: Boolean = true,
+    val isMarkUnreadChannelVisible: Boolean = false,
 )

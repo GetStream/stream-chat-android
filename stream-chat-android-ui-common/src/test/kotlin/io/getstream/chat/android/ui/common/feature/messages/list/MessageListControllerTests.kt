@@ -483,6 +483,125 @@ internal class MessageListControllerTests {
         }
 
     @Test
+    fun `When an empty channel is not soft unread markLastMessageRead should not invoke markRead`() = runTest {
+        val chatClient: ChatClient = mock()
+        val controller = Fixture(chatClient = chatClient)
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenMarkRead()
+            .givenChannelState(read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0)))
+            .get()
+
+        controller.markLastMessageRead()
+        delay(1000)
+
+        verify(chatClient, times(0)).markRead(any(), any())
+    }
+
+    @Test
+    fun `When an empty channel is soft unread markLastMessageRead should invoke markRead`() = runTest {
+        val chatClient: ChatClient = mock()
+        val controller = Fixture(chatClient = chatClient)
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenMarkRead()
+            .givenChannelState(read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0, softUnread = true)))
+            .get()
+
+        controller.markLastMessageRead()
+        delay(1000)
+
+        verify(chatClient, times(1)).markRead(eq(CHANNEL_TYPE), eq(CHANNEL_ID))
+    }
+
+    @Test
+    fun `When an empty channel stays soft unread markLastMessageRead should invoke markRead on every call`() =
+        runTest {
+            val chatClient: ChatClient = mock()
+            val controller = Fixture(chatClient = chatClient)
+                .givenCurrentUser()
+                .givenChannelQuery()
+                .givenMarkRead()
+                .givenChannelState(
+                    read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0, softUnread = true)),
+                )
+                .get()
+
+            controller.markLastMessageRead()
+            delay(1000)
+            controller.markLastMessageRead()
+            delay(1000)
+
+            verify(chatClient, times(2)).markRead(eq(CHANNEL_TYPE), eq(CHANNEL_ID))
+        }
+
+    @Test
+    fun `When a soft unread channel is still loading markLastMessageRead should not invoke markRead`() = runTest {
+        val chatClient: ChatClient = mock()
+        val controller = Fixture(chatClient = chatClient)
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenMarkRead()
+            .givenChannelState(
+                read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0, softUnread = true)),
+                isLoadingMessages = true,
+            )
+            .get()
+
+        controller.markLastMessageRead()
+        delay(1000)
+
+        verify(chatClient, times(0)).markRead(any(), any())
+    }
+
+    @Test
+    fun `When a soft unread channel holds only our own ephemeral message markLastMessageRead should invoke markRead`() =
+        runTest {
+            val chatClient: ChatClient = mock()
+            val messagesState = MutableStateFlow(
+                listOf(gateMessage(id = "1", user = user1, type = MessageType.EPHEMERAL)),
+            )
+            val controller = Fixture(chatClient = chatClient)
+                .givenCurrentUser()
+                .givenChannelQuery()
+                .givenMarkRead()
+                .givenChannelState(
+                    messagesState = messagesState,
+                    read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0, softUnread = true)),
+                )
+                .get()
+
+            controller.markLastMessageRead()
+            delay(1000)
+
+            verify(chatClient, times(1)).markRead(eq(CHANNEL_TYPE), eq(CHANNEL_ID))
+        }
+
+    @Test
+    fun `When a seen channel turns soft unread markLastMessageRead should not invoke markRead again`() =
+        runTest {
+            val chatClient: ChatClient = mock()
+            val messagesState = MutableStateFlow(listOf(gateMessage(id = "1")))
+            val read = MutableStateFlow(randomChannelUserRead(unreadMessages = 0))
+            val controller = Fixture(chatClient = chatClient)
+                .givenCurrentUser()
+                .givenChannelQuery()
+                .givenMarkRead()
+                .givenChannelState(messagesState = messagesState, read = read)
+                .get()
+
+            controller.markLastMessageRead()
+            delay(1000)
+            read.value = read.value.copy(softUnread = true)
+            controller.markLastMessageRead()
+            delay(1000)
+
+            // The mark set while the list shows the last message stays until a new message is seen or the channel is
+            // opened again, so a list update does not clear it without the user doing anything.
+            verify(chatClient, times(1)).markRead(eq(CHANNEL_TYPE), eq(CHANNEL_ID))
+        }
+
+    @Test
     fun `When the channel holds only our own ephemeral message markLastMessageRead should not invoke markRead`() =
         runTest {
             val chatClient: ChatClient = mock()
@@ -1555,6 +1674,7 @@ internal class MessageListControllerTests {
             typingUsers: List<User> = listOf(),
             typingState: StateFlow<TypingEvent> = MutableStateFlow(TypingEvent(cid, typingUsers)),
             read: StateFlow<ChannelUserRead?> = MutableStateFlow(randomChannelUserRead(lastReadMessageId = null)),
+            isLoadingMessages: Boolean = false,
         ) = apply {
             whenever(channelState.cid) doReturn CID
             whenever(channelState.channelData) doReturn channelDataState
@@ -1565,9 +1685,13 @@ internal class MessageListControllerTests {
             whenever(channelState.watcherCount) doReturn watchersCountState
             whenever(channelState.messages) doReturn messagesState
             whenever(channelState.pinnedMessages) doReturn pinnedMessagesState
-            whenever(channelState.messagesState) doReturn messagesState.map { messages ->
-                MessagesState.Result(messages)
-            }.stateIn(testCoroutines.scope, SharingStarted.Eagerly, MessagesState.Result(emptyList()))
+            whenever(channelState.messagesState) doReturn if (isLoadingMessages) {
+                MutableStateFlow(MessagesState.Loading)
+            } else {
+                messagesState.map { messages ->
+                    MessagesState.Result(messages)
+                }.stateIn(testCoroutines.scope, SharingStarted.Eagerly, MessagesState.Result(emptyList()))
+            }
             whenever(channelState.typing) doReturn typingState
             whenever(channelState.reads) doReturn MutableStateFlow(listOf())
             whenever(channelState.read) doReturn read
