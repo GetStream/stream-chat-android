@@ -809,6 +809,135 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
 
     // endregion
 
+    @Nested
+    inner class SoftUnread {
+
+        private fun softRead(lastRead: Date = Date(1000), lastReadMessageId: String? = null) = createRead(
+            user = currentUser,
+            unreadMessages = 0,
+            lastRead = lastRead,
+            lastReadMessageId = lastReadMessageId,
+        ).copy(softUnread = true)
+
+        @Test
+        fun `updateReads takes the mark from the server at the same read position`() = runTest {
+            // Marked on another device: the mark does not move the read position.
+            channelState.updateRead(createRead(user = currentUser, unreadMessages = 0, lastRead = Date(1000)))
+            // when
+            channelState.updateReads(listOf(softRead()))
+            // then
+            assertTrue(channelState.read.value?.softUnread == true)
+        }
+
+        @Test
+        fun `updateReads clears the mark when the server no longer has it at the same read position`() = runTest {
+            // Cleared on another device while this one was offline.
+            channelState.replaceRead(softRead())
+            // when
+            channelState.updateReads(listOf(createRead(user = currentUser, unreadMessages = 0, lastRead = Date(1000))))
+            // then
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `updateReads never keeps the mark next to a count`() = runTest {
+            // given
+            channelState.updateRead(createRead(user = currentUser, unreadMessages = 2, lastRead = Date(1000)))
+            // when
+            channelState.updateReads(listOf(softRead()))
+            // then
+            assertEquals(2, channelState.read.value?.unreadMessages)
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `a counted message from another user replaces the mark with a count`() = runTest {
+            // given
+            channelState.replaceRead(softRead())
+            // when
+            channelState.updateCurrentUserRead(
+                Date(2000),
+                createMessage(1, timestamp = 2000, user = randomUser(id = "other_user")),
+            )
+            // then
+            assertEquals(1, channelState.read.value?.unreadMessages)
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `a message that is not counted keeps the mark`() = runTest {
+            // given
+            channelState.replaceRead(softRead())
+            channelState.setMuted(true)
+            // when
+            channelState.updateCurrentUserRead(
+                Date(2000),
+                createMessage(1, timestamp = 2000, user = randomUser(id = "other_user")),
+            )
+            // then
+            assertEquals(0, channelState.read.value?.unreadMessages)
+            assertTrue(channelState.read.value?.softUnread == true)
+        }
+
+        @Test
+        fun `the user's own message clears the mark even when it is already in the state`() = runTest {
+            // given
+            val ownMessage = createMessage(1)
+            channelState.setMessages(listOf(ownMessage))
+            channelState.replaceRead(softRead())
+            // when
+            channelState.updateCurrentUserRead(Date(2000), ownMessage)
+            // then
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `clearSoftUnread clears the mark`() = runTest {
+            // given
+            channelState.replaceRead(softRead())
+            // when
+            channelState.clearSoftUnread()
+            // then
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `markRead needs the request for a marked channel and leaves the mark to the server`() = runTest {
+            // given
+            channelState.setChannelConfig(Config(readEventsEnabled = true))
+            val message = createMessage(1)
+            channelState.setMessages(listOf(message))
+            channelState.replaceRead(softRead(lastReadMessageId = message.id))
+            // when
+            val result = channelState.markRead()
+            // then
+            assertEquals(MarkReadResult.RemoteRequired, result)
+            // A failed request must not lose it: the server's mark read clears it.
+            assertTrue(channelState.read.value?.softUnread == true)
+        }
+
+        @Test
+        fun `the server's mark read clears the mark`() = runTest {
+            // given
+            channelState.replaceRead(softRead(lastRead = Date(1000)))
+            // when
+            channelState.updateRead(createRead(user = currentUser, unreadMessages = 0, lastRead = Date(2000)))
+            // then
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+
+        @Test
+        fun `removeTruncatedMessages clears the mark`() = runTest {
+            // given
+            channelState.setMessages(listOf(createMessage(1, timestamp = 1000)))
+            channelState.replaceRead(softRead(lastRead = Date(500)))
+            // when
+            channelState.removeTruncatedMessages(Date(2000), systemMessage = null)
+            // then
+            assertEquals(false, channelState.read.value?.softUnread)
+        }
+    }
+
     private fun createRead(
         user: User,
         unreadMessages: Int,

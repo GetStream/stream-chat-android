@@ -687,11 +687,21 @@ internal class ChannelStateLegacyImpl(
             markReadLocally()
             return MarkReadResult.HandledLocally
         }
-        val lastMessage = messages.value.lastOrNull() ?: return MarkReadResult.NotNeeded
-        val currentUserRead = read.value ?: return MarkReadResult.RemoteRequired
+        val currentUserRead = read.value
+        val lastMessage = messages.value.lastOrNull()
+        if (lastMessage == null) {
+            // A channel marked unread as a whole needs the request even with no messages: it is what clears the mark.
+            return if (currentUserRead?.softUnread == true) MarkReadResult.RemoteRequired else MarkReadResult.NotNeeded
+        }
+        if (currentUserRead == null) return MarkReadResult.RemoteRequired
         // Mark as read if the last read message differs from the last message, or there are unread
-        // messages (server state may differ even when the ids match).
-        return if (currentUserRead.lastReadMessageId != lastMessage.id || currentUserRead.unreadMessages > 0) {
+        // messages (server state may differ even when the ids match), or a whole-channel unread mark. The mark is
+        // left for the server's mark read to clear, so a failed request keeps it.
+        return if (
+            currentUserRead.lastReadMessageId != lastMessage.id ||
+            currentUserRead.unreadMessages > 0 ||
+            currentUserRead.softUnread
+        ) {
             // Zero the count optimistically, but leave the read dates untouched: they stay anchored
             // to what the server confirmed, and the server's own message.read echo advances them.
             // Stamping them with the newest loaded message's date here made messages still queued

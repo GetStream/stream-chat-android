@@ -1762,6 +1762,24 @@ internal class MoshiChatApiTest {
     }
 
     @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#markUnreadInput")
+    fun testMarkUnreadWholeChannel(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.markUnread(any(), any(), any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val channelType = randomString()
+        val channelId = randomString()
+        val result = sut.markUnread(channelType, channelId).await()
+        // then
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) { markUnread(channelType, channelId, MarkUnreadRequest()) }
+    }
+
+    @ParameterizedTest
     @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#markAllReadInput")
     fun testMarkAllRead(outcome: Any, expected: KClass<*>) = runTest {
         // given

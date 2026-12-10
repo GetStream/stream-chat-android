@@ -536,7 +536,11 @@ public data class NotificationMarkReadEvent(
 ) : CidEvent(), UserEvent, HasUnreadCounts, HasUnreadThreadCounts, HasGroupedUnreadChannels
 
 /**
- * Triggered when the the user mark as unread a conversation from a particular message
+ * Triggered when the user marks a channel as unread from a particular message, or as a whole.
+ *
+ * @property softUnread True when the whole channel was marked as unread without picking a message. Then
+ * [unreadMessages] is 0, [firstUnreadMessageId] is empty, and [lastReadMessageAt] is the epoch when the user never
+ * read the channel.
  */
 public data class NotificationMarkUnreadEvent(
     override val type: String,
@@ -556,6 +560,7 @@ public data class NotificationMarkUnreadEvent(
     override val unreadThreads: Int = 0,
     override val unreadThreadMessages: Int? = null,
     override val groupedUnreadChannels: Map<String, Int>? = null,
+    val softUnread: Boolean = false,
 ) : CidEvent(), UserEvent, HasUnreadCounts, HasUnreadThreadCounts, HasGroupedUnreadChannels
 
 /**

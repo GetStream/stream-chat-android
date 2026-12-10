@@ -97,6 +97,7 @@ import io.getstream.chat.android.network.infrastructure.ExactDate
 import io.getstream.chat.android.network.models.PollResponseData
 import io.getstream.chat.android.network.models.PollVoteResponseData
 import io.getstream.chat.android.network.models.WSEvent
+import java.util.Date
 import io.getstream.chat.android.network.models.AIIndicatorClearEvent as GeneratedAIIndicatorClearEvent
 import io.getstream.chat.android.network.models.AIIndicatorStopEvent as GeneratedAIIndicatorStopEvent
 import io.getstream.chat.android.network.models.AIIndicatorUpdateEvent as GeneratedAIIndicatorUpdateEvent
@@ -1036,13 +1037,17 @@ internal class EventMapping(
             channelId = channelId,
             totalUnreadCount = totalUnreadCount ?: 0,
             unreadChannels = unreadChannels ?: 0,
-            firstUnreadMessageId = requireNotNull(firstUnreadMessageId),
+            // Only a whole-channel mark comes without these two: its adapter in GeneratedEventAdapters rejects any
+            // other mark that lacks them. It has no first unread message, and no last read time when the channel was
+            // never read.
+            firstUnreadMessageId = firstUnreadMessageId.orEmpty(),
             lastReadMessageId = lastReadMessageId,
-            lastReadMessageAt = requireNotNull(lastReadAt),
+            lastReadMessageAt = lastReadAt ?: Date(0),
             unreadMessages = requireNotNull(unreadMessages),
             threadId = threadId,
             unreadThreads = unreadThreads ?: 0,
             groupedUnreadChannels = groupedUnreadChannels,
+            softUnread = softUnread == true,
         )
     }
 

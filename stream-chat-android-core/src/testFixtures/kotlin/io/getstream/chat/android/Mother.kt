@@ -582,6 +582,7 @@ public fun randomChannelUserRead(
     lastReadMessageId: String? = randomStringOrNull(),
     lastDeliveredAt: Date? = randomDateOrNull(),
     lastDeliveredMessageId: String? = randomStringOrNull(),
+    softUnread: Boolean = false,
 ): ChannelUserRead = ChannelUserRead(
     user = user,
     lastReceivedEventDate = lastReceivedEventDate,
@@ -590,6 +591,7 @@ public fun randomChannelUserRead(
     lastReadMessageId = lastReadMessageId,
     lastDeliveredAt = lastDeliveredAt,
     lastDeliveredMessageId = lastDeliveredMessageId,
+    softUnread = softUnread,
 )
 
 public suspend fun suspendableRandomMessageList(

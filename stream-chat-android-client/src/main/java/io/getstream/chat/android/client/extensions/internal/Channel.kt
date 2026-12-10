@@ -93,17 +93,19 @@ public fun Channel.updateLastMessage(
             // on-device tracking, which increments and persists it with the full skip rules. Leave it
             // untouched here to avoid a second, weaker-guarded increment (this path counts own messages).
             ?: read.takeIf { !config.readEventsEnabled && isLocalUnreadCountEnabled }
-            ?: read.copy(
-                lastReceivedEventDate = receivedEventDate,
-                unreadMessages = read.let {
-                    val hasNewUnreadMessage = receivedEventDate.after(it.lastReceivedEventDate) &&
-                        newMessages.size > messages.size &&
-                        newMessages.last().id == message.id &&
-                        !message.shadowed &&
-                        !message.silent
-                    if (hasNewUnreadMessage) it.unreadMessages.inc() else it.unreadMessages
-                },
-            )
+            ?: run {
+                val hasNewUnreadMessage = receivedEventDate.after(read.lastReceivedEventDate) &&
+                    newMessages.size > messages.size &&
+                    newMessages.last().id == message.id &&
+                    !message.shadowed &&
+                    !message.silent
+                read.copy(
+                    lastReceivedEventDate = receivedEventDate,
+                    unreadMessages = if (hasNewUnreadMessage) read.unreadMessages.inc() else read.unreadMessages,
+                    // A counted message, or the user's own message, clears the whole-channel unread mark.
+                    softUnread = read.softUnread && !hasNewUnreadMessage && message.user.id != currentUserId,
+                )
+            }
     }
     return this.copy(
         messages = newMessages,
