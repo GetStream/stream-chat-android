@@ -79,7 +79,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     constraints {
         implementation(libs.guava) {
-            because("GHSA-xxph-c9ww-hj94")
+            because("Media3 asks for a Guava affected by GHSA-xxph-c9ww-hj94")
         }
     }
     implementation(libs.androidx.work)

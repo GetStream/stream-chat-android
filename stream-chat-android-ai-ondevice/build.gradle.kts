@@ -44,7 +44,7 @@ dependencies {
     implementation(libs.mlkit.genai.prompt)
     constraints {
         implementation(libs.guava) {
-            because("GHSA-xxph-c9ww-hj94")
+            because("ML Kit GenAI, through kotlinx-coroutines-guava, asks for a Guava affected by GHSA-xxph-c9ww-hj94")
         }
     }
 
