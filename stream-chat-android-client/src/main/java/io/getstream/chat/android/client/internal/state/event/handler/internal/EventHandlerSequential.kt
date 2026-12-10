@@ -682,7 +682,7 @@ internal class EventHandlerSequential(
                 // note that many of these events should also update user information
                 is NewMessageEvent -> {
                     val enrichedMessage = event.message.enrichWithOwnReactions(batch, currentUserId, event.user)
-                    batch.addMessageData(event.createdAt, event.cid, enrichedMessage)
+                    batch.addMessageData(event.createdAt, event.cid, enrichedMessage, isNewMessage = true)
                     // first check channel in batch, if not found, check in db
                     //  if we ignore batch, we may override existing channel in batch with the one from db
                     val channel = batch.getCurrentChannel(event.cid) ?: repos.selectChannel(event.cid)
@@ -711,6 +711,7 @@ internal class EventHandlerSequential(
                         event.createdAt,
                         event.cid,
                         enrichedMessage,
+                        isNewMessage = false,
                     )
                     // Update thread data in DB if deleted message is related to a thread
                     batch.addThreadIfExists(enrichedMessage)
@@ -730,12 +731,13 @@ internal class EventHandlerSequential(
                         event.createdAt,
                         event.cid,
                         enrichedMessage,
+                        isNewMessage = false,
                     )
                     // Update thread data in DB if updated message is related to a thread
                     batch.addThreadIfExists(enrichedMessage)
                 }
                 is NotificationMessageNewEvent -> {
-                    batch.addMessageData(event.createdAt, event.cid, event.message)
+                    batch.addMessageData(event.createdAt, event.cid, event.message, isNewMessage = true)
                     val channel = batch.getCurrentChannel(event.cid)
                         ?.mergeSharedEventChannel(event.channel) ?: event.channel
                     batch.addChannel(channel.copy(hidden = channel.hiddenAfter(event.message)))

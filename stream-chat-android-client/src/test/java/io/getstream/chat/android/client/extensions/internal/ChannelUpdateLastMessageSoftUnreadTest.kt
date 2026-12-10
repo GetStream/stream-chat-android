@@ -79,6 +79,17 @@ internal class ChannelUpdateLastMessageSoftUnreadTest {
     }
 
     @Test
+    fun `an edit of the user's own message keeps the mark`() {
+        val ownMessage = message(id = "existing", createdAt = Date(1000), userId = currentUser.id)
+
+        val read = markedChannel()
+            .updateLastMessage(Date(2500), ownMessage, currentUser.id, isLocalUnreadCountEnabled = false, isNewMessage = false)
+            .read.first { it.user.id == currentUser.id }
+
+        read.softUnread shouldBeEqualTo true
+    }
+
+    @Test
     fun `a message that is not counted keeps the mark`() {
         val read = markedChannel().currentUserReadAfter(message(id = "new", createdAt = Date(2000), shadowed = true))
 

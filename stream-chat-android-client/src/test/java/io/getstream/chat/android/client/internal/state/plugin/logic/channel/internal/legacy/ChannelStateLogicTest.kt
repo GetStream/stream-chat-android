@@ -1688,6 +1688,26 @@ internal class ChannelStateLogicTest {
     }
 
     @Test
+    fun `Given a more recent local read with the mark, When an older server read without it arrives, Then the mark is kept`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(100L),
+            unreadMessages = 0,
+            lastRead = Date(90L),
+            softUnread = true,
+        )
+        _read.value = localRead
+        val serverRead = localRead.copy(lastReceivedEventDate = Date(50L), softUnread = false)
+
+        // when
+        channelStateLogic.updateDataForChannel(channel = randomChannel(read = listOf(serverRead)), messageLimit = 0)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(localRead)))
+    }
+
+    @Test
     fun `Given a channel without the mark, When clearSoftUnread is called, Then the reads are not written`() {
         // given
         _read.value = randomChannelUserRead(user = user, softUnread = false)

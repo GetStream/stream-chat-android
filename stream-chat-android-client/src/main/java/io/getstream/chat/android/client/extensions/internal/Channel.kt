@@ -68,6 +68,8 @@ public val Channel.lastMessage: Message?
  * @param message New message to update the channel with.
  * @param currentUserId User id of the currently logged in user.
  * @param isLocalUnreadCountEnabled Whether the on-device unread count tracking is enabled.
+ * @param isNewMessage Whether [message] was just sent, as opposed to edited or deleted. Only a new message from the
+ * current user clears the whole-channel unread mark.
  */
 @InternalStreamChatApi
 public fun Channel.updateLastMessage(
@@ -75,6 +77,7 @@ public fun Channel.updateLastMessage(
     message: Message,
     currentUserId: String,
     isLocalUnreadCountEnabled: Boolean,
+    isNewMessage: Boolean = true,
 ): Channel {
     val createdAt = message.getCreatedAtOrNull()
     checkNotNull(createdAt) { "created at cant be null, be sure to set message.createdAt" }
@@ -102,8 +105,10 @@ public fun Channel.updateLastMessage(
                 read.copy(
                     lastReceivedEventDate = receivedEventDate,
                     unreadMessages = if (hasNewUnreadMessage) read.unreadMessages.inc() else read.unreadMessages,
-                    // A counted message, or the user's own message, clears the whole-channel unread mark.
-                    softUnread = read.softUnread && !hasNewUnreadMessage && message.user.id != currentUserId,
+                    // A counted message, or the user's own new message, clears the whole-channel unread mark.
+                    softUnread = read.softUnread &&
+                        !hasNewUnreadMessage &&
+                        !(isNewMessage && message.user.id == currentUserId),
                 )
             }
     }
