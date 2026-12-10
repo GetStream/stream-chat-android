@@ -19,9 +19,9 @@ package io.getstream.chat.android.ai.compose.ui.component
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
 internal class AIVoiceVisualizationSemanticsTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createComposeRuleOnTestThread()
 
     // The visualization animates for as long as it is shown, so the clock is stepped by hand.
     @Before

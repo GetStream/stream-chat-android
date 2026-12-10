@@ -28,10 +28,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -44,7 +44,7 @@ import org.junit.runner.RunWith
 internal class AIConversationScrollPaddingTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     private lateinit var state: LazyListState
     private lateinit var scope: CoroutineScope

@@ -24,12 +24,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -39,8 +40,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 internal class RichTextTest {
 
+    // Parses later, so the previous parse stays on screen while the next one waits.
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread(Dispatchers.Main)
 
     @Test
     fun `a growing reply keeps its text on screen until each new text shows`() {

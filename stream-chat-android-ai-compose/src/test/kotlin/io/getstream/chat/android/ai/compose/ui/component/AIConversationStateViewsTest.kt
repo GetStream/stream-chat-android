@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,6 +41,7 @@ import io.getstream.chat.android.ai.compose.conversation.TransportError
 import io.getstream.chat.android.ai.compose.conversation.rememberAIConversationState
 import io.getstream.chat.android.ai.compose.conversation.reply
 import io.getstream.chat.android.ai.compose.conversation.user
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,7 +53,7 @@ import org.junit.runner.RunWith
 internal class AIConversationStateViewsTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     private lateinit var state: AIConversationState<ChatMessage>
 

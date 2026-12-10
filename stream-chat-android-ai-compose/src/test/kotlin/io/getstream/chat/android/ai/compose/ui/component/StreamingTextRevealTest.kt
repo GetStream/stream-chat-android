@@ -19,8 +19,8 @@ package io.getstream.chat.android.ai.compose.ui.component
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 internal class StreamingTextRevealTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     private var text by mutableStateOf("")
     private var animate by mutableStateOf(true)

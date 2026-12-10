@@ -24,12 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import io.getstream.chat.android.ai.compose.ui.component.internal.VoiceVisualizationDriver
 import io.getstream.chat.android.ai.compose.ui.component.internal.VoiceVisualizationState
 import io.getstream.chat.android.ai.compose.ui.component.internal.rememberVoiceVisualization
@@ -45,7 +45,7 @@ import org.junit.runner.RunWith
 internal class AIVoiceVisualizationFrameTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createComposeRuleOnTestThread()
 
     // The visualization animates for as long as it is shown, so the clock is stepped by hand.
     @Before

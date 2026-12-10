@@ -28,9 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 internal class AIUIEntranceTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     @Test
     fun `a part of a streaming reply comes in and shows`() {

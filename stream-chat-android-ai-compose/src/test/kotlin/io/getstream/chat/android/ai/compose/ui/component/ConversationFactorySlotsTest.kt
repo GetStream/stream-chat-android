@@ -19,7 +19,6 @@ package io.getstream.chat.android.ai.compose.ui.component
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.net.toUri
@@ -27,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.ai.compose.conversation.AIMessage
 import io.getstream.chat.android.ai.compose.conversation.AIMessageAttachment
 import io.getstream.chat.android.ai.compose.conversation.AIMessageRole
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import io.getstream.chat.android.ai.compose.parts.AIMessagePart
 import io.getstream.chat.android.ai.compose.parts.AIReasoningPart
 import org.junit.Assert.assertEquals
@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 internal class ConversationFactorySlotsTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     private val question = message("q1", AIMessageRole.User, "Plan a weekend in Lisbon")
     private val reply = message("a1", AIMessageRole.Assistant, "Here's a plan")

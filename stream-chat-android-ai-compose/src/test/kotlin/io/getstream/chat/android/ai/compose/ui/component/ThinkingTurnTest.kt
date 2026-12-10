@@ -23,9 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
 import io.getstream.chat.android.ai.compose.parts.AIReasoningPart
 import io.getstream.chat.android.ai.compose.ui.component.internal.AIThinkingClock
 import io.getstream.chat.android.ai.compose.ui.component.internal.AIThinkingTurn
@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 internal class ThinkingTurnTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread()
 
     private var now = 0L
     private val clock = AIThinkingClock { now }

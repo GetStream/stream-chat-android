@@ -63,6 +63,8 @@ import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /**
  * How deep a reply's Markdown may nest and still render as Markdown.
@@ -239,7 +241,8 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedTe
             .conflate()
             .collect { next ->
                 if (next != parsed.value.content) {
-                    parsed.value = withContext(Dispatchers.Default) {
+                    val context = coroutineContext[MarkdownParseContext]?.context ?: Dispatchers.Default
+                    parsed.value = withContext(context) {
                         // Stops the parse once the reply is replaced or leaves the screen.
                         val job = coroutineContext.job
                         parse(next, links, flavour, CancellationToken { job.ensureActive() })
@@ -248,6 +251,14 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedTe
             }
     }
     return parsed.value
+}
+
+/**
+ * Where a growing reply is parsed, in place of a background thread, when the composition's
+ * effects carry it.
+ */
+internal class MarkdownParseContext(val context: CoroutineContext) : AbstractCoroutineContextElement(Key) {
+    internal companion object Key : CoroutineContext.Key<MarkdownParseContext>
 }
 
 // The parse of [content]: its tree, or the error that stopped it.

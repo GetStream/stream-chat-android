@@ -22,13 +22,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownParagraph
+import io.getstream.chat.android.ai.compose.createComposeRuleOnTestThread
+import kotlinx.coroutines.Dispatchers
 import org.intellij.markdown.ast.getTextInNode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,8 +39,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 internal class AIMarkdownRenderingTest {
 
+    // Parses later, so the previous parse stays on screen while the next one waits.
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createComposeRuleOnTestThread(Dispatchers.Main)
 
     // How many times each paragraph was drawn, by its text.
     private val draws = mutableMapOf<String, Int>()
@@ -52,7 +54,7 @@ internal class AIMarkdownRenderingTest {
         },
     )
 
-    // A text that grows the reply shows once its parse, on a background thread, lands.
+    // A text that grows the reply shows once its parse lands.
     private fun waitForText(text: String) = rule.waitUntil {
         rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     }
