@@ -88,7 +88,7 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
             showText(null)
             return
         }
-        val text = transcript.text?.takeIf(String::isNotBlank)
+        val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
         when {
             transcript.isPending -> {
                 showHeader(R.string.stream_ui_voice_transcript_transcribing, R.color.stream_ui_text_color_primary)

@@ -73,6 +73,13 @@ internal class VoiceTranscriptViewTest : PaparazziViewTest() {
     }
 
     @Test
+    fun `a transcript shows without the whitespace around it`() {
+        val view = transcriptView(paparazzi.context, Completed(" Running late.\n"))
+
+        assertEquals("Running late.", view.findViewById<TextView>(R.id.transcriptText).text.toString())
+    }
+
+    @Test
     fun `a long transcript shows its start and a link to the full text`() {
         val view = transcriptView(paparazzi.context, Completed(LongTranscript))
 
