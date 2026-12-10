@@ -117,6 +117,7 @@ private fun ChannelMediaAttachmentsContent(
     val gridState = rememberLazyGridState()
     val paneTitleText = stringResource(UiCommonR.string.stream_ui_channel_attachments_media_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.semantics { paneTitle = paneTitleText },
         topBar = {
             ChatTheme.componentFactory.ChannelMediaAttachmentsTopBar(

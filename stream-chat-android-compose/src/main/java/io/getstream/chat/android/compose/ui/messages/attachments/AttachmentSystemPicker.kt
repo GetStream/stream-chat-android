@@ -284,7 +284,10 @@ private fun CameraPermissionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             modifier = Modifier.height(350.dp),
-            colors = CardDefaults.cardColors(containerColor = ChatTheme.colors.backgroundCoreElevation1),
+            colors = CardDefaults.cardColors(
+                containerColor = ChatTheme.colors.backgroundCoreElevation1,
+                contentColor = ChatTheme.colors.textPrimary,
+            ),
         ) {
             RequiredCameraPermission()
         }

@@ -2235,6 +2235,23 @@ internal class MoshiChatApiTest {
     }
 
     @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#transcribeMessageInput")
+    fun testTranscribeMessage(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.transcribeMessage(any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val messageId = randomString()
+        val result = sut.transcribeMessage(messageId).await()
+        // then
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) { transcribeMessage(messageId) }
+    }
+
+    @ParameterizedTest
     @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#ogInput")
     fun testOg(outcome: Any, expected: KClass<*>) = runTest {
         // given
@@ -2307,6 +2324,8 @@ internal class MoshiChatApiTest {
             entities = setOf(SearchAllEntity.MESSAGES, SearchAllEntity.USERS, SearchAllEntity.CHANNELS),
             limit = 5,
             next = mapOf(SearchAllEntity.USERS to "users-cursor", SearchAllEntity.CHANNELS to "channels-cursor"),
+            channelsMatchMemberNames = true,
+            messagesIncludeMembers = false,
         ).await()
 
         verifyBlocking(api) {
@@ -2316,6 +2335,8 @@ internal class MoshiChatApiTest {
                     entities = listOf("messages", "users", "channels"),
                     limit = 5,
                     next = mapOf("users" to "users-cursor", "channels" to "channels-cursor"),
+                    channelsMatchMemberNames = true,
+                    messagesIncludeMembers = false,
                 ),
             )
         }
@@ -2336,6 +2357,41 @@ internal class MoshiChatApiTest {
     }
 
     @Test
+    fun `searchAll sends the member flags and maps the members of each message result's channel`() = runTest {
+        val api = mock<ChatEndpoints>()
+        val member = Mother.randomChannelMemberResponse()
+        val channel = Mother.randomChannelResponse(type = "messaging", id = "general").copy(members = listOf(member))
+        val message = Mother.randomSearchResultMessage(cid = "messaging:general", channel = channel)
+        wheneverBlocking { api.searchAll(anyOrNull(), any()) } doReturn SearchAllResponseDto(
+            duration = randomString(),
+            messages = SearchAllMessagesSectionDto(results = listOf(SearchResultDto(message))),
+        )
+        val sut = Fixture().withChatEndpoints(api).get()
+
+        val result = sut.searchAll(
+            query = "team",
+            entities = null,
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = true,
+        ).await()
+
+        verifyBlocking(api) {
+            searchAll(
+                searchAllRequest = SearchAllRequestDto(
+                    query = "team",
+                    channelsMatchMemberNames = false,
+                    messagesIncludeMembers = true,
+                ),
+            )
+        }
+        val channelInfo = (result as Result.Success).value.messages!!.items.single().channelInfo!!
+        channelInfo.cid shouldBeEqualTo "messaging:general"
+        channelInfo.members.map { it.user.id } shouldBeEqualTo listOf(member.user!!.id)
+    }
+
+    @Test
     fun `searchAll maps a failed section to its error and keeps the other sections`() = runTest {
         val api = mock<ChatEndpoints>()
         wheneverBlocking { api.searchAll(anyOrNull(), any()) } doReturn SearchAllResponseDto(
@@ -2350,7 +2406,14 @@ internal class MoshiChatApiTest {
         )
         val sut = Fixture().withChatEndpoints(api).get()
 
-        val result = sut.searchAll(query = "team", entities = null, limit = null, next = null).await()
+        val result = sut.searchAll(
+            query = "team",
+            entities = null,
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = false,
+        ).await()
 
         result shouldBeEqualTo Result.Success(
             SearchAllResult(
@@ -2374,8 +2437,14 @@ internal class MoshiChatApiTest {
         )
         val sut = Fixture().withChatEndpoints(api).get()
 
-        val result = sut.searchAll(query = "team", entities = setOf(SearchAllEntity.USERS), limit = null, next = null)
-            .await()
+        val result = sut.searchAll(
+            query = "team",
+            entities = setOf(SearchAllEntity.USERS),
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = false,
+        ).await()
 
         val value = (result as Result.Success).value
         value.users!!.items.size shouldBeEqualTo 1
@@ -2390,7 +2459,14 @@ internal class MoshiChatApiTest {
             .thenRespond(RetroError<SearchAllResponseDto>(statusCode = 400).toHttpException())
         val sut = Fixture().withChatEndpoints(api).get()
 
-        val result = sut.searchAll(query = "team", entities = null, limit = null, next = null).await()
+        val result = sut.searchAll(
+            query = "team",
+            entities = null,
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = false,
+        ).await()
 
         result `should be instance of` Result.Failure::class
     }
@@ -2408,7 +2484,14 @@ internal class MoshiChatApiTest {
             }
         }
         val sut = Fixture().withChatEndpoints(api).get()
-        val call = sut.searchAll(query = "team", entities = null, limit = null, next = null)
+        val call = sut.searchAll(
+            query = "team",
+            entities = null,
+            limit = null,
+            next = null,
+            channelsMatchMemberNames = false,
+            messagesIncludeMembers = false,
+        )
         var result: Result<SearchAllResult>? = null
         testCoroutineExtension.scope.launch { result = call.await() }
 

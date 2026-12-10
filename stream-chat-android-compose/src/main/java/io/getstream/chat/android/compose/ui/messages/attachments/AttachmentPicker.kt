@@ -114,6 +114,7 @@ public fun AttachmentPicker(
 
     val pickerTitle = stringResource(R.string.stream_compose_attachment_picker)
     Surface(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier
             .testTag("Stream_AttachmentsPicker")
             .semantics { paneTitle = pickerTitle },

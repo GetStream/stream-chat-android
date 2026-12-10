@@ -42,6 +42,19 @@ internal class WhenEnrichChannel : BaseRepositoryFacadeTest() {
     }
 
     @Test
+    fun `Given the channel has its own config Should keep it over the config of its type`() {
+        sut.run {
+            val ownConfig = Config(name = "own", voiceTranscription = true)
+            val channel = randomChannel(type = "channelType", config = ownConfig)
+            whenever(configs.selectChannelConfig("channelType")) doReturn ChannelConfig("channelType", Config(name = "type"))
+
+            val result = channel.enrichChannel(emptyMap(), Config(name = "default"))
+
+            result.config `should be equal to` ownConfig
+        }
+    }
+
+    @Test
     fun `Given no channel config in repo Should update channel by default config`() {
         sut.run {
             val channel = randomChannel(type = "channelType")

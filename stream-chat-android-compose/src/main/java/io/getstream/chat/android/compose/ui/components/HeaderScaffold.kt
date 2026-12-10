@@ -65,6 +65,7 @@ internal fun HeaderScaffold(
     trailingContent: @Composable RowScope.() -> Unit,
 ) {
     Surface(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = modifier.fillMaxWidth(),
         color = ChatTheme.colors.backgroundCoreElevation1,
     ) {

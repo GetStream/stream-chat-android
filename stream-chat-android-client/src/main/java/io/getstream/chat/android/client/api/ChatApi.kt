@@ -273,6 +273,8 @@ internal interface ChatApi {
         entities: Set<SearchAllEntity>?,
         limit: Int?,
         next: Map<SearchAllEntity, String>?,
+        channelsMatchMemberNames: Boolean,
+        messagesIncludeMembers: Boolean,
     ): Call<SearchAllResult>
 
     @CheckResult
@@ -702,6 +704,9 @@ internal interface ChatApi {
 
     @CheckResult
     fun translate(messageId: String, language: String): Call<Message>
+
+    @CheckResult
+    fun transcribeMessage(messageId: String): Call<Message>
 
     @CheckResult
     fun og(url: String): Call<Attachment>

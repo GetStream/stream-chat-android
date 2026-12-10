@@ -1565,6 +1565,9 @@ constructor(
         }
     }
 
+    override fun transcribeMessage(messageId: String): Call<Message> =
+        endpoint { transcribeMessage(id = messageId) }.mapDomain { it.message.toDomain() }
+
     override fun og(url: String): Call<Attachment> =
         endpoint { getOG(url = url) }.mapDomain { it.toDomain() }
 
@@ -1600,12 +1603,16 @@ constructor(
         entities: Set<SearchAllEntity>?,
         limit: Int?,
         next: Map<SearchAllEntity, String>?,
+        channelsMatchMemberNames: Boolean,
+        messagesIncludeMembers: Boolean,
     ): Call<SearchAllResult> {
         val request = io.getstream.chat.android.network.models.SearchAllRequest(
             query = query,
             entities = entities?.map(SearchAllEntity::value),
             limit = limit,
             next = next?.mapKeys { (entity, _) -> entity.value },
+            channelsMatchMemberNames = channelsMatchMemberNames,
+            messagesIncludeMembers = messagesIncludeMembers,
         )
         return endpoint { searchAll(searchAllRequest = request) }
             .flatMapDomain { response ->

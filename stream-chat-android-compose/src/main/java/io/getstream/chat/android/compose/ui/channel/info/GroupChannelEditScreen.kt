@@ -204,6 +204,7 @@ private fun GroupChannelEditContent(
 ) {
     val paneTitleText = stringResource(id = UiCommonR.string.stream_ui_channel_info_edit_title)
     Scaffold(
+        contentColor = ChatTheme.colors.textPrimary,
         modifier = Modifier.semantics { paneTitle = paneTitleText },
         topBar = {
             GroupChannelEditTopBar(

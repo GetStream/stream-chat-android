@@ -195,4 +195,10 @@ public data class Config(
      * Empty when message marks are off for the channel type.
      */
     val markTypes: List<String> = emptyList(),
+
+    /**
+     * Whether Stream transcribes every voice recording sent to the channel. Off by default. A transcript can still be
+     * requested for a single message when this is off.
+     */
+    val voiceTranscription: Boolean = false,
 )

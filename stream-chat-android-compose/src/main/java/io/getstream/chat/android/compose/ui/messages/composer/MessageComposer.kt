@@ -550,6 +550,7 @@ private fun MessageComposerSurface(
         }
     } else {
         Surface(
+            contentColor = ChatTheme.colors.textPrimary,
             modifier = modifier,
             color = ChatTheme.colors.backgroundCoreElevation1,
         ) {

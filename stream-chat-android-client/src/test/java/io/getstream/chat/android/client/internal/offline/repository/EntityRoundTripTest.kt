@@ -370,7 +370,6 @@ internal class EntityRoundTripTest {
         )
 
         private val CHANNEL_FIELDS_NOT_STORED = setOf(
-            "config",
             "pendingMessages",
             "pinnedMessages",
             "cachedLatestMessages",
@@ -555,6 +554,7 @@ private val config = Config(
     scheduledMessagesMaxLeadTimeSeconds = 3,
     scheduledMessagesMinLeadTimeSeconds = 4,
     markTypes = listOf("played"),
+    voiceTranscription = true,
 )
 
 private val attachment = Attachment(

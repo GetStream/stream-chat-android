@@ -34,7 +34,10 @@ public data class SearchAllEntity(val value: String) {
         @JvmField
         public val USERS: SearchAllEntity = SearchAllEntity("users")
 
-        /** Channels the current user is a member of whose name starts with the query. */
+        /**
+         * Channels the current user is a member of whose name starts with the query. With `channelsMatchMemberNames`,
+         * also the ones with a member whose name starts with it.
+         */
         @JvmField
         public val CHANNELS: SearchAllEntity = SearchAllEntity("channels")
     }
