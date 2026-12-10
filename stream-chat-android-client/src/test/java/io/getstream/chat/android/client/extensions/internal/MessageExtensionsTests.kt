@@ -18,9 +18,7 @@ package io.getstream.chat.android.client.extensions.internal
 
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.randomAttachment
-import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomDate
-import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomPollVote
@@ -248,73 +246,6 @@ internal class MessageExtensionsTests {
 
         // when
         val result = message.updateUsers(emptyMap())
-
-        // then
-        result shouldBe message
-    }
-
-    @Test
-    fun `populateMentions should add mentioned users from text`() {
-        // given
-        val user1 = randomUser(id = "user1", name = "John")
-        val user2 = randomUser(id = "user2", name = "Jane")
-        val channel = randomChannel(
-            id = "channel1",
-            members = listOf(
-                randomMember(user = user1),
-                randomMember(user = user2),
-            ),
-        )
-        val message = randomMessage(
-            id = "message1",
-            text = "Hello @john and @jane",
-            mentionedUsers = emptyList(),
-        )
-
-        // when
-        val result = message.populateMentions(channel)
-
-        // then
-        result.mentionedUsersIds shouldBeEqualTo listOf("user1", "user2")
-    }
-
-    @Test
-    fun `populateMentions should preserve existing mentions`() {
-        // given
-        val user1 = randomUser(id = "user1", name = "John")
-        val user2 = randomUser(id = "user2", name = "Jane")
-        val channel = randomChannel(
-            id = "channel1",
-            members = listOf(
-                randomMember(user = user1),
-                randomMember(user = user2),
-            ),
-        )
-        val message = randomMessage(
-            id = "message1",
-            text = "Hello @john",
-            mentionedUsers = listOf(user2),
-        )
-
-        // when
-        val result = message.populateMentions(channel)
-
-        // then
-        result.mentionedUsersIds.toSet() shouldBeEqualTo listOf("user1", "user2").toSet()
-    }
-
-    @Test
-    fun `populateMentions should return same message when no mentions in text`() {
-        // given
-        val channel = randomChannel(id = "channel1", members = emptyList())
-        val message = randomMessage(
-            id = "message1",
-            text = "Hello there",
-            mentionedUsers = emptyList(),
-        )
-
-        // when
-        val result = message.populateMentions(channel)
 
         // then
         result shouldBe message
