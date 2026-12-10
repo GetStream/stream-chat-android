@@ -28,6 +28,7 @@ internal fun ChannelUserRead.toEntity(): ChannelUserReadEntity =
         lastReadMessageId = lastReadMessageId,
         lastDeliveredAt = lastDeliveredAt,
         lastDeliveredMessageId = lastDeliveredMessageId,
+        softUnread = softUnread,
     )
 
 internal suspend fun ChannelUserReadEntity.toModel(getUser: suspend (userId: String) -> User): ChannelUserRead =
@@ -39,4 +40,5 @@ internal suspend fun ChannelUserReadEntity.toModel(getUser: suspend (userId: Str
         lastReadMessageId = lastReadMessageId,
         lastDeliveredAt = lastDeliveredAt,
         lastDeliveredMessageId = lastDeliveredMessageId,
+        softUnread = softUnread,
     )

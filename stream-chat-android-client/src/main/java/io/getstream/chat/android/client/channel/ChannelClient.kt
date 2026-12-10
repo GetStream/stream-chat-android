@@ -470,6 +470,14 @@ public class ChannelClient internal constructor(
         return client.markThreadRead(channelType, channelId, threadId)
     }
 
+    /**
+     * Marks the whole channel as unread, without picking a message. See [ChatClient.markUnread].
+     */
+    @CheckResult
+    public fun markUnread(): Call<Unit> {
+        return client.markUnread(channelType, channelId)
+    }
+
     @CheckResult
     public fun markUnread(messageId: String): Call<Unit> {
         return client.markUnread(channelType, channelId, messageId)

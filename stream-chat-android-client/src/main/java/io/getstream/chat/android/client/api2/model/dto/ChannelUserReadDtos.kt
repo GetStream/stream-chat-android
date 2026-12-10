@@ -34,4 +34,5 @@ internal data class DownstreamChannelUserRead(
     val last_read_message_id: String?,
     val last_delivered_at: Date? = null,
     val last_delivered_message_id: String? = null,
+    val soft_unread: Boolean? = null,
 )

@@ -35,6 +35,7 @@ import io.getstream.chat.android.client.extensions.internal.toMessageReminderInf
 import io.getstream.chat.android.client.test.randomAnswerCastedEvent
 import io.getstream.chat.android.client.test.randomChannelDeletedEvent
 import io.getstream.chat.android.client.test.randomChannelHiddenEvent
+import io.getstream.chat.android.client.test.randomChannelTruncatedEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedByUserEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedEvent
 import io.getstream.chat.android.client.test.randomChannelUserBannedEvent
@@ -345,6 +346,53 @@ internal class ChannelEventHandlerTest {
     }
 
     // Reaction events tests
+    @Test
+    fun `When the current user's ReactionUpdateEvent is handled, Then the whole-channel unread mark is cleared`() {
+        val event = ReactionUpdateEvent(
+            type = EventType.REACTION_UPDATED,
+            createdAt = randomDate(),
+            rawCreatedAt = "",
+            user = randomUser(id = currentUserId),
+            cid = cid,
+            channelType = randomString(),
+            channelId = randomString(),
+            message = randomMessage(),
+            reaction = randomReaction(),
+        )
+
+        handler.handle(event)
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When the current user's ReactionNewEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomReactionNewEvent(cid = cid, user = randomUser(id = currentUserId)))
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When another user's ReactionNewEvent is handled, Then the whole-channel unread mark is kept`() {
+        handler.handle(randomReactionNewEvent(cid = cid))
+
+        verify(stateLogic, never()).clearSoftUnread()
+    }
+
+    @Test
+    fun `When ChannelTruncatedEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomChannelTruncatedEvent(cid = cid))
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When NotificationChannelTruncatedEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomNotificationChannelTruncatedEvent(cid = cid))
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
     @Test
     fun `When ReactionNewEvent is handled, Then message is upserted`() {
         val message = randomMessage()

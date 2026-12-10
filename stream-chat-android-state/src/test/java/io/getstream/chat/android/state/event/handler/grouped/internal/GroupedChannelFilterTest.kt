@@ -137,5 +137,18 @@ internal class GroupedChannelFilterTest {
         )
     }
 
+    @Test
+    fun `isUnreadInGroupFor counts a channel the user marked unread as a whole`() {
+        val user = randomUser()
+        val marked = randomChannel(
+            hidden = false,
+            extraData = emptyMap(),
+            read = listOf(randomChannelUserRead(user = user, unreadMessages = 0, softUnread = true)),
+        )
+
+        assertTrue(marked.isUnreadInGroupFor(user.id))
+        assertFalse(marked.copy(hidden = true).isUnreadInGroupFor(user.id))
+    }
+
     private fun daysAgo(days: Long): Date = Date(now.time - TimeUnit.DAYS.toMillis(days))
 }

@@ -738,6 +738,7 @@ internal object Mother {
         lastReadMessageId: String? = randomStringOrNull(),
         lastDeliveredAt: Date? = randomDateOrNull(),
         lastDeliveredMessageId: String? = randomStringOrNull(),
+        softUnread: Boolean? = null,
     ) = DownstreamChannelUserRead(
         user = user,
         last_read = lastRead,
@@ -745,6 +746,7 @@ internal object Mother {
         last_read_message_id = lastReadMessageId,
         last_delivered_at = lastDeliveredAt,
         last_delivered_message_id = lastDeliveredMessageId,
+        soft_unread = softUnread,
     )
 
     fun randomAttachmentDto(
@@ -1323,10 +1325,12 @@ internal object Mother {
         channelId: String = randomString(),
         unreadCount: Int = randomInt(),
         lastRead: Date = randomDate(),
+        softUnread: Boolean? = null,
     ): UnreadChannelDto = UnreadChannelDto(
         channel_id = channelId,
         unread_count = unreadCount,
         last_read = lastRead,
+        soft_unread = softUnread,
     )
 
     fun randomUnreadThreadDto(

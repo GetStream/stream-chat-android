@@ -586,37 +586,38 @@ internal class ChannelMutableState(
     /**
      * Marks channel as read locally if different conditions are met:
      * 1. Channel has read events enabled
-     * 2. Channel has messages not marked as read yet
+     * 2. Channel has messages not marked as read yet, or the current user marked the whole channel as unread
      * 3. Current user is set
      *
-     * @return The flag to determine if the channel was marked as read locally.
+     * A whole-channel unread mark is not cleared here: the server's mark read clears it, so a failed request keeps it.
+     *
+     * @return The flag to determine if the channel should be marked as read on the server.
      */
-    fun markChannelAsRead(): Boolean = messages.value
-        .takeIf { channelConfig.value.readEventsEnabled }
-        ?.lastOrNull()
-        ?.let { lastMessage ->
-            when (val currentUserRead = read.value) {
-                null -> true
-                else ->
-                    // Allow marking as read if:
-                    // 1. The last read message ID differs from the last message, OR
-                    // 2. There are unread messages (even if lastReadMessageId matches, server state may differ)
-                    currentUserRead
-                        .takeIf { it.lastReadMessageId != lastMessage.id || it.unreadMessages > 0 }
-                        ?.let {
-                            upsertReads(
-                                listOf(
-                                    it.copy(
-                                        lastReceivedEventDate = lastMessage.getCreatedAtOrDefault(Date()),
-                                        lastRead = lastMessage.getCreatedAtOrDefault(Date()),
-                                        unreadMessages = 0,
-                                    ),
-                                ),
-                            )
-                            true
-                        }
-            }
-        } ?: false
+    fun markChannelAsRead(): Boolean {
+        if (!channelConfig.value.readEventsEnabled) return false
+        val currentUserRead = read.value
+        // A channel marked unread as a whole needs the request even with no messages: it is what clears the mark.
+        val lastMessage = messages.value.lastOrNull() ?: return currentUserRead?.softUnread == true
+        if (currentUserRead == null) return true
+        // Allow marking as read if:
+        // 1. The last read message ID differs from the last message, OR
+        // 2. There are unread messages (even if lastReadMessageId matches, server state may differ), OR
+        // 3. The whole channel is marked as unread
+        val needsRequest = currentUserRead.lastReadMessageId != lastMessage.id ||
+            currentUserRead.unreadMessages > 0 ||
+            currentUserRead.softUnread
+        if (!needsRequest) return false
+        upsertReads(
+            listOf(
+                currentUserRead.copy(
+                    lastReceivedEventDate = lastMessage.getCreatedAtOrDefault(Date()),
+                    lastRead = lastMessage.getCreatedAtOrDefault(Date()),
+                    unreadMessages = 0,
+                ),
+            ),
+        )
+        return true
+    }
 
     fun removeMessagesBefore(date: Date) {
         logger.d { "[removeMessagesBefore] date: $date" }

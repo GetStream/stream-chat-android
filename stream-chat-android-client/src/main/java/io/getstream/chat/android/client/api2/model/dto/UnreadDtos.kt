@@ -34,6 +34,7 @@ internal data class UnreadChannelDto(
     val channel_id: String,
     val unread_count: Int,
     val last_read: Date,
+    val soft_unread: Boolean? = null,
 )
 
 @JsonClass(generateAdapter = true)

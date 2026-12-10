@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.state.event.handler.grouped.internal
 
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
 import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
 import io.getstream.chat.android.core.utils.date.max
@@ -55,10 +56,10 @@ private val Channel.touchedAt: Date?
 
 /**
  * Whether the channel counts towards a grouped unread badge for [userId]: it is not hidden or disabled and has unread
- * messages, as the backend counts it.
+ * messages or a whole-channel unread mark, as the backend counts it.
  */
 internal fun Channel.isUnreadInGroupFor(userId: String): Boolean =
-    hidden != true && !isDisabled && currentUserUnreadCount(userId) > 0
+    hidden != true && !isDisabled && (currentUserUnreadCount(userId) > 0 || currentUserSoftUnread(userId))
 
 // The model has no field for it, so the server's `disabled` flag arrives in the extra data.
 internal val Channel.isDisabled: Boolean

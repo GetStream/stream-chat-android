@@ -174,8 +174,14 @@ internal class ChannelEventHandler(
 
             is NotificationThreadMessageNewEvent -> upsertMessage(event.message)
             // Reaction events
-            is ReactionNewEvent -> upsertMessage(event.message)
-            is ReactionUpdateEvent -> upsertMessage(event.message)
+            is ReactionNewEvent -> {
+                if (event.user.id == getCurrentUserId()) stateLogic.clearSoftUnread()
+                upsertMessage(event.message)
+            }
+            is ReactionUpdateEvent -> {
+                if (event.user.id == getCurrentUserId()) stateLogic.clearSoftUnread()
+                upsertMessage(event.message)
+            }
             is ReactionDeletedEvent -> upsertMessage(event.message)
             // Member events
             is MemberAddedEvent -> {
@@ -229,10 +235,12 @@ internal class ChannelEventHandler(
             is ChannelTruncatedEvent -> {
                 stateLogic.removeMessagesBefore(event.createdAt, event.message)
                 stateLogic.updateChannelData(event)
+                stateLogic.clearSoftUnread()
             }
             is NotificationChannelTruncatedEvent -> {
                 stateLogic.removeMessagesBefore(event.createdAt)
                 stateLogic.updateChannelData(event)
+                stateLogic.clearSoftUnread()
             }
             // Typing events
             is TypingStartEvent -> stateLogic.setTyping(event.user.id, event)
