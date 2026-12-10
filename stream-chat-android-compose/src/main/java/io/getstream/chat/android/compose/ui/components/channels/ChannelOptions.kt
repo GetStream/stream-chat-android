@@ -107,7 +107,7 @@ public fun ChannelOptions(
  *
  * Pin, Mark as Unread/Read and Archive actions are opt-in via [ChannelOptionsVisibility.isPinChannelVisible],
  * [ChannelOptionsVisibility.isMarkUnreadChannelVisible] and [ChannelOptionsVisibility.isArchiveChannelVisible]
- * respectively. Mark as Unread/Read also needs the [ChannelCapabilities.READ_EVENTS] capability.
+ * respectively. Mark as Unread/Read also needs the [ChannelCapabilities.READ_EVENTS] capability and a current user.
  *
  * @param selectedChannel The currently selected channel.
  * @param ownCapabilities Set of capabilities the user is given for the current channel.
@@ -481,7 +481,8 @@ private fun buildGroupPinAction(
 
 /**
  * Builds the mark unread action for a read channel, or the mark read action for a channel with an unread count or an
- * unread mark. The server ignores marking an unread channel as unread.
+ * unread mark. The server ignores marking an unread channel as unread. Hidden without a current user, whose read state
+ * is unknown.
  */
 @Composable
 private fun buildMarkUnreadAction(
@@ -490,9 +491,9 @@ private fun buildMarkUnreadAction(
     currentUser: User?,
     viewModel: ChannelListViewModel,
 ): ChannelAction? {
-    if (!isVisible) return null
-    val isUnread = selectedChannel.currentUserUnreadCount(currentUser?.id) > 0 ||
-        selectedChannel.currentUserSoftUnread(currentUser?.id)
+    if (!isVisible || currentUser == null) return null
+    val isUnread = selectedChannel.currentUserUnreadCount(currentUser.id) > 0 ||
+        selectedChannel.currentUserSoftUnread(currentUser.id)
     return if (isUnread) {
         MarkChannelRead(
             channel = selectedChannel,

@@ -29,6 +29,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.Member
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.previewdata.PreviewChannelData
 import io.getstream.chat.android.previewdata.PreviewUserData
 import io.getstream.chat.android.ui.common.state.channels.actions.DeleteConversation
@@ -171,6 +172,19 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         }
     }
 
+    @Test
+    fun `default dm channel actions without a current user have no mark option`() {
+        val viewModel = mockChannelListViewModel(currentUser = null)
+        snapshotWithDarkMode {
+            DefaultChannelOptions(
+                channel = DmChannel.copy(read = listOf(currentUserRead(softUnread = true))),
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                viewModel = viewModel,
+                isMarkUnreadChannelVisible = true,
+            )
+        }
+    }
+
     private fun currentUserRead(unreadMessages: Int = 0, softUnread: Boolean = false) = ChannelUserRead(
         user = PreviewUserData.user1,
         lastReceivedEventDate = Date(0),
@@ -183,8 +197,9 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
     private fun mockChannelListViewModel(
         isUserMuted: Boolean = false,
         isUserBlocked: Boolean = false,
+        currentUser: User? = PreviewUserData.user1,
     ): ChannelListViewModel = mock {
-        on { user } doReturn MutableStateFlow(PreviewUserData.user1)
+        on { user } doReturn MutableStateFlow(currentUser)
         on { isUserMuted(any()) } doReturn isUserMuted
         on { isUserBlocked(any()) } doReturn isUserBlocked
     }
