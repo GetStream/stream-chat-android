@@ -48,6 +48,7 @@ firebaseCrashlyticsPlugin = "3.0.2"
 firebaseMessaging = "24.1.0"
 googleServices = "4.4.2"
 gradleVersionsPlugin = "0.51.0"
+guava = "33.7.2-android"
 huaweiPush = "6.11.0.300"
 ituDateVersion = "1.10.2"
 json = "20240303"
@@ -169,6 +170,7 @@ firebase-analytics-ktx = { module = "com.google.firebase:firebase-analytics-ktx"
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "firebaseCrashlytics"}
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging"}
 google-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "composeAccompanist"}
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 huawei-push = { module = "com.huawei.hms:push", version.ref = "huaweiPush"}
 itu-date-version = { module = "com.ethlo.time:itu", version.ref = "ituDateVersion"}
 json = { module = "org.json:json", version.ref = "json"}
