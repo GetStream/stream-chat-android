@@ -62,8 +62,11 @@
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Blokir pengguna"</string>
   <string name="stream_compose_cancel">"Batal"</string>
+  <string name="stream_compose_channel_item_marked_unread">"ditandai belum dibaca"</string>
   <string name="stream_compose_channel_item_muted">"dibisukan"</string>
   <string name="stream_compose_channel_item_pinned">"disematkan"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"Gagal menandai obrolan sebagai sudah dibaca."</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"Gagal menandai obrolan sebagai belum dibaca."</string>
   <string name="stream_compose_message_composer_mention_suggestion_channel_subtitle">"Beri tahu semua orang di percakapan ini"</string>
   <string name="stream_compose_message_composer_mention_suggestion_here_subtitle">"Beri tahu semua anggota online di percakapan ini"</string>
   <string name="stream_compose_message_composer_mention_suggestion_role_subtitle">"Beri tahu semua anggota %1$s"</string>
@@ -293,6 +296,8 @@
   <string name="stream_compose_selected_channel_menu_leave_group">"Keluar dari grup"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">"Apakah Anda ingin keluar dari grup %1$s?"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">"Keluar dari grup"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"Tandai sebagai Sudah Dibaca"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"Tandai sebagai Belum Dibaca"</string>
   <string name="stream_compose_selected_channel_menu_mute_user">"Bisukan Pengguna"</string>
   <string name="stream_compose_selected_channel_menu_pin_chat">"Sematkan Obrolan"</string>
   <string name="stream_compose_selected_channel_menu_pin_group">"Sematkan Grup"</string>

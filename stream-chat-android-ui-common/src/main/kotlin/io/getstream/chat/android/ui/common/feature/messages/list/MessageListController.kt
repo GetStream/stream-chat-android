@@ -1886,7 +1886,10 @@ public class MessageListController(
     }
 
     /**
-     * Marks that the last message in the list as read. This also sets the unread count to 0.
+     * Marks that the last message in the list as read. This also sets the unread count to 0. In a channel, not a
+     * thread, once the list has loaded, it also clears an unread mark that the user set on the whole channel, even when
+     * the list has no message. A mark set after this list already marked its last message read stays until a newer
+     * message is marked read.
      */
     public fun markLastMessageRead() {
         logger.v { "[markLastMessageRead] cid: $cid" }
@@ -1905,16 +1908,25 @@ public class MessageListController(
         val messageText = message?.text
         logger.d { "[markLastMessageRead] cid: $cid, msgId($isInThread): $messageId, msgText: \"$messageText\"" }
 
+        // A channel marked unread as a whole needs the request even with nothing the server tracks: marking it read is
+        // what clears the mark. Only once the list is loaded, so that the mark is not cleared before the list shows.
+        val isSoftUnread = !isInThread &&
+            !messagesState.isLoading &&
+            channelState.value?.read?.value?.softUnread == true
+
         // Marking read with nothing the server tracks makes it emit message.read with no
         // last_read_message_id.
         val currentUserId = clientState.user.value?.id
-        if (messageItems.none { it.message.isInServerReadState(currentUserId) }) {
+        if (!isSoftUnread && messageItems.none { it.message.isInServerReadState(currentUserId) }) {
             logger.v { "[markLastMessageRead] cid: $cid; rejected[$isInThread] (no server-side message)" }
             return
         }
 
+        // An empty list has no message id to tell a new mark from one already sent, so a marked empty list always
+        // sends the request.
+        val isSoftUnreadEmptyList = isSoftUnread && messageId == null
         val lastSeenMessageId = this.lastSeenMessageId
-        if (lastSeenMessageId == messageId) {
+        if (!isSoftUnreadEmptyList && lastSeenMessageId == messageId) {
             logger.v { "[markLastMessageRead] cid: $cid; rejected[$isInThread] (already seen msgId): $messageId" }
             return
         }

@@ -27,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
+import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.extensions.isArchive
 import io.getstream.chat.android.client.extensions.isPinned
 import io.getstream.chat.android.compose.R
@@ -46,6 +48,8 @@ import io.getstream.chat.android.ui.common.state.channels.actions.ChannelAction
 import io.getstream.chat.android.ui.common.state.channels.actions.ConfirmationPopup
 import io.getstream.chat.android.ui.common.state.channels.actions.DeleteConversation
 import io.getstream.chat.android.ui.common.state.channels.actions.LeaveGroup
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelRead
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelUnread
 import io.getstream.chat.android.ui.common.state.channels.actions.MuteChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.MuteUser
 import io.getstream.chat.android.ui.common.state.channels.actions.PinChannel
@@ -95,12 +99,15 @@ public fun ChannelOptions(
  * Each action is self-describing and carries its icon, label, and execution handler.
  *
  * Actions vary by channel type:
- * - **DM:** View Info, Pin/Unpin Chat, Mute/Unmute User, Block/Unblock User, Archive/Unarchive Chat, Delete Chat
- * - **Group (owner):** View Info, Pin/Unpin Chat, Archive/Unarchive Chat, Leave Group, Delete Group
- * - **Group (member):** View Info, Pin/Unpin Chat, Archive/Unarchive Chat, Leave Group
+ * - **DM:** View Info, Pin/Unpin Chat, Mark as Unread/Read, Mute/Unmute User, Block/Unblock User,
+ * Archive/Unarchive Chat, Delete Chat
+ * - **Group (owner):** View Info, Pin/Unpin Chat, Mark as Unread/Read, Archive/Unarchive Chat, Leave Group,
+ * Delete Group
+ * - **Group (member):** View Info, Pin/Unpin Chat, Mark as Unread/Read, Archive/Unarchive Chat, Leave Group
  *
- * Pin and Archive actions are opt-in via [ChannelOptionsVisibility.isPinChannelVisible] and
- * [ChannelOptionsVisibility.isArchiveChannelVisible] respectively.
+ * Pin, Mark as Unread/Read and Archive actions are opt-in via [ChannelOptionsVisibility.isPinChannelVisible],
+ * [ChannelOptionsVisibility.isMarkUnreadChannelVisible] and [ChannelOptionsVisibility.isArchiveChannelVisible]
+ * respectively. Mark as Unread/Read also needs the [ChannelCapabilities.READ_EVENTS] capability and a current user.
  *
  * @param selectedChannel The currently selected channel.
  * @param ownCapabilities Set of capabilities the user is given for the current channel.
@@ -136,6 +143,7 @@ public fun buildDefaultChannelActions(
     } else {
         buildGroupChannelActions(
             selectedChannel = selectedChannel,
+            currentUser = currentUser,
             ownCapabilities = ownCapabilities,
             optionVisibility = optionVisibility,
             channelName = channelName,
@@ -180,7 +188,8 @@ public fun buildDefaultChannelActions(
 
 /**
  * Builds channel actions for DM (1-to-1) channels.
- * Shows: View Info, Pin/Unpin Chat, Mute/Unmute User, Block/Unblock User, Archive/Unarchive Chat, Delete Chat.
+ * Shows: View Info, Pin/Unpin Chat, Mark as Unread/Read, Mute/Unmute User, Block/Unblock User, Archive/Unarchive Chat,
+ * Delete Chat.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -205,6 +214,13 @@ private fun buildDmChannelActions(
         buildDmPinAction(
             canPinChannel = optionVisibility.isPinChannelVisible,
             selectedChannel = selectedChannel,
+            viewModel = viewModel,
+        ),
+        buildMarkUnreadAction(
+            isVisible = optionVisibility.isMarkUnreadChannelVisible &&
+                ownCapabilities.contains(ChannelCapabilities.READ_EVENTS),
+            selectedChannel = selectedChannel,
+            currentUser = currentUser,
             viewModel = viewModel,
         ),
         buildDmMuteUserAction(
@@ -324,13 +340,16 @@ private fun buildDmDeleteAction(
 
 /**
  * Builds channel actions for group channels.
- * - **Owner (has DELETE_CHANNEL):** View Info, Pin/Unpin Chat, Archive/Unarchive Chat, Leave Group, Delete Group
- * - **Member (no DELETE_CHANNEL):** View Info, Pin/Unpin Chat, Archive/Unarchive Chat, Leave Group
+ * - **Owner (has DELETE_CHANNEL):** View Info, Pin/Unpin Chat, Mark as Unread/Read, Archive/Unarchive Chat,
+ * Leave Group, Delete Group
+ * - **Member (no DELETE_CHANNEL):** View Info, Pin/Unpin Chat, Mark as Unread/Read, Archive/Unarchive Chat,
+ * Leave Group
  */
 @Suppress("LongMethod", "LongParameterList")
 @Composable
 private fun buildGroupChannelActions(
     selectedChannel: Channel,
+    currentUser: User?,
     ownCapabilities: Set<String>,
     optionVisibility: ChannelOptionsVisibility,
     channelName: String,
@@ -353,6 +372,13 @@ private fun buildGroupChannelActions(
         buildGroupPinAction(
             canPinChannel = optionVisibility.isPinChannelVisible,
             selectedChannel = selectedChannel,
+            viewModel = viewModel,
+        ),
+        buildMarkUnreadAction(
+            isVisible = optionVisibility.isMarkUnreadChannelVisible &&
+                ownCapabilities.contains(ChannelCapabilities.READ_EVENTS),
+            selectedChannel = selectedChannel,
+            currentUser = currentUser,
             viewModel = viewModel,
         ),
         buildGroupArchiveAction(
@@ -451,6 +477,36 @@ private fun buildGroupPinAction(
     )
 
     null -> null
+}
+
+/**
+ * Builds the mark unread action for a read channel, or the mark read action for a channel with an unread count or an
+ * unread mark. The server ignores marking an unread channel as unread. Hidden without a current user, whose read state
+ * is unknown.
+ */
+@Composable
+private fun buildMarkUnreadAction(
+    isVisible: Boolean,
+    selectedChannel: Channel,
+    currentUser: User?,
+    viewModel: ChannelListViewModel,
+): ChannelAction? {
+    if (!isVisible || currentUser == null) return null
+    val isUnread = selectedChannel.currentUserUnreadCount(currentUser.id) > 0 ||
+        selectedChannel.currentUserSoftUnread(currentUser.id)
+    return if (isUnread) {
+        MarkChannelRead(
+            channel = selectedChannel,
+            label = stringResource(id = R.string.stream_compose_selected_channel_menu_mark_as_read),
+            onAction = { viewModel.markChannelRead(selectedChannel) },
+        )
+    } else {
+        MarkChannelUnread(
+            channel = selectedChannel,
+            label = stringResource(id = R.string.stream_compose_selected_channel_menu_mark_as_unread),
+            onAction = { viewModel.markChannelUnread(selectedChannel) },
+        )
+    }
 }
 
 /**
