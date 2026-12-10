@@ -619,6 +619,17 @@ internal class DomainMappingTest {
     }
 
     @Test
+    fun `DownstreamChannelUserRead with a whole-channel unread mark is mapped with the mark`() {
+        val sut = Fixture().get()
+
+        val marked = with(sut) { randomDownstreamChannelUserRead(softUnread = true).toDomain(randomDate()) }
+        val unmarked = with(sut) { randomDownstreamChannelUserRead(softUnread = null).toDomain(randomDate()) }
+
+        assertEquals(true, marked.softUnread)
+        assertEquals(false, unmarked.softUnread)
+    }
+
+    @Test
     fun `AttachmentDto is correctly mapped to Attachment`() {
         val attachmentDto = randomAttachmentDto()
         val sut = Fixture().get()
@@ -1052,7 +1063,7 @@ internal class DomainMappingTest {
     fun `UnreadDto is correctly mapped to UnreadCounts`() {
         val input = randomUnreadDto(
             totalUnreadCountByTeam = mapOf(randomUnreadCountByTeamDto()),
-            channels = listOf(randomUnreadChannelDto()),
+            channels = listOf(randomUnreadChannelDto(), randomUnreadChannelDto(unreadCount = 0, softUnread = true)),
             threads = listOf(randomUnreadThreadDto()),
             channelType = listOf(randomUnreadChannelByTypeDto()),
         )
@@ -1067,6 +1078,7 @@ internal class DomainMappingTest {
                     cid = dto.channel_id,
                     messagesCount = dto.unread_count,
                     lastRead = dto.last_read,
+                    softUnread = dto.soft_unread == true,
                 )
             },
             threads = input.threads.map { dto ->

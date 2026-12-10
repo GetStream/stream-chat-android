@@ -31,6 +31,8 @@ import java.util.Date
  * @property lastReadMessageId The ID of the last read message.
  * @property lastDeliveredAt The time of the last delivered message.
  * @property lastDeliveredMessageId The ID of the last delivered message.
+ * @property softUnread True when the user marked the whole channel as unread without picking a message. The channel
+ * is then unread with no count: [unreadMessages] stays 0. Only the current user's own read carries it.
  */
 @Immutable
 public data class ChannelUserRead(
@@ -41,4 +43,5 @@ public data class ChannelUserRead(
     val lastReadMessageId: String?,
     val lastDeliveredAt: Date? = null,
     val lastDeliveredMessageId: String? = null,
+    val softUnread: Boolean = false,
 ) : UserEntity

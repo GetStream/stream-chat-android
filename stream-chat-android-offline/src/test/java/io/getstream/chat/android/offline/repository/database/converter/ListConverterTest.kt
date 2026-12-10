@@ -147,7 +147,8 @@ internal class ListConverterTest {
                     "unreadMessages":5,"lastRead":"1970-01-01T00:00:00.001Z",
                     "lastReadMessageId":"message-id",
                     "lastDeliveredAt":"1970-01-01T00:00:00.001Z",
-                    "lastDeliveredMessageId":"delivered-message-id"}]"""
+                    "lastDeliveredMessageId":"delivered-message-id",
+                    "softUnread":false}]"""
                     .replace("\\s+".toRegex(), ""),
             ),
         )

@@ -156,6 +156,7 @@ import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.models.ChannelInfo
+import java.util.Date
 
 @Suppress("LargeClass")
 internal class EventMapping(
@@ -665,13 +666,15 @@ internal class EventMapping(
             channelId = channel_id,
             totalUnreadCount = total_unread_count ?: 0,
             unreadChannels = unread_channels ?: 0,
-            firstUnreadMessageId = first_unread_message_id,
+            // A whole-channel mark has no first unread message, and no last read time when the channel was never read.
+            firstUnreadMessageId = first_unread_message_id.orEmpty(),
             lastReadMessageId = last_read_message_id,
-            lastReadMessageAt = last_read_at.date,
+            lastReadMessageAt = last_read_at?.date ?: Date(0),
             unreadMessages = unread_messages,
             threadId = thread_id,
             unreadThreads = unread_threads,
             groupedUnreadChannels = grouped_unread_channels,
+            softUnread = soft_unread == true,
         )
     }
 

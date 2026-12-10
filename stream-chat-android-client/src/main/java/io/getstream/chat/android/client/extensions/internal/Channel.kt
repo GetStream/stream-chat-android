@@ -65,12 +65,15 @@ public val Channel.lastMessage: Message?
  * @param receivedEventDate Date when the event which updates the message was received.
  * @param message New message to update the channel with.
  * @param currentUserId User id of the currently logged in user.
+ * @param isNewMessage Whether [message] was just sent, as opposed to edited or deleted. A new message from the current
+ * user clears the whole-channel unread mark; an edit or a delete of it does not.
  */
 @InternalStreamChatApi
 public fun Channel.updateLastMessage(
     receivedEventDate: Date,
     message: Message,
     currentUserId: String,
+    isNewMessage: Boolean = true,
 ): Channel {
     val createdAt = message.getCreatedAtOrNull()
     checkNotNull(createdAt) { "created at cant be null, be sure to set message.createdAt" }
@@ -85,17 +88,21 @@ public fun Channel.updateLastMessage(
 
     val newReads = read.map { read ->
         read.takeUnless { it.user.id == currentUserId }
-            ?: read.copy(
-                lastReceivedEventDate = receivedEventDate,
-                unreadMessages = read.let {
-                    val hasNewUnreadMessage = receivedEventDate.after(it.lastReceivedEventDate) &&
-                        newMessages.size > messages.size &&
-                        newMessages.last().id == message.id &&
-                        !message.shadowed &&
-                        !message.silent
-                    if (hasNewUnreadMessage) it.unreadMessages.inc() else it.unreadMessages
-                },
-            )
+            ?: run {
+                val hasNewUnreadMessage = receivedEventDate.after(read.lastReceivedEventDate) &&
+                    newMessages.size > messages.size &&
+                    newMessages.last().id == message.id &&
+                    !message.shadowed &&
+                    !message.silent
+                read.copy(
+                    lastReceivedEventDate = receivedEventDate,
+                    unreadMessages = if (hasNewUnreadMessage) read.unreadMessages.inc() else read.unreadMessages,
+                    // A counted message, or the user's own new message, clears the whole-channel unread mark.
+                    softUnread = read.softUnread &&
+                        !hasNewUnreadMessage &&
+                        !(isNewMessage && message.user.id == currentUserId),
+                )
+            }
     }
     return this.copy(
         messages = newMessages,

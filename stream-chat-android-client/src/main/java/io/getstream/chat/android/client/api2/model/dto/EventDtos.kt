@@ -331,15 +331,16 @@ internal data class NotificationMarkUnreadEventDto(
     val cid: String,
     val channel_type: String,
     val channel_id: String,
-    val first_unread_message_id: String,
+    val first_unread_message_id: String?,
     val last_read_message_id: String?,
-    val last_read_at: ExactDate,
+    val last_read_at: ExactDate?,
     val unread_messages: Int,
     val total_unread_count: Int? = null,
     val unread_channels: Int? = null,
     val thread_id: String? = null,
     val unread_threads: Int = 0,
     val grouped_unread_channels: Map<String, Int>? = null,
+    val soft_unread: Boolean? = null,
 ) : ChatEventDto()
 
 @JsonClass(generateAdapter = true)

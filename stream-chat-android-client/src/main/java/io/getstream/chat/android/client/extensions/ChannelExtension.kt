@@ -109,6 +109,17 @@ public fun Channel.currentUserUnreadCount(
 ): Int = currentUserId?.let(::userRead)?.unreadMessages ?: 0
 
 /**
+ * Returns whether the current user marked the whole channel as unread without picking a message. Such a channel has
+ * an unread mark but no unread count: [currentUserUnreadCount] is 0. See [ChannelUserRead.softUnread].
+ *
+ * @param currentUserId The ID of the current user. If not provided, the ID of the current user will be taken
+ * from the ChatClient if it is available.
+ */
+public fun Channel.currentUserSoftUnread(
+    currentUserId: UserId? = ChatClient.instance().getCurrentUser()?.id,
+): Boolean = currentUserId?.let(::userRead)?.softUnread == true
+
+/**
  * Synchronizes the unread count of the channel with the read state of the current user.
  *
  * @param currentUserId The ID of the current user. If not provided, the ID of the current user will be taken

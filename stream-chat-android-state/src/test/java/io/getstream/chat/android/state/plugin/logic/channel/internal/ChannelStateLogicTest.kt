@@ -1290,6 +1290,170 @@ internal class ChannelStateLogicTest {
 
     // endregion
 
+    @Test
+    fun `Given a marked channel, When the current user's own message arrives, Then the mark is cleared`() {
+        // given
+        val read = randomChannelUserRead(user = user, unreadMessages = 0, lastRead = Date(10L), softUnread = true)
+        _read.value = read
+        val ownMessage = randomMessage(user = user, createdAt = Date(20L), parentId = null)
+
+        // when
+        channelStateLogic.updateCurrentUserRead(Date(20L), ownMessage)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(read.copy(softUnread = false))))
+    }
+
+    @Test
+    fun `Given a marked channel, When a counted message from another user arrives, Then the mark becomes a count`() {
+        // given
+        val read = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(10L),
+            unreadMessages = 0,
+            lastRead = Date(10L),
+            softUnread = true,
+        )
+        _read.value = read
+        val message = randomMessage(
+            user = randomUser(id = "anotherUserId"),
+            createdAt = Date(20L),
+            silent = false,
+            shadowed = false,
+            parentId = null,
+        )
+
+        // when
+        channelStateLogic.updateCurrentUserRead(Date(20L), message)
+
+        // then
+        verify(mutableState).upsertReads(
+            eq(listOf(read.copy(unreadMessages = 1, lastReceivedEventDate = Date(20L), softUnread = false))),
+        )
+    }
+
+    @Test
+    fun `Given a more recent local read, When the server read has the mark, Then the mark is taken from the server`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(100L),
+            unreadMessages = 0,
+            lastRead = Date(90L),
+        )
+        _read.value = localRead
+        val serverRead = localRead.copy(lastReceivedEventDate = Date(50L), softUnread = true)
+
+        // when
+        channelStateLogic.updateDataForChannel(channel = randomChannel(read = listOf(serverRead)), messageLimit = 0)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(localRead.copy(softUnread = true))))
+    }
+
+    @Test
+    fun `Given a more recent local read with a count, When the server read has the mark, Then the mark is not kept`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(100L),
+            unreadMessages = 3,
+            lastRead = Date(90L),
+        )
+        _read.value = localRead
+        val serverRead = localRead.copy(lastReceivedEventDate = Date(50L), unreadMessages = 0, softUnread = true)
+
+        // when
+        channelStateLogic.updateDataForChannel(channel = randomChannel(read = listOf(serverRead)), messageLimit = 0)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(localRead)))
+    }
+
+    @Test
+    fun `Given a more recent local read with the mark, When an older server read without it arrives, Then the mark is cleared`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(100L),
+            unreadMessages = 0,
+            lastRead = Date(90L),
+            softUnread = true,
+        )
+        _read.value = localRead
+        val serverRead = localRead.copy(lastReceivedEventDate = Date(50L), softUnread = false)
+
+        // when
+        channelStateLogic.updateDataForChannel(channel = randomChannel(read = listOf(serverRead)), messageLimit = 0)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(localRead.copy(softUnread = false))))
+    }
+
+    @Test
+    fun `Given a channel with no mark, When the whole-channel mark event arrives, Then the mark is set`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(50L),
+            unreadMessages = 0,
+            lastRead = Date(50L),
+        )
+        _read.value = localRead
+        val markUnread = localRead.copy(lastReceivedEventDate = Date(100L), softUnread = true)
+
+        // when
+        channelStateLogic.updateRead(markUnread)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(markUnread)))
+    }
+
+    @Test
+    fun `Given a marked channel, When the server's mark read arrives, Then the mark is cleared`() {
+        // given
+        val localRead = randomChannelUserRead(
+            user = user,
+            lastReceivedEventDate = Date(50L),
+            unreadMessages = 0,
+            lastRead = Date(50L),
+            softUnread = true,
+        )
+        _read.value = localRead
+        val markRead = localRead.copy(lastReceivedEventDate = Date(100L), lastRead = Date(100L), softUnread = false)
+
+        // when
+        channelStateLogic.updateRead(markRead)
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(markRead)))
+    }
+
+    @Test
+    fun `Given a marked channel, When clearSoftUnread is called, Then the mark is cleared`() {
+        // given
+        val read = randomChannelUserRead(user = user, unreadMessages = 0, softUnread = true)
+        _read.value = read
+
+        // when
+        channelStateLogic.clearSoftUnread()
+
+        // then
+        verify(mutableState).upsertReads(eq(listOf(read.copy(softUnread = false))))
+    }
+
+    @Test
+    fun `Given a channel without the mark, When clearSoftUnread is called, Then the reads are not written`() {
+        // given
+        _read.value = randomChannelUserRead(user = user, softUnread = false)
+
+        // when
+        channelStateLogic.clearSoftUnread()
+
+        // then
+        verify(mutableState, times(0)).upsertReads(any())
+    }
+
     companion object {
 
         @JvmField

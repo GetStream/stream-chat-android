@@ -590,6 +590,7 @@ internal class DomainMapping(
             lastReadMessageId = last_read_message_id,
             lastDeliveredAt = last_delivered_at,
             lastDeliveredMessageId = last_delivered_message_id,
+            softUnread = soft_unread == true,
         )
 
     /**
@@ -898,6 +899,7 @@ internal class DomainMapping(
         cid = channel_id,
         messagesCount = unread_count,
         lastRead = last_read,
+        softUnread = soft_unread == true,
     )
 
     internal fun UnreadThreadDto.toDomain(): UnreadThread = UnreadThread(

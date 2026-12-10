@@ -250,6 +250,9 @@ internal class ChannelStateLogic(
                 lastReadMessageId = serverRead.lastReadMessageId ?: localRead.lastReadMessageId,
                 lastDeliveredAt = serverRead.lastDeliveredAt ?: localRead.lastDeliveredAt,
                 lastDeliveredMessageId = serverRead.lastDeliveredMessageId ?: localRead.lastDeliveredMessageId,
+                // A whole-channel mark leaves the read position as it is, so only the server knows it: a stored mark
+                // that was cleared elsewhere must not survive. A channel never has both a mark and a count.
+                softUnread = serverRead.softUnread && localRead.unreadMessages == 0,
                 // lastReceivedEventDate and unreadMessages are preserved from local (not set in copy)
             )
         } else {
@@ -892,6 +895,9 @@ internal class ChannelStateLogic(
      * @param message The message that was received.
      */
     fun updateCurrentUserRead(eventReceivedDate: Date, message: Message) {
+        // The user's own message clears the whole-channel unread mark, as on the server. This runs before the checks
+        // below, because they skip the user's own messages and thread replies, and every message in a muted channel.
+        if (message.user.id == clientState.user.value?.id) clearSoftUnread()
         // Skip update if the message was already processed
         val isProcessed = processedMessageIds[message.id] == true
         if (isProcessed) {
@@ -943,10 +949,20 @@ internal class ChannelStateLogic(
                 it.copy(
                     lastReceivedEventDate = eventReceivedDate,
                     unreadMessages = it.unreadMessages.inc(),
+                    softUnread = false,
                 ),
             )
         }
         processedMessageIds.put(message.id, true)
+    }
+
+    /**
+     * Clears the current user's whole-channel unread mark, as the server does when the user acts in the channel or
+     * the channel is truncated.
+     */
+    fun clearSoftUnread() {
+        val read = mutableState.read.value
+        if (read?.softUnread == true) mutableState.upsertReads(listOf(read.copy(softUnread = false)))
     }
 
     private fun Message.storePoll() {
