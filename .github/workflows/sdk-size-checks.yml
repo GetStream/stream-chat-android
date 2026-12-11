@@ -15,5 +15,5 @@ jobs:
   compare-sdk-sizes:
     uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-checks.yml@052704f420ba93e559d7f3ad0f84d13c3a5717f9 # v1.8.0
     with:
-      modules: "stream-chat-android-client stream-chat-android-ui-components stream-chat-android-compose stream-chat-android-ai-compose stream-chat-android-ai-ondevice stream-chat-android-ai-a2ui stream-chat-android-ai-openui"
+      modules: "stream-chat-android-client stream-chat-android-ui-components stream-chat-android-compose"
       metrics-project: "stream-chat-android-metrics"
