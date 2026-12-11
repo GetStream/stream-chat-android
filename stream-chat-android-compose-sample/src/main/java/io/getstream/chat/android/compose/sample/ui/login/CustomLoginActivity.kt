@@ -152,6 +152,9 @@ class CustomLoginActivity : AppCompatActivity() {
                     var isMemberNameSearchEnabled by remember {
                         mutableStateOf(settings.isMemberNameSearchEnabled)
                     }
+                    var isUnifiedSearchEnabled by remember {
+                        mutableStateOf(settings.isUnifiedSearchEnabled)
+                    }
                     var isMarkdownEnabled by remember {
                         mutableStateOf(settings.isMarkdownEnabled)
                     }
@@ -249,6 +252,15 @@ class CustomLoginActivity : AppCompatActivity() {
                             onValueChange = {
                                 isMemberNameSearchEnabled = it
                                 settings.isMemberNameSearchEnabled = it
+                            },
+                        ),
+                        FeatureFlag(
+                            label = stringResource(R.string.custom_login_flag_unified_search_label),
+                            description = stringResource(R.string.custom_login_flag_unified_search_description),
+                            value = isUnifiedSearchEnabled,
+                            onValueChange = {
+                                isUnifiedSearchEnabled = it
+                                settings.isUnifiedSearchEnabled = it
                             },
                         ),
                         FeatureFlag(
