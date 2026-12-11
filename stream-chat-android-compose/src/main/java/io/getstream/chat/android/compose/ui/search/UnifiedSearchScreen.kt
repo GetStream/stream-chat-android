@@ -30,7 +30,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -167,7 +169,7 @@ public fun UnifiedSearchScreen(
                 actions = actions,
                 onBackPressed = { seeAllEntity = null },
             )
-            LoadMoreFailedSnackbar(openEntity, state.section(openEntity)?.isLoadMoreFailed == true, snackbarHostState)
+            LoadMoreFailedSnackbar(openEntity, state, snackbarHostState, viewModel::loadMore)
         }
         StreamSnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -192,12 +194,18 @@ private fun rememberDirectChannelOpener(
 }
 
 /**
- * Tells with a snackbar that the next page of the section of [entity] failed to load, while [isFailed]. Scrolling to
- * the end of the list again loads it again.
+ * Tells with a snackbar that the next page of the section of [entity] in [state] failed to load. Its "Try again" action
+ * calls [onRetryClick], for a list too short to scroll. Scrolling to the end of the list again also loads it.
  */
 @VisibleForTesting
 @Composable
-internal fun LoadMoreFailedSnackbar(entity: SearchAllEntity, isFailed: Boolean, snackbarHostState: SnackbarHostState) {
+internal fun LoadMoreFailedSnackbar(
+    entity: SearchAllEntity,
+    state: UnifiedSearchState,
+    snackbarHostState: SnackbarHostState,
+    onRetryClick: (SearchAllEntity) -> Unit,
+) {
+    val isFailed = state.section(entity)?.isLoadMoreFailed == true
     val message = stringResource(
         when (entity) {
             SearchAllEntity.USERS -> R.string.stream_compose_unified_search_load_more_failed_people
@@ -205,12 +213,19 @@ internal fun LoadMoreFailedSnackbar(entity: SearchAllEntity, isFailed: Boolean, 
             else -> R.string.stream_compose_unified_search_load_more_failed_messages
         },
     )
+    val retryLabel = stringResource(R.string.stream_compose_unified_search_try_again)
     LaunchedEffect(entity, isFailed) {
         if (isFailed) {
             snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(
-                StreamSnackbarVisuals(message = message, variant = StreamSnackbarVariant.Error),
+            val result = snackbarHostState.showSnackbar(
+                StreamSnackbarVisuals(
+                    message = message,
+                    actionLabel = retryLabel,
+                    duration = SnackbarDuration.Long,
+                    variant = StreamSnackbarVariant.Error,
+                ),
             )
+            if (result == SnackbarResult.ActionPerformed) onRetryClick(entity)
         }
     }
 }
@@ -484,14 +499,17 @@ internal fun UnifiedSearchSectionListHeader(entity: SearchAllEntity, query: Stri
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(R.string.stream_compose_unified_search_see_all_subtitle, query),
-                    style = ChatTheme.typography.captionDefault,
-                    color = ChatTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // The query is empty for a moment after the process is restored, until the search runs again.
+                if (query.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.stream_compose_unified_search_see_all_subtitle, query),
+                        style = ChatTheme.typography.captionDefault,
+                        color = ChatTheme.colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         },
         trailingContent = { Spacer(modifier = Modifier.size(AvatarSize.ExtraLarge)) },

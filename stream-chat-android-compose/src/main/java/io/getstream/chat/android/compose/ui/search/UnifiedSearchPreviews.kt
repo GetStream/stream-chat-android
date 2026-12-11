@@ -186,7 +186,11 @@ internal fun UnifiedSearchSeeAllLoadMoreFailed() {
         val message = stringResource(R.string.stream_compose_unified_search_load_more_failed_messages)
         StreamSnackbar(
             snackbarData = PreviewSnackbarData(
-                StreamSnackbarVisuals(message = message, variant = StreamSnackbarVariant.Error),
+                StreamSnackbarVisuals(
+                    message = message,
+                    actionLabel = stringResource(R.string.stream_compose_unified_search_try_again),
+                    variant = StreamSnackbarVariant.Error,
+                ),
             ),
             modifier = Modifier
                 .align(Alignment.BottomCenter)

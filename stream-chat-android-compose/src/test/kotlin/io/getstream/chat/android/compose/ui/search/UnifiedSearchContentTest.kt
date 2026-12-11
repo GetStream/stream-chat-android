@@ -209,18 +209,43 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
-    fun `a failed next page tells it with a snackbar`() {
+    fun `a failed next page tells it with a snackbar that can load it again`() {
         composeTestRule.setContent {
             ChatTheme {
                 val snackbarHostState = remember(::SnackbarHostState)
                 Box {
-                    LoadMoreFailedSnackbar(SearchAllEntity.MESSAGES, isFailed = true, snackbarHostState)
+                    LoadMoreFailedSnackbar(
+                        entity = SearchAllEntity.MESSAGES,
+                        state = UnifiedSearchState(
+                            query = Query,
+                            messages = UnifiedSearchSection(items = messages(1), next = "next", isLoadMoreFailed = true),
+                        ),
+                        snackbarHostState = snackbarHostState,
+                        onRetryClick = loadMores::add,
+                    )
                     StreamSnackbarHost(hostState = snackbarHostState)
                 }
             }
         }
 
         composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+        composeTestRule.onNodeWithText("Try again").performClick()
+        composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }
+    }
+
+    @Test
+    fun `the full list header names the query once it is known`() {
+        var query by mutableStateOf("")
+        composeTestRule.setContent {
+            ChatTheme {
+                UnifiedSearchSectionListHeader(entity = SearchAllEntity.MESSAGES, query = query, onBackPressed = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Results for", substring = true).assertDoesNotExist()
+
+        query = Query
+
+        composeTestRule.onNodeWithText("Results for \"mateo\"").assertExists()
     }
 
     @Test
