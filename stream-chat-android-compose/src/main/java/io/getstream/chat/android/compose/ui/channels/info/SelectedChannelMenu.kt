@@ -72,6 +72,7 @@ public fun SelectedChannelMenu(
     modifier: Modifier = Modifier,
     channelOptions: List<ChannelOptionState> = buildDefaultChannelOptionsState(
         selectedChannel = selectedChannel,
+        currentUser = currentUser,
         isMuted = isMuted,
         ownCapabilities = selectedChannel.ownCapabilities,
     ),

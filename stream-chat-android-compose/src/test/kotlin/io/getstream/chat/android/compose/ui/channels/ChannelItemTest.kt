@@ -26,6 +26,9 @@ import io.getstream.chat.android.compose.ui.channels.list.ChannelItemLastMessage
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemLastMessageSentStatus
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemMuted
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemNoMessages
+import io.getstream.chat.android.compose.ui.channels.list.ChannelItemSoftUnread
+import io.getstream.chat.android.compose.ui.channels.list.ChannelItemSoftUnreadNoMessages
+import io.getstream.chat.android.compose.ui.channels.list.ChannelItemSoftUnreadWithUnreadMessages
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemUnreadMessages
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +56,27 @@ internal class ChannelItemTest : PaparazziComposeTest {
     fun `unread messages`() {
         snapshotWithDarkMode {
             ChannelItemUnreadMessages()
+        }
+    }
+
+    @Test
+    fun `soft unread`() {
+        snapshotWithDarkMode {
+            ChannelItemSoftUnread()
+        }
+    }
+
+    @Test
+    fun `soft unread with no messages`() {
+        snapshotWithDarkMode {
+            ChannelItemSoftUnreadNoMessages()
+        }
+    }
+
+    @Test
+    fun `soft unread with unread messages shows only the count`() {
+        snapshotWithDarkMode {
+            ChannelItemSoftUnreadWithUnreadMessages()
         }
     }
 

@@ -168,6 +168,50 @@ internal class ChannelListViewModelTest {
     }
 
     @Test
+    fun `Given channel list in content state When marking a channel unread Should mark the channel unread`() = runTest {
+        val chatClient: ChatClient = mock()
+        val viewModel = Fixture(chatClient)
+            .givenCurrentUser()
+            .givenChannelsQuery()
+            .givenChannelsState(
+                channelsStateData = ChannelsStateData.Result(listOf(channel1, channel2)),
+                loading = false,
+            )
+            .givenChannelMutes()
+            .givenMarkUnread()
+            .get(this)
+
+        viewModel.selectChannel(channel1)
+        viewModel.markChannelUnread(channel1)
+
+        assertNull(viewModel.activeChannelAction)
+        assertNull(viewModel.selectedChannel.value)
+        verify(chatClient).markUnread("messaging", "channel1")
+    }
+
+    @Test
+    fun `Given channel list in content state When marking a channel read Should mark the channel read`() = runTest {
+        val chatClient: ChatClient = mock()
+        val viewModel = Fixture(chatClient)
+            .givenCurrentUser()
+            .givenChannelsQuery()
+            .givenChannelsState(
+                channelsStateData = ChannelsStateData.Result(listOf(channel1, channel2)),
+                loading = false,
+            )
+            .givenChannelMutes()
+            .givenMarkRead()
+            .get(this)
+
+        viewModel.selectChannel(channel1)
+        viewModel.markChannelRead(channel1)
+
+        assertNull(viewModel.activeChannelAction)
+        assertNull(viewModel.selectedChannel.value)
+        verify(chatClient).markRead("messaging", "channel1")
+    }
+
+    @Test
     fun `Given channel list in content state with a muted channel When unmuting the channel Should unmute the channel`() =
         runTest {
             val channelMute = ChannelMute(
@@ -1078,6 +1122,14 @@ internal class ChannelListViewModelTest {
 
         fun givenUnmuteChannel() = apply {
             whenever(chatClient.unmuteChannel(any(), any())) doReturn Unit.asCall()
+        }
+
+        fun givenMarkUnread() = apply {
+            whenever(chatClient.markUnread(any(), any<String>())) doReturn Unit.asCall()
+        }
+
+        fun givenMarkRead() = apply {
+            whenever(chatClient.markRead(any(), any())) doReturn Unit.asCall()
         }
 
         fun givenMessageSearchSort(sort: QuerySorter<Message>?) = apply {

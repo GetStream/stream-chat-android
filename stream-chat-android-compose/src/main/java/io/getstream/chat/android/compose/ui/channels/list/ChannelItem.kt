@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
 import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.extensions.getCreatedAtOrNull
 import io.getstream.chat.android.client.extensions.internal.NEVER
@@ -54,9 +55,11 @@ import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.channels.list.ItemState
 import io.getstream.chat.android.compose.ui.components.Timestamp
 import io.getstream.chat.android.compose.ui.components.TypingIndicator
+import io.getstream.chat.android.compose.ui.theme.ChannelItemSoftUnreadIndicatorParams
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.util.getLastMessage
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
@@ -275,7 +278,8 @@ private fun UserTypingIndicator(users: List<User>) {
 /**
  * Represents the default trailing content for the channel item. By default it shows
  * the information about the last message for the channel item, such as its read state,
- * timestamp and how many unread messages the user has.
+ * timestamp and how many unread messages the user has. A channel with no unread count that the user marked as unread
+ * as a whole shows a dot in place of the count, also when it has no last message.
  *
  * @param channel The channel to show the info for.
  * @param currentUser The currently logged in user, used for data handling.
@@ -286,8 +290,10 @@ internal fun RowScope.DefaultChannelItemTrailingContent(
     currentUser: User?,
 ) {
     val lastMessage = channel.getLastMessage(currentUser)
+    val unreadCount = channel.currentUserUnreadCount(currentUserId = currentUser?.id)
+    val isSoftUnread = unreadCount == 0 && channel.currentUserSoftUnread(currentUserId = currentUser?.id)
 
-    if (lastMessage != null) {
+    if (lastMessage != null || isSoftUnread) {
         Column(
             modifier = Modifier
                 .padding(
@@ -301,31 +307,35 @@ internal fun RowScope.DefaultChannelItemTrailingContent(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val unreadCount = channel.currentUserUnreadCount(currentUserId = currentUser?.id)
-
             if (unreadCount > 0) {
                 ChatTheme.componentFactory.ChannelItemUnreadCountIndicator(
                     unreadCount = unreadCount,
                     modifier = Modifier,
                 )
+            } else if (isSoftUnread) {
+                ChatTheme.componentFactory.ChannelItemSoftUnreadIndicator(
+                    params = ChannelItemSoftUnreadIndicatorParams(),
+                )
             }
 
-            val isLastMessageFromCurrentUser = lastMessage.user.id == currentUser?.id
+            if (lastMessage != null) {
+                val isLastMessageFromCurrentUser = lastMessage.user.id == currentUser?.id
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (isLastMessageFromCurrentUser) {
-                    ChatTheme.componentFactory.ChannelItemReadStatusIndicator(
-                        channel = channel,
-                        message = lastMessage,
-                        currentUser = currentUser,
-                        modifier = Modifier,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (isLastMessageFromCurrentUser) {
+                        ChatTheme.componentFactory.ChannelItemReadStatusIndicator(
+                            channel = channel,
+                            message = lastMessage,
+                            currentUser = currentUser,
+                            modifier = Modifier,
+                        )
+                    }
+
+                    Timestamp(date = lastMessage.getCreatedAtOrNull())
                 }
-
-                Timestamp(date = lastMessage.getCreatedAtOrNull())
             }
         }
     }
@@ -381,6 +391,71 @@ internal fun ChannelItemUnreadMessages() {
         ),
     )
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun ChannelItemSoftUnreadPreview() {
+    ChatTheme {
+        ChannelItemSoftUnread()
+    }
+}
+
+@Composable
+internal fun ChannelItemSoftUnread() {
+    ChannelItem(
+        currentUser = PreviewUserData.user1,
+        channel = PreviewChannelData.channelWithMessages.copy(
+            read = listOf(softUnreadRead()),
+        ),
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ChannelItemSoftUnreadNoMessagesPreview() {
+    ChatTheme {
+        ChannelItemSoftUnreadNoMessages()
+    }
+}
+
+@Composable
+internal fun ChannelItemSoftUnreadNoMessages() {
+    ChannelItem(
+        currentUser = PreviewUserData.user1,
+        channel = PreviewChannelData.channelWithImage.copy(
+            read = listOf(softUnreadRead()),
+        ),
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ChannelItemSoftUnreadWithUnreadMessagesPreview() {
+    ChatTheme {
+        ChannelItemSoftUnreadWithUnreadMessages()
+    }
+}
+
+@Composable
+internal fun ChannelItemSoftUnreadWithUnreadMessages() {
+    ChannelItem(
+        currentUser = PreviewUserData.user1,
+        channel = PreviewChannelData.channelWithMessages.copy(
+            read = listOf(softUnreadRead().copy(unreadMessages = 3)),
+        ),
+    )
+}
+
+// Fixed dates: the shared preview reads use the time their object is first loaded, so loading them here would change
+// the read status in other snapshot tests that run later in the same process.
+private fun softUnreadRead() = ChannelUserRead(
+    user = PreviewUserData.user1,
+    lastReceivedEventDate = Date(0),
+    unreadMessages = 0,
+    lastRead = Date(0),
+    lastReadMessageId = null,
+    softUnread = true,
+)
 
 @Preview(showBackground = true)
 @Composable

@@ -167,6 +167,7 @@ class ChatsActivity : ComponentActivity() {
                     optionVisibility = ChannelOptionItemVisibility(
                         isViewInfoVisible = AdaptiveLayoutInfo.singlePaneWindow(),
                         isPinChannelVisible = true,
+                        isMarkUnreadChannelVisible = true,
                     ),
                 ),
             ) {

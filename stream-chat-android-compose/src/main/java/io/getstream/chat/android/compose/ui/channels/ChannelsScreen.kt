@@ -56,6 +56,8 @@ import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.ui.common.state.channels.actions.ArchiveChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.DeleteConversation
 import io.getstream.chat.android.ui.common.state.channels.actions.LeaveGroup
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelRead
+import io.getstream.chat.android.ui.common.state.channels.actions.MarkChannelUnread
 import io.getstream.chat.android.ui.common.state.channels.actions.MuteChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.PinChannel
 import io.getstream.chat.android.ui.common.state.channels.actions.UnarchiveChannel
@@ -216,6 +218,8 @@ public fun ChannelsScreen(
                             is UnmuteChannel -> listViewModel.unmuteChannel(action.channel)
                             is PinChannel -> listViewModel.pinChannel(action.channel)
                             is UnpinChannel -> listViewModel.unpinChannel(action.channel)
+                            is MarkChannelUnread -> listViewModel.markChannelUnread(action.channel)
+                            is MarkChannelRead -> listViewModel.markChannelRead(action.channel)
                             is ArchiveChannel -> listViewModel.archiveChannel(action.channel)
                             is UnarchiveChannel -> listViewModel.unarchiveChannel(action.channel)
                             else -> listViewModel.performChannelAction(action)

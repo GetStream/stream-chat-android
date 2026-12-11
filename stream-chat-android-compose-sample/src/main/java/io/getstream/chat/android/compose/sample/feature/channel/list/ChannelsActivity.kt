@@ -176,6 +176,7 @@ class ChannelsActivity : ComponentActivity() {
                 channelOptionsTheme = ChannelOptionsTheme.defaultTheme(
                     optionVisibility = ChannelOptionItemVisibility(
                         isPinChannelVisible = true,
+                        isMarkUnreadChannelVisible = true,
                     ),
                 ),
             ) {
