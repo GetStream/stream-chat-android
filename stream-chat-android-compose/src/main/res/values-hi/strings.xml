@@ -487,4 +487,23 @@
   <string name="stream_compose_voice_transcript_view_full">"पूरा ट्रांसक्रिप्ट देखें"</string>
   <string name="stream_compose_voice_transcript_transcribing">"ट्रांसक्राइब हो रहा है…"</string>
   <string name="stream_compose_voice_transcript_transcribe">"ट्रांसक्राइब करें"</string>
+  <string name="stream_compose_unified_search_people">"लोग"</string>
+  <string name="stream_compose_unified_search_channels">"चैनल"</string>
+  <string name="stream_compose_unified_search_messages">"मैसेज"</string>
+  <string name="stream_compose_unified_search_see_all">"सभी देखें"</string>
+  <string name="stream_compose_unified_search_empty">"खोजने के लिए टाइप करना शुरू करें"</string>
+  <string name="stream_compose_unified_search_no_results_title">"\"%1$s\" के लिए कोई परिणाम नहीं"</string>
+  <string name="stream_compose_unified_search_no_results_description">"स्पेलिंग जाँचें या कोई दूसरा नाम आज़माएँ।"</string>
+  <string name="stream_compose_unified_search_failed_title">"परिणाम लोड नहीं हो सके"</string>
+  <string name="stream_compose_unified_search_failed_description">"कुछ गलत हो गया। कृपया फिर से कोशिश करें।"</string>
+  <string name="stream_compose_unified_search_try_again">"फिर से कोशिश करें"</string>
+  <string name="stream_compose_unified_search_people_failed">"लोग लोड नहीं हो सके"</string>
+  <string name="stream_compose_unified_search_channels_failed">"चैनल लोड नहीं हो सके"</string>
+  <string name="stream_compose_unified_search_messages_failed">"मैसेज लोड नहीं हो सके"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"आपके बाकी परिणाम अभी भी उपलब्ध हैं।"</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"और लोग लोड करने में त्रुटि"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"और चैनल लोड करने में त्रुटि"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"और मैसेज लोड करने में त्रुटि"</string>
+  <string name="stream_compose_unified_search_query_limit">"खोज में ज़्यादा से ज़्यादा %1$d अक्षर हो सकते हैं"</string>
+  <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\" के लिए परिणाम"</string>
 </resources>

@@ -69,6 +69,7 @@ import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
 import io.getstream.chat.android.models.Poll
+import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.VoiceTranscript
@@ -1512,6 +1513,111 @@ public data class ScheduledMessageDeleteDialogParams(
     val channelName: String,
     val onConfirm: () -> Unit,
     val onDismiss: () -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchUserItem].
+ *
+ * @param user The user found by the search.
+ * @param onClick Action invoked when the user is clicked, or null when the user can't be selected, as for the
+ * current user.
+ */
+public data class UnifiedSearchUserItemParams(
+    val user: User,
+    val onClick: ((User) -> Unit)?,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchChannelItem].
+ *
+ * @param channel The channel found by the search. It has up to 4 members and its member count, and no messages.
+ * @param currentUser The currently logged in user.
+ * @param onClick Action invoked when the channel is clicked.
+ */
+public data class UnifiedSearchChannelItemParams(
+    val channel: Channel,
+    val currentUser: User?,
+    val onClick: (Channel) -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchMessageItem].
+ *
+ * @param message The message found by the search. Its [Message.channelInfo] has the name and the member count of its
+ * channel.
+ * @param query The text the message was found for, to show the words that match.
+ * @param currentUser The currently logged in user.
+ * @param onClick Action invoked when the message is clicked.
+ */
+public data class UnifiedSearchMessageItemParams(
+    val message: Message,
+    val query: String,
+    val currentUser: User?,
+    val onClick: (Message) -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchSectionHeader].
+ *
+ * @param entity The section, for example [SearchAllEntity.MESSAGES].
+ * @param onSeeAllClick Action invoked when "See all" is clicked, or null when the section shows all of its results.
+ */
+public data class UnifiedSearchSectionHeaderParams(
+    val entity: SearchAllEntity,
+    val onSeeAllClick: (() -> Unit)?,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchSectionErrorContent].
+ *
+ * @param entity The section that failed, for example [SearchAllEntity.MESSAGES].
+ * @param onRetryClick Action invoked when the user wants to request the section again.
+ */
+public data class UnifiedSearchSectionErrorContentParams(
+    val entity: SearchAllEntity,
+    val onRetryClick: () -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchEmptyContent].
+ *
+ * @param modifier Modifier for styling.
+ */
+public data class UnifiedSearchEmptyContentParams(
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchLoadingContent].
+ *
+ * @param entities The searched sections, in the order they are shown.
+ * @param modifier Modifier for styling.
+ */
+public data class UnifiedSearchLoadingContentParams(
+    val entities: List<SearchAllEntity>,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchNoResultsContent].
+ *
+ * @param query The text no section has results for.
+ * @param modifier Modifier for styling.
+ */
+public data class UnifiedSearchNoResultsContentParams(
+    val query: String,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchErrorContent].
+ *
+ * @param onRetryClick Action invoked when the user wants to search again.
+ * @param modifier Modifier for styling.
+ */
+public data class UnifiedSearchErrorContentParams(
+    val onRetryClick: () -> Unit,
+    val modifier: Modifier = Modifier,
 )
 
 /**

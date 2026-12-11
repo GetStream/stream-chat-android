@@ -469,4 +469,23 @@
   <string name="stream_compose_voice_transcript_view_full">"Lihat transkrip lengkap"</string>
   <string name="stream_compose_voice_transcript_transcribing">"Mentranskripsi…"</string>
   <string name="stream_compose_voice_transcript_transcribe">"Transkripsikan"</string>
+  <string name="stream_compose_unified_search_people">"Orang"</string>
+  <string name="stream_compose_unified_search_channels">"Saluran"</string>
+  <string name="stream_compose_unified_search_messages">"Pesan"</string>
+  <string name="stream_compose_unified_search_see_all">"Lihat semua"</string>
+  <string name="stream_compose_unified_search_empty">"Mulai mengetik untuk mencari"</string>
+  <string name="stream_compose_unified_search_no_results_title">"Tidak ada hasil untuk \"%1$s\""</string>
+  <string name="stream_compose_unified_search_no_results_description">"Periksa ejaan atau coba nama lain."</string>
+  <string name="stream_compose_unified_search_failed_title">"Tidak dapat memuat hasil"</string>
+  <string name="stream_compose_unified_search_failed_description">"Terjadi kesalahan. Silakan coba lagi."</string>
+  <string name="stream_compose_unified_search_try_again">"Coba lagi"</string>
+  <string name="stream_compose_unified_search_people_failed">"Tidak dapat memuat orang"</string>
+  <string name="stream_compose_unified_search_channels_failed">"Tidak dapat memuat saluran"</string>
+  <string name="stream_compose_unified_search_messages_failed">"Tidak dapat memuat pesan"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"Hasil lainnya masih tersedia."</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"Gagal memuat lebih banyak orang"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"Gagal memuat lebih banyak saluran"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"Gagal memuat lebih banyak pesan"</string>
+  <string name="stream_compose_unified_search_query_limit">"Pencarian dapat berisi hingga %1$d karakter"</string>
+  <string name="stream_compose_unified_search_see_all_subtitle">"Hasil untuk \"%1$s\""</string>
 </resources>

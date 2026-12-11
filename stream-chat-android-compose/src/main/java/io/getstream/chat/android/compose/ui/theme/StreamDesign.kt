@@ -119,6 +119,8 @@ public object StreamDesign {
      * @param skeletonLoadingBase Base color for the skeleton loading gradient (placeholder surfaces).
      * @param skeletonLoadingHighlight Highlight for the skeleton loading gradient (moving shimmer).
      * @param systemCaret System caret color.
+     * @param backgroundUtilityErrorSubtle Subtle background of an inline error notice.
+     * @param backgroundUtilityWarningSubtle Subtle background of an inline warning notice.
      */
     @Immutable
     public data class Colors(
@@ -185,6 +187,8 @@ public object StreamDesign {
         public val skeletonLoadingBase: Color,
         public val skeletonLoadingHighlight: Color,
         public val systemCaret: Color,
+        public val backgroundUtilityErrorSubtle: Color = StreamPrimitiveColors.red50,
+        public val backgroundUtilityWarningSubtle: Color = StreamPrimitiveColors.yellow50,
     ) {
 
         /** Default badge background. */
@@ -647,6 +651,8 @@ public object StreamDesign {
                     skeletonLoadingBase = Color.Transparent,
                     skeletonLoadingHighlight = Color(0xBF000000),
                     systemCaret = brand.s400,
+                    backgroundUtilityErrorSubtle = StreamPrimitiveColors.red900,
+                    backgroundUtilityWarningSubtle = StreamPrimitiveColors.yellow800,
                 )
             }
         }

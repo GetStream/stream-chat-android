@@ -487,4 +487,23 @@
   <string name="stream_compose_voice_transcript_view_full">"Visualizza trascrizione completa"</string>
   <string name="stream_compose_voice_transcript_transcribing">"Trascrizione in corso…"</string>
   <string name="stream_compose_voice_transcript_transcribe">"Trascrivi"</string>
+  <string name="stream_compose_unified_search_people">"Persone"</string>
+  <string name="stream_compose_unified_search_channels">"Canali"</string>
+  <string name="stream_compose_unified_search_messages">"Messaggi"</string>
+  <string name="stream_compose_unified_search_see_all">"Vedi tutto"</string>
+  <string name="stream_compose_unified_search_empty">"Inizia a digitare per cercare"</string>
+  <string name="stream_compose_unified_search_no_results_title">"Nessun risultato per \"%1$s\""</string>
+  <string name="stream_compose_unified_search_no_results_description">"Controlla l'ortografia o prova un altro nome."</string>
+  <string name="stream_compose_unified_search_failed_title">"Impossibile caricare i risultati"</string>
+  <string name="stream_compose_unified_search_failed_description">"Si è verificato un errore. Riprova."</string>
+  <string name="stream_compose_unified_search_try_again">"Riprova"</string>
+  <string name="stream_compose_unified_search_people_failed">"Impossibile caricare le persone"</string>
+  <string name="stream_compose_unified_search_channels_failed">"Impossibile caricare i canali"</string>
+  <string name="stream_compose_unified_search_messages_failed">"Impossibile caricare i messaggi"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"Gli altri risultati sono ancora disponibili."</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"Errore durante il caricamento di altre persone"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"Errore durante il caricamento di altri canali"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"Errore durante il caricamento di altri messaggi"</string>
+  <string name="stream_compose_unified_search_query_limit">"Le ricerche possono contenere fino a %1$d caratteri"</string>
+  <string name="stream_compose_unified_search_see_all_subtitle">"Risultati per \"%1$s\""</string>
 </resources>

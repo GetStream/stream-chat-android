@@ -134,6 +134,11 @@
             android:windowSoftInputMode="adjustResize"
             />
         <activity
+            android:name=".feature.search.UnifiedSearchActivity"
+            android:label="@string/unified_search_title"
+            android:windowSoftInputMode="adjustResize"
+            />
+        <activity
             android:name=".ui.profile.UserProfileActivity"
             android:label="@string/user_profile_title"
             />

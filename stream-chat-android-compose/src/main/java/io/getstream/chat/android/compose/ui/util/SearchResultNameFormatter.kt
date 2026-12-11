@@ -79,6 +79,7 @@ private object DefaultSearchResultNameFormatter : SearchResultNameFormatter {
                         ?.let { ChatTheme.channelNameFormatter.formatChannelName(it, currentUser) }
                         ?: searchResultItem.message.channelInfo?.name
                     )
+                    ?.takeIf(String::isNotBlank)
                     ?.let { channelName ->
                         append(stringResource(R.string.stream_compose_in))
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {

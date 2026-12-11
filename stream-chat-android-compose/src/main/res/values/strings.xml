@@ -554,4 +554,25 @@
     <string name="stream_compose_scheduled_message_edit_quote_deleted">The quoted message was deleted</string>
     <string name="stream_compose_scheduled_message_edit_remove_quote">Remove quote</string>
     <string name="stream_compose_scheduled_message_edit_saved">Scheduled message saved</string>
+
+    <!-- Unified search -->
+    <string name="stream_compose_unified_search_people">People</string>
+    <string name="stream_compose_unified_search_channels">Channels</string>
+    <string name="stream_compose_unified_search_messages">Messages</string>
+    <string name="stream_compose_unified_search_see_all">See all</string>
+    <string name="stream_compose_unified_search_empty">Start typing to search</string>
+    <string name="stream_compose_unified_search_no_results_title">No results for \"%1$s\"</string>
+    <string name="stream_compose_unified_search_no_results_description">Check the spelling or try a different name.</string>
+    <string name="stream_compose_unified_search_failed_title">Couldn\'t load results</string>
+    <string name="stream_compose_unified_search_failed_description">Something went wrong. Please try again.</string>
+    <string name="stream_compose_unified_search_try_again">Try again</string>
+    <string name="stream_compose_unified_search_people_failed">Couldn\'t load people</string>
+    <string name="stream_compose_unified_search_channels_failed">Couldn\'t load channels</string>
+    <string name="stream_compose_unified_search_messages_failed">Couldn\'t load messages</string>
+    <string name="stream_compose_unified_search_section_failed_description">Your other results are still available.</string>
+    <string name="stream_compose_unified_search_load_more_failed_people">Error loading more people</string>
+    <string name="stream_compose_unified_search_load_more_failed_channels">Error loading more channels</string>
+    <string name="stream_compose_unified_search_load_more_failed_messages">Error loading more messages</string>
+    <string name="stream_compose_unified_search_query_limit">Searches can be up to %1$d characters</string>
+    <string name="stream_compose_unified_search_see_all_subtitle">Results for \"%1$s\"</string>
 </resources>
