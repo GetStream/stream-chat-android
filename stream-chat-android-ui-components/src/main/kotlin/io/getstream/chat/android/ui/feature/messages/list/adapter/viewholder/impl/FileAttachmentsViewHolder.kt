@@ -29,6 +29,7 @@ import io.getstream.chat.android.ui.feature.messages.list.adapter.internal.Decor
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentDownloadClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentLongClickListener
+import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.transcribeAction
 import io.getstream.chat.android.ui.feature.messages.list.adapter.viewholder.decorator.Decorator
 import io.getstream.chat.android.ui.feature.messages.list.internal.LongClickFriendlyLinkMovementMethod
 import io.getstream.chat.android.ui.feature.messages.list.internal.dispatchMentionClick
@@ -62,6 +63,7 @@ public class FileAttachmentsViewHolder internal constructor(
         parent,
         false,
     ),
+    private val canTranscribeVoiceMessages: () -> Boolean = { false },
 ) : DecoratedBaseMessageItemViewHolder<MessageListItem.MessageItem>(binding.root, decorators) {
 
     private val logger by taggedLogger("FileAttachmentListVH")
@@ -86,7 +88,10 @@ public class FileAttachmentsViewHolder internal constructor(
 
         updateHorizontalBias(data)
 
-        binding.fileAttachmentsView.setAttachments(data.message.attachments)
+        binding.fileAttachmentsView.setAttachments(
+            attachments = data.message.attachments,
+            onTranscribe = data.message.transcribeAction(canTranscribeVoiceMessages()),
+        )
 
         if (data.message.text.isNotEmpty()) {
             messageTextTransformer.transformAndApply(binding.messageText, data)
