@@ -15,10 +15,13 @@
     limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="stream_compose_channel_item_marked_unread">"अपठित के रूप में चिह्नित"</string>
   <plurals name="stream_compose_channel_item_unread">
     <item quantity="one">"%d अपठित संदेश"</item>
     <item quantity="other">"%d अपठित संदेश"</item>
   </plurals>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"चैट को पढ़ा हुआ चिह्नित करने में त्रुटि।"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"चैट को अपठित के रूप में चिह्नित करने में त्रुटि।"</string>
   <plurals name="stream_compose_channel_list_typing_many">
     <item quantity="one">"%d व्यक्ति टाइप कर रहा है"</item>
     <item quantity="other">"%d लोग टाइप कर रहे हैं"</item>
@@ -63,6 +66,8 @@
     <item quantity="one">"%d वीडियो"</item>
     <item quantity="other">"%d वीडियो"</item>
   </plurals>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"पढ़ा हुआ चिह्नित करें"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"अपठित के रूप में चिह्नित करें"</string>
   <plurals name="stream_compose_thread_list_item_reply_count">
     <item quantity="one">"%d जवाब"</item>
     <item quantity="other">"%d जवाब"</item>
@@ -476,4 +481,10 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"कोट किया गया मैसेज डिलीट कर दिया गया"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"कोट हटाएं"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"शेड्यूल किया गया मैसेज सेव किया गया"</string>
+  <string name="stream_compose_voice_transcript_title">"ट्रांसक्रिप्ट"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"कोई आवाज़ नहीं मिली"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"ट्रांसक्रिप्ट उपलब्ध नहीं है"</string>
+  <string name="stream_compose_voice_transcript_view_full">"पूरा ट्रांसक्रिप्ट देखें"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"ट्रांसक्राइब हो रहा है…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"ट्रांसक्राइब करें"</string>
 </resources>

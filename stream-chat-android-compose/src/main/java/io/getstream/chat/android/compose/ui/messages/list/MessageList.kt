@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResult
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResultType
+import io.getstream.chat.android.compose.ui.attachments.content.FullTranscriptSheetHost
 import io.getstream.chat.android.compose.ui.components.LoadingIndicator
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.MessageItemParams
@@ -39,6 +42,7 @@ import io.getstream.chat.android.compose.ui.theme.MessageListBackgroundParams
 import io.getstream.chat.android.compose.ui.theme.MessageListEmptyContentParams
 import io.getstream.chat.android.compose.ui.theme.MessageListLoadingIndicatorParams
 import io.getstream.chat.android.compose.ui.util.rememberMessageListState
+import io.getstream.chat.android.compose.util.isAppInForegroundAsState
 import io.getstream.chat.android.compose.viewmodel.messages.MessageListViewModel
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
@@ -47,6 +51,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
 import io.getstream.chat.android.ui.common.state.messages.list.GiphyAction
+import io.getstream.chat.android.ui.common.state.messages.list.HasMessageListItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageListItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageListState
 import io.getstream.chat.android.ui.common.state.messages.poll.PollSelectionType
@@ -118,10 +123,18 @@ public fun MessageList(
     onDismissUnreadLabel: () -> Unit = { viewModel.disableUnreadLabelButton() },
     onPauseAudioRecordingAttachments: () -> Unit = { viewModel.pauseAudioRecordingAttachments() },
 ) {
+    val currentState = viewModel.currentMessagesState.value
+    // With no message in the list, nothing reports a last visible message, so a channel marked unread as a whole
+    // would keep its mark after it is opened.
+    val isAppInForeground by isAppInForegroundAsState()
+    val hasNoMessage = !currentState.isLoading && currentState.messageItems.none { it is HasMessageListItemState }
+    LaunchedEffect(isAppInForeground, hasNoMessage) {
+        if (isAppInForeground && hasNoMessage) viewModel.markLastMessageRead()
+    }
     MessageList(
         modifier = modifier,
         contentPadding = contentPadding,
-        currentState = viewModel.currentMessagesState.value,
+        currentState = currentState,
         messagesLazyListState = messagesLazyListState,
         verticalArrangement = verticalArrangement,
         threadsVerticalArrangement = threadsVerticalArrangement,
@@ -329,22 +342,25 @@ public fun MessageList(
             )
 
             messages.isNotEmpty() -> {
-                Messages(
-                    modifier = modifier,
-                    contentPadding = contentPadding,
-                    messagesState = currentState,
-                    messagesLazyListState = messagesLazyListState,
-                    onMessagesStartReached = onMessagesPageStartReached,
-                    verticalArrangement = verticalArrangement,
-                    threadsVerticalArrangement = threadsVerticalArrangement,
-                    onLastVisibleMessageChanged = onLastVisibleMessageChanged,
-                    onScrolledToBottom = onScrolledToBottom,
-                    onMessagesEndReached = onMessagesPageEndReached,
-                    onScrollToBottom = onScrollToBottom,
-                    onScrollToFirstUnread = onScrollToFirstUnread,
-                    onDismissUnreadLabel = onDismissUnreadLabel,
-                    itemContent = itemContent,
-                )
+                // Hosted outside the lazy items, so a transcript sheet survives its message scrolling out of the list.
+                FullTranscriptSheetHost {
+                    Messages(
+                        modifier = modifier,
+                        contentPadding = contentPadding,
+                        messagesState = currentState,
+                        messagesLazyListState = messagesLazyListState,
+                        onMessagesStartReached = onMessagesPageStartReached,
+                        verticalArrangement = verticalArrangement,
+                        threadsVerticalArrangement = threadsVerticalArrangement,
+                        onLastVisibleMessageChanged = onLastVisibleMessageChanged,
+                        onScrolledToBottom = onScrolledToBottom,
+                        onMessagesEndReached = onMessagesPageEndReached,
+                        onScrollToBottom = onScrollToBottom,
+                        onScrollToFirstUnread = onScrollToFirstUnread,
+                        onDismissUnreadLabel = onDismissUnreadLabel,
+                        itemContent = itemContent,
+                    )
+                }
 
                 LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, onEvent = onPauseAudioRecordingAttachments)
             }

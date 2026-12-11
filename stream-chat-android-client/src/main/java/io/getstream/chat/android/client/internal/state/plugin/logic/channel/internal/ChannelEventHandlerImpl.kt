@@ -248,8 +248,14 @@ internal class ChannelEventHandlerImpl(
                 }
             }
             // Reaction events
-            is ReactionNewEvent -> updateMessageWithReaction(event.message)
-            is ReactionUpdateEvent -> updateMessageWithReaction(event.message)
+            is ReactionNewEvent -> {
+                if (event.user.id == getCurrentUserId()) state.clearSoftUnread()
+                updateMessageWithReaction(event.message)
+            }
+            is ReactionUpdateEvent -> {
+                if (event.user.id == getCurrentUserId()) state.clearSoftUnread()
+                updateMessageWithReaction(event.message)
+            }
             is ReactionDeletedEvent -> updateMessageWithReaction(event.message)
             is MessageMarkAddedEvent -> state.updateMessageById(event.mark.messageId) { message ->
                 message.addMark(event.mark, getCurrentUserId())

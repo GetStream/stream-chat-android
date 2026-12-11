@@ -66,6 +66,9 @@ internal data class NotificationMarkUnreadEvent(
     @Json(name = "received_at")
     internal val receivedAt: java.util.Date? = null,
 
+    @Json(name = "soft_unread")
+    internal val softUnread: Boolean? = null,
+
     @Json(name = "team")
     internal val team: String? = null,
 

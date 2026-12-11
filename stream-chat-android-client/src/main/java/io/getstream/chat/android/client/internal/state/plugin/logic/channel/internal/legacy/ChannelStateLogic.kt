@@ -272,6 +272,9 @@ internal class ChannelStateLogic(
                 lastReadMessageId = serverRead.lastReadMessageId ?: localRead.lastReadMessageId,
                 lastDeliveredAt = serverRead.lastDeliveredAt ?: localRead.lastDeliveredAt,
                 lastDeliveredMessageId = serverRead.lastDeliveredMessageId ?: localRead.lastDeliveredMessageId,
+                // A whole-channel mark leaves the read position as it is, so only the server knows it: a stored mark
+                // that was cleared elsewhere must not survive. A channel never has both a mark and a count.
+                softUnread = serverRead.softUnread && localRead.unreadMessages == 0,
                 // lastReceivedEventDate and unreadMessages are preserved from local (not set in copy)
             )
         } else {
@@ -972,6 +975,9 @@ internal class ChannelStateLogic(
      * @param message The message that was received.
      */
     fun updateCurrentUserRead(eventReceivedDate: Date, message: Message) {
+        // The user's own message clears the whole-channel unread mark, as on the server. It is usually in the state
+        // already, as a message sent from this device, so this runs before the checks below.
+        if (message.user.id == clientState.user.value?.id) clearSoftUnread()
         // Skip update if the message was already processed
         val isProcessed = processedMessageIds[message.id] == true
         if (isProcessed) {
@@ -1030,6 +1036,14 @@ internal class ChannelStateLogic(
     }
 
     /**
+     * Clears the current user's whole-channel unread mark, as the server does when the user acts in the channel.
+     */
+    fun clearSoftUnread() {
+        val read = mutableState.read.value
+        if (read?.softUnread == true) mutableState.upsertReads(listOf(read.copy(softUnread = false)))
+    }
+
+    /**
      * Increments the unread count, creating a read for a locally tracked channel that has none yet.
      * Upserted directly, bypassing the [updateReads] merge, which is for server data. The clock only
      * moves forward, so an out of order event cannot regress it.
@@ -1039,6 +1053,7 @@ internal class ChannelStateLogic(
             currentRead.copy(
                 lastReceivedEventDate = maxOf(currentRead.lastReceivedEventDate, eventReceivedDate),
                 unreadMessages = currentRead.unreadMessages.inc(),
+                softUnread = false,
             )
         } else if (isReadTrackedLocally) {
             clientState.user.value?.let { user ->

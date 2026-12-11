@@ -62,8 +62,11 @@
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Bloquear usuario"</string>
   <string name="stream_compose_cancel">"Cancelar"</string>
+  <string name="stream_compose_channel_item_marked_unread">"marcado como no leído"</string>
   <string name="stream_compose_channel_item_muted">"silenciado"</string>
   <string name="stream_compose_channel_item_pinned">"fijado"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"Error al marcar el chat como leído."</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"Error al marcar el chat como no leído."</string>
   <string name="stream_compose_message_composer_mention_suggestion_channel_subtitle">"Notificar a todos en esta conversación"</string>
   <string name="stream_compose_message_composer_mention_suggestion_here_subtitle">"Notificar a todos los miembros conectados en esta conversación"</string>
   <string name="stream_compose_message_composer_mention_suggestion_role_subtitle">"Notificar a todos los miembros %1$s"</string>
@@ -293,6 +296,8 @@
   <string name="stream_compose_selected_channel_menu_leave_group">"Salir del grupo"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">"¿Quieres salir del grupo %1$s?"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">"Salir del grupo"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"Marcar como leído"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"Marcar como no leído"</string>
   <string name="stream_compose_selected_channel_menu_mute_user">"Silenciar usuario"</string>
   <string name="stream_compose_selected_channel_menu_pin_chat">"Fijar chat"</string>
   <string name="stream_compose_selected_channel_menu_pin_group">"Fijar grupo"</string>
@@ -476,4 +481,10 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"El mensaje citado se eliminó"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"Quitar cita"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"Mensaje programado guardado"</string>
+  <string name="stream_compose_voice_transcript_title">"Transcripción"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"No se detectó voz"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"Transcripción no disponible"</string>
+  <string name="stream_compose_voice_transcript_view_full">"Ver transcripción completa"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"Transcribiendo…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"Transcribir"</string>
 </resources>

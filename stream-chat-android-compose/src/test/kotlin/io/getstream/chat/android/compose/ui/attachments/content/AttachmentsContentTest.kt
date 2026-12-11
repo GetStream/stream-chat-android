@@ -16,12 +16,19 @@
 
 package io.getstream.chat.android.compose.ui.attachments.content
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import app.cash.paparazzi.Paparazzi
 import com.android.ide.common.rendering.api.SessionParams
 import io.getstream.chat.android.compose.ui.PIXEL_2_HDPI
 import io.getstream.chat.android.compose.ui.PaparazziComposeTest
 import io.getstream.chat.android.compose.ui.components.messages.GiphyMessageContent
+import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
+import io.getstream.chat.android.previewdata.PreviewAttachmentData
+import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import org.junit.Rule
 import org.junit.Test
 
@@ -144,6 +151,39 @@ internal class AttachmentsContentTest : PaparazziComposeTest {
     fun `audio record attachment content`() {
         snapshotWithDarkMode {
             AudioRecordAttachmentContentItemPlayback()
+        }
+    }
+
+    @Test
+    fun `audio record transcripts`() {
+        snapshotWithDarkMode {
+            AudioRecordAttachmentContentItemTranscripts()
+        }
+    }
+
+    @Test
+    fun `audio record transcribing`() {
+        snapshotWithDarkMode {
+            val recording = PreviewAttachmentData.attachmentAudioRecording1.copy(
+                assetUrl = "https://example.com/recording.aac",
+                voiceTranscript = VoiceTranscript(status = VoiceTranscriptStatus.PENDING),
+            )
+            val playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl)
+            Column(verticalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs)) {
+                AudioRecordAttachmentContentItem(
+                    attachment = recording.copy(voiceTranscript = null),
+                    playerState = playerState,
+                    onTranscribe = {},
+                )
+                AudioRecordAttachmentContentItem(attachment = recording, playerState = playerState, isMine = true)
+            }
+        }
+    }
+
+    @Test
+    fun `audio record long transcript`() {
+        snapshotWithDarkMode {
+            AudioRecordAttachmentContentItemLongTranscript()
         }
     }
 

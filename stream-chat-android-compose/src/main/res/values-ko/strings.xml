@@ -62,8 +62,11 @@
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"사용자 차단"</string>
   <string name="stream_compose_cancel">"취소"</string>
+  <string name="stream_compose_channel_item_marked_unread">"읽지 않음으로 표시됨"</string>
   <string name="stream_compose_channel_item_muted">"음소거됨"</string>
   <string name="stream_compose_channel_item_pinned">"고정됨"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"채팅을 읽은 상태로 표시하지 못했습니다."</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"채팅을 읽지 않음으로 표시하지 못했습니다."</string>
   <string name="stream_compose_message_composer_mention_suggestion_channel_subtitle">"이 대화의 모든 사람에게 알립니다"</string>
   <string name="stream_compose_message_composer_mention_suggestion_here_subtitle">"이 대화의 모든 온라인 멤버에게 알립니다"</string>
   <string name="stream_compose_message_composer_mention_suggestion_role_subtitle">"모든 %1$s 멤버에게 알립니다"</string>
@@ -329,6 +332,8 @@
   <string name="stream_compose_selected_channel_menu_leave_group">"그룹 나가기"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">"%1$s 그룹을 나가시겠습니까?"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">"그룹 나가기"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"읽은 상태로 표시"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"읽지 않음으로 표시"</string>
   <string name="stream_compose_selected_channel_menu_mute_user">"사용자 음소거"</string>
   <string name="stream_compose_selected_channel_menu_pin_chat">"채팅 고정"</string>
   <string name="stream_compose_selected_channel_menu_pin_group">"그룹 고정"</string>
@@ -457,4 +462,10 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"인용한 메시지가 삭제되었습니다"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"인용 삭제"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"예약 메시지를 저장했습니다"</string>
+  <string name="stream_compose_voice_transcript_title">"텍스트 변환"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"음성이 감지되지 않았습니다"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"텍스트 변환을 사용할 수 없음"</string>
+  <string name="stream_compose_voice_transcript_view_full">"전체 텍스트 변환 보기"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"텍스트 변환 중…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"텍스트로 변환"</string>
 </resources>

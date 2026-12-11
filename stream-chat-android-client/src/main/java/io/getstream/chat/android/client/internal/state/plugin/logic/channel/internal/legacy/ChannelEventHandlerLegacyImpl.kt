@@ -173,8 +173,14 @@ internal class ChannelEventHandlerLegacyImpl(
 
             is NotificationThreadMessageNewEvent -> upsertMessage(event.message)
             // Reaction events
-            is ReactionNewEvent -> upsertMessage(event.message)
-            is ReactionUpdateEvent -> upsertMessage(event.message)
+            is ReactionNewEvent -> {
+                if (event.user.id == getCurrentUserId()) stateLogic.clearSoftUnread()
+                upsertMessage(event.message)
+            }
+            is ReactionUpdateEvent -> {
+                if (event.user.id == getCurrentUserId()) stateLogic.clearSoftUnread()
+                upsertMessage(event.message)
+            }
             is ReactionDeletedEvent -> upsertMessage(event.message)
             is MessageMarkAddedEvent -> addMark(event.mark)
             // Member events

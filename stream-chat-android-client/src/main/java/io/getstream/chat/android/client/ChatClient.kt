@@ -4385,6 +4385,26 @@ internal constructor(
     }
 
     /**
+     * Marks the whole channel as unread, without picking a message. The channel then has an unread mark with no
+     * unread count: [ChannelUserRead.softUnread] is true and [ChannelUserRead.unreadMessages] stays 0. Marking the
+     * channel read, sending a message or reacting in it clears the mark.
+     *
+     * Needs the soft unread feature on the app; without it, the request fails. It also fails when the user already
+     * has the most channels marked this way that the app allows. A channel that already has unread messages, or is
+     * already marked, does not change.
+     *
+     * @param channelType Type of the channel.
+     * @param channelId Id of the channel.
+     */
+    @CheckResult
+    public fun markUnread(
+        channelType: String,
+        channelId: String,
+    ): Call<Unit> {
+        return api.markUnread(channelType, channelId)
+    }
+
+    /**
      * Marks the specified channel as unread.
      *
      * @param channelType Type of the channel.
@@ -4889,12 +4909,22 @@ internal constructor(
      * automatically ([Config.voiceTranscription] off), but fails when voice transcription is not enabled for the app,
      * or when the message is not a regular message or reply with a voice recording.
      *
+     * The recordings without a transcript show as pending in the local state as soon as the request starts, ahead of
+     * the server's `message.updated`, and go back to no transcript if the request fails.
+     *
      * @param messageId The ID of the message whose voice recordings to transcribe.
      * @return The message with its transcripts as the request left them: existing ones, or pending for the recordings
      * it queued.
      */
     @CheckResult
-    public fun transcribeMessage(messageId: String): Call<Message> = api.transcribeMessage(messageId)
+    public fun transcribeMessage(messageId: String): Call<Message> =
+        api.transcribeMessage(messageId)
+            .doOnStart(userScope) {
+                plugins.forEach { it.onTranscribeMessageRequest(messageId) }
+            }
+            .doOnResult(userScope) { result ->
+                plugins.forEach { it.onTranscribeMessageResult(messageId, result) }
+            }
 
     /**
      * Enriches the given URL with Open Graph data.

@@ -39,6 +39,8 @@
     <string name="stream_compose_channel_list_action_error_unmute_channel">Error unmuting channel.</string>
     <string name="stream_compose_channel_list_action_error_pin_channel">Error pinning channel.</string>
     <string name="stream_compose_channel_list_action_error_unpin_channel">Error unpinning channel.</string>
+    <string name="stream_compose_channel_list_action_error_mark_channel_unread">Error marking channel as unread.</string>
+    <string name="stream_compose_channel_list_action_error_mark_channel_read">Error marking channel as read.</string>
     <string name="stream_compose_channel_list_action_error_archive_channel">Error archiving channel.</string>
     <string name="stream_compose_channel_list_action_error_unarchive_channel">Error unarchiving channel.</string>
     <string name="stream_compose_channel_list_action_error_delete_channel">Error deleting channel.</string>
@@ -62,6 +64,8 @@
     <string name="stream_compose_selected_channel_menu_unpin_chat">Unpin Chat</string>
     <string name="stream_compose_selected_channel_menu_pin_group">Pin Group</string>
     <string name="stream_compose_selected_channel_menu_unpin_group">Unpin Group</string>
+    <string name="stream_compose_selected_channel_menu_mark_as_unread">Mark as Unread</string>
+    <string name="stream_compose_selected_channel_menu_mark_as_read">Mark as Read</string>
     <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">Leave group</string>
     <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">Do you want to leave the %1$s group?</string>
     <string name="stream_compose_selected_channel_menu_mute_user">Mute User</string>
@@ -230,6 +234,12 @@
 
     <!-- Message Preview -->
     <string name="stream_compose_audio_recording_preview">Voice message</string>
+    <string name="stream_compose_voice_transcript_title">Transcript</string>
+    <string name="stream_compose_voice_transcript_no_speech">No speech detected</string>
+    <string name="stream_compose_voice_transcript_unavailable">Transcript unavailable</string>
+    <string name="stream_compose_voice_transcript_view_full">View full transcript</string>
+    <string name="stream_compose_voice_transcript_transcribing">Transcribing…</string>
+    <string name="stream_compose_voice_transcript_transcribe">Transcribe</string>
     <string name="stream_compose_photo_preview">Photo</string>
     <string name="stream_compose_video_preview">Video</string>
     <string name="stream_compose_file_preview">File</string>
@@ -349,6 +359,7 @@
     <string name="stream_compose_channel_item_options">Open conversation options</string>
     <string name="stream_compose_channel_item_muted">muted</string>
     <string name="stream_compose_channel_item_pinned">pinned</string>
+    <string name="stream_compose_channel_item_marked_unread">marked as unread</string>
     <plurals name="stream_compose_channel_item_unread">
         <item quantity="one">%d unread message</item>
         <item quantity="other">%d unread messages</item>

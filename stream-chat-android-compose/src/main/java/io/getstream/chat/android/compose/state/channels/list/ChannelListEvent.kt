@@ -48,6 +48,8 @@ internal enum class ChannelListAction(@get:StringRes val errorMessageResId: Int)
     UnmuteChannel(R.string.stream_compose_channel_list_action_error_unmute_channel),
     PinChannel(R.string.stream_compose_channel_list_action_error_pin_channel),
     UnpinChannel(R.string.stream_compose_channel_list_action_error_unpin_channel),
+    MarkChannelUnread(R.string.stream_compose_channel_list_action_error_mark_channel_unread),
+    MarkChannelRead(R.string.stream_compose_channel_list_action_error_mark_channel_read),
     ArchiveChannel(R.string.stream_compose_channel_list_action_error_archive_channel),
     UnarchiveChannel(R.string.stream_compose_channel_list_action_error_unarchive_channel),
     DeleteChannel(R.string.stream_compose_channel_list_action_error_delete_channel),

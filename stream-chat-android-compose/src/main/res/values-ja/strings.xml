@@ -62,8 +62,11 @@
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"ユーザーをブロック"</string>
   <string name="stream_compose_cancel">"キャンセル"</string>
+  <string name="stream_compose_channel_item_marked_unread">"未読マーク付き"</string>
   <string name="stream_compose_channel_item_muted">"ミュート中"</string>
   <string name="stream_compose_channel_item_pinned">"ピン留め中"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"チャットを既読にできませんでした。"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"チャットを未読にできませんでした。"</string>
   <string name="stream_compose_message_composer_mention_suggestion_channel_subtitle">"この会話の全員に通知します"</string>
   <string name="stream_compose_message_composer_mention_suggestion_here_subtitle">"この会話のオンラインメンバー全員に通知します"</string>
   <string name="stream_compose_message_composer_mention_suggestion_role_subtitle">"%1$s メンバー全員に通知します"</string>
@@ -329,6 +332,8 @@
   <string name="stream_compose_selected_channel_menu_leave_group">"グループを離れる"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">"%1$sグループを離れますか？"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">"グループを離れる"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"既読にする"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"未読にする"</string>
   <string name="stream_compose_selected_channel_menu_mute_user">"ユーザーをミュート"</string>
   <string name="stream_compose_selected_channel_menu_pin_chat">"チャットをピン留め"</string>
   <string name="stream_compose_selected_channel_menu_pin_group">"グループをピン留め"</string>
@@ -457,4 +462,10 @@
   <string name="stream_compose_scheduled_message_edit_quote_deleted">"引用したメッセージは削除されました"</string>
   <string name="stream_compose_scheduled_message_edit_remove_quote">"引用を削除"</string>
   <string name="stream_compose_scheduled_message_edit_saved">"予約メッセージを保存しました"</string>
+  <string name="stream_compose_voice_transcript_title">"文字起こし"</string>
+  <string name="stream_compose_voice_transcript_no_speech">"音声が検出されませんでした"</string>
+  <string name="stream_compose_voice_transcript_unavailable">"文字起こしを利用できません"</string>
+  <string name="stream_compose_voice_transcript_view_full">"文字起こしをすべて表示"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"文字起こし中…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"文字起こし"</string>
 </resources>

@@ -887,6 +887,31 @@ internal class ChannelClientTest {
     }
 
     @Test
+    fun `markUnread for the whole channel should return success when ChatClient returns success`() = runTest {
+        // given
+        val successCall = RetroSuccess(Unit).toRetrofitCall()
+        whenever(chatClient.markUnread(any(), any())).thenReturn(successCall)
+        // when
+        val result = channelClient.markUnread().await()
+        // then
+        verifySuccess(result, Unit)
+        verify(chatClient).markUnread(channelType, channelId)
+    }
+
+    @Test
+    fun `markUnread for the whole channel should return error when ChatClient returns error`() = runTest {
+        // given
+        val errorCode = positiveRandomInt()
+        val errorCall = RetroError<Unit>(errorCode).toRetrofitCall()
+        whenever(chatClient.markUnread(any(), any())).thenReturn(errorCall)
+        // when
+        val result = channelClient.markUnread().await()
+        // then
+        verifyNetworkError(result, errorCode)
+        verify(chatClient).markUnread(channelType, channelId)
+    }
+
+    @Test
     fun `markUnread from message should return success when ChatClient returns success`() = runTest {
         // given
         val messageId = randomString()

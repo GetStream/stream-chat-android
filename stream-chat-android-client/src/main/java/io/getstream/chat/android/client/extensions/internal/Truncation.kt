@@ -45,16 +45,19 @@ internal fun Message.survivesTruncationAt(truncatedAt: Date): Boolean = createdA
 
 /**
  * The read after a truncation at [truncatedAt], recalculated as the backend does: the unread count is capped at the
- * [remainingMessageIds], and the last read message is cleared unless it was read after the truncation and still
- * exists. With the remaining messages unknown (null), only a read from before the truncation loses its last read
- * message.
+ * [remainingMessageIds], the whole-channel unread mark is cleared, and the last read message is cleared unless it was
+ * read after the truncation and still exists. With the remaining messages unknown (null), only a read from before the
+ * truncation loses its last read message.
  */
 internal fun ChannelUserRead.afterTruncationAt(truncatedAt: Date, remainingMessageIds: Set<String>?): ChannelUserRead {
     val readAfterTruncation = lastRead.after(truncatedAt)
-    if (remainingMessageIds == null) return if (readAfterTruncation) this else copy(lastReadMessageId = null)
+    if (remainingMessageIds == null) {
+        return copy(lastReadMessageId = lastReadMessageId.takeIf { readAfterTruncation }, softUnread = false)
+    }
     return copy(
         unreadMessages = minOf(unreadMessages, remainingMessageIds.size),
         lastReadMessageId = lastReadMessageId.takeIf { readAfterTruncation && it in remainingMessageIds },
+        softUnread = false,
     )
 }
 

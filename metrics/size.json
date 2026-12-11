@@ -1,19 +1,19 @@
 {
   "debug": {
-    "stream-chat-android-client": 8820,
-    "stream-chat-android-ui-components": 15336,
-    "stream-chat-android-compose": 18112,
+    "stream-chat-android-client": 8880,
+    "stream-chat-android-ui-components": 15408,
+    "stream-chat-android-compose": 18220,
     "stream-chat-android-ai-compose": 3128,
-    "stream-chat-android-ai-ondevice": 2116,
+    "stream-chat-android-ai-ondevice": 2148,
     "stream-chat-android-ai-a2ui": 368,
     "stream-chat-android-ai-openui": 1176
   },
   "release": {
-    "stream-chat-android-client": 6680,
-    "stream-chat-android-ui-components": 12168,
-    "stream-chat-android-compose": 14160,
+    "stream-chat-android-client": 6732,
+    "stream-chat-android-ui-components": 12220,
+    "stream-chat-android-compose": 14248,
     "stream-chat-android-ai-compose": 2352,
-    "stream-chat-android-ai-ondevice": 1708,
+    "stream-chat-android-ai-ondevice": 1748,
     "stream-chat-android-ai-a2ui": 284,
     "stream-chat-android-ai-openui": 836
   }

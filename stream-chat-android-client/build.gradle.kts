@@ -77,6 +77,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.media3.exoplayer)
+    constraints {
+        implementation(libs.guava) {
+            because("Media3 asks for a Guava affected by GHSA-xxph-c9ww-hj94")
+        }
+    }
     implementation(libs.androidx.work)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)

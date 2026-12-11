@@ -102,6 +102,7 @@ import io.getstream.chat.android.compose.ui.components.channels.ChannelOptions
 import io.getstream.chat.android.compose.ui.components.channels.DraftPreviewContent
 import io.getstream.chat.android.compose.ui.components.channels.MessagePreviewContent
 import io.getstream.chat.android.compose.ui.components.channels.MessageReadStatusIcon
+import io.getstream.chat.android.compose.ui.components.channels.SoftUnreadIndicator
 import io.getstream.chat.android.compose.ui.components.channels.UnreadCountIndicator
 import io.getstream.chat.android.compose.ui.components.common.CommandChip
 import io.getstream.chat.android.compose.ui.components.common.ContextualMenuItem
@@ -478,6 +479,17 @@ public interface ChatComponentFactory {
             unreadCount = params.unreadCount,
             modifier = params.modifier,
         )
+    }
+
+    /**
+     * The default indicator in the channel item for a channel that the user marked as unread as a whole, without
+     * picking a message. It shows instead of [ChannelItemUnreadCountIndicator], as such a channel has no unread count.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun ChannelItemSoftUnreadIndicator(params: ChannelItemSoftUnreadIndicatorParams) {
+        SoftUnreadIndicator(modifier = params.modifier)
     }
 
     /**
@@ -2797,6 +2809,40 @@ public interface ChatComponentFactory {
             isMine = params.isMine,
             message = params.message,
             viewModelFactory = viewModelFactory,
+        )
+    }
+
+    /**
+     * Factory method for creating the transcript of a voice recording, shown under its player in
+     * [AudioRecordAttachmentContent]: its text, no speech detected, unavailable, or transcribing. Without a transcript,
+     * it is called only when the current user can request one, to show the link that does. The player keeps only a
+     * sliver of bottom padding whenever this is called, so an override that shows nothing leaves it tighter at the
+     * bottom.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun VoiceTranscriptContent(params: VoiceTranscriptContentParams) {
+        io.getstream.chat.android.compose.ui.attachments.content.VoiceTranscriptContent(
+            transcript = params.transcript,
+            isMine = params.isMine,
+            onViewFullTranscript = params.onViewFullTranscript,
+            modifier = params.modifier,
+            onTranscribe = params.onTranscribe,
+        )
+    }
+
+    /**
+     * Factory method for creating the sheet with the full text of a voice recording transcript, opened from
+     * [VoiceTranscriptContent] when the transcript is too long to show in full.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun FullTranscriptSheet(params: FullTranscriptSheetParams) {
+        io.getstream.chat.android.compose.ui.attachments.content.FullTranscriptSheet(
+            text = params.text,
+            onDismiss = params.onDismiss,
         )
     }
 

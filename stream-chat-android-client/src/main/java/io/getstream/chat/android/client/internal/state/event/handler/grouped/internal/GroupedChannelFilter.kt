@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.state.event.handler.grouped.internal
 
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
 import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
 import io.getstream.chat.android.core.utils.date.max
@@ -54,10 +55,10 @@ private val Channel.touchedAt: Date?
 
 /**
  * Whether the channel counts towards a grouped unread badge for [userId]: it is not hidden or disabled and has unread
- * messages, as the backend counts it.
+ * messages or a whole-channel unread mark, as the backend counts it.
  */
 internal fun Channel.isUnreadInGroupFor(userId: String): Boolean =
-    hidden != true && !disabled && currentUserUnreadCount(userId) > 0
+    hidden != true && !disabled && (currentUserUnreadCount(userId) > 0 || currentUserSoftUnread(userId))
 
 private val queryTimestampDescSort = QuerySortByField.descByName<Channel>(QUERY_TIMESTAMP_FIELD_NAME)
 
