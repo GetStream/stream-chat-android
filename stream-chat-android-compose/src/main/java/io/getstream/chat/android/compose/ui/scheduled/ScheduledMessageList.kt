@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
@@ -304,22 +305,11 @@ private fun ScheduledMessageListSheets(
         )
     }
     state.itemOf(sheets.rescheduledId)?.let { item ->
-        val scheduledMessage = item.scheduledMessage
-        val scheduleState = scheduleMessageState(viewModel.channelConfig(scheduledMessage.cid))
-        ChatTheme.componentFactory.ScheduleMessageTimeSheet(
-            params = ScheduleMessageTimeSheetParams(
-                message = scheduledMessage.message,
-                channelName = item.channelName(currentUser),
-                initialDate = remember(scheduledMessage.id) { rescheduleInitialDate(scheduledMessage, scheduleState) },
-                state = scheduleState,
-                error = null,
-                onConfirm = { date ->
-                    sheets.rescheduledId = null
-                    viewModel.reschedule(scheduledMessage.id, date)
-                },
-                onDismiss = { sheets.rescheduledId = null },
-                scheduledAt = scheduledMessage.scheduledAt,
-            ),
+        RescheduleSheet(
+            item = item,
+            currentUser = currentUser,
+            viewModel = viewModel,
+            onDismiss = { sheets.rescheduledId = null },
         )
     }
     state.itemOf(sheets.deletedId)?.let { item ->
@@ -331,6 +321,43 @@ private fun ScheduledMessageListSheets(
                     viewModel.delete(item.scheduledMessage.id)
                 },
                 onDismiss = { sheets.deletedId = null },
+            ),
+        )
+    }
+}
+
+/**
+ * The sheet that reschedules the scheduled message of [item], open once the config of its channel is read.
+ */
+@Composable
+private fun RescheduleSheet(
+    item: ScheduledMessageItemState,
+    currentUser: User?,
+    viewModel: ScheduledMessageListViewModel,
+    onDismiss: () -> Unit,
+) {
+    val scheduledMessage = item.scheduledMessage
+    // Opens once the config is read, so the sheet starts at a date its lead times allow.
+    val loaded by produceState<LoadedChannelConfig?>(initialValue = null, scheduledMessage.cid) {
+        value = LoadedChannelConfig(viewModel.channelConfig(scheduledMessage.cid))
+    }
+    loaded?.let { (config) ->
+        val scheduleState = scheduleMessageState(config)
+        ChatTheme.componentFactory.ScheduleMessageTimeSheet(
+            params = ScheduleMessageTimeSheetParams(
+                message = scheduledMessage.message,
+                channelName = item.channelName(currentUser),
+                initialDate = remember(scheduledMessage.id) {
+                    rescheduleInitialDate(scheduledMessage, scheduleState)
+                },
+                state = scheduleState,
+                error = null,
+                onConfirm = { date ->
+                    onDismiss()
+                    viewModel.reschedule(scheduledMessage.id, date)
+                },
+                onDismiss = onDismiss,
+                scheduledAt = scheduledMessage.scheduledAt,
             ),
         )
     }
@@ -548,6 +575,9 @@ private fun scheduleMessageState(config: Config?): ScheduleMessageState {
         maxLeadTimeSeconds = config?.scheduledMessagesMaxLeadTimeSeconds ?: defaults.maxLeadTimeSeconds,
     )
 }
+
+/** The config of a channel once read, null when the device does not know it. */
+private data class LoadedChannelConfig(val config: Config?)
 
 private fun ScheduledMessageListState.itemOf(id: String?): ScheduledMessageItemState? =
     id?.let { items.find { item -> item.scheduledMessage.id == it } }
