@@ -2813,6 +2813,38 @@ public interface ChatComponentFactory {
     }
 
     /**
+     * Factory method for creating the transcript of a voice recording, shown under its player in
+     * [AudioRecordAttachmentContent]. Called only for a transcript with a result: its text, no speech detected, or
+     * unavailable. The player keeps only a sliver of bottom padding above it, so an override that shows nothing leaves
+     * the player tighter at the bottom than one without a transcript.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun VoiceTranscriptContent(params: VoiceTranscriptContentParams) {
+        io.getstream.chat.android.compose.ui.attachments.content.VoiceTranscriptContent(
+            transcript = params.transcript,
+            isMine = params.isMine,
+            onViewFullTranscript = params.onViewFullTranscript,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
+     * Factory method for creating the sheet with the full text of a voice recording transcript, opened from
+     * [VoiceTranscriptContent] when the transcript is too long to show in full.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun FullTranscriptSheet(params: FullTranscriptSheetParams) {
+        io.getstream.chat.android.compose.ui.attachments.content.FullTranscriptSheet(
+            text = params.text,
+            onDismiss = params.onDismiss,
+        )
+    }
+
+    /**
      * Factory method for creating the content of file attachments in a message.
      *
      * @param params Parameters for this component.

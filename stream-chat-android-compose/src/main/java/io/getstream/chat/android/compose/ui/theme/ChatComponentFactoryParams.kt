@@ -71,6 +71,7 @@ import io.getstream.chat.android.models.Option
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.Thread
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.ui.common.feature.channel.info.ChannelInfoMemberViewEvent
 import io.getstream.chat.android.ui.common.feature.channel.info.ChannelInfoViewAction
@@ -2597,6 +2598,34 @@ public data class AudioAttachmentItemParams(
     val isMine: Boolean,
     val modifier: Modifier = Modifier,
     val message: Message? = null,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.VoiceTranscriptContent].
+ *
+ * @param attachment The voice recording the transcript belongs to.
+ * @param transcript The transcript of the recording.
+ * @param isMine Whether the message is sent by the current user or not.
+ * @param onViewFullTranscript Opens [ChatComponentFactory.FullTranscriptSheet] with the given text.
+ * @param modifier Modifier for styling.
+ */
+public data class VoiceTranscriptContentParams(
+    val attachment: Attachment,
+    val transcript: VoiceTranscript,
+    val isMine: Boolean,
+    val onViewFullTranscript: (String) -> Unit,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.FullTranscriptSheet].
+ *
+ * @param text The full transcript text.
+ * @param onDismiss Called when the sheet is dismissed.
+ */
+public data class FullTranscriptSheetParams(
+    val text: String,
+    val onDismiss: () -> Unit,
 )
 
 /**
