@@ -64,6 +64,7 @@ import io.getstream.chat.android.client.api2.model.dto.NotificationMessageNewEve
 import io.getstream.chat.android.client.api2.model.dto.NotificationMutesUpdatedEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationReminderDueEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationRemovedFromChannelEventDto
+import io.getstream.chat.android.client.api2.model.dto.NotificationSoftUnreadClearedEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationThreadMessageNewEventDto
 import io.getstream.chat.android.client.api2.model.dto.PollClosedEventDto
 import io.getstream.chat.android.client.api2.model.dto.PollDeletedEventDto
@@ -132,6 +133,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -574,6 +576,19 @@ internal object EventMappingTestArguments {
         unread_messages = UNREAD_MESSAGES,
         total_unread_count = TOTAL_UNREAD_COUNT,
         unread_channels = UNREAD_CHANNELS,
+        grouped_unread_channels = GROUPED_UNREAD_CHANNELS,
+    )
+
+    private val notificationSoftUnreadClearedDto = NotificationSoftUnreadClearedEventDto(
+        type = EventType.NOTIFICATION_SOFT_UNREAD_CLEARED,
+        created_at = EXACT_DATE,
+        user = USER,
+        cid = CID,
+        channel_type = CHANNEL_TYPE,
+        channel_id = CHANNEL_ID,
+        total_unread_count = TOTAL_UNREAD_COUNT,
+        unread_channels = UNREAD_CHANNELS,
+        unread_threads = UNREAD_THREADS,
         grouped_unread_channels = GROUPED_UNREAD_CHANNELS,
     )
 
@@ -1265,6 +1280,20 @@ internal object EventMappingTestArguments {
         groupedUnreadChannels = notificationMarkUnreadDto.grouped_unread_channels,
     )
 
+    private val notificationSoftUnreadCleared = NotificationSoftUnreadClearedEvent(
+        type = notificationSoftUnreadClearedDto.type,
+        createdAt = notificationSoftUnreadClearedDto.created_at.date,
+        rawCreatedAt = notificationSoftUnreadClearedDto.created_at.rawDate,
+        user = with(domainMapping) { notificationSoftUnreadClearedDto.user.toDomain() },
+        cid = CID,
+        channelType = CHANNEL_TYPE,
+        channelId = CHANNEL_ID,
+        totalUnreadCount = TOTAL_UNREAD_COUNT,
+        unreadChannels = UNREAD_CHANNELS,
+        unreadThreads = UNREAD_THREADS,
+        groupedUnreadChannels = GROUPED_UNREAD_CHANNELS,
+    )
+
     private val notificationMessageNew = NotificationMessageNewEvent(
         type = notificationMessageNewDto.type,
         createdAt = notificationMessageNewDto.created_at.date,
@@ -1641,6 +1670,7 @@ internal object EventMappingTestArguments {
         Arguments.of(notificationInvitedDto, notificationInvited),
         Arguments.of(notificationMarkReadDto, notificationMarkRead),
         Arguments.of(notificationMarkUnreadDto, notificationMarkUnread),
+        Arguments.of(notificationSoftUnreadClearedDto, notificationSoftUnreadCleared),
         Arguments.of(notificationMessageNewDto, notificationMessageNew),
         Arguments.of(notificationThreadMessageNewDto, notificationThreadMessageNew),
         Arguments.of(notificationMutesUpdatedDto, notificationMutesUpdated),

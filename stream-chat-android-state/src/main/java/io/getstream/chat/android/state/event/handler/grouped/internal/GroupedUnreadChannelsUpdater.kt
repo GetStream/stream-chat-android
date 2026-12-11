@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.events.NotificationChannelTruncatedEvent
 import io.getstream.chat.android.client.events.NotificationMarkReadEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.GroupedChannels
 import io.getstream.chat.android.models.UserId
@@ -133,6 +134,8 @@ internal class GroupedUnreadChannelsUpdater(
         when (event) {
             is NotificationMarkReadEvent -> hadUnreadOverride[event.cid] = false
             is NotificationMarkUnreadEvent -> hadUnreadOverride[event.cid] = true
+            // No override, as for an own message: whether a message unread remains is not known here.
+            is NotificationSoftUnreadClearedEvent -> Unit
             is NewMessageEvent ->
                 if (event.user.id != currentUserId) hadUnreadOverride[event.cid] = true
             is NotificationMessageNewEvent -> hadUnreadOverride[event.cid] = true

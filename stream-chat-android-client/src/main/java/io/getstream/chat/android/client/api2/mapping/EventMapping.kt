@@ -64,6 +64,7 @@ import io.getstream.chat.android.client.api2.model.dto.NotificationMessageNewEve
 import io.getstream.chat.android.client.api2.model.dto.NotificationMutesUpdatedEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationReminderDueEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationRemovedFromChannelEventDto
+import io.getstream.chat.android.client.api2.model.dto.NotificationSoftUnreadClearedEventDto
 import io.getstream.chat.android.client.api2.model.dto.NotificationThreadMessageNewEventDto
 import io.getstream.chat.android.client.api2.model.dto.PollClosedEventDto
 import io.getstream.chat.android.client.api2.model.dto.PollDeletedEventDto
@@ -132,6 +133,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -207,6 +209,7 @@ internal class EventMapping(
             is NotificationInvitedEventDto -> toDomain()
             is NotificationMarkReadEventDto -> toDomain()
             is NotificationMarkUnreadEventDto -> toDomain()
+            is NotificationSoftUnreadClearedEventDto -> toDomain()
             is NotificationMessageNewEventDto -> toDomain()
             is NotificationThreadMessageNewEventDto -> toDomain()
             is NotificationMutesUpdatedEventDto -> toDomain()
@@ -677,6 +680,27 @@ internal class EventMapping(
             softUnread = soft_unread == true,
         )
     }
+
+    /**
+     * Transforms [NotificationSoftUnreadClearedEventDto] to [NotificationSoftUnreadClearedEvent].
+     */
+    private fun NotificationSoftUnreadClearedEventDto.toDomain(): NotificationSoftUnreadClearedEvent =
+        with(domainMapping) {
+            NotificationSoftUnreadClearedEvent(
+                type = type,
+                createdAt = created_at.date,
+                rawCreatedAt = created_at.rawDate,
+                user = user.toDomain(),
+                cid = cid,
+                channelType = channel_type,
+                channelId = channel_id,
+                // Apps with grouped unread counts get only the grouped counts.
+                totalUnreadCount = total_unread_count ?: 0,
+                unreadChannels = unread_channels ?: 0,
+                unreadThreads = unread_threads,
+                groupedUnreadChannels = grouped_unread_channels,
+            )
+        }
 
     /**
      * Transforms [MarkAllReadEventDto] to [MarkAllReadEvent].

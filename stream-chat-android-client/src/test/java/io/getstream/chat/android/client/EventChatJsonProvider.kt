@@ -353,6 +353,21 @@ internal fun createNotificationMarkUnreadEventStringJson() =
         """.trimIndent(),
     )
 
+internal fun createNotificationSoftUnreadClearedEventStringJson() =
+    createChatEventStringJson(
+        "notification.soft_unread_cleared",
+        """
+            "channel_type": "channelType",
+            "channel_id": "channelId",
+            "cid": "channelType:channelId",
+            "user": ${createUserJsonString()},
+            "unread_count": 4,
+            "total_unread_count": 4,
+            "unread_channels": 5,
+            "unread_threads": 1
+        """.trimIndent(),
+    )
+
 internal fun createNotificationMessageNewEventStringJson() =
     createChatEventStringJson(
         "notification.message_new",

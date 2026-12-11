@@ -60,6 +60,7 @@ public object EventType {
     public const val NOTIFICATION_CHANNEL_PARTIAL_UPDATED: String = "notification.channel_partial_updated"
     public const val NOTIFICATION_MARK_READ: String = "notification.mark_read"
     public const val NOTIFICATION_MARK_UNREAD: String = "notification.mark_unread"
+    public const val NOTIFICATION_SOFT_UNREAD_CLEARED: String = "notification.soft_unread_cleared"
     public const val NOTIFICATION_INVITED: String = "notification.invited"
     public const val NOTIFICATION_INVITE_ACCEPTED: String = "notification.invite_accepted"
     public const val NOTIFICATION_INVITE_REJECTED: String = "notification.invite_rejected"
