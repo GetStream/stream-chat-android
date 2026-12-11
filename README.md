@@ -72,7 +72,7 @@ This SDK has one low-level artifact you can build on:
   - [Sample app](/stream-chat-android-ui-components-sample)
   - [Documentation](https://getstream.io/chat/docs/sdk/android/ui/overview/)
 
-**For AI assistants**, the AI components (streaming replies, reasoning and tool-call steps, generative UI with A2UI and OpenUI, and an on-device model) live in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android).
+**For AI assistants**, the AI components (streaming replies, reasoning and tool-call steps, and generative UI with A2UI and OpenUI) live in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android).
 
 Learn more about the modules by visiting [the documentation](https://getstream.io/chat/docs/sdk/android/).
 
