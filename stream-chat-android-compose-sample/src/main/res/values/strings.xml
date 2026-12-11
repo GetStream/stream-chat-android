@@ -51,6 +51,8 @@
     <string name="custom_login_flag_channel_search_description">Search for channels instead of messages from the channel list header</string>
     <string name="custom_login_flag_member_name_search_label">Member name search</string>
     <string name="custom_login_flag_member_name_search_description">Also find channels by the name of a member when searching for channels</string>
+    <string name="custom_login_flag_unified_search_label">Unified search</string>
+    <string name="custom_login_flag_unified_search_description">Search people, channels and messages at once from the channel list</string>
     <string name="custom_login_flag_markdown_label">Markdown</string>
     <string name="custom_login_flag_markdown_description">Render message text as markdown</string>
     <string name="custom_login_flag_scheduled_messages_label">Scheduled messages</string>
@@ -150,4 +152,5 @@
 
     <!--  Scheduled messages  -->
     <string name="scheduled_messages_title">Scheduled messages</string>
+    <string name="unified_search_title">Search</string>
 </resources>
