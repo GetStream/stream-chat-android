@@ -1904,6 +1904,112 @@ public interface ChatComponentFactory {
     }
 
     /**
+     * The default row of a user in the unified search: the avatar, the name and the ID.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchUserItem(params: UnifiedSearchUserItemParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchUserItem(
+            user = params.user,
+            onClick = params.onClick,
+        )
+    }
+
+    /**
+     * The default row of a channel in the unified search: the avatar, the name and the member count.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchChannelItem(params: UnifiedSearchChannelItemParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchChannelItem(
+            channel = params.channel,
+            currentUser = params.currentUser,
+            onClick = params.onClick,
+        )
+    }
+
+    /**
+     * The default header of a section of the unified search: its title and, when the section has more results than
+     * it shows, a "See all" button.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchSectionHeader(params: UnifiedSearchSectionHeaderParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchSectionHeader(
+            entity = params.entity,
+            onSeeAllClick = params.onSeeAllClick,
+        )
+    }
+
+    /**
+     * The default content of a section of the unified search that failed, with a button to request it again.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchSectionErrorContent(params: UnifiedSearchSectionErrorContentParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchSectionErrorContent(
+            entity = params.entity,
+            onRetryClick = params.onRetryClick,
+        )
+    }
+
+    /**
+     * The default content of the unified search before anything is typed.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchEmptyContent(params: UnifiedSearchEmptyContentParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchEmptyContent(
+            isUserSearchEnabled = params.isUserSearchEnabled,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
+     * The default content of the unified search while the results load: placeholder rows under each section title.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchLoadingContent(params: UnifiedSearchLoadingContentParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchLoadingContent(
+            entities = params.entities,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
+     * The default content of the unified search when no section has results.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchNoResultsContent(params: UnifiedSearchNoResultsContentParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchNoResultsContent(
+            query = params.query,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
+     * The default content of the unified search when the whole search failed, with a button to search again.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchErrorContent(params: UnifiedSearchErrorContentParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchErrorContent(
+            onRetryClick = params.onRetryClick,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
      * The default "Save" button of the message composer, shown when editing a message.
      * Displays a checkmark icon in a filled circular button.
      *
