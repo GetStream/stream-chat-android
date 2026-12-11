@@ -29,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -37,8 +38,12 @@ import java.util.Date
 
 internal class DatabaseMessageRepositoryHardDeleteTest {
 
+    private val rows = mutableMapOf<String, MessageEntity>()
     private val messageDao: MessageDao = mock {
-        onBlocking { selectDeletes(any()) } doReturn emptyList()
+        onBlocking { insert(any<List<MessageEntity>>()) } doAnswer {
+            it.getArgument<List<MessageEntity>>(0).forEach { entity -> rows[entity.messageInnerEntity.id] = entity }
+        }
+        onBlocking { select(any<List<String>>()) } doAnswer { it.getArgument<List<String>>(0).mapNotNull(rows::get) }
     }
 
     @ParameterizedTest
