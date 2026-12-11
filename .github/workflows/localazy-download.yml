@@ -60,7 +60,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Apply the translation changes
         run: git apply "$RUNNER_TEMP/translations.patch"
-      - uses: tibdex/github-app-token@v1.7.0
+      - uses: tibdex/github-app-token@v2.1.0
         id: generate-token
         with:
           app_id: ${{ secrets.APP_ID_OBTAIN_TOKEN }}
