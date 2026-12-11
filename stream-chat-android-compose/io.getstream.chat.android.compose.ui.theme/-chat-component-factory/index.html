@@ -38,7 +38,7 @@
             </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
         </button>
         <div class="navigation-controls--break ui-kit_mobile-only"></div>
-        <div class="library-version" id="library-version">7.23.0
+        <div class="library-version" id="library-version">7.24.0
         </div>
         <div class="navigation-controls">
         <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
@@ -93,7 +93,7 @@
   <div class="breadcrumbs"><a href="../../index.html">stream-chat-android-compose</a><span class="delimiter">/</span><a href="../index.html">io.getstream.chat.android.compose.ui.theme</a><span class="delimiter">/</span><span class="current">ChatComponentFactory</span></div>
   <div class="cover ">
     <h1 class="cover"><span>Chat</span><wbr><span>Component</span><wbr><span><span>Factory</span></span></h1>
-    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">ChatComponentFactory</a></div><p class="paragraph">Factory for creating stateless components that are used by default throughout the Chat UI.</p><p class="paragraph">Example of a custom <a href="index.html">ChatComponentFactory</a> implementation that changes the default UI of the trailing content of the channel list header element:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">ChatTheme(<br>    componentFactory = object : ChatComponentFactory() {<br>        @Composable<br>        override fun RowScope.ChannelListHeaderTrailingContent(<br>            params: ChannelListHeaderTrailingContentParams,<br>        ) {<br>            IconButton(onClick = params.onHeaderActionClick) {<br>                Icon(<br>                    imageVector = Icons.Default.Add,<br>                    contentDescription = "Add",<br>                )<br>            }<br>        }<br>    }<br>) {<br>    // Your Chat screens<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph"><a href="index.html">ChatComponentFactory</a> can also be extended in a separate class and passed to the <a href="../-chat-theme/index.html">ChatTheme</a> as shown:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">class MyChatComponentFactory : ChatComponentFactory {<br>    @Composable<br>    override fun RowScope.ChannelListHeaderTrailingContent(<br>        params: ChannelListHeaderTrailingContentParams,<br>    ) {<br>        IconButton(onClick = params.onHeaderActionClick) {<br>            Icon(<br>                imageVector = Icons.Default.Add,<br>                contentDescription = "Add",<br>            )<br>        }<br>    }<br>}<br><br>ChatTheme(<br>    componentFactory = MyComponentFactory()<br>) {<br>    // Your Chat screens<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div></div>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">ChatComponentFactory</a></div><p class="paragraph">Factory for creating stateless components that are used by default throughout the Chat UI.</p><p class="paragraph">Example of a custom <a href="index.html">ChatComponentFactory</a> implementation that changes the default UI of the trailing content of the channel list header element:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">ChatTheme(<br>    componentFactory = object : ChatComponentFactory {<br>        @Composable<br>        override fun RowScope.ChannelListHeaderTrailingContent(<br>            params: ChannelListHeaderTrailingContentParams,<br>        ) {<br>            IconButton(onClick = params.onHeaderActionClick) {<br>                Icon(<br>                    imageVector = Icons.Default.Add,<br>                    contentDescription = "Add",<br>                )<br>            }<br>        }<br>    }<br>) {<br>    // Your Chat screens<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph"><a href="index.html">ChatComponentFactory</a> can also be implemented in a separate class and passed to the <a href="../-chat-theme/index.html">ChatTheme</a> as shown:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">class MyChatComponentFactory : ChatComponentFactory {<br>    @Composable<br>    override fun RowScope.ChannelListHeaderTrailingContent(<br>        params: ChannelListHeaderTrailingContentParams,<br>    ) {<br>        IconButton(onClick = params.onHeaderActionClick) {<br>            Icon(<br>                imageVector = Icons.Default.Add,<br>                contentDescription = "Add",<br>            )<br>        }<br>    }<br>}<br><br>ChatTheme(<br>    componentFactory = MyChatComponentFactory(),<br>) {<br>    // Your Chat screens<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div></div>
   </div>
   <div class="tabbedcontent">
     <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
@@ -655,6 +655,21 @@
               </div>
             </div>
           </div>
+<a data-name="-1832211412%2FFunctions%2F1083215311" anchor-label="ChannelItemSoftUnreadIndicator" id="-1832211412%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-channel-item-soft-unread-indicator.html"><span>Channel</span><wbr><span>Item</span><wbr><span>Soft</span><wbr><span>Unread</span><wbr><span><span>Indicator</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1832211412%2FFunctions%2F1083215311"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-channel-item-soft-unread-indicator.html"><span class="token function">ChannelItemSoftUnreadIndicator</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-channel-item-soft-unread-indicator-params/index.html">ChannelItemSoftUnreadIndicatorParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The default indicator in the channel item for a channel that the user marked as unread as a whole, without picking a message. It shows instead of <a href="-channel-item-unread-count-indicator.html">ChannelItemUnreadCountIndicator</a>, as such a channel has no unread count.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="-1540289534%2FFunctions%2F1083215311" anchor-label="ChannelItemTrailingContent" id="-1540289534%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
           <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
             <div class="main-subrow keyValue ">
@@ -1206,6 +1221,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-file-attachment-item.html"><span class="token function">FileAttachmentItem</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-file-attachment-item-params/index.html">FileAttachmentItemParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Factory method for creating a file attachment item.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1087236628%2FFunctions%2F1083215311" anchor-label="FullTranscriptSheet" id="-1087236628%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-full-transcript-sheet.html"><span>Full</span><wbr><span>Transcript</span><wbr><span><span>Sheet</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1087236628%2FFunctions%2F1083215311"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-full-transcript-sheet.html"><span class="token function">FullTranscriptSheet</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-full-transcript-sheet-params/index.html">FullTranscriptSheetParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Factory method for creating the sheet with the full text of a voice recording transcript, opened from <a href="-voice-transcript-content.html">VoiceTranscriptContent</a> when the transcript is too long to show in full.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -2215,6 +2245,21 @@
               </div>
             </div>
           </div>
+<a data-name="-86516324%2FFunctions%2F1083215311" anchor-label="MessageFooterPlayedMark" id="-86516324%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-message-footer-played-mark.html"><span>Message</span><wbr><span>Footer</span><wbr><span>Played</span><wbr><span><span>Mark</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-86516324%2FFunctions%2F1083215311"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-message-footer-played-mark.html"><span class="token function">MessageFooterPlayedMark</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-message-footer-played-mark-params/index.html">MessageFooterPlayedMarkParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The default played mark of the message footer, shown first in the footer of the current user's message once other members played it. It reads "Played" in a channel with two members, and "Played by" with the number of members otherwise, up to "99+".</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="-602304308%2FFunctions%2F1083215311" anchor-label="MessageFooterStatusIndicator" id="-602304308%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
           <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
             <div class="main-subrow keyValue ">
@@ -3216,6 +3261,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-user-avatar.html"><span class="token function">UserAvatar</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-user-avatar-params/index.html">UserAvatarParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The default user avatar content.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1577420340%2FFunctions%2F1083215311" anchor-label="VoiceTranscriptContent" id="-1577420340%2FFunctions%2F1083215311" data-filterable-set=":stream-chat-android-compose/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-compose/main" data-filterable-set=":stream-chat-android-compose/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-voice-transcript-content.html"><span>Voice</span><wbr><span>Transcript</span><wbr><span><span>Content</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1577420340%2FFunctions%2F1083215311"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-compose/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/Composable.html"><span class="token annotation builtin">Composable</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="-voice-transcript-content.html"><span class="token function">VoiceTranscriptContent</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">params<span class="token operator">: </span><a href="../-voice-transcript-content-params/index.html">VoiceTranscriptContentParams</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Factory method for creating the transcript of a voice recording, shown under its player in <a href="-audio-record-attachment-content.html">AudioRecordAttachmentContent</a>: its text, no speech detected, unavailable, or transcribing. Without a transcript, it is called only when the current user can request one, to show the link that does. The player keeps only a sliver of bottom padding whenever this is called, so an override that shows nothing leaves it tighter at the bottom.</p></div></div></div>
                 </div>
               </div>
             </div>
