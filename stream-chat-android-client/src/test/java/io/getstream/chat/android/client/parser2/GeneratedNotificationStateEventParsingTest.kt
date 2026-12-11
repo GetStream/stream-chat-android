@@ -20,11 +20,13 @@ import com.squareup.moshi.JsonDataException
 import io.getstream.chat.android.client.createNotificationChannelMutesUpdatedEventStringJson
 import io.getstream.chat.android.client.createNotificationMarkUnreadEventStringJson
 import io.getstream.chat.android.client.createNotificationMutesUpdatedEventStringJson
+import io.getstream.chat.android.client.createNotificationSoftUnreadClearedEventStringJson
 import io.getstream.chat.android.client.createNotificationThreadMessageNewEventStringJson
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import org.amshove.kluent.shouldBeEqualTo
 import org.junit.jupiter.api.Test
@@ -83,6 +85,22 @@ internal class GeneratedNotificationStateEventParsingTest {
         event.firstUnreadMessageId shouldBeEqualTo "09afcd85-9dbb-4da8-8d85-5a6b4268d755"
     }
 
+    @Test
+    fun `A soft unread clear for an app with grouped unread counts has only the grouped counts`() {
+        val json = parser.toJson(
+            parser.fromJson(createNotificationSoftUnreadClearedEventStringJson(), Map::class.java)
+                .minus(listOf("unread_count", "total_unread_count", "unread_channels"))
+                .plus("grouped_unread_channels" to mapOf("direct" to 2, "support" to 5)),
+        )
+
+        val event = parser.fromJson(json, ChatEvent::class.java) as NotificationSoftUnreadClearedEvent
+
+        event.groupedUnreadChannels shouldBeEqualTo mapOf("direct" to 2, "support" to 5)
+        event.totalUnreadCount shouldBeEqualTo 0
+        event.unreadChannels shouldBeEqualTo 0
+        event.unreadThreads shouldBeEqualTo 1
+    }
+
     private fun String.withNanosecondCreatedAt() =
         replaceFirst(""""created_at": "2020-06-29T06:14:28.000Z"""", """"created_at": "$NANOSECOND_CREATED_AT"""")
 
@@ -99,6 +117,10 @@ internal class GeneratedNotificationStateEventParsingTest {
         fun events(): List<Arguments> = listOf(
             Arguments.of(createNotificationThreadMessageNewEventStringJson(), NotificationThreadMessageNewEvent::class),
             Arguments.of(createNotificationMarkUnreadEventStringJson(), NotificationMarkUnreadEvent::class),
+            Arguments.of(
+                createNotificationSoftUnreadClearedEventStringJson(),
+                NotificationSoftUnreadClearedEvent::class,
+            ),
             Arguments.of(createNotificationMutesUpdatedEventStringJson(), NotificationMutesUpdatedEvent::class),
             Arguments.of(
                 createNotificationChannelMutesUpdatedEventStringJson(),
@@ -114,6 +136,7 @@ internal class GeneratedNotificationStateEventParsingTest {
             ).map { Arguments.of(createNotificationThreadMessageNewEventStringJson(), it) } +
                 listOf("cid", "user", "first_unread_message_id", "last_read_at", "unread_messages")
                     .map { Arguments.of(createNotificationMarkUnreadEventStringJson(), it) } +
+                listOf("cid", "user").map { Arguments.of(createNotificationSoftUnreadClearedEventStringJson(), it) } +
                 Arguments.of(createNotificationMutesUpdatedEventStringJson(), "me") +
                 Arguments.of(createNotificationChannelMutesUpdatedEventStringJson(), "me")
     }

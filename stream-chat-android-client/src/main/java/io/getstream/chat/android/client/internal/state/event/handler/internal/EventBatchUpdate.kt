@@ -79,8 +79,7 @@ internal class EventBatchUpdate private constructor(
     }
 
     /**
-     * Clears the current user's whole-channel unread mark on the stored channel [cid], as the server does when the
-     * user reacts in it.
+     * Clears the current user's whole-channel unread mark on the stored channel [cid].
      */
     fun clearSoftUnread(cid: String) {
         val channel = getCurrentChannel(cid) ?: return

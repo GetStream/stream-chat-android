@@ -53,6 +53,7 @@ import io.getstream.chat.android.network.models.NotificationMarkUnreadEvent
 import io.getstream.chat.android.network.models.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.network.models.NotificationNewMessageEvent
 import io.getstream.chat.android.network.models.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.network.models.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.network.models.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.network.models.PollClosedEvent
 import io.getstream.chat.android.network.models.PollDeletedEvent
@@ -154,6 +155,9 @@ internal fun generatedEventAdapters(moshi: Moshi): Map<String, JsonAdapter<WSEve
             mapOf("first_unread_message_id" to firstUnreadMessageId, "last_read_at" to lastReadAt)
         }
         mapOf("cid" to cid, "user" to user, "unread_messages" to unreadMessages) + messageMark
+    },
+    EventType.NOTIFICATION_SOFT_UNREAD_CLEARED to generatedEventAdapter<NotificationSoftUnreadClearedEvent>(moshi) {
+        mapOf("cid" to cid, "user" to user)
     },
     EventType.NOTIFICATION_MESSAGE_NEW to generatedEventAdapter<NotificationNewMessageEvent>(moshi) {
         mapOf("cid" to cid, "channel_type" to channelType, "channel_id" to channelId)

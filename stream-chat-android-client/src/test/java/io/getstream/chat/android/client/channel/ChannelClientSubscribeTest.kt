@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.EventType
 import io.getstream.chat.android.models.Message
@@ -107,5 +108,22 @@ internal class ChannelClientSubscribeTest {
         listener.onEvent(OTHER_CHANNEL_EVENT)
 
         result shouldBeEqualTo listOf(CHANNEL_EVENT)
+    }
+
+    @Test
+    fun `When subscribing to channel events Then a soft unread clear is delivered only for the given channel`() {
+        val event = randomNotificationSoftUnreadClearedEvent(cid = CID)
+        val otherEvent = randomNotificationSoftUnreadClearedEvent(cid = OTHER_CID)
+        channelClient.subscribe {
+            result.add(it)
+        }
+        val captor = argumentCaptor<ChatEventListener<ChatEvent>>()
+        verify(client).subscribe(captor.capture())
+        val listener = captor.firstValue
+
+        listener.onEvent(event)
+        listener.onEvent(otherEvent)
+
+        result shouldBeEqualTo listOf(event)
     }
 }

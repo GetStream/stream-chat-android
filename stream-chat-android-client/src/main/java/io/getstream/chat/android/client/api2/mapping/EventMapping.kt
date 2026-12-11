@@ -61,6 +61,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -132,6 +133,7 @@ import io.getstream.chat.android.network.models.NotificationMarkUnreadEvent as G
 import io.getstream.chat.android.network.models.NotificationMutesUpdatedEvent as GeneratedNotificationMutesUpdatedEvent
 import io.getstream.chat.android.network.models.NotificationNewMessageEvent as GeneratedNotificationNewMessageEvent
 import io.getstream.chat.android.network.models.NotificationRemovedFromChannelEvent as GeneratedNotificationRemovedFromChannelEvent
+import io.getstream.chat.android.network.models.NotificationSoftUnreadClearedEvent as GeneratedNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.network.models.NotificationThreadMessageNewEvent as GeneratedNotificationThreadMessageNewEvent
 import io.getstream.chat.android.network.models.PollClosedEvent as GeneratedPollClosedEvent
 import io.getstream.chat.android.network.models.PollDeletedEvent as GeneratedPollDeletedEvent
@@ -467,6 +469,7 @@ internal class EventMapping(
         is GeneratedNotificationChannelTruncatedEvent -> toDomain()
         is GeneratedNotificationThreadMessageNewEvent -> toDomain()
         is GeneratedNotificationMarkUnreadEvent -> toDomain()
+        is GeneratedNotificationSoftUnreadClearedEvent -> toDomain()
         is GeneratedNotificationMutesUpdatedEvent -> toDomain()
         is GeneratedNotificationChannelMutesUpdatedEvent -> toDomain()
         is GeneratedPollClosedEvent -> toDomain()
@@ -1050,6 +1053,29 @@ internal class EventMapping(
             softUnread = softUnread == true,
         )
     }
+
+    /**
+     * Transforms the generated [GeneratedNotificationSoftUnreadClearedEvent] to [NotificationSoftUnreadClearedEvent].
+     */
+    private fun GeneratedNotificationSoftUnreadClearedEvent.toDomain(): NotificationSoftUnreadClearedEvent =
+        with(domainMapping) {
+            val cid = requireNotNull(cid)
+            val (channelType, channelId) = cid.cidToTypeAndId()
+            NotificationSoftUnreadClearedEvent(
+                type = type,
+                createdAt = createdAt.date,
+                rawCreatedAt = createdAt.raw,
+                user = requireNotNull(user).toDomain(),
+                cid = cid,
+                channelType = channelType,
+                channelId = channelId,
+                // Apps with grouped unread counts get only the grouped counts.
+                totalUnreadCount = totalUnreadCount ?: 0,
+                unreadChannels = unreadChannels ?: 0,
+                unreadThreads = unreadThreads,
+                groupedUnreadChannels = groupedUnreadChannels,
+            )
+        }
 
     /**
      * Transforms the generated [GeneratedNotificationMutesUpdatedEvent] to [NotificationMutesUpdatedEvent].
