@@ -21,10 +21,6 @@
 ![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.57%20MB-lightgreen)
 ![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.93%20MB-lightgreen)
 ![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.90%20MB-lightgreen)
-![stream-chat-android-ai-compose](https://img.shields.io/badge/stream--chat--android--ai--compose-2.30%20MB-lightgreen)
-![stream-chat-android-ai-ondevice](https://img.shields.io/badge/stream--chat--android--ai--ondevice-1.71%20MB-lightgreen)
-![stream-chat-android-ai-a2ui](https://img.shields.io/badge/stream--chat--android--ai--a2ui-0.28%20MB-lightgreen)
-![stream-chat-android-ai-openui](https://img.shields.io/badge/stream--chat--android--ai--openui-0.82%20MB-lightgreen)
 
 </div>
 
@@ -76,13 +72,7 @@ This SDK has one low-level artifact you can build on:
   - [Sample app](/stream-chat-android-ui-components-sample)
   - [Documentation](https://getstream.io/chat/docs/sdk/android/ui/overview/)
 
-**For AI assistants** there are four separate artifacts. No other Chat SDK artifact depends on them:
-
-- [**AI Compose Components**](/stream-chat-android-ai-compose): Composables for AI replies: streaming text, reasoning and tool-call steps, tool approvals and a composer.
-  - [Sample app](/stream-chat-android-ai-compose-sample)
-- [**On-device model**](/stream-chat-android-ai-ondevice): A model on the device, such as Gemini Nano, to answer when your agent can't.
-- [**A2UI**](/stream-chat-android-ai-a2ui): Shows the generative UI agents write in [A2UI](https://a2ui.org) 1.0.
-- [**OpenUI**](/stream-chat-android-ai-openui): Parses and runs OpenUI Lang, the language models answer in to describe generative UI, writes the system prompt that teaches it, and shows the answers with native Compose components: text, Markdown, layout (tabs, accordions, carousels), tables, forms, buttons, lists, follow-ups, card blocks and charts. `OpenUIRenderer` shows them in the generative UI of AI Compose Components.
+**For AI assistants**, the AI components (streaming replies, reasoning and tool-call steps, generative UI with A2UI and OpenUI, and an on-device model) live in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android).
 
 Learn more about the modules by visiting [the documentation](https://getstream.io/chat/docs/sdk/android/).
 
