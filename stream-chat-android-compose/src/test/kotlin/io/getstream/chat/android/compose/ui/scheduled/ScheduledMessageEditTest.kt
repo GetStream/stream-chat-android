@@ -90,7 +90,8 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
     @Before
     fun setUp() {
         // A save copies the attachment files on the IO dispatcher before it calls the client. On the main looper,
-        // `waitForIdle` runs that work too, so a save is over when the action that started it returns.
+        // `waitForIdle` runs that work too, so a save has made its client call, if any, when the action that started
+        // it returns.
         DispatcherProvider.set(mainDispatcher = Dispatchers.Main, ioDispatcher = Dispatchers.Main)
         whenever(mockClientState.user) doReturn MutableStateFlow<User?>(User(id = "me"))
         whenever(mockClientState.connectionState) doReturn MutableStateFlow(ConnectionState.Connected)
