@@ -67,3 +67,74 @@ jobs:
       stream-repo-bucket: ${{ secrets.STREAM_REPO_BUCKET }}
       stream-repo-access-key-id: ${{ secrets.STREAM_REPO_ACCESS_KEY_ID }}
       stream-repo-secret-access-key: ${{ secrets.STREAM_REPO_SECRET_ACCESS_KEY }}
+
+  # A pilot: a CycloneDX SBOM of what the published modules ship, attached to the GitHub release. It runs once the
+  # release is out, and a failure here cannot hold it up.
+  sbom:
+    name: Generate the SBOM
+    needs: publish
+    continue-on-error: true
+    # Resolving needs no GitHub token, so it does not need the runner group that the upload needs.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      # The branch, not the dispatched commit: the release merged its version bump back into it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+      - name: Check out the release tag
+        id: release
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          tag="v$version"
+          # Taken from the branch, so that a tag cut before the script existed gets an SBOM too.
+          cp .github/sbom.init.gradle.kts "$RUNNER_TEMP/"
+          git fetch --no-tags --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          git checkout --detach "$tag"
+          {
+            echo "tag=$tag"
+            echo "file=${GITHUB_REPOSITORY#*/}-$version.cdx.json"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # The runtime classpaths of the published modules, as Gradle resolves them for the release.
+      - name: Generate the SBOM
+        env:
+          FILE: ${{ steps.release.outputs.file }}
+        run: |
+          ./gradlew cyclonedxBom --init-script "$RUNNER_TEMP/sbom.init.gradle.kts" --no-configuration-cache
+          mv build/reports/cyclonedx/bom.json "$FILE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ steps.release.outputs.file }}
+          retention-days: 1
+          if-no-files-found: error
+
+  attach-sbom:
+    name: Attach the SBOM to the release
+    needs: sbom
+    continue-on-error: true
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
+    runs-on:
+      group: github-public-amd64
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+      - name: Attach the SBOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sbom.outputs.tag }}
+        run: gh release upload "$TAG" ./*.cdx.json --repo "$GITHUB_REPOSITORY" --clobber
