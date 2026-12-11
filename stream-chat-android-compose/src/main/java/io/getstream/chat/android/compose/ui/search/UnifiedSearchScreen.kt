@@ -364,11 +364,32 @@ internal fun UnifiedSearchSectionList(
     actions: UnifiedSearchActions,
 ) {
     val section = state.section(entity)
-    if (section == null) {
-        // Nothing is loaded yet, for example after the process was restored.
-        Column { UnifiedSearchLoadingItems(entity = entity, count = PreviewItemCount) }
-        return
+    // The section is not loaded, or failed, for example when the search runs again after the process was restored.
+    when {
+        state.isFailed -> ChatTheme.componentFactory.UnifiedSearchErrorContent(
+            params = UnifiedSearchErrorContentParams(
+                onRetryClick = actions.onRetryClick,
+                modifier = Modifier.fillMaxSize(),
+            ),
+        )
+        section == null -> Column { UnifiedSearchLoadingItems(entity = entity, count = PreviewItemCount) }
+        section.error != null -> ChatTheme.componentFactory.UnifiedSearchSectionErrorContent(
+            params = UnifiedSearchSectionErrorContentParams(
+                entity = entity,
+                onRetryClick = { actions.onSectionRetryClick(entity) },
+            ),
+        )
+        else -> UnifiedSearchSectionResults(entity, section, currentUser, actions)
     }
+}
+
+@Composable
+private fun UnifiedSearchSectionResults(
+    entity: SearchAllEntity,
+    section: UnifiedSearchSection<*>,
+    currentUser: User?,
+    actions: UnifiedSearchActions,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize().testTag("Stream_UnifiedSearchSectionList")) {
         resultItems(entity, section.items, currentUser, actions)
         when {
@@ -376,8 +397,9 @@ internal fun UnifiedSearchSectionList(
                 UnifiedSearchLoadMoreError(onRetryClick = { actions.onLoadMore(entity) })
             }
             section.next != null -> item(key = "load-more") {
-                // The end of the list is shown: load the next page. A new page moves this row and asks again.
-                LaunchedEffect(section.items.size) { actions.onLoadMore(entity) }
+                // The end of the list is shown: load the next page. Each page has a new cursor, so this row asks
+                // again while it stays shown, also after a page that only had results already loaded.
+                LaunchedEffect(section.next) { actions.onLoadMore(entity) }
                 Column(modifier = Modifier.testTag("Stream_UnifiedSearchLoadingMore")) {
                     UnifiedSearchLoadingItems(entity = entity, count = 1)
                 }

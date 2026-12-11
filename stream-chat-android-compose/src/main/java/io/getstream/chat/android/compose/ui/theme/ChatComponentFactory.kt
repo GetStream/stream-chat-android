@@ -1904,7 +1904,7 @@ public interface ChatComponentFactory {
     }
 
     /**
-     * The default row of a user in the unified search: the avatar, the name and the ID.
+     * The default row of a user in the unified search: the avatar, the name, and the username or the ID.
      *
      * @param params Parameters for this component.
      */

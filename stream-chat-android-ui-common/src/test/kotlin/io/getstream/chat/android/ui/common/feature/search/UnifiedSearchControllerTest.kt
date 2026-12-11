@@ -347,6 +347,26 @@ internal class UnifiedSearchControllerTest {
     }
 
     @Test
+    fun `a next page whose request fails keeps the results and can be loaded again`() = runTest {
+        val fixture = Fixture()
+        val sut = fixture.get(backgroundScope)
+        val messages = listOf(randomMessage())
+        search(sut, "mateo")
+        fixture.calls[0].complete(SearchAllResult(messages = SearchAllSection(items = messages, next = "cursor")))
+        runCurrent()
+
+        sut.loadMore(SearchAllEntity.MESSAGES)
+        runCurrent()
+        fixture.calls[1].fail()
+        runCurrent()
+
+        assertEquals(
+            UnifiedSearchSection(items = messages, next = "cursor", isLoadMoreFailed = true),
+            sut.state.value.messages,
+        )
+    }
+
+    @Test
     fun `a new query cancels the requests of the sections`() = runTest {
         val fixture = Fixture()
         val sut = fixture.get(backgroundScope)

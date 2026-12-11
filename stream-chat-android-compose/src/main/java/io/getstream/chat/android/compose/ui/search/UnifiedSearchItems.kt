@@ -93,7 +93,7 @@ internal fun DefaultUnifiedSearchUserItem(user: User, onClick: ((User) -> Unit)?
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "@${user.id}",
+                text = "@${user.handle}",
                 style = ChatTheme.typography.metadataDefault,
                 color = ChatTheme.colors.textTertiary,
                 maxLines = 1,
@@ -102,6 +102,12 @@ internal fun DefaultUnifiedSearchUserItem(user: User, onClick: ((User) -> Unit)?
         }
     }
 }
+
+/**
+ * The username the search matched, from the custom data of the user, or the ID when there is none.
+ */
+private val User.handle: String
+    get() = (extraData[UsernameKey] as? String)?.takeIf(String::isNotBlank) ?: id
 
 /**
  * The default row of a channel found by the unified search.
@@ -466,6 +472,7 @@ private fun UserLoadingItem() {
 /** The number of results each section shows before "See all". */
 internal const val PreviewItemCount = 3
 
+private const val UsernameKey = "username"
 private val UserItemMinHeight = 52.dp
 private val SectionHeaderMinHeight = 36.dp
 private val NoticeIconSize = 20.dp
