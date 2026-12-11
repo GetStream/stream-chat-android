@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.state.mediagallerypreview.MediaGalleryPreviewResult
+import io.getstream.chat.android.compose.ui.attachments.content.LocalCanTranscribeVoiceMessages
 import io.getstream.chat.android.compose.ui.components.TypingIndicator
 import io.getstream.chat.android.compose.ui.components.avatar.AvatarSize
 import io.getstream.chat.android.compose.ui.components.avatar.UserAvatarStack
@@ -72,6 +74,7 @@ import io.getstream.chat.android.compose.ui.theme.MessageListTypingIndicatorItem
 import io.getstream.chat.android.compose.ui.theme.MessageListUnreadSeparatorItemContentParams
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
 import io.getstream.chat.android.models.Poll
@@ -155,48 +158,52 @@ public fun LazyItemScope.MessageItem(
             is MessageItemState -> {
                 val selectedMessageSnapshot = LocalSelectedMessageSnapshot.current
                 var layoutCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-                MessageContainer(
-                    params = MessageContainerParams(
-                        messageItem = messageListItemState,
-                        modifier = Modifier.onGloballyPositioned { layoutCoords = it },
-                        onLongItemClick = { message ->
-                            layoutCoords?.let { coords ->
-                                if (coords.isAttached) {
-                                    val position = coords.positionInWindow()
-                                    selectedMessageSnapshot.value = SelectedMessageSnapshot(
-                                        bounds = Rect(
-                                            left = position.x,
-                                            top = position.y,
-                                            right = position.x + coords.size.width,
-                                            bottom = position.y + coords.size.height,
-                                        ),
-                                        groupPosition = messageListItemState.groupPosition,
-                                        playedMarksEnabled = messageListItemState.playedMarksEnabled,
-                                        channelMemberCount = messageListItemState.channelMemberCount,
-                                    )
+                val canTranscribe =
+                    ChannelCapabilities.TRANSCRIBE_VOICE_MESSAGE in messageListItemState.ownCapabilities
+                CompositionLocalProvider(LocalCanTranscribeVoiceMessages provides canTranscribe) {
+                    MessageContainer(
+                        params = MessageContainerParams(
+                            messageItem = messageListItemState,
+                            modifier = Modifier.onGloballyPositioned { layoutCoords = it },
+                            onLongItemClick = { message ->
+                                layoutCoords?.let { coords ->
+                                    if (coords.isAttached) {
+                                        val position = coords.positionInWindow()
+                                        selectedMessageSnapshot.value = SelectedMessageSnapshot(
+                                            bounds = Rect(
+                                                left = position.x,
+                                                top = position.y,
+                                                right = position.x + coords.size.width,
+                                                bottom = position.y + coords.size.height,
+                                            ),
+                                            groupPosition = messageListItemState.groupPosition,
+                                            playedMarksEnabled = messageListItemState.playedMarksEnabled,
+                                            channelMemberCount = messageListItemState.channelMemberCount,
+                                        )
+                                    }
                                 }
-                            }
-                            onLongItemClick(message)
-                        },
-                        onReactionsClick = onReactionsClick,
-                        onThreadClick = onThreadClick,
-                        onPollUpdated = onPollUpdated,
-                        onCastVote = onCastVote,
-                        onRemoveVote = onRemoveVote,
-                        selectPoll = selectPoll,
-                        onClosePoll = onClosePoll,
-                        onAddPollOption = onAddPollOption,
-                        onGiphyActionClick = onGiphyActionClick,
-                        onMediaGalleryPreviewResult = onMediaGalleryPreviewResult,
-                        onQuotedMessageClick = onQuotedMessageClick,
-                        onUserAvatarClick = onUserAvatarClick,
-                        onMessageLinkClick = onLinkClick,
-                        onUserMentionClick = onUserMentionClick,
-                        onMentionClick = onMentionClick,
-                        onAddAnswer = onAddAnswer,
-                        onReply = onReply,
-                    ),
-                )
+                                onLongItemClick(message)
+                            },
+                            onReactionsClick = onReactionsClick,
+                            onThreadClick = onThreadClick,
+                            onPollUpdated = onPollUpdated,
+                            onCastVote = onCastVote,
+                            onRemoveVote = onRemoveVote,
+                            selectPoll = selectPoll,
+                            onClosePoll = onClosePoll,
+                            onAddPollOption = onAddPollOption,
+                            onGiphyActionClick = onGiphyActionClick,
+                            onMediaGalleryPreviewResult = onMediaGalleryPreviewResult,
+                            onQuotedMessageClick = onQuotedMessageClick,
+                            onUserAvatarClick = onUserAvatarClick,
+                            onMessageLinkClick = onLinkClick,
+                            onUserMentionClick = onUserMentionClick,
+                            onMentionClick = onMentionClick,
+                            onAddAnswer = onAddAnswer,
+                            onReply = onReply,
+                        ),
+                    )
+                }
             }
 
             is TypingItemState -> MessageListTypingIndicatorItemContent(

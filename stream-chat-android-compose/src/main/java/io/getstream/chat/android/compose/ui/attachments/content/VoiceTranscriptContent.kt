@@ -16,6 +16,11 @@
 
 package io.getstream.chat.android.compose.ui.attachments.content
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,12 +58,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.components.StreamCardBottomSheet
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
 import io.getstream.chat.android.compose.ui.theme.MessageStyling
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.TranscriptLanguage
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
@@ -74,23 +88,40 @@ internal val VoiceTranscript.hasResult: Boolean
         else -> !text.isNullOrBlank() || error != null
     }
 
+/** Whether the transcript is on its way. */
+internal val VoiceTranscript.isPending: Boolean
+    get() = status == VoiceTranscriptStatus.PENDING
+
+/** Whether the transcript has something to show under the player: a result, or that it is on its way. */
+internal val VoiceTranscript.isShown: Boolean
+    get() = isPending || hasResult
+
 /**
- * The transcript of a voice recording, shown under its player: the text, or the reason there is none. Shows nothing
- * for a transcript without a result yet.
+ * Whether the current user can request transcripts of the voice recordings in the messages below, provided by the
+ * message list from the channel capabilities. Outside a message list, transcripts can't be requested.
+ */
+internal val LocalCanTranscribeVoiceMessages = staticCompositionLocalOf { false }
+
+/**
+ * The transcript of a voice recording, shown under its player: the text, the reason there is none, or that it is on
+ * its way. Without a transcript, a link that requests one when [onTranscribe] is given. Shows nothing otherwise.
  *
- * @param transcript The transcript of the recording.
+ * @param transcript The transcript of the recording, if it has one.
  * @param isMine Whether the message is from the current user.
  * @param onViewFullTranscript Opens the full transcript sheet with the given text.
+ * @param onTranscribe Requests a transcript, or null when the current user can't request one.
  */
 @Composable
 internal fun VoiceTranscriptContent(
-    transcript: VoiceTranscript,
+    transcript: VoiceTranscript?,
     isMine: Boolean,
     onViewFullTranscript: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onTranscribe: (() -> Unit)? = null,
 ) {
-    if (!transcript.hasResult) return
-    val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
+    val showTranscribe = transcript == null && onTranscribe != null
+    if (transcript?.isShown != true && !showTranscribe) return
+    val text = transcript?.text?.trim()?.takeIf(String::isNotEmpty)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -103,6 +134,8 @@ internal fun VoiceTranscriptContent(
         verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
     ) {
         when {
+            transcript == null -> TranscribeLink(onClick = { onTranscribe?.invoke() })
+            transcript.isPending -> TranscribingHeader(color = MessageStyling.textColor(isMine))
             transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> TranscriptHeader(
                 label = stringResource(R.string.stream_compose_voice_transcript_unavailable),
                 color = ChatTheme.colors.textTertiary,
@@ -119,6 +152,22 @@ internal fun VoiceTranscriptContent(
             )
         }
     }
+}
+
+/**
+ * Requests transcripts of the voice recordings of [message], or null when the current user can't: outside a message
+ * list, without the capability, or for a message the server has not stored or doesn't transcribe.
+ */
+@Composable
+internal fun rememberOnTranscribe(message: Message): (() -> Unit)? {
+    val canTranscribe = LocalCanTranscribeVoiceMessages.current &&
+        message.syncStatus == SyncStatus.COMPLETED &&
+        message.deletedAt == null &&
+        (message.type == MessageType.REGULAR || message.type == MessageType.REPLY)
+    if (!canTranscribe) return null
+    val messageId = message.id
+    // The client shows the recordings as transcribing until the transcripts arrive, or until the request fails.
+    return remember(messageId) { { ChatClient.instance().transcribeMessage(messageId).enqueue() } }
 }
 
 /**
@@ -256,11 +305,89 @@ private fun TranscriptHeader(
     }
 }
 
+@Composable
+private fun TranscribeLink(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.stream_design_ic_sparkle),
+            contentDescription = null,
+            tint = ChatTheme.colors.chatTextLink,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = stringResource(R.string.stream_compose_voice_transcript_transcribe),
+            style = ChatTheme.typography.metadataEmphasis,
+            color = ChatTheme.colors.chatTextLink,
+        )
+    }
+}
+
+/** "Transcribing..." with a highlight sweeping across the label, in [color]. */
+@Composable
+internal fun TranscribingHeader(color: Color, modifier: Modifier = Modifier) {
+    val baseColor = color.copy(alpha = TranscribingBaseAlpha)
+    val sweep by rememberInfiniteTransition(label = "transcribing").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(TranscribingSweepMillis, easing = LinearEasing)),
+        label = "sweep",
+    )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.stream_design_ic_sparkle),
+            contentDescription = null,
+            tint = baseColor,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            modifier = Modifier
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    // Read in the draw phase, so the sweep redraws the label without recomposing it.
+                    val halfBand = size.width * HighlightHalfWidth
+                    val center = -halfBand + sweep * (size.width + 2 * halfBand)
+                    drawRect(
+                        // Clamped outside the band, so the rest of the label keeps the base opacity.
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(BaseMask, Color.Black, BaseMask),
+                            startX = center - halfBand,
+                            endX = center + halfBand,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            text = stringResource(R.string.stream_compose_voice_transcript_transcribing),
+            style = ChatTheme.typography.metadataEmphasis,
+            color = color,
+        )
+    }
+}
+
+/** Opacity of the "Transcribing..." label outside the sweeping highlight. */
+private const val TranscribingBaseAlpha = 0.4f
+
+private const val TranscribingSweepMillis = 1500
+
+private val BaseMask = Color.Black.copy(alpha = TranscribingBaseAlpha)
+
+/** Half the width of the sweeping highlight, as a fraction of the label width. */
+private const val HighlightHalfWidth = 0.2f
+
 @Preview(showBackground = true)
 @Composable
 private fun VoiceTranscriptContentPreview() {
     ChatTheme {
         Column {
+            VoiceTranscriptContent(transcript = null, isMine = false, onViewFullTranscript = {}, onTranscribe = {})
             VoiceTranscriptContent(
                 transcript = VoiceTranscript(
                     status = VoiceTranscriptStatus.COMPLETED,
@@ -268,6 +395,11 @@ private fun VoiceTranscriptContentPreview() {
                         "section. Can you take another look before then? I'll also send the revised numbers tonight.",
                     languages = listOf(TranscriptLanguage("en")),
                 ),
+                isMine = false,
+                onViewFullTranscript = {},
+            )
+            VoiceTranscriptContent(
+                transcript = VoiceTranscript(status = VoiceTranscriptStatus.PENDING),
                 isMine = false,
                 onViewFullTranscript = {},
             )

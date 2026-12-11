@@ -18,6 +18,7 @@ package io.getstream.chat.android.compose.ui.attachments.content
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,14 +35,25 @@ import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
 import io.getstream.chat.android.compose.ui.theme.VoiceTranscriptContentParams
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
+import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
+import io.getstream.result.call.Call
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
+import java.util.Date
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [33])
@@ -112,10 +124,10 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
     }
 
     @Test
-    fun `a pending transcript shows nothing yet`() {
+    fun `a pending transcript shows that it is on its way`() {
         setContent(VoiceTranscript(status = VoiceTranscriptStatus.PENDING))
 
-        composeTestRule.onNodeWithText("No speech detected").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Transcribing…").assertIsDisplayed()
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 
@@ -138,7 +150,7 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         val factory = object : ChatComponentFactory {
             @Composable
             override fun VoiceTranscriptContent(params: VoiceTranscriptContentParams) {
-                Text("Custom: ${params.transcript.text}")
+                Text("Custom: ${params.transcript?.text}")
             }
         }
 
@@ -165,27 +177,96 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         composeTestRule.onNodeWithText(text).assertDoesNotExist()
     }
 
+    @Test
+    fun `a recording without a transcript offers to transcribe it`() {
+        var requests = 0
+        setContent(transcript = null, onTranscribe = { requests++ })
+
+        composeTestRule.onNodeWithText(TRANSCRIBE).performClick()
+
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun `a recording without a transcript shows nothing when the user can't transcribe it`() {
+        setContent(transcript = null, onTranscribe = null)
+
+        composeTestRule.onNodeWithText(TRANSCRIBE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a recording with a transcript doesn't offer to transcribe it`() {
+        setContent(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late."), onTranscribe = {})
+
+        composeTestRule.onNodeWithText(TRANSCRIBE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `in a message list, a stored message can be transcribed`() {
+        val call = mock<Call<Message>>()
+        whenever(mockChatClient.transcribeMessage(MESSAGE_ID)) doReturn call
+        val (onTranscribe) = rememberOnTranscribe(canTranscribe = true, StoredMessage)
+
+        onTranscribe!!.invoke()
+
+        verify(call).enqueue()
+    }
+
+    @Test
+    fun `a message can't be transcribed outside a message list or before the server stores it`() {
+        val outsideList = rememberOnTranscribe(canTranscribe = false, StoredMessage).single()
+        assertNull(outsideList)
+    }
+
+    @Test
+    fun `an unsent, ephemeral or deleted message can't be transcribed`() {
+        val onTranscribe = rememberOnTranscribe(
+            canTranscribe = true,
+            StoredMessage.copy(syncStatus = SyncStatus.IN_PROGRESS),
+            StoredMessage.copy(type = MessageType.EPHEMERAL),
+            StoredMessage.copy(deletedAt = Date()),
+        )
+
+        assertEquals(listOf(null, null, null), onTranscribe)
+    }
+
+    private fun rememberOnTranscribe(canTranscribe: Boolean, vararg messages: Message): List<(() -> Unit)?> {
+        val onTranscribe = arrayOfNulls<(() -> Unit)?>(messages.size)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalCanTranscribeVoiceMessages provides canTranscribe) {
+                messages.forEachIndexed { index, message -> onTranscribe[index] = rememberOnTranscribe(message) }
+            }
+        }
+        composeTestRule.waitForIdle()
+        return onTranscribe.toList()
+    }
+
     private fun setContent(
-        transcript: VoiceTranscript,
+        transcript: VoiceTranscript?,
         componentFactory: ChatComponentFactory = DefaultChatComponentFactory(),
+        onTranscribe: (() -> Unit)? = null,
     ) {
         composeTestRule.setContent {
             ChatTheme(componentFactory = componentFactory) {
-                VoiceRecording(transcript)
+                VoiceRecording(transcript, onTranscribe)
             }
         }
     }
 
     @Composable
-    private fun VoiceRecording(transcript: VoiceTranscript) {
+    private fun VoiceRecording(transcript: VoiceTranscript?, onTranscribe: (() -> Unit)? = null) {
         AudioRecordAttachmentContentItem(
             attachment = Attachment(type = AttachmentType.AUDIO_RECORDING, voiceTranscript = transcript),
             playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
+            onTranscribe = onTranscribe,
         )
     }
 
     private companion object {
         const val TITLE = "Transcript"
         const val VIEW_FULL = "View full transcript"
+        const val TRANSCRIBE = "Transcribe"
+        const val MESSAGE_ID = "message-id"
+        val StoredMessage = Message(id = MESSAGE_ID, type = MessageType.REGULAR, syncStatus = SyncStatus.COMPLETED)
     }
 }

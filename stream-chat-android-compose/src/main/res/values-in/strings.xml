@@ -467,4 +467,6 @@
   <string name="stream_compose_voice_transcript_no_speech">"Tidak ada suara terdeteksi"</string>
   <string name="stream_compose_voice_transcript_unavailable">"Transkrip tidak tersedia"</string>
   <string name="stream_compose_voice_transcript_view_full">"Lihat transkrip lengkap"</string>
+  <string name="stream_compose_voice_transcript_transcribing">"Mentranskripsi…"</string>
+  <string name="stream_compose_voice_transcript_transcribe">"Transkripsikan"</string>
 </resources>

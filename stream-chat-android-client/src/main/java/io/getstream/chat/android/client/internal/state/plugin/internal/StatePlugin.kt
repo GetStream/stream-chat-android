@@ -49,6 +49,7 @@ import io.getstream.chat.android.client.internal.state.plugin.listener.internal.
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.SendReactionListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.ShuffleGiphyListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.ThreadQueryListenerState
+import io.getstream.chat.android.client.internal.state.plugin.listener.internal.TranscribeMessageListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.TypingEventListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.UnblockUserListenerState
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
@@ -83,6 +84,7 @@ import io.getstream.chat.android.client.plugin.listeners.SendMessageListener
 import io.getstream.chat.android.client.plugin.listeners.SendReactionListener
 import io.getstream.chat.android.client.plugin.listeners.ShuffleGiphyListener
 import io.getstream.chat.android.client.plugin.listeners.ThreadQueryListener
+import io.getstream.chat.android.client.plugin.listeners.TranscribeMessageListener
 import io.getstream.chat.android.client.plugin.listeners.TypingEventListener
 import io.getstream.chat.android.client.plugin.listeners.UnblockUserListener
 import io.getstream.chat.android.client.setup.state.ClientState
@@ -137,6 +139,7 @@ public class StatePlugin internal constructor(
     SendReactionListener by SendReactionListenerState(logic, clientState),
     DeleteMessageListener by DeleteMessageListenerState(logic, clientState, mutableGlobalState),
     DeleteMessageForMeListener by DeleteMessageForMeListenerState(logic, clientState),
+    TranscribeMessageListener by TranscribeMessageListenerState(logic),
     SendGiphyListener by SendGiphyListenerState(logic),
     ShuffleGiphyListener by ShuffleGiphyListenerState(logic),
     SendMessageListener by SendMessageListenerState(logic, clientState, syncManager::resendOnReconnect),
