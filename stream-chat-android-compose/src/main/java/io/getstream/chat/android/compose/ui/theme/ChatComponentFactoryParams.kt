@@ -1541,6 +1541,22 @@ public data class UnifiedSearchChannelItemParams(
 )
 
 /**
+ * Parameters for [ChatComponentFactory.UnifiedSearchMessageItem].
+ *
+ * @param message The message found by the search. Its [Message.channelInfo] has the name and the member count of its
+ * channel.
+ * @param query The text the message was found for, to show the words that match.
+ * @param currentUser The currently logged in user.
+ * @param onClick Action invoked when the message is clicked.
+ */
+public data class UnifiedSearchMessageItemParams(
+    val message: Message,
+    val query: String,
+    val currentUser: User?,
+    val onClick: (Message) -> Unit,
+)
+
+/**
  * Parameters for [ChatComponentFactory.UnifiedSearchSectionHeader].
  *
  * @param entity The section, for example [SearchAllEntity.MESSAGES].
@@ -1565,11 +1581,9 @@ public data class UnifiedSearchSectionErrorContentParams(
 /**
  * Parameters for [ChatComponentFactory.UnifiedSearchEmptyContent].
  *
- * @param isUserSearchEnabled Whether users are searched.
  * @param modifier Modifier for styling.
  */
 public data class UnifiedSearchEmptyContentParams(
-    val isUserSearchEnabled: Boolean,
     val modifier: Modifier = Modifier,
 )
 

@@ -19,12 +19,23 @@
 package io.getstream.chat.android.compose.ui.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.compose.ui.util.StreamSnackbar
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarVariant
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarVisuals
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Member
@@ -170,7 +181,23 @@ private fun UnifiedSearchSeeAllLoadMoreFailedPreview() {
 /** The full list of the messages section, whose next page failed. */
 @Composable
 internal fun UnifiedSearchSeeAllLoadMoreFailed() {
-    PreviewSeeAll(PreviewResults.messages!!.copy(next = "next", isLoadMoreFailed = true))
+    Box {
+        PreviewSeeAll(PreviewResults.messages!!.copy(next = "next", isLoadMoreFailed = true))
+        val message = stringResource(R.string.stream_compose_unified_search_load_more_failed_messages)
+        StreamSnackbar(
+            snackbarData = PreviewSnackbarData(
+                StreamSnackbarVisuals(message = message, variant = StreamSnackbarVariant.Error),
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(StreamTokens.spacingMd),
+        )
+    }
+}
+
+private class PreviewSnackbarData(override val visuals: SnackbarVisuals) : SnackbarData {
+    override fun dismiss() = Unit
+    override fun performAction() = Unit
 }
 
 @Composable
@@ -248,21 +275,23 @@ private val PreviewChannels = listOf(
 
 private val DayMillis = TimeUnit.DAYS.toMillis(1)
 
-private val PreviewDesignChannel = ChannelInfo(cid = "messaging:design", name = "Design", memberCount = 8)
+private val PreviewDesignChannel = ChannelInfo(cid = "messaging:design", name = "SDK Design", memberCount = 8)
+private val PreviewTeamChannel = ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5)
+private val PreviewDirectChannel = ChannelInfo(cid = "messaging:direct", memberCount = 2)
 
 private val PreviewMessages = listOf(
-    "Mateo shared the Q4 numbers in the deck" to User(id = "elena", name = "Elena Barros"),
-    "Can you ask Mateo about the launch date?" to User(id = "maya", name = "Maya Ross"),
-    "Pairing with Mateo on the crash fix today" to User(id = "wesley", name = "Wesley Lau"),
-    "The specs from Mateo are in the Figma file" to User(id = "lina", name = "Lina Park"),
-).mapIndexed { index, (text, user) ->
+    Triple("Mateo shared the Q4 numbers in the deck", User(id = "elena", name = "Elena Barros"), PreviewDirectChannel),
+    Triple("Can you ask Mateo about the launch date?", User(id = "maya", name = "Maya Ross"), PreviewTeamChannel),
+    Triple("Pairing with Mateo on the crash fix today", User(id = "wesley", name = "Wesley Lau"), PreviewDirectChannel),
+    Triple("The specs from Mateo are in the Figma file", User(id = "lina", name = "Lina Park"), PreviewDesignChannel),
+).mapIndexed { index, (text, user, channel) ->
     Message(
         id = "message-$index",
-        cid = "messaging:design",
+        cid = channel.cid.orEmpty(),
         text = text,
         user = user,
         createdAt = Date(PreviewMessageTime - index * DayMillis),
-        channelInfo = PreviewDesignChannel,
+        channelInfo = channel,
     )
 }
 

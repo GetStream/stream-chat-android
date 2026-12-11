@@ -1931,6 +1931,22 @@ public interface ChatComponentFactory {
     }
 
     /**
+     * The default row of a message in the unified search: the avatar of the sender, the sender and, for a message of
+     * a group channel, the channel name, the date, and the text with the words that match the query in bold.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchMessageItem(params: UnifiedSearchMessageItemParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchMessageItem(
+            message = params.message,
+            query = params.query,
+            currentUser = params.currentUser,
+            onClick = params.onClick,
+        )
+    }
+
+    /**
      * The default header of a section of the unified search: its title and, when the section has more results than
      * it shows, a "See all" button.
      *
@@ -1964,10 +1980,7 @@ public interface ChatComponentFactory {
      */
     @Composable
     public fun UnifiedSearchEmptyContent(params: UnifiedSearchEmptyContentParams) {
-        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchEmptyContent(
-            isUserSearchEnabled = params.isUserSearchEnabled,
-            modifier = params.modifier,
-        )
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchEmptyContent(modifier = params.modifier)
     }
 
     /**

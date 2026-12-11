@@ -16,8 +16,8 @@
 
 package io.getstream.chat.android.compose.ui.search
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,14 +37,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,24 +53,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.getstream.chat.android.compose.R
-import io.getstream.chat.android.compose.state.channels.list.ItemState
 import io.getstream.chat.android.compose.ui.components.BackButton
 import io.getstream.chat.android.compose.ui.components.HeaderScaffold
 import io.getstream.chat.android.compose.ui.components.SearchInput
 import io.getstream.chat.android.compose.ui.components.StreamHorizontalDivider
 import io.getstream.chat.android.compose.ui.components.avatar.AvatarSize
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
-import io.getstream.chat.android.compose.ui.theme.SearchResultItemContentParams
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchChannelItemParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchEmptyContentParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchErrorContentParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchLoadingContentParams
+import io.getstream.chat.android.compose.ui.theme.UnifiedSearchMessageItemParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchNoResultsContentParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchSectionErrorContentParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchSectionHeaderParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchUserItemParams
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarVariant
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarVisuals
 import io.getstream.chat.android.compose.viewmodel.search.UnifiedSearchViewModel
 import io.getstream.chat.android.compose.viewmodel.search.UnifiedSearchViewModelFactory
@@ -82,7 +80,6 @@ import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
-import kotlinx.coroutines.launch
 
 /**
  * The unified search screen: one search input that finds channels and messages, and people when user search is
@@ -98,7 +95,11 @@ import kotlinx.coroutines.launch
  * @param onChannelClick Called when the user selects a channel, or the one-to-one conversation of a person.
  * @param onMessageClick Called when the user selects a message.
  * @param onUserClick Called when the user selects a person. When null, the one-to-one conversation with that person
- * is opened with [onChannelClick], or a notice tells that there is none yet. The current user can't be selected.
+ * is opened with [onChannelClick], or [onStartChatClick] is called when there is none yet. The current user can't be
+ * selected.
+ * @param onStartChatClick Called when the user selects a person with whom the current user has no one-to-one
+ * conversation yet, and [onUserClick] is null. The app starts the conversation, for example by creating the channel
+ * and opening it. The screen creates nothing.
  */
 @Composable
 public fun UnifiedSearchScreen(
@@ -108,6 +109,7 @@ public fun UnifiedSearchScreen(
     onChannelClick: (Channel) -> Unit = {},
     onMessageClick: (Message) -> Unit = {},
     onUserClick: ((User) -> Unit)? = null,
+    onStartChatClick: (User) -> Unit = {},
 ) {
     val viewModel: UnifiedSearchViewModel = viewModel(factory = viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -120,7 +122,7 @@ public fun UnifiedSearchScreen(
     BackHandler(enabled = seeAllEntity != null) { seeAllEntity = null }
 
     val snackbarHostState = remember(::SnackbarHostState)
-    val onUserSelected = onUserClick ?: rememberDirectChannelOpener(viewModel, onChannelClick, snackbarHostState)
+    val onUserSelected = onUserClick ?: rememberDirectChannelOpener(viewModel, onChannelClick, onStartChatClick)
     val actions = UnifiedSearchActions(
         onUserClick = onUserSelected,
         onChannelClick = onChannelClick,
@@ -165,6 +167,7 @@ public fun UnifiedSearchScreen(
                 actions = actions,
                 onBackPressed = { seeAllEntity = null },
             )
+            LoadMoreFailedSnackbar(openEntity, state.section(openEntity)?.isLoadMoreFailed == true, snackbarHostState)
         }
         StreamSnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -172,35 +175,44 @@ public fun UnifiedSearchScreen(
 
 /**
  * The default action of a selected user: opens the one-to-one conversation with the user with [onChannelClick], or
- * tells with a snackbar that there is none yet.
+ * calls [onStartChatClick] when there is none yet.
  */
 @Composable
 private fun rememberDirectChannelOpener(
     viewModel: UnifiedSearchViewModel,
     onChannelClick: (Channel) -> Unit,
-    snackbarHostState: SnackbarHostState,
-): (User) -> Unit {
-    val context = LocalContext.current
-    val snackbarScope = rememberCoroutineScope()
-    return remember<(User) -> Unit>(viewModel, onChannelClick, snackbarHostState) {
-        {
-                user ->
-            viewModel.findDirectChannel(user) { channel ->
-                if (channel != null) {
-                    onChannelClick(channel)
-                } else {
-                    snackbarScope.launch { snackbarHostState.showNoDirectChannel(context, user) }
-                }
-            }
+    onStartChatClick: (User) -> Unit,
+): (User) -> Unit = remember(viewModel, onChannelClick, onStartChatClick) {
+    val open: (User) -> Unit = { user ->
+        viewModel.findDirectChannel(user) { channel ->
+            if (channel != null) onChannelClick(channel) else onStartChatClick(user)
         }
     }
+    open
 }
 
-private suspend fun SnackbarHostState.showNoDirectChannel(context: Context, user: User) {
-    currentSnackbarData?.dismiss()
-    val name = user.name.ifBlank { user.id }
-    val message = context.getString(R.string.stream_compose_unified_search_no_direct_channel, name)
-    showSnackbar(StreamSnackbarVisuals(message = message))
+/**
+ * Tells with a snackbar that the next page of the section of [entity] failed to load, while [isFailed]. Scrolling to
+ * the end of the list again loads it again.
+ */
+@VisibleForTesting
+@Composable
+internal fun LoadMoreFailedSnackbar(entity: SearchAllEntity, isFailed: Boolean, snackbarHostState: SnackbarHostState) {
+    val message = stringResource(
+        when (entity) {
+            SearchAllEntity.USERS -> R.string.stream_compose_unified_search_load_more_failed_people
+            SearchAllEntity.CHANNELS -> R.string.stream_compose_unified_search_load_more_failed_channels
+            else -> R.string.stream_compose_unified_search_load_more_failed_messages
+        },
+    )
+    LaunchedEffect(entity, isFailed) {
+        if (isFailed) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                StreamSnackbarVisuals(message = message, variant = StreamSnackbarVariant.Error),
+            )
+        }
+    }
 }
 
 @Composable
@@ -248,10 +260,7 @@ internal fun UnifiedSearchContent(
     val entities = if (isUserSearchEnabled) SectionOrder else SectionOrder - SearchAllEntity.USERS
     when {
         trimmedQuery.isEmpty() -> ChatTheme.componentFactory.UnifiedSearchEmptyContent(
-            params = UnifiedSearchEmptyContentParams(
-                isUserSearchEnabled = isUserSearchEnabled,
-                modifier = contentModifier,
-            ),
+            params = UnifiedSearchEmptyContentParams(modifier = contentModifier),
         )
         // The typed query is searched once typing pauses.
         state.isLoading || state.query != trimmedQuery -> ChatTheme.componentFactory.UnifiedSearchLoadingContent(
@@ -268,7 +277,7 @@ internal fun UnifiedSearchContent(
             entities.forEach { entity ->
                 val section = state.section(entity)
                 if (section != null && section.isVisible) {
-                    previewSection(entity, section, currentUser, actions)
+                    previewSection(entity, section, state.query, currentUser, actions)
                 }
             }
         }
@@ -281,6 +290,7 @@ internal fun UnifiedSearchContent(
 private fun LazyListScope.previewSection(
     entity: SearchAllEntity,
     section: UnifiedSearchSection<*>,
+    query: String,
     currentUser: User?,
     actions: UnifiedSearchActions,
 ) {
@@ -305,7 +315,7 @@ private fun LazyListScope.previewSection(
                 ),
             )
         }
-        else -> resultItems(entity, section.items.take(PreviewItemCount), currentUser, actions)
+        else -> resultItems(entity, section.items.take(PreviewItemCount), query, currentUser, actions)
     }
 }
 
@@ -315,6 +325,7 @@ private fun LazyListScope.previewSection(
 private fun LazyListScope.resultItems(
     entity: SearchAllEntity,
     results: List<Any?>,
+    query: String,
     currentUser: User?,
     actions: UnifiedSearchActions,
 ) {
@@ -338,15 +349,14 @@ private fun LazyListScope.resultItems(
                 StreamHorizontalDivider()
             }
             is Message -> {
-                with(ChatTheme.componentFactory) {
-                    SearchResultItemContent(
-                        params = SearchResultItemContentParams(
-                            searchResultItem = ItemState.SearchResultItemState(message = result),
-                            currentUser = currentUser,
-                            onSearchResultClick = actions.onMessageClick,
-                        ),
-                    )
-                }
+                ChatTheme.componentFactory.UnifiedSearchMessageItem(
+                    params = UnifiedSearchMessageItemParams(
+                        message = result,
+                        query = query,
+                        currentUser = currentUser,
+                        onClick = actions.onMessageClick,
+                    ),
+                )
                 StreamHorizontalDivider()
             }
         }
@@ -386,7 +396,7 @@ internal fun UnifiedSearchSectionList(
                 onRetryClick = { actions.onSectionRetryClick(entity) },
             ),
         )
-        else -> UnifiedSearchSectionResults(entity, section, currentUser, actions)
+        else -> UnifiedSearchSectionResults(entity, section, state.query, currentUser, actions)
     }
 }
 
@@ -394,18 +404,17 @@ internal fun UnifiedSearchSectionList(
 private fun UnifiedSearchSectionResults(
     entity: SearchAllEntity,
     section: UnifiedSearchSection<*>,
+    query: String,
     currentUser: User?,
     actions: UnifiedSearchActions,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize().testTag("Stream_UnifiedSearchSectionList")) {
-        resultItems(entity, section.items, currentUser, actions)
-        when {
-            section.isLoadMoreFailed -> item(key = "load-more-error") {
-                UnifiedSearchLoadMoreError(onRetryClick = { actions.onLoadMore(entity) })
-            }
-            section.next != null -> item(key = "load-more") {
+        resultItems(entity, section.items, query, currentUser, actions)
+        if (section.next != null) {
+            item(key = "load-more") {
                 // The end of the list is shown: load the next page. Each page has a new cursor, so this row asks
-                // again while it stays shown, also after a page that only had results already loaded.
+                // again while it stays shown, also after a page that only had results already loaded. After a
+                // failure, it asks again once the user scrolls it back into view.
                 LaunchedEffect(section.next) { actions.onLoadMore(entity) }
                 Column(modifier = Modifier.testTag("Stream_UnifiedSearchLoadingMore")) {
                     UnifiedSearchLoadingItems(entity = entity, count = 1)

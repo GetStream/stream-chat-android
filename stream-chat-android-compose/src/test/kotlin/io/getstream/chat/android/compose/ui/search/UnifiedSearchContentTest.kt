@@ -16,8 +16,11 @@
 
 package io.getstream.chat.android.compose.ui.search
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -29,7 +32,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelInfo
+import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.SearchAllSectionError
@@ -143,7 +149,7 @@ internal class UnifiedSearchContentTest {
     fun `an empty field shows the hint`() {
         setContent(state = UnifiedSearchState(), query = " ")
 
-        composeTestRule.onNodeWithText("Search people, channels and messages").assertExists()
+        composeTestRule.onNodeWithText("Start typing to search").assertExists()
     }
 
     @Test
@@ -181,12 +187,74 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
-    fun `the full list loads its next page again after it failed`() {
-        setSectionList(UnifiedSearchSection(items = messages(2), next = "next", isLoadMoreFailed = true))
+    fun `a failed next page keeps the results and is not requested again while its row stays shown`() {
+        var state by mutableStateOf(
+            UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = messages(2), next = "next")),
+        )
+        composeTestRule.setContent {
+            ChatTheme {
+                UnifiedSearchSectionList(entity = SearchAllEntity.MESSAGES, state = state, currentUser = null, actions = actions)
+            }
+        }
+        composeTestRule.runOnIdle { assertEquals(1, loadMores.size) }
 
-        composeTestRule.runOnIdle { assertEquals(emptyList<SearchAllEntity>(), loadMores) }
-        composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadMoreRetry").performClick()
-        assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores)
+        state = UnifiedSearchState(
+            query = Query,
+            messages = UnifiedSearchSection(items = messages(2), next = "next", isLoadMoreFailed = true),
+        )
+
+        composeTestRule.onAllNodesWithTag("Stream_UnifiedSearchMessageItem").assertCountEquals(2)
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadingMore").assertExists()
+        composeTestRule.runOnIdle { assertEquals(1, loadMores.size) }
+    }
+
+    @Test
+    fun `a failed next page tells it with a snackbar`() {
+        composeTestRule.setContent {
+            ChatTheme {
+                val snackbarHostState = remember(::SnackbarHostState)
+                Box {
+                    LoadMoreFailedSnackbar(SearchAllEntity.MESSAGES, isFailed = true, snackbarHostState)
+                    StreamSnackbarHost(hostState = snackbarHostState)
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+    }
+
+    @Test
+    fun `a message of a group channel shows the channel after the sender`() {
+        val message = message(channelInfo = ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5))
+        setContent(UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = listOf(message))))
+
+        composeTestRule.onNodeWithText("Maya Ross · Team Mateo").assertExists()
+    }
+
+    @Test
+    fun `a message of a direct conversation shows the sender only`() {
+        val message = message(channelInfo = ChannelInfo(cid = "messaging:direct", name = "Maya", memberCount = 2))
+        setContent(UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = listOf(message))))
+
+        composeTestRule.onNodeWithText("Maya Ross").assertExists()
+        composeTestRule.onNodeWithText("Maya Ross · Maya").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a direct conversation under channels shows the other member`() {
+        val currentUser = User(id = "me", name = "Me")
+        val channel = Channel(
+            type = "messaging",
+            id = "direct",
+            members = listOf(Member(user = currentUser), Member(user = User(id = "mateo", name = "Mateo Alvarez"))),
+            memberCount = 2,
+        )
+        setContent(
+            UnifiedSearchState(query = Query, channels = UnifiedSearchSection(items = listOf(channel))),
+            currentUser = currentUser,
+        )
+
+        composeTestRule.onNodeWithText("Mateo Alvarez").assertExists()
     }
 
     @Test
@@ -296,6 +364,14 @@ internal class UnifiedSearchContentTest {
     private fun messages(count: Int) = List(count) {
         Message(id = "message-$it", cid = "messaging:general", text = "Message $it", user = User(id = "user-$it"))
     }
+
+    private fun message(channelInfo: ChannelInfo) = Message(
+        id = "message",
+        cid = channelInfo.cid.orEmpty(),
+        text = "Can you ask Mateo about the launch date?",
+        user = User(id = "maya", name = "Maya Ross"),
+        channelInfo = channelInfo,
+    )
 
     private fun error(code: SearchAllSectionError.Code) = SearchAllSectionError(code, "Failed")
 

@@ -472,19 +472,19 @@
   <string name="stream_compose_unified_search_channels">"チャンネル"</string>
   <string name="stream_compose_unified_search_messages">"メッセージ"</string>
   <string name="stream_compose_unified_search_see_all">"すべて表示"</string>
-  <string name="stream_compose_unified_search_empty_with_people">"ユーザー、チャンネル、メッセージを検索"</string>
-  <string name="stream_compose_unified_search_empty">"チャンネルとメッセージを検索"</string>
+  <string name="stream_compose_unified_search_empty">"入力して検索"</string>
   <string name="stream_compose_unified_search_no_results_title">"\"%1$s\"の検索結果はありません"</string>
   <string name="stream_compose_unified_search_no_results_description">"スペルを確認するか、別の名前で試してください。"</string>
   <string name="stream_compose_unified_search_failed_title">"結果を読み込めませんでした"</string>
-  <string name="stream_compose_unified_search_failed_description">"接続を確認して、もう一度お試しください。"</string>
+  <string name="stream_compose_unified_search_failed_description">"問題が発生しました。もう一度お試しください。"</string>
   <string name="stream_compose_unified_search_try_again">"再試行"</string>
   <string name="stream_compose_unified_search_people_failed">"ユーザーを読み込めませんでした"</string>
   <string name="stream_compose_unified_search_channels_failed">"チャンネルを読み込めませんでした"</string>
   <string name="stream_compose_unified_search_messages_failed">"メッセージを読み込めませんでした"</string>
-  <string name="stream_compose_unified_search_section_failed_description">"再試行してこのセクションを読み込んでください。"</string>
-  <string name="stream_compose_unified_search_load_more_failed">"さらに結果を読み込めませんでした"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"ほかの結果は引き続き表示できます。"</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"ユーザーをさらに読み込めませんでした"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"チャンネルをさらに読み込めませんでした"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"メッセージをさらに読み込めませんでした"</string>
   <string name="stream_compose_unified_search_query_limit">"検索は%1$d文字までです"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\"の検索結果"</string>
-  <string name="stream_compose_unified_search_no_direct_channel">"%1$sとの会話はまだありません"</string>
 </resources>
