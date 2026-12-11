@@ -491,19 +491,19 @@
   <string name="stream_compose_unified_search_channels">"Canales"</string>
   <string name="stream_compose_unified_search_messages">"Mensajes"</string>
   <string name="stream_compose_unified_search_see_all">"Ver todo"</string>
-  <string name="stream_compose_unified_search_empty_with_people">"Busca personas, canales y mensajes"</string>
-  <string name="stream_compose_unified_search_empty">"Busca canales y mensajes"</string>
+  <string name="stream_compose_unified_search_empty">"Empieza a escribir para buscar"</string>
   <string name="stream_compose_unified_search_no_results_title">"No hay resultados para \"%1$s\""</string>
   <string name="stream_compose_unified_search_no_results_description">"Revisa la ortografía o prueba con otro nombre."</string>
   <string name="stream_compose_unified_search_failed_title">"No se pudieron cargar los resultados"</string>
-  <string name="stream_compose_unified_search_failed_description">"Revisa tu conexión y vuelve a intentarlo."</string>
+  <string name="stream_compose_unified_search_failed_description">"Algo salió mal. Vuelve a intentarlo."</string>
   <string name="stream_compose_unified_search_try_again">"Reintentar"</string>
   <string name="stream_compose_unified_search_people_failed">"No se pudieron cargar las personas"</string>
   <string name="stream_compose_unified_search_channels_failed">"No se pudieron cargar los canales"</string>
   <string name="stream_compose_unified_search_messages_failed">"No se pudieron cargar los mensajes"</string>
-  <string name="stream_compose_unified_search_section_failed_description">"Vuelve a intentarlo para cargar esta sección."</string>
-  <string name="stream_compose_unified_search_load_more_failed">"No se pudieron cargar más resultados"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"Tus otros resultados siguen disponibles."</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"Error al cargar más personas"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"Error al cargar más canales"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"Error al cargar más mensajes"</string>
   <string name="stream_compose_unified_search_query_limit">"Las búsquedas pueden tener hasta %1$d caracteres"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Resultados para \"%1$s\""</string>
-  <string name="stream_compose_unified_search_no_direct_channel">"Todavía no tienes una conversación con %1$s"</string>
 </resources>

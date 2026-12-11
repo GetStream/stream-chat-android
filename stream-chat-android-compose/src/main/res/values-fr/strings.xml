@@ -491,19 +491,19 @@
   <string name="stream_compose_unified_search_channels">"Canaux"</string>
   <string name="stream_compose_unified_search_messages">"Messages"</string>
   <string name="stream_compose_unified_search_see_all">"Tout voir"</string>
-  <string name="stream_compose_unified_search_empty_with_people">"Rechercher des personnes, des canaux et des messages"</string>
-  <string name="stream_compose_unified_search_empty">"Rechercher des canaux et des messages"</string>
+  <string name="stream_compose_unified_search_empty">"Commencez à saisir pour rechercher"</string>
   <string name="stream_compose_unified_search_no_results_title">"Aucun résultat pour \"%1$s\""</string>
   <string name="stream_compose_unified_search_no_results_description">"Vérifiez l'orthographe ou essayez un autre nom."</string>
   <string name="stream_compose_unified_search_failed_title">"Impossible de charger les résultats"</string>
-  <string name="stream_compose_unified_search_failed_description">"Vérifiez votre connexion et réessayez."</string>
+  <string name="stream_compose_unified_search_failed_description">"Une erreur s'est produite. Veuillez réessayer."</string>
   <string name="stream_compose_unified_search_try_again">"Réessayer"</string>
   <string name="stream_compose_unified_search_people_failed">"Impossible de charger les personnes"</string>
   <string name="stream_compose_unified_search_channels_failed">"Impossible de charger les canaux"</string>
   <string name="stream_compose_unified_search_messages_failed">"Impossible de charger les messages"</string>
-  <string name="stream_compose_unified_search_section_failed_description">"Réessayez pour charger cette section."</string>
-  <string name="stream_compose_unified_search_load_more_failed">"Impossible de charger plus de résultats"</string>
+  <string name="stream_compose_unified_search_section_failed_description">"Vos autres résultats restent disponibles."</string>
+  <string name="stream_compose_unified_search_load_more_failed_people">"Erreur lors du chargement de plus de personnes"</string>
+  <string name="stream_compose_unified_search_load_more_failed_channels">"Erreur lors du chargement de plus de canaux"</string>
+  <string name="stream_compose_unified_search_load_more_failed_messages">"Erreur lors du chargement de plus de messages"</string>
   <string name="stream_compose_unified_search_query_limit">"Les recherches peuvent contenir jusqu'à %1$d caractères"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Résultats pour \"%1$s\""</string>
-  <string name="stream_compose_unified_search_no_direct_channel">"Vous n'avez pas encore de conversation avec %1$s"</string>
 </resources>

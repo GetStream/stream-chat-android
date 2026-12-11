@@ -25,13 +25,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import io.getstream.chat.android.compose.sample.data.customSettings
+import io.getstream.chat.android.compose.sample.feature.channel.draft.DraftChannelActivity
 import io.getstream.chat.android.compose.sample.ui.SampleChatTheme
 import io.getstream.chat.android.compose.sample.ui.channel.ChannelActivity
 import io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen
 import io.getstream.chat.android.compose.viewmodel.search.UnifiedSearchViewModelFactory
 
 /**
- * Searches people, channels and messages at once, and opens the selected result.
+ * Searches people, channels and messages at once, and opens the selected result. Selecting a person without a
+ * one-to-one conversation yet opens a draft conversation with them.
  */
 class UnifiedSearchActivity : ComponentActivity() {
 
@@ -56,10 +58,15 @@ class UnifiedSearchActivity : ComponentActivity() {
                                 parentMessageId = message.parentId,
                             )
                         },
+                        onStartChatClick = { user -> openDraftChannel(memberId = user.id) },
                     )
                 }
             }
         }
+    }
+
+    private fun openDraftChannel(memberId: String) {
+        startActivity(DraftChannelActivity.createIntent(this, memberIds = listOf(memberId)))
     }
 
     private fun openChannel(channelId: String, messageId: String? = null, parentMessageId: String? = null) {

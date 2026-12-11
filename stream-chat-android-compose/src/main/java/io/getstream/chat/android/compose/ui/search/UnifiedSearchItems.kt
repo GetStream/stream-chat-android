@@ -44,12 +44,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.channels.list.ChannelListLoadingItem
 import io.getstream.chat.android.compose.ui.components.EmptyContent
 import io.getstream.chat.android.compose.ui.components.ShimmerProgressIndicator
+import io.getstream.chat.android.compose.ui.components.Timestamp
 import io.getstream.chat.android.compose.ui.components.avatar.AvatarSize
 import io.getstream.chat.android.compose.ui.components.button.StreamButtonSize
 import io.getstream.chat.android.compose.ui.components.button.StreamButtonStyleDefaults
@@ -60,6 +66,7 @@ import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchSectionHeaderParams
 import io.getstream.chat.android.compose.ui.theme.UserAvatarParams
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
 
@@ -160,6 +167,110 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
 }
 
 /**
+ * The default row of a message found by the unified search.
+ *
+ * @param message The message.
+ * @param query The text the message was found for.
+ * @param currentUser The currently logged in user.
+ * @param onClick Called when the message is clicked.
+ */
+@Composable
+internal fun DefaultUnifiedSearchMessageItem(
+    message: Message,
+    query: String,
+    currentUser: User?,
+    onClick: (Message) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .testTag("Stream_UnifiedSearchMessageItem")
+            .fillMaxWidth()
+            .clickable { onClick(message) }
+            .padding(StreamTokens.spacingMd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingMd),
+    ) {
+        ChatTheme.componentFactory.UserAvatar(
+            params = UserAvatarParams(user = message.user, modifier = Modifier.size(AvatarSize.ExtraLarge)),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs),
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = messageTitle(message, currentUser),
+                    style = ChatTheme.typography.headingSmall,
+                    color = ChatTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Timestamp(date = message.createdAt ?: message.createdLocallyAt)
+            }
+            Text(
+                text = highlightMatches(text = message.text, query = query),
+                style = ChatTheme.typography.captionDefault,
+                color = ChatTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * The sender of [message], followed by the name of its channel when it is a group channel: one with a name and more
+ * than two members. A direct conversation shows the sender only.
+ */
+@Composable
+private fun messageTitle(message: Message, currentUser: User?): AnnotatedString {
+    val sender = if (message.user.id == currentUser?.id) {
+        stringResource(R.string.stream_compose_channel_list_you)
+    } else {
+        message.user.name.ifBlank { message.user.id }
+    }
+    val channelName = message.channelInfo
+        ?.takeIf { it.memberCount > DirectChannelMemberCount }
+        ?.name
+        ?.takeIf(String::isNotBlank)
+    val channelColor = ChatTheme.colors.textSecondary
+    val channelStyle = ChatTheme.typography.bodyDefault
+    return buildAnnotatedString {
+        append(sender)
+        if (channelName != null) {
+            withStyle(channelStyle.toSpanStyle().copy(color = channelColor)) {
+                append(" · ")
+                append(channelName)
+            }
+        }
+    }
+}
+
+/**
+ * [text] on one line, with each word of [query] in bold where a word of the text starts with it, ignoring the case.
+ */
+internal fun highlightMatches(text: String, query: String): AnnotatedString {
+    val line = text.replace(LineBreaks, " ")
+    val terms = query.split(Whitespace).filter(String::isNotEmpty)
+    val matches = terms.flatMap { term ->
+        generateSequence(line.indexOf(term, ignoreCase = true).takeIf { it >= 0 }) { previous ->
+            line.indexOf(term, startIndex = previous + 1, ignoreCase = true).takeIf { it >= 0 }
+        }
+            .filter { start -> start == 0 || !line[start - 1].isLetterOrDigit() }
+            .map { start -> start until start + term.length }
+            .toList()
+    }
+    return buildAnnotatedString {
+        append(line)
+        matches.forEach { range -> addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1) }
+    }
+}
+
+/**
  * The default header of a section of the unified search.
  *
  * @param entity The section.
@@ -233,23 +344,16 @@ internal fun DefaultUnifiedSearchSectionErrorContent(entity: SearchAllEntity, on
 /**
  * The default content before anything is typed.
  *
- * @param isUserSearchEnabled Whether users are searched.
  * @param modifier Modifier for styling.
  */
 @Composable
-internal fun DefaultUnifiedSearchEmptyContent(isUserSearchEnabled: Boolean, modifier: Modifier = Modifier) {
+internal fun DefaultUnifiedSearchEmptyContent(modifier: Modifier = Modifier) {
     EmptyContent(
         modifier = modifier
             .testTag("Stream_UnifiedSearchEmpty")
             .padding(horizontal = StreamTokens.spacing2xl),
         painter = painterResource(R.drawable.stream_design_ic_message_bubble),
-        text = stringResource(
-            if (isUserSearchEnabled) {
-                R.string.stream_compose_unified_search_empty_with_people
-            } else {
-                R.string.stream_compose_unified_search_empty
-            },
-        ),
+        text = stringResource(R.string.stream_compose_unified_search_empty),
     )
 }
 
@@ -334,35 +438,6 @@ internal fun UnifiedSearchQueryLimitNotice(maxLength: Int) {
         backgroundColor = ChatTheme.colors.backgroundUtilityWarningSubtle,
         title = stringResource(R.string.stream_compose_unified_search_query_limit, maxLength),
     )
-}
-
-/**
- * The row at the end of a full section list when its next page failed, with a button to load it again.
- */
-@Composable
-internal fun UnifiedSearchLoadMoreError(onRetryClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .testTag("Stream_UnifiedSearchLoadMoreError")
-            .fillMaxWidth()
-            .padding(horizontal = StreamTokens.spacingMd, vertical = StreamTokens.spacingSm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingSm),
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.stream_compose_unified_search_load_more_failed),
-            style = ChatTheme.typography.captionDefault,
-            color = ChatTheme.colors.textSecondary,
-        )
-        StreamTextButton(
-            modifier = Modifier.testTag("Stream_UnifiedSearchLoadMoreRetry"),
-            onClick = onRetryClick,
-            text = stringResource(R.string.stream_compose_unified_search_try_again),
-            style = StreamButtonStyleDefaults.secondaryOutline,
-            size = StreamButtonSize.Medium,
-        )
-    }
 }
 
 /**
@@ -473,6 +548,9 @@ private fun UserLoadingItem() {
 internal const val PreviewItemCount = 3
 
 private const val UsernameKey = "username"
+private const val DirectChannelMemberCount = 2
+private val LineBreaks = Regex("[\\r\\n]+")
+private val Whitespace = Regex("\\s+")
 private val UserItemMinHeight = 52.dp
 private val SectionHeaderMinHeight = 36.dp
 private val NoticeIconSize = 20.dp
