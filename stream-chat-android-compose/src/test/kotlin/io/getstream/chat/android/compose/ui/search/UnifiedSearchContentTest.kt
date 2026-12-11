@@ -228,6 +228,29 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `the full list shows placeholder rows while a failed section is requested again`() {
+        setSectionList(
+            UnifiedSearchState(
+                query = Query,
+                messages = UnifiedSearchSection(
+                    error = error(SearchAllSectionError.Code.BACKEND_TIMEOUT),
+                    isReloading = true,
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchSectionLoading").assertExists()
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchSectionError").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the full list of a section with nothing to show shows no results`() {
+        setSectionList(UnifiedSearchState(query = Query, messages = UnifiedSearchSection()))
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchNoResults").assertExists()
+    }
+
+    @Test
     fun `the full list without a next page loads nothing more`() {
         setSectionList(UnifiedSearchSection(items = messages(2)))
 
