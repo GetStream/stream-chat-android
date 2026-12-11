@@ -364,7 +364,8 @@ internal fun UnifiedSearchSectionList(
     actions: UnifiedSearchActions,
 ) {
     val section = state.section(entity)
-    // The section is not loaded, or failed, for example when the search runs again after the process was restored.
+    // The section can be loading, requested again, empty or failed here, for example after a retry, or when the
+    // search runs again after the process was restored.
     when {
         state.isFailed -> ChatTheme.componentFactory.UnifiedSearchErrorContent(
             params = UnifiedSearchErrorContentParams(
@@ -372,7 +373,13 @@ internal fun UnifiedSearchSectionList(
                 modifier = Modifier.fillMaxSize(),
             ),
         )
-        section == null -> Column { UnifiedSearchLoadingItems(entity = entity, count = PreviewItemCount) }
+        section == null || section.isReloading ->
+            Column(modifier = Modifier.testTag("Stream_UnifiedSearchSectionLoading")) {
+                UnifiedSearchLoadingItems(entity = entity, count = PreviewItemCount)
+            }
+        !section.isVisible -> ChatTheme.componentFactory.UnifiedSearchNoResultsContent(
+            params = UnifiedSearchNoResultsContentParams(query = state.query, modifier = Modifier.fillMaxSize()),
+        )
         section.error != null -> ChatTheme.componentFactory.UnifiedSearchSectionErrorContent(
             params = UnifiedSearchSectionErrorContentParams(
                 entity = entity,
