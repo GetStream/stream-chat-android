@@ -255,7 +255,7 @@ private fun rememberParsedMarkdown(content: String, links: ReplyLinks): ParsedTe
 
 /**
  * Where a growing reply is parsed, in place of a background thread, when the composition's
- * effects carry it.
+ * effects carry it. Only tests set it, so the parse stays on the test thread.
  */
 internal class MarkdownParseContext(val context: CoroutineContext) : AbstractCoroutineContextElement(Key) {
     internal companion object Key : CoroutineContext.Key<MarkdownParseContext>
