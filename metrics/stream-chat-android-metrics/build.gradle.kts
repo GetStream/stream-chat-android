@@ -32,38 +32,6 @@ android {
         create("stream-chat-android-ui-components-stream") {
             dimension = "sdk"
         }
-        create("stream-chat-android-ai-compose-baseline") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-compose-stream") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-ondevice-baseline") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiOnDeviceMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-ondevice-stream") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiOnDeviceMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-a2ui-baseline") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-a2ui-stream") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-openui-baseline") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
-        create("stream-chat-android-ai-openui-stream") {
-            dimension = "sdk"
-            minSdk = libs.versions.aiComposeMinSdk.get().toInt()
-        }
     }
 }
 
@@ -72,11 +40,7 @@ afterEvaluate {
         val flavorName = flavor.name
         // For compose flavors, we apply the compose plugin,
         // set up build features and add common compose dependencies.
-        // The ai-a2ui and ai-openui flavors are Compose too: both render through ai-compose.
-        if (flavorName.contains("compose") ||
-            flavorName.startsWith("stream-chat-android-ai-a2ui") ||
-            flavorName.startsWith("stream-chat-android-ai-openui")
-        ) {
+        if (flavorName.contains("compose")) {
             val composePlugin = libs.plugins.kotlin.compose.get()
             plugins.apply(composePlugin.pluginId)
             android.buildFeatures.compose = true
@@ -102,15 +66,4 @@ dependencies {
     "stream-chat-android-ui-components-streamImplementation"(project(":stream-chat-android-ui-components"))
 
     "stream-chat-android-compose-streamImplementation"(project(":stream-chat-android-compose"))
-
-    "stream-chat-android-ai-compose-streamImplementation"(project(":stream-chat-android-ai-compose"))
-
-    "stream-chat-android-ai-ondevice-streamImplementation"(project(":stream-chat-android-ai-ondevice"))
-
-    // The baseline carries ai-compose, so the number is the cost of A2UI on top of it.
-    "stream-chat-android-ai-a2ui-baselineImplementation"(project(":stream-chat-android-ai-compose"))
-    "stream-chat-android-ai-a2ui-streamImplementation"(project(":stream-chat-android-ai-a2ui"))
-    // The ai-openui baseline includes ai-compose so the reported size is ai-openui's own cost.
-    "stream-chat-android-ai-openui-baselineImplementation"(project(":stream-chat-android-ai-compose"))
-    "stream-chat-android-ai-openui-streamImplementation"(project(":stream-chat-android-ai-openui"))
 }
