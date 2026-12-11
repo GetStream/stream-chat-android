@@ -16,6 +16,9 @@
 
 package io.getstream.chat.android.compose.ui.search
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -50,6 +53,7 @@ internal class UnifiedSearchContentTest {
     private val sectionRetries = mutableListOf<SearchAllEntity>()
     private val loadMores = mutableListOf<SearchAllEntity>()
     private val userClicks = mutableListOf<User>()
+    private var searchRetries = 0
     private val actions = UnifiedSearchActions(
         onUserClick = userClicks::add,
         onChannelClick = {},
@@ -57,7 +61,7 @@ internal class UnifiedSearchContentTest {
         onSeeAllClick = seeAllClicks::add,
         onSectionRetryClick = sectionRetries::add,
         onLoadMore = loadMores::add,
-        onRetryClick = {},
+        onRetryClick = { searchRetries++ },
     )
 
     @Test
@@ -158,6 +162,17 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `a person shows the username, or the ID when there is none`() {
+        val withUsername = User(id = "u-1", name = "Mateo Alvarez", extraData = mapOf("username" to "mateo"))
+        val withoutUsername = User(id = "u-2", name = "Mateo Ruiz")
+        setContent(UnifiedSearchState(query = Query, users = UnifiedSearchSection(items = listOf(withUsername, withoutUsername))))
+
+        composeTestRule.onNodeWithText("@mateo").assertExists()
+        composeTestRule.onNodeWithText("@u-2").assertExists()
+        composeTestRule.onNodeWithText("@u-1").assertDoesNotExist()
+    }
+
+    @Test
     fun `the full list loads its next page when its end shows`() {
         setSectionList(UnifiedSearchSection(items = messages(2), next = "next"))
 
@@ -172,6 +187,44 @@ internal class UnifiedSearchContentTest {
         composeTestRule.runOnIdle { assertEquals(emptyList<SearchAllEntity>(), loadMores) }
         composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadMoreRetry").performClick()
         assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores)
+    }
+
+    @Test
+    fun `the full list asks again after a page that only had results already loaded`() {
+        var state by mutableStateOf(
+            UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = messages(2), next = "first")),
+        )
+        composeTestRule.setContent {
+            ChatTheme {
+                UnifiedSearchSectionList(entity = SearchAllEntity.MESSAGES, state = state, currentUser = null, actions = actions)
+            }
+        }
+        composeTestRule.runOnIdle { assertEquals(1, loadMores.size) }
+
+        state = UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = messages(2), next = "second"))
+
+        composeTestRule.runOnIdle { assertEquals(2, loadMores.size) }
+    }
+
+    @Test
+    fun `the full list of a failed search can search again`() {
+        setSectionList(UnifiedSearchState(query = Query, isFailed = true))
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchRetry").performClick()
+        assertEquals(1, searchRetries)
+    }
+
+    @Test
+    fun `the full list of a failed section can request it again`() {
+        setSectionList(
+            UnifiedSearchState(
+                query = Query,
+                messages = UnifiedSearchSection(error = error(SearchAllSectionError.Code.BACKEND_TIMEOUT)),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchSectionRetry").performClick()
+        assertEquals(listOf(SearchAllEntity.MESSAGES), sectionRetries)
     }
 
     @Test
@@ -197,11 +250,15 @@ internal class UnifiedSearchContentTest {
     }
 
     private fun setSectionList(messages: UnifiedSearchSection<Message>) {
+        setSectionList(UnifiedSearchState(query = Query, messages = messages))
+    }
+
+    private fun setSectionList(state: UnifiedSearchState) {
         composeTestRule.setContent {
             ChatTheme {
                 UnifiedSearchSectionList(
                     entity = SearchAllEntity.MESSAGES,
-                    state = UnifiedSearchState(query = Query, messages = messages),
+                    state = state,
                     currentUser = null,
                     actions = actions,
                 )
