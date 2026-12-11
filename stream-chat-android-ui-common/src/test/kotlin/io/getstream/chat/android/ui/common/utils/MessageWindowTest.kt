@@ -98,6 +98,28 @@ internal class MessageWindowTest {
         }
     }
 
+    @Test
+    fun `an age equal to the window is still inside it, one millisecond more is past it`() {
+        val sentAt = Date(1_000_000)
+        val message = ownMessage(ageSeconds = 0).copy(createdAt = sentAt)
+        val atWindow = Date(sentAt.time + WINDOW_SECONDS * 1000L)
+        val pastWindow = Date(atWindow.time + 1)
+
+        isMessageEditWindowExpired(currentUser, message, ownCapabilities, config, atWindow) `should be` false
+        isMessageDeleteWindowExpired(currentUser, message, ownCapabilities, config, atWindow) `should be` false
+        isMessageEditWindowExpired(currentUser, message, ownCapabilities, config, pastWindow) `should be` true
+        isMessageDeleteWindowExpired(currentUser, message, ownCapabilities, config, pastWindow) `should be` true
+    }
+
+    @Test
+    fun `the window is measured with the given server time, not the device clock`() {
+        // Sent long ago by the device clock, but only shortly before the given server time.
+        val message = ownMessage(ageSeconds = 0).copy(createdAt = Date(1_000_000))
+        val serverTime = Date(1_000_000 + (WINDOW_SECONDS - MARGIN_SECONDS) * 1000L)
+
+        isMessageEditWindowExpired(currentUser, message, ownCapabilities, config, serverTime) `should be` false
+    }
+
     private fun ownMessage(ageSeconds: Int): Message = randomMessage(
         user = currentUser,
         type = MessageType.REGULAR,

@@ -18,6 +18,7 @@
 
 package io.getstream.chat.android.ui.common.utils
 
+import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.utils.attachment.isGiphy
 import io.getstream.chat.android.client.utils.message.hasSharedLocation
 import io.getstream.chat.android.client.utils.message.isDeleted
@@ -54,15 +55,20 @@ private const val MILLIS_PER_SECOND = 1000L
 // A message only on this device is changed locally, without a request the server could refuse.
 private fun Message.isOnServer(currentUser: User?): Boolean = shouldDeleteRemote(currentUser?.id) is Result.Success
 
-private fun Message.isOlderThan(windowSeconds: Int): Boolean {
+private fun Message.isOlderThan(windowSeconds: Int, now: Date): Boolean {
     val createdAt = createdAt ?: return false
-    return windowSeconds > 0 && Date().time - createdAt.time > windowSeconds * MILLIS_PER_SECOND
+    return windowSeconds > 0 && now.time - createdAt.time > windowSeconds * MILLIS_PER_SECOND
 }
+
+// The server measures the window with its own clock, so the device clock is corrected by the offset the client
+// measured.
+private fun estimatedServerTime(): Date =
+    if (ChatClient.isInitialized) ChatClient.instance().serverClockOffset.estimatedServerTime() else Date()
 
 /**
  * Checks whether the edit window of the given message has passed for the current user, so the server refuses their
- * edit. The window is [Config.messageEditWindow], counted from the time the message was sent, by the clock of the
- * device.
+ * edit. The window is [Config.messageEditWindow], counted from the time the message was sent. The current time is the
+ * server time as the client estimates it, so a wrong device clock does not change the result.
  *
  * It has passed when:
  * - The channel type has an edit window
@@ -83,15 +89,23 @@ public fun isMessageEditWindowExpired(
     message: Message,
     ownCapabilities: Set<String>,
     config: Config,
+): Boolean = isMessageEditWindowExpired(currentUser, message, ownCapabilities, config, estimatedServerTime())
+
+internal fun isMessageEditWindowExpired(
+    currentUser: User?,
+    message: Message,
+    ownCapabilities: Set<String>,
+    config: Config,
+    now: Date,
 ): Boolean = message.isOwnMessage(currentUser) &&
     !ownCapabilities.canEditAnyMessage() &&
     message.isOnServer(currentUser) &&
-    message.isOlderThan(config.messageEditWindow)
+    message.isOlderThan(config.messageEditWindow, now)
 
 /**
  * Checks whether the delete window of the given message has passed for the current user, so the server refuses their
- * delete. The window is [Config.messageDeleteWindow], counted from the time the message was sent, by the clock of the
- * device.
+ * delete. The window is [Config.messageDeleteWindow], counted from the time the message was sent. The current time is
+ * the server time as the client estimates it, so a wrong device clock does not change the result.
  *
  * It has passed when:
  * - The channel type has a delete window
@@ -112,10 +126,18 @@ public fun isMessageDeleteWindowExpired(
     message: Message,
     ownCapabilities: Set<String>,
     config: Config,
+): Boolean = isMessageDeleteWindowExpired(currentUser, message, ownCapabilities, config, estimatedServerTime())
+
+internal fun isMessageDeleteWindowExpired(
+    currentUser: User?,
+    message: Message,
+    ownCapabilities: Set<String>,
+    config: Config,
+    now: Date,
 ): Boolean = message.isOwnMessage(currentUser) &&
     !ownCapabilities.canDeleteAnyMessage() &&
     message.isOnServer(currentUser) &&
-    message.isOlderThan(config.messageDeleteWindow)
+    message.isOlderThan(config.messageDeleteWindow, now)
 
 /**
  * Determines whether a reply (quote) can be made to the given message.

@@ -30,7 +30,8 @@ public interface MessageComposerViewEvent {
      * Emitted when the user picks the edit option, or sends an edit, after the edit window of the [message] has
      * passed, so the server refuses the edit. The composer does not enter edit mode, and a sent edit is undone.
      *
-     * @param message The message the user tried to edit.
+     * @param message The message the user tried to edit: as it was when the edit option was picked, or with the
+     * edited content when a sent edit was refused.
      */
     public data class MessageEditWindowExpired(
         val message: Message,
