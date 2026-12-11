@@ -115,6 +115,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"मैसेज को मॉडरेशन नीतियों द्वारा ब्लॉक किया गया"</string>
   <string name="stream_ui_message_list_error_cast_vote">"वोट डालने में विफल"</string>
   <string name="stream_ui_message_list_error_close_poll">"पोल बंद करने में विफल"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"अब आप इस मैसेज को एडिट नहीं कर सकते"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"अब आप इस मैसेज को मिटा नहीं सकते"</string>
   <string name="stream_ui_message_list_error_create_poll">"पोल बनाने में विफल"</string>
   <string name="stream_ui_message_list_error_delete_message">"मैसेज मिटाया नहीं जा सका"</string>
   <string name="stream_ui_message_list_error_flag_message">"मैसेज को चिह्नित नहीं किया जा सका"</string>

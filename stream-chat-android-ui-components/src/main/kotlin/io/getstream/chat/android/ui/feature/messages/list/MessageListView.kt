@@ -26,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
@@ -37,6 +38,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ItemAnimator
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.state.downloadAttachment
 import io.getstream.chat.android.client.utils.attachment.isGiphy
@@ -77,6 +79,8 @@ import io.getstream.chat.android.ui.common.state.messages.UnmuteUser
 import io.getstream.chat.android.ui.common.state.messages.list.GiphyAction
 import io.getstream.chat.android.ui.common.state.messages.list.ModeratedMessageOption
 import io.getstream.chat.android.ui.common.utils.extensions.hasLink
+import io.getstream.chat.android.ui.common.utils.isMessageDeleteWindowExpired
+import io.getstream.chat.android.ui.common.utils.isMessageEditWindowExpired
 import io.getstream.chat.android.ui.databinding.StreamUiMessageListViewBinding
 import io.getstream.chat.android.ui.feature.gallery.AttachmentGalleryActivity
 import io.getstream.chat.android.ui.feature.gallery.AttachmentGalleryDestination
@@ -319,7 +323,11 @@ public class MessageListView : ConstraintLayout {
             is MessageListController.ErrorEvent.PollCastingVoteError -> R.string.stream_ui_message_list_error_cast_vote
             is MessageListController.ErrorEvent.PollRemovingVoteError -> R.string.stream_ui_message_list_error_cast_vote
             is MessageListController.ErrorEvent.PollClosingError -> R.string.stream_ui_message_list_error_close_poll
-        }.let(::showToast)
+            is MessageListController.ErrorEvent.MessageDeleteWindowExpiredError -> {
+                showSnackbar(R.string.stream_ui_message_list_delete_window_expired)
+                null
+            }
+        }?.let(::showToast)
     }
 
     private var moderatedMessageOptionHandler = ModeratedMessageOptionHandler { _, _ ->
@@ -374,16 +382,21 @@ public class MessageListView : ConstraintLayout {
                     listener.onModeratedMessageLongClick(message)
                 } else {
                     val style = requireStyle()
-                    val isEditEnabled = style.editMessageEnabled && !message.isGiphyNotEphemeral()
+                    val currentUser = ChatUI.currentUserProvider.getCurrentUser()
+                    val isEditEnabled = style.editMessageEnabled && !message.isGiphyNotEphemeral() &&
+                        (style.editMessageAfterWindowEnabled || !isEditWindowExpired(currentUser, message))
+                    val isDeleteEnabled = style.deleteMessageEnabled &&
+                        (style.deleteMessageAfterWindowEnabled || !isDeleteWindowExpired(currentUser, message))
                     val isThreadEnabled = style.threadsEnabled && channel.config.isThreadEnabled
                     val viewStyle = style.copy(
                         editMessageEnabled = isEditEnabled,
+                        deleteMessageEnabled = isDeleteEnabled,
                         threadsEnabled = isThreadEnabled,
                     )
 
                     val messageOptionItems = messageOptionItemsFactory.createMessageOptionItems(
                         selectedMessage = message,
-                        currentUser = ChatUI.currentUserProvider.getCurrentUser(),
+                        currentUser = currentUser,
                         isInThread = adapter.isThread || message.isThreadReply(),
                         ownCapabilities = ownCapabilities,
                         style = viewStyle,
@@ -2004,6 +2017,16 @@ public class MessageListView : ConstraintLayout {
         }
     }
 
+    private fun isEditWindowExpired(currentUser: User?, message: Message): Boolean =
+        isMessageEditWindowExpired(currentUser, message, ownCapabilities, channel.config)
+
+    private fun isDeleteWindowExpired(currentUser: User?, message: Message): Boolean =
+        isMessageDeleteWindowExpired(currentUser, message, ownCapabilities, channel.config)
+
+    private fun showSnackbar(@StringRes resId: Int) {
+        Snackbar.make(this, resId, Snackbar.LENGTH_SHORT).show()
+    }
+
     /**
      * Handles the selected [messageAction].
      *
@@ -2032,14 +2055,16 @@ public class MessageListView : ConstraintLayout {
             }
 
             is MarkAsUnread -> messageMarkAsUnreadHandler.onMessageMarkAsUnread(message)
-            is Delete -> {
-                if (style.deleteConfirmationEnabled) {
+            is Delete -> when {
+                isDeleteWindowExpired(ChatUI.currentUserProvider.getCurrentUser(), message) ->
+                    showSnackbar(R.string.stream_ui_message_list_delete_window_expired)
+
+                style.deleteConfirmationEnabled ->
                     confirmDeleteMessageHandler.onConfirmDeleteMessage(message) {
                         messageDeleteHandler.onMessageDelete(message)
                     }
-                } else {
-                    messageDeleteHandler.onMessageDelete(message)
-                }
+
+                else -> messageDeleteHandler.onMessageDelete(message)
             }
 
             is FlagAction -> {

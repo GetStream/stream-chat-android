@@ -659,6 +659,8 @@ public fun randomConfig(
     scheduledMessagesMaxLeadTimeSeconds: Int? = null,
     scheduledMessagesMinLeadTimeSeconds: Int? = null,
     voiceTranscription: Boolean = randomBoolean(),
+    messageEditWindow: Int = 0,
+    messageDeleteWindow: Int = 0,
 ): Config = Config(
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -691,6 +693,8 @@ public fun randomConfig(
     scheduledMessagesMaxLeadTimeSeconds = scheduledMessagesMaxLeadTimeSeconds,
     scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
     voiceTranscription = voiceTranscription,
+    messageEditWindow = messageEditWindow,
+    messageDeleteWindow = messageDeleteWindow,
 )
 
 public fun randomChannelConfig(type: String = randomString(), config: Config = randomConfig()): ChannelConfig =

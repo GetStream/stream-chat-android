@@ -73,5 +73,7 @@ internal class ChannelConfigMapperTest {
         scheduledMessagesMinLeadTimeSeconds = 60,
         markTypes = listOf("played"),
         voiceTranscription = true,
+        messageEditWindow = 600,
+        messageDeleteWindow = 3600,
     )
 }

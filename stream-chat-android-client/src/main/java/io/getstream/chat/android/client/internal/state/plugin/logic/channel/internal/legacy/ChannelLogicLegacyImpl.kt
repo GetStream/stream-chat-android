@@ -143,6 +143,10 @@ internal class ChannelLogicLegacyImpl(
         stateLogic.upsertMessage(message)
     }
 
+    override fun restoreMessage(message: Message) {
+        mutableState.restoreMessage(message)
+    }
+
     override fun updateLastMessageAt(message: Message) {
         stateLogic.updateLastMessageAt(message)
     }

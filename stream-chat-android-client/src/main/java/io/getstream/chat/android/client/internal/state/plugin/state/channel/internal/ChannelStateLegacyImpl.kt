@@ -793,6 +793,16 @@ internal class ChannelStateLegacyImpl(
             }
     }
 
+    /**
+     * Replaces the loaded copy of [message], even a deleted one, which [upsertMessages] keeps. Does nothing when the
+     * message is not loaded.
+     */
+    fun restoreMessage(message: Message) {
+        _messages?.apply {
+            if (message.id in value) value = value + (message.id to message)
+        }
+    }
+
     fun setMessages(messages: List<Message>) {
         trackOwnThreadReply(messages)
         _messages?.value = applyMessageLimitIfNeeded(messages).associateBy(Message::id)

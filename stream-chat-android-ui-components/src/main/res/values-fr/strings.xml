@@ -115,6 +115,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"Le message a été bloqué par les politiques de modération"</string>
   <string name="stream_ui_message_list_error_cast_vote">"Échec de l\'envoi du vote"</string>
   <string name="stream_ui_message_list_error_close_poll">"Échec de la clôture du sondage"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"Vous ne pouvez plus modifier ce message"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"Vous ne pouvez plus supprimer ce message"</string>
   <string name="stream_ui_message_list_error_create_poll">"Échec de la création du sondage"</string>
   <string name="stream_ui_message_list_error_delete_message">"Échec de la suppression du message"</string>
   <string name="stream_ui_message_list_error_flag_message">"Échec du signalement du message"</string>

@@ -103,6 +103,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"메시지가 운영 정책에 의해 차단되었습니다"</string>
   <string name="stream_ui_message_list_error_cast_vote">"투표에 실패했습니다"</string>
   <string name="stream_ui_message_list_error_close_poll">"투표 종료에 실패했습니다"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"이 메시지는 더 이상 수정할 수 없습니다"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"이 메시지는 더 이상 삭제할 수 없습니다"</string>
   <string name="stream_ui_message_list_error_create_poll">"투표 생성에 실패했습니다"</string>
   <string name="stream_ui_message_list_error_delete_message">"메시지 삭제에 실패했습니다"</string>
   <string name="stream_ui_message_list_error_flag_message">"메시지를 신고하지 못했습니다"</string>

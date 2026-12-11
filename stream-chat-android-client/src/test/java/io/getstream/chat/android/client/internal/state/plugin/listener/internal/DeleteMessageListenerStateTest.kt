@@ -43,6 +43,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.util.Date
 
 internal class DeleteMessageListenerStateTest {
 
@@ -145,6 +146,27 @@ internal class DeleteMessageListenerStateTest {
                 message.id == testMessage.id && message.syncStatus == SyncStatus.COMPLETED
             },
         )
+    }
+
+    @Test
+    fun `when the delete window has passed, the message is restored as completed and not retried`() = runTest {
+        val deletedMessage = randomMessage(
+            cid = randomCID(),
+            deletedAt = Date(),
+            syncStatus = SyncStatus.IN_PROGRESS,
+        )
+        val threadLogic: ThreadLogic = mock()
+        whenever(logicRegistry.threadFromMessage(any())) doReturn threadLogic
+        whenever(channelLogic.getMessage(any())) doReturn deletedMessage
+        val windowExpired = Error.NetworkError(message = "expired", serverErrorCode = 142, statusCode = 403)
+
+        deleteMessageListenerState.onMessageDeleteResult(deletedMessage.id, Result.Failure(windowExpired))
+
+        val restored = deletedMessage.copy(deletedAt = null, syncStatus = SyncStatus.COMPLETED)
+        verify(channelLogic).restoreMessage(restored)
+        verify(threadLogic).restoreMessage(restored)
+        verify(threadsLogic).upsertMessage(restored)
+        verify(channelLogic, never()).upsertMessage(any())
     }
 
     @Test

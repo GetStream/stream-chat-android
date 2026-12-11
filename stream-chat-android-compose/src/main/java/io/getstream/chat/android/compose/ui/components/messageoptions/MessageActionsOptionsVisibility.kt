@@ -17,6 +17,7 @@
 package io.getstream.chat.android.compose.ui.components.messageoptions
 
 import io.getstream.chat.android.compose.ui.components.messageactions.MessageActions
+import io.getstream.chat.android.models.Config
 
 /**
  * Controls option visibility in the message actions overlay. All options are visible by default.
@@ -32,6 +33,12 @@ import io.getstream.chat.android.compose.ui.components.messageactions.MessageAct
  * @param isDeleteMessageVisible Visibility of the delete message option.
  * @param isMuteUserVisible Visibility of the mute user option.
  * @param isBlockUserVisible Visibility of the block user option.
+ * @param isEditMessageVisibleAfterWindow Visibility of the edit message option once the edit window of the message has
+ * passed for the current user, see [Config.messageEditWindow]. When visible, picking it shows a message instead of
+ * starting the edit.
+ * @param isDeleteMessageVisibleAfterWindow Visibility of the delete message option once the delete window of the
+ * message has passed for the current user, see [Config.messageDeleteWindow]. When visible, picking it shows a message
+ * instead of deleting the message.
  *
  * @see [MessageActions]
  * @see [MessageOptions]
@@ -49,4 +56,6 @@ public data class MessageActionsOptionsVisibility(
     val isDeleteMessageVisible: Boolean = true,
     val isMuteUserVisible: Boolean = true,
     val isBlockUserVisible: Boolean = true,
+    val isEditMessageVisibleAfterWindow: Boolean = true,
+    val isDeleteMessageVisibleAfterWindow: Boolean = true,
 )

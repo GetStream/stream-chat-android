@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
 import io.getstream.chat.android.client.api.state.GlobalState
 import io.getstream.chat.android.client.errors.deleteFailureSyncStatus
+import io.getstream.chat.android.client.errors.isMessageWindowExpiredError
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelLogic
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.plugin.listeners.DeleteMessageListener
@@ -95,12 +96,17 @@ internal class DeleteMessageListenerState(
                 logic.channelFromMessageId(originalMessageId)
                     ?.getMessage(originalMessageId)
                     ?.let { originalMessage ->
-                        val failureMessage = originalMessage.copy(
-                            syncStatus = result.value.deleteFailureSyncStatus(),
-                            updatedLocallyAt = Date(),
-                        )
+                        if (result.value.isMessageWindowExpiredError()) {
+                            // The local delete only set deletedAt, so without it the copy is the server's again.
+                            restoreMessage(originalMessage.copy(deletedAt = null, syncStatus = SyncStatus.COMPLETED))
+                        } else {
+                            val failureMessage = originalMessage.copy(
+                                syncStatus = result.value.deleteFailureSyncStatus(),
+                                updatedLocallyAt = Date(),
+                            )
 
-                        updateMessage(failureMessage)
+                            updateMessage(failureMessage)
+                        }
                     }
             }
         }
@@ -110,6 +116,13 @@ internal class DeleteMessageListenerState(
         logic.channelFromMessage(message)?.upsertMessage(message)
         logic.getActiveQueryThreadsLogic().forEach { it.upsertMessage(message) }
         logic.threadFromMessage(message)?.upsertMessage(message)
+        logic.getActiveQueryChannelsLogic().forEach { it.refreshChannelState(message.cid) }
+    }
+
+    private fun restoreMessage(message: Message) {
+        logic.channelFromMessage(message)?.restoreMessage(message)
+        logic.getActiveQueryThreadsLogic().forEach { it.upsertMessage(message) }
+        logic.threadFromMessage(message)?.restoreMessage(message)
         logic.getActiveQueryChannelsLogic().forEach { it.refreshChannelState(message.cid) }
     }
 
