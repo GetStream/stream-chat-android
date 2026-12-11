@@ -27,9 +27,8 @@ import io.getstream.result.Result
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Shows the voice recordings of a message as transcribing while a transcription request runs. The backend stores no
- * pending status for a requested transcription, so the requester marks the recordings without a transcript as pending,
- * and clears the mark if the request fails. The transcripts replace the mark when they arrive.
+ * Shows the voice recordings of a message as transcribing as soon as a transcription request starts, before the
+ * server's `message.updated` brings its pending status, and clears the mark if the request fails.
  */
 internal class TranscribeMessageListenerState(
     private val logic: LogicRegistry,

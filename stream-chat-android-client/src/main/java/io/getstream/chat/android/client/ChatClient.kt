@@ -4897,8 +4897,8 @@ internal constructor(
      * automatically ([Config.voiceTranscription] off), but fails when voice transcription is not enabled for the app,
      * or when the message is not a regular message or reply with a voice recording.
      *
-     * The backend stores no pending status for a requested transcription, so the recordings without a transcript show
-     * as pending in the local state from the request until their transcripts arrive, or until the request fails.
+     * The recordings without a transcript show as pending in the local state as soon as the request starts, ahead of
+     * the server's `message.updated`, and go back to no transcript if the request fails.
      *
      * @param messageId The ID of the message whose voice recordings to transcribe.
      * @return The message with its transcripts as the request left them: existing ones, or pending for the recordings
