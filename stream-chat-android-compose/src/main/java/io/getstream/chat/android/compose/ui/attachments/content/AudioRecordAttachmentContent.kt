@@ -138,6 +138,7 @@ private fun AudioRecordAttachmentContentItems(
         }
 
     val hasCaption = attachmentState.message.text.isNotEmpty()
+    val onTranscribe = rememberOnTranscribe(attachmentState.message)
     // Mirror the multi-attachment grid: a non-clickable wrapper carries the "Voice message" label
     // (and the sender when this is the sender-bearing attachment) so the message row announces it,
     // while the playback controls stay individually focusable.
@@ -168,6 +169,7 @@ private fun AudioRecordAttachmentContentItems(
                     onPlaySpeedClick = onPlaySpeedClick,
                     onThumbDragStart = onThumbDragStart,
                     onThumbDragStop = onThumbDragStop,
+                    onTranscribe = onTranscribe,
                 )
             }
         }
@@ -185,6 +187,7 @@ private fun AudioRecordAttachmentContentItems(
  * @param onPlaySpeedClick The callback for when the speed button is clicked.
  * @param onThumbDragStart The callback for when the thumb gets dragged.
  * @param onThumbDragStop The callback for when the thumb gets released.
+ * @param onTranscribe Requests a transcript of the recording, or null when the current user can't request one.
  */
 @Composable
 public fun AudioRecordAttachmentContentItem(
@@ -196,6 +199,7 @@ public fun AudioRecordAttachmentContentItem(
     onPlaySpeedClick: (Attachment) -> Unit = {},
     onThumbDragStart: (Attachment) -> Unit = {},
     onThumbDragStop: (Attachment, Float) -> Unit = { _, _ -> },
+    onTranscribe: (() -> Unit)? = null,
 ) {
     val currentAttachment by rememberUpdatedState(attachment)
     val colors = ChatTheme.colors
@@ -203,7 +207,9 @@ public fun AudioRecordAttachmentContentItem(
     val outlineColor = if (isMine) colors.chatBorderOnChatOutgoing else colors.chatBorderOnChatIncoming
     val textColor = MessageStyling.textColor(isMine, colors)
 
-    val transcript = attachment.voiceTranscript?.takeIf { it.hasResult }
+    val transcript = attachment.voiceTranscript?.takeIf { it.isShown }
+    val showTranscribe = attachment.voiceTranscript == null && onTranscribe != null
+    val showTranscript = transcript != null || showTranscribe
     Column(modifier = modifier) {
         AudioRecordAttachmentContentItemBase(
             attachment = attachment,
@@ -212,8 +218,8 @@ public fun AudioRecordAttachmentContentItem(
             outlineColor = outlineColor,
             textColor = textColor,
             // The transcript sits right under the player, so the player keeps only a sliver of its bottom padding.
-            minHeight = if (transcript == null) PlayerMinHeight else Dp.Unspecified,
-            contentPadding = if (transcript == null) PlayerContentPadding else PlayerAboveTranscriptContentPadding,
+            minHeight = if (showTranscript) Dp.Unspecified else PlayerMinHeight,
+            contentPadding = if (showTranscript) PlayerAboveTranscriptContentPadding else PlayerContentPadding,
             onPlayToggleClick = onPlayToggleClick,
             onThumbDragStart = onThumbDragStart,
             onThumbDragStop = onThumbDragStop,
@@ -224,13 +230,14 @@ public fun AudioRecordAttachmentContentItem(
                 }
             },
         )
-        if (transcript != null) {
+        if (showTranscript) {
             ChatTheme.componentFactory.VoiceTranscriptContent(
                 params = VoiceTranscriptContentParams(
                     attachment = attachment,
                     transcript = transcript,
                     isMine = isMine,
                     onViewFullTranscript = rememberOpenFullTranscript(),
+                    onTranscribe = onTranscribe,
                 ),
             )
         }

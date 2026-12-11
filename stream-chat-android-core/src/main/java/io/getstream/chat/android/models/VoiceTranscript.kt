@@ -53,8 +53,7 @@ public data class VoiceTranscriptStatus(val value: String) {
 
     public companion object {
         /**
-         * Queued or running. The result replaces it with `message.updated`. Set only for automatic transcription: a
-         * transcription requested on demand has no transcript until it finishes.
+         * Queued or running, automatically or on request. The result replaces it with `message.updated`.
          */
         @JvmField
         public val PENDING: VoiceTranscriptStatus = VoiceTranscriptStatus("pending")
