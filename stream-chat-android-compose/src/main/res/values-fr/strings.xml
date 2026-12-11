@@ -62,8 +62,11 @@
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Bloquer l\'utilisateur"</string>
   <string name="stream_compose_cancel">"Annuler"</string>
+  <string name="stream_compose_channel_item_marked_unread">"marqué comme non lu"</string>
   <string name="stream_compose_channel_item_muted">"en sourdine"</string>
   <string name="stream_compose_channel_item_pinned">"épinglé"</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"Erreur lors du marquage du chat comme lu."</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"Erreur lors du marquage du chat comme non lu."</string>
   <string name="stream_compose_message_composer_mention_suggestion_channel_subtitle">"Notifier tout le monde dans cette conversation"</string>
   <string name="stream_compose_message_composer_mention_suggestion_here_subtitle">"Notifier tous les membres en ligne dans cette conversation"</string>
   <string name="stream_compose_message_composer_mention_suggestion_role_subtitle">"Notifier tous les membres %1$s"</string>
@@ -293,6 +296,8 @@
   <string name="stream_compose_selected_channel_menu_leave_group">"Quitter le groupe"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_message">"Voulez-vous quitter le groupe %1$s ?"</string>
   <string name="stream_compose_selected_channel_menu_leave_group_confirmation_title">"Quitter le groupe"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"Marquer comme lu"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"Marquer comme non lu"</string>
   <string name="stream_compose_selected_channel_menu_mute_user">"Mettre en sourdine l\'utilisateur"</string>
   <string name="stream_compose_selected_channel_menu_pin_chat">"Épingler le chat"</string>
   <string name="stream_compose_selected_channel_menu_pin_group">"Épingler le groupe"</string>

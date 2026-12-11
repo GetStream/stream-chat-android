@@ -518,6 +518,7 @@ private val read = ChannelUserRead(
     lastReadMessageId = "message",
     lastDeliveredAt = date(4),
     lastDeliveredMessageId = "delivered",
+    softUnread = true,
 )
 
 private val config = Config(

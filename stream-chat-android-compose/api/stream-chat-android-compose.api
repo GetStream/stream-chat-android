@@ -953,6 +953,7 @@ public final class io/getstream/chat/android/compose/ui/channels/list/Composable
 	public final fun getLambda$1375521996$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1530402761$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1593816240$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1870382762$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1946891593$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$443980887$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$481395312$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
@@ -1298,8 +1299,8 @@ public final class io/getstream/chat/android/compose/ui/components/channels/Chan
 public final class io/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZZZZZZZ)V
-	public synthetic fun <init> (ZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZZZZZZZ)V
+	public synthetic fun <init> (ZZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
@@ -1307,13 +1308,15 @@ public final class io/getstream/chat/android/compose/ui/components/channels/Chan
 	public final fun component5 ()Z
 	public final fun component6 ()Z
 	public final fun component7 ()Z
-	public final fun copy (ZZZZZZZ)Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;ZZZZZZZILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;
+	public final fun component8 ()Z
+	public final fun copy (ZZZZZZZZ)Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;ZZZZZZZZILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/components/channels/ChannelOptionsVisibility;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public final fun isArchiveChannelVisible ()Z
 	public final fun isDeleteChannelVisible ()Z
 	public final fun isLeaveChannelVisible ()Z
+	public final fun isMarkUnreadChannelVisible ()Z
 	public final fun isMuteChannelVisible ()Z
 	public final fun isMuteUserVisible ()Z
 	public final fun isPinChannelVisible ()Z
@@ -1350,6 +1353,12 @@ public final class io/getstream/chat/android/compose/ui/components/channels/Comp
 	public final fun getLambda$419811021$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class io/getstream/chat/android/compose/ui/components/channels/ComposableSingletons$SoftUnreadIndicatorKt {
+	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/components/channels/ComposableSingletons$SoftUnreadIndicatorKt;
+	public fun <init> ()V
+	public final fun getLambda$238341437$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class io/getstream/chat/android/compose/ui/components/channels/ComposableSingletons$UnreadCountIndicatorKt {
 	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/components/channels/ComposableSingletons$UnreadCountIndicatorKt;
 	public fun <init> ()V
@@ -1360,6 +1369,10 @@ public final class io/getstream/chat/android/compose/ui/components/channels/Comp
 public final class io/getstream/chat/android/compose/ui/components/channels/MessageReadStatusIconKt {
 	public static final fun MessageReadStatusIcon (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/Message;Lio/getstream/chat/android/models/User;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MessageReadStatusIcon (Lio/getstream/chat/android/models/Message;ZLandroidx/compose/ui/Modifier;ZZZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class io/getstream/chat/android/compose/ui/components/channels/SoftUnreadIndicatorKt {
+	public static final fun SoftUnreadIndicator-iJQMabo (Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/getstream/chat/android/compose/ui/components/channels/UnreadCountIndicatorKt {
@@ -3081,6 +3094,20 @@ public final class io/getstream/chat/android/compose/ui/theme/ChannelItemReadSta
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Landroidx/compose/ui/Modifier;)V
+	public synthetic fun <init> (Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Landroidx/compose/ui/Modifier;
+	public final fun copy (Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModifier ()Landroidx/compose/ui/Modifier;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/getstream/chat/android/compose/ui/theme/ChannelItemTrailingContentParams {
 	public static final field $stable I
 	public fun <init> (Lio/getstream/chat/android/compose/state/channels/list/ItemState$ChannelItemState;Lio/getstream/chat/android/models/User;)V
@@ -3613,6 +3640,7 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun ChannelItemLeadingContent (Landroidx/compose/foundation/layout/RowScope;Lio/getstream/chat/android/compose/ui/theme/ChannelItemLeadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelItemMessagePreview (Lio/getstream/chat/android/compose/ui/theme/ChannelItemMessagePreviewParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelItemReadStatusIndicator (Lio/getstream/chat/android/compose/ui/theme/ChannelItemReadStatusIndicatorParams;Landroidx/compose/runtime/Composer;I)V
+	public fun ChannelItemSoftUnreadIndicator (Lio/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelItemTrailingContent (Landroidx/compose/foundation/layout/RowScope;Lio/getstream/chat/android/compose/ui/theme/ChannelItemTrailingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelItemUnreadCountIndicator (Lio/getstream/chat/android/compose/ui/theme/ChannelItemUnreadCountIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelListBanner (Lio/getstream/chat/android/compose/ui/theme/ChannelListBannerParams;Landroidx/compose/runtime/Composer;I)V
@@ -3825,6 +3853,7 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun ChannelItemLeadingContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/layout/RowScope;Lio/getstream/chat/android/compose/ui/theme/ChannelItemLeadingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelItemMessagePreview (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelItemMessagePreviewParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelItemReadStatusIndicator (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelItemReadStatusIndicatorParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun ChannelItemSoftUnreadIndicator (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelItemSoftUnreadIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelItemTrailingContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/layout/RowScope;Lio/getstream/chat/android/compose/ui/theme/ChannelItemTrailingContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelItemUnreadCountIndicator (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelItemUnreadCountIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelListBanner (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelListBannerParams;Landroidx/compose/runtime/Composer;I)V
@@ -7369,6 +7398,8 @@ public final class io/getstream/chat/android/compose/viewmodel/channels/ChannelL
 	public final fun isUserMuted (Ljava/lang/String;)Z
 	public final fun leaveGroup (Lio/getstream/chat/android/models/Channel;)V
 	public final fun loadMore ()V
+	public final fun markChannelRead (Lio/getstream/chat/android/models/Channel;)V
+	public final fun markChannelUnread (Lio/getstream/chat/android/models/Channel;)V
 	public final fun muteChannel (Lio/getstream/chat/android/models/Channel;)V
 	public final fun muteUser (Ljava/lang/String;)V
 	public final fun pinChannel (Lio/getstream/chat/android/models/Channel;)V
@@ -7650,6 +7681,7 @@ public final class io/getstream/chat/android/compose/viewmodel/messages/MessageL
 	public static synthetic fun loadNewerMessages$default (Lio/getstream/chat/android/compose/viewmodel/messages/MessageListViewModel;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun loadOlderMessages (I)V
 	public static synthetic fun loadOlderMessages$default (Lio/getstream/chat/android/compose/viewmodel/messages/MessageListViewModel;IILjava/lang/Object;)V
+	public final fun markLastMessageRead ()V
 	public final fun muteUser (Ljava/lang/String;Ljava/lang/Integer;)V
 	public static synthetic fun muteUser$default (Lio/getstream/chat/android/compose/viewmodel/messages/MessageListViewModel;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)V
 	public final fun openMessageThread (Lio/getstream/chat/android/models/Message;)V

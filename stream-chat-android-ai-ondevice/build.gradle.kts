@@ -42,6 +42,11 @@ dependencies {
     // Flow is part of this module's API.
     api(libs.kotlinx.coroutines.core)
     implementation(libs.mlkit.genai.prompt)
+    constraints {
+        implementation(libs.guava) {
+            because("ML Kit GenAI, through kotlinx-coroutines-guava, asks for a Guava affected by GHSA-xxph-c9ww-hj94")
+        }
+    }
 
     testImplementation(libs.junit)
 }

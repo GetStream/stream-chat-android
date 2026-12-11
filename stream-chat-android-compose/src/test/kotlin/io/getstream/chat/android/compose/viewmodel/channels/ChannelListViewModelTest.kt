@@ -2174,6 +2174,24 @@ internal class ChannelListViewModelTest {
     )
 
     @Test
+    fun `Given marking a channel unread fails Should emit a mark unread action error`() = runActionErrorTest(
+        expected = ChannelListAction.MarkChannelUnread,
+        stub = { chatClient, _ ->
+            whenever(chatClient.markUnread(channel1.type, channel1.id)).doReturn(failedCall())
+        },
+        action = { it.markChannelUnread(channel1) },
+    )
+
+    @Test
+    fun `Given marking a channel read fails Should emit a mark read action error`() = runActionErrorTest(
+        expected = ChannelListAction.MarkChannelRead,
+        stub = { chatClient, _ ->
+            whenever(chatClient.markRead(channel1.type, channel1.id)).doReturn(failedCall())
+        },
+        action = { it.markChannelRead(channel1) },
+    )
+
+    @Test
     fun `Given archiving a channel fails Should emit an archive action error`() = runActionErrorTest(
         expected = ChannelListAction.ArchiveChannel,
         stub = { chatClient, _ -> whenever(chatClient.archiveChannel(any(), any())).doReturn(failedCall()) },

@@ -1199,6 +1199,17 @@ internal class ChannelStateImpl(
     }
 
     /**
+     * Clears the current user's whole-channel unread mark, as the server does when the user acts in the channel.
+     */
+    fun clearSoftUnread() {
+        val userId = currentUser.value?.id ?: return
+        _reads.update { current ->
+            val read = current[userId]
+            if (read?.softUnread == true) current + (userId to read.copy(softUnread = false)) else current
+        }
+    }
+
+    /**
      * Updates the reads state for the current user based on a received event.
      * Handles `message.new` and `notification.message_new` events.
      *
@@ -1206,6 +1217,9 @@ internal class ChannelStateImpl(
      * @param message The new message that triggered the event.
      */
     fun updateCurrentUserRead(eventReceivedDate: Date, message: Message) {
+        // The user's own message clears the whole-channel unread mark, as on the server. It is usually in the state
+        // already, as a message sent from this device, so this runs before the checks below.
+        if (message.user.id == currentUser.value?.id) clearSoftUnread()
         // Skip update if the message was already processed
         if (processedMessageIds[message.id] == true) {
             logUnreadCountSkip(message, "already processed")
@@ -1259,6 +1273,7 @@ internal class ChannelStateImpl(
                 userId to existing.copy(
                     lastReceivedEventDate = maxOf(existing.lastReceivedEventDate, eventReceivedDate),
                     unreadMessages = existing.unreadMessages.inc(),
+                    softUnread = false,
                 )
                 )
         }
@@ -1313,7 +1328,9 @@ internal class ChannelStateImpl(
             // later when we receive the updated read state from the backend
             return MarkReadResult.RemoteRequired
         }
-        return if (lastMessage.id != currentUserRead.lastReadMessageId) {
+        // A whole-channel unread mark needs the request too. It is left for the server's mark read to clear, so a
+        // failed request keeps it.
+        return if (lastMessage.id != currentUserRead.lastReadMessageId || currentUserRead.softUnread) {
             // Zero the count optimistically, but leave the read dates untouched: they stay
             // anchored to what the server confirmed, and the server's own message.read echo
             // advances them. Stamping them with the newest loaded message's date here made
@@ -1848,6 +1865,9 @@ internal class ChannelStateImpl(
         // too low and never recovering, so never shrinking here is the safer error.
         val unreadMessages = maxOf(localRead.unreadMessages, serverRead.unreadMessages)
         return localRead.copy(
+            // A whole-channel mark leaves the read position as it is, so only the server knows it: a stored mark
+            // that was cleared elsewhere must not survive. A channel never has both a mark and a count.
+            softUnread = serverRead.softUnread && unreadMessages == 0,
             user = serverRead.user,
             lastRead = maxOf(localRead.lastRead, serverRead.lastRead),
             lastReadMessageId = serverRead.lastReadMessageId ?: localRead.lastReadMessageId,

@@ -37,6 +37,7 @@ import io.getstream.chat.android.compose.ui.channels.list.ChannelItemNoMessages
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemOnlyDeletedMessage
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemPinned
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemPinnedTrailingBottom
+import io.getstream.chat.android.compose.ui.channels.list.ChannelItemSoftUnread
 import io.getstream.chat.android.compose.ui.channels.list.ChannelItemUnreadMessages
 import io.getstream.chat.android.previewdata.PreviewChannelData
 import io.getstream.chat.android.previewdata.PreviewMessageData
@@ -113,6 +114,13 @@ internal class ChannelItemTest : PaparazziComposeTest {
     fun `unread messages`() {
         snapshotWithDarkMode {
             ChannelItemUnreadMessages()
+        }
+    }
+
+    @Test
+    fun `soft unread`() {
+        snapshotWithDarkMode {
+            ChannelItemSoftUnread()
         }
     }
 

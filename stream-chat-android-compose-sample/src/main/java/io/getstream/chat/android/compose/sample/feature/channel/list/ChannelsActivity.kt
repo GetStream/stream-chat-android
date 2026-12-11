@@ -145,6 +145,7 @@ class ChannelsActivity : ComponentActivity() {
                     channelList = ChannelListConfig(
                         optionsVisibility = ChannelOptionsVisibility(
                             isPinChannelVisible = settings.isChannelPinningEnabled,
+                            isMarkUnreadChannelVisible = true,
                         ),
                     ),
                 ),

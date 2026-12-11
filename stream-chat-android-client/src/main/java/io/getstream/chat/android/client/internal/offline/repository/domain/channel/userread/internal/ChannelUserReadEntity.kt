@@ -31,4 +31,5 @@ internal data class ChannelUserReadEntity(
     val lastReadMessageId: String?,
     val lastDeliveredAt: Date?,
     val lastDeliveredMessageId: String?,
+    val softUnread: Boolean = false,
 )

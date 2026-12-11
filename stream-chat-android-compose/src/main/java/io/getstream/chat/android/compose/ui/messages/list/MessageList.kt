@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ import io.getstream.chat.android.compose.ui.theme.MessageListBackgroundParams
 import io.getstream.chat.android.compose.ui.theme.MessageListEmptyContentParams
 import io.getstream.chat.android.compose.ui.theme.MessageListLoadingIndicatorParams
 import io.getstream.chat.android.compose.ui.util.rememberMessageListState
+import io.getstream.chat.android.compose.util.isAppInForegroundAsState
 import io.getstream.chat.android.compose.viewmodel.messages.MessageListViewModel
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
@@ -47,6 +50,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.Vote
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
 import io.getstream.chat.android.ui.common.state.messages.list.GiphyAction
+import io.getstream.chat.android.ui.common.state.messages.list.HasMessageListItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageListItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageListState
 import io.getstream.chat.android.ui.common.state.messages.poll.PollSelectionType
@@ -118,10 +122,18 @@ public fun MessageList(
     onDismissUnreadLabel: () -> Unit = { viewModel.disableUnreadLabelButton() },
     onPauseAudioRecordingAttachments: () -> Unit = { viewModel.pauseAudioRecordingAttachments() },
 ) {
+    val currentState = viewModel.currentMessagesState.value
+    // With no message in the list, nothing reports a last visible message, so a channel marked unread as a whole
+    // would keep its mark after it is opened.
+    val isAppInForeground by isAppInForegroundAsState()
+    val hasNoMessage = !currentState.isLoading && currentState.messageItems.none { it is HasMessageListItemState }
+    LaunchedEffect(isAppInForeground, hasNoMessage) {
+        if (isAppInForeground && hasNoMessage) viewModel.markLastMessageRead()
+    }
     MessageList(
         modifier = modifier,
         contentPadding = contentPadding,
-        currentState = viewModel.currentMessagesState.value,
+        currentState = currentState,
         messagesLazyListState = messagesLazyListState,
         verticalArrangement = verticalArrangement,
         threadsVerticalArrangement = threadsVerticalArrangement,

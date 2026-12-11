@@ -15,10 +15,13 @@
     limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="stream_compose_channel_item_marked_unread">"segnato come non letto"</string>
   <plurals name="stream_compose_channel_item_unread">
     <item quantity="one">"%d messaggio non letto"</item>
     <item quantity="other">"%d messaggi non letti"</item>
   </plurals>
+  <string name="stream_compose_channel_list_action_error_mark_channel_read">"Impossibile segnare la chat come letta."</string>
+  <string name="stream_compose_channel_list_action_error_mark_channel_unread">"Impossibile segnare la chat come non letta."</string>
   <plurals name="stream_compose_channel_list_typing_many">
     <item quantity="one">"%d persona sta scrivendo"</item>
     <item quantity="other">"%d persone stanno scrivendo"</item>
@@ -63,6 +66,8 @@
     <item quantity="one">"Video"</item>
     <item quantity="other">"%d video"</item>
   </plurals>
+  <string name="stream_compose_selected_channel_menu_mark_as_read">"Segna come letto"</string>
+  <string name="stream_compose_selected_channel_menu_mark_as_unread">"Segna come non letto"</string>
   <plurals name="stream_compose_thread_list_item_reply_count">
     <item quantity="one">"1 risposta"</item>
     <item quantity="other">"%d risposte"</item>

@@ -131,6 +131,30 @@ public class UnpinChannel(
 }
 
 /**
+ * Mark the whole channel as unread, without picking a message.
+ */
+public class MarkChannelUnread(
+    override val channel: Channel,
+    override val label: String,
+    override val onAction: () -> Unit,
+) : ChannelAction {
+    @DrawableRes
+    override val icon: Int = R.drawable.stream_design_ic_notification
+}
+
+/**
+ * Mark the channel as read.
+ */
+public class MarkChannelRead(
+    override val channel: Channel,
+    override val label: String,
+    override val onAction: () -> Unit,
+) : ChannelAction {
+    @DrawableRes
+    override val icon: Int = R.drawable.stream_design_ic_check_square
+}
+
+/**
  * Archive the channel.
  */
 public class ArchiveChannel(

@@ -1916,6 +1916,28 @@ public final class io/getstream/chat/android/ui/common/state/channels/actions/Le
 	public fun isDestructive ()Z
 }
 
+public final class io/getstream/chat/android/ui/common/state/channels/actions/MarkChannelRead : io/getstream/chat/android/ui/common/state/channels/actions/ChannelAction {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/models/Channel;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun getChannel ()Lio/getstream/chat/android/models/Channel;
+	public fun getConfirmationPopup ()Lio/getstream/chat/android/ui/common/state/channels/actions/ConfirmationPopup;
+	public fun getIcon ()I
+	public fun getLabel ()Ljava/lang/String;
+	public fun getOnAction ()Lkotlin/jvm/functions/Function0;
+	public fun isDestructive ()Z
+}
+
+public final class io/getstream/chat/android/ui/common/state/channels/actions/MarkChannelUnread : io/getstream/chat/android/ui/common/state/channels/actions/ChannelAction {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/models/Channel;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun getChannel ()Lio/getstream/chat/android/models/Channel;
+	public fun getConfirmationPopup ()Lio/getstream/chat/android/ui/common/state/channels/actions/ConfirmationPopup;
+	public fun getIcon ()I
+	public fun getLabel ()Ljava/lang/String;
+	public fun getOnAction ()Lkotlin/jvm/functions/Function0;
+	public fun isDestructive ()Z
+}
+
 public final class io/getstream/chat/android/ui/common/state/channels/actions/MuteChannel : io/getstream/chat/android/ui/common/state/channels/actions/ChannelAction {
 	public static final field $stable I
 	public fun <init> (Lio/getstream/chat/android/models/Channel;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V

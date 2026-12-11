@@ -158,6 +158,7 @@ class ChatsActivity : ComponentActivity() {
                         optionsVisibility = ChannelOptionsVisibility(
                             isViewInfoVisible = AdaptiveLayoutInfo.singlePaneWindow(),
                             isPinChannelVisible = settings.isChannelPinningEnabled,
+                            isMarkUnreadChannelVisible = true,
                         ),
                     ),
                     composer = ComposerConfig(scheduledMessagesEnabled = settings.isScheduledMessagesEnabled),

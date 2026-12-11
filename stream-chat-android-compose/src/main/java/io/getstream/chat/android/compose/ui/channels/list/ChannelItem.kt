@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.getstream.chat.android.client.extensions.currentUserSoftUnread
 import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.extensions.getCreatedAtOrNull
 import io.getstream.chat.android.client.extensions.internal.NEVER
@@ -67,6 +68,7 @@ import io.getstream.chat.android.compose.ui.theme.ChannelItemDraftPreviewParams
 import io.getstream.chat.android.compose.ui.theme.ChannelItemLeadingContentParams
 import io.getstream.chat.android.compose.ui.theme.ChannelItemMessagePreviewParams
 import io.getstream.chat.android.compose.ui.theme.ChannelItemReadStatusIndicatorParams
+import io.getstream.chat.android.compose.ui.theme.ChannelItemSoftUnreadIndicatorParams
 import io.getstream.chat.android.compose.ui.theme.ChannelItemTrailingContentParams
 import io.getstream.chat.android.compose.ui.theme.ChannelItemUnreadCountIndicatorParams
 import io.getstream.chat.android.compose.ui.theme.ChannelListConfig
@@ -228,6 +230,7 @@ internal fun RowScope.DefaultChannelItemCenterContent(
     val isLastMessageDeleted = rawLastMessage?.isDeleted() == true
     val lastMessage = if (isLastMessageDeleted) rawLastMessage else channel.getLastMessage(currentUser)
     val unreadCount = channel.currentUserUnreadCount(currentUserId = currentUser?.id)
+    val isSoftUnread = channel.currentUserSoftUnread(currentUserId = currentUser?.id)
 
     Column(
         modifier = Modifier
@@ -240,6 +243,7 @@ internal fun RowScope.DefaultChannelItemCenterContent(
             currentUser = currentUser,
             lastMessage = lastMessage,
             unreadCount = unreadCount,
+            isSoftUnread = isSoftUnread,
         )
 
         MessageRow(
@@ -257,6 +261,7 @@ private fun TitleRow(
     currentUser: User?,
     lastMessage: Message?,
     unreadCount: Int,
+    isSoftUnread: Boolean,
 ) {
     val channel = channelItemState.channel
     val isMuted = channelItemState.isMuted || channelItemState.isUserMuted
@@ -310,6 +315,10 @@ private fun TitleRow(
                     params = ChannelItemUnreadCountIndicatorParams(
                         unreadCount = unreadCount,
                     ),
+                )
+            } else if (isSoftUnread) {
+                ChatTheme.componentFactory.ChannelItemSoftUnreadIndicator(
+                    params = ChannelItemSoftUnreadIndicatorParams(),
                 )
             }
         }
@@ -663,6 +672,24 @@ internal fun ChannelItemUnreadMessages() {
         currentUser = PreviewUserData.user1,
         channel = PreviewChannelData.channelWithMessages.copy(
             read = listOf(PreviewChannelUserRead.channelUserRead1),
+        ),
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ChannelItemSoftUnreadPreview() {
+    ChatTheme {
+        ChannelItemSoftUnread()
+    }
+}
+
+@Composable
+internal fun ChannelItemSoftUnread() {
+    ChannelItem(
+        currentUser = PreviewUserData.user1,
+        channel = PreviewChannelData.channelWithMessages.copy(
+            read = listOf(PreviewChannelUserRead.channelUserRead1.copy(unreadMessages = 0, softUnread = true)),
         ),
     )
 }

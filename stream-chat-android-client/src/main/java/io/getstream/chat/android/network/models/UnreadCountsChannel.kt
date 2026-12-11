@@ -41,4 +41,7 @@ internal data class UnreadCountsChannel(
 
     @Json(name = "unread_count")
     internal val unreadCount: Int,
+
+    @Json(name = "soft_unread")
+    internal val softUnread: Boolean? = null,
 )

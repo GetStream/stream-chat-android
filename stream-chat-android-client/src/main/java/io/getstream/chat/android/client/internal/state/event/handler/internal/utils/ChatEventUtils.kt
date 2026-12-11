@@ -75,6 +75,7 @@ internal fun NotificationMarkUnreadEvent.toChannelUserRead() = ChannelUserRead(
     lastRead = lastReadMessageAt,
     unreadMessages = unreadMessages,
     lastReadMessageId = this.lastReadMessageId,
+    softUnread = softUnread,
 )
 
 internal fun MarkAllReadEvent.toChannelUserRead() = ChannelUserRead(

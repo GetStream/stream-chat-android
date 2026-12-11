@@ -27,10 +27,12 @@ import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import org.amshove.kluent.shouldBeEqualTo
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.util.Date
 import kotlin.reflect.KClass
 
 /** Thread, unread and mute notification events parsed through their generated models. */
@@ -54,6 +56,31 @@ internal class GeneratedNotificationStateEventParsingTest {
         assertThrows<JsonDataException> {
             parser.fromJson(json.without(field), ChatEvent::class.java)
         }
+    }
+
+    @Test
+    fun `A whole-channel mark unread without a first unread message or last read time is parsed`() {
+        val json = parser.toJson(
+            parser.fromJson(createNotificationMarkUnreadEventStringJson(), Map::class.java)
+                .minus(listOf("first_unread_message_id", "last_read_at"))
+                .plus(mapOf("soft_unread" to true, "unread_messages" to 0)),
+        )
+
+        val event = parser.fromJson(json, ChatEvent::class.java) as NotificationMarkUnreadEvent
+
+        event.softUnread shouldBeEqualTo true
+        event.unreadMessages shouldBeEqualTo 0
+        event.firstUnreadMessageId shouldBeEqualTo ""
+        event.lastReadMessageAt shouldBeEqualTo Date(0)
+    }
+
+    @Test
+    fun `A mark unread from a message is not a whole-channel mark`() {
+        val event = parser.fromJson(createNotificationMarkUnreadEventStringJson(), ChatEvent::class.java)
+            as NotificationMarkUnreadEvent
+
+        event.softUnread shouldBeEqualTo false
+        event.firstUnreadMessageId shouldBeEqualTo "09afcd85-9dbb-4da8-8d85-5a6b4268d755"
     }
 
     private fun String.withNanosecondCreatedAt() =

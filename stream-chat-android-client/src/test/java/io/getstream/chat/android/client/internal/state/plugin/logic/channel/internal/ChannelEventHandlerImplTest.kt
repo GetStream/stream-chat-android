@@ -672,6 +672,40 @@ internal class ChannelEventHandlerImplTest {
     }
 
     @Test
+    fun `When the current user's ReactionUpdateEvent is handled, Then the whole-channel unread mark is cleared`() {
+        val message = randomMessage()
+        val event = ReactionUpdateEvent(
+            type = EventType.REACTION_UPDATED,
+            createdAt = randomDate(),
+            rawCreatedAt = "",
+            user = randomUser(id = currentUserId),
+            cid = cid,
+            channelType = randomString(),
+            channelId = randomString(),
+            message = message,
+            reaction = randomReaction(),
+        )
+
+        handler.handle(event)
+
+        verify(state).clearSoftUnread()
+    }
+
+    @Test
+    fun `When the current user's ReactionNewEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomReactionNewEvent(cid = cid, user = randomUser(id = currentUserId)))
+
+        verify(state).clearSoftUnread()
+    }
+
+    @Test
+    fun `When another user's ReactionNewEvent is handled, Then the whole-channel unread mark is kept`() {
+        handler.handle(randomReactionNewEvent(cid = cid))
+
+        verify(state, never()).clearSoftUnread()
+    }
+
+    @Test
     fun `When ReactionNewEvent is handled, Then the marks of the local message are kept`() {
         val markGroups = mapOf(
             MessageMark.TYPE_PLAYED to MarkGroup(count = 1, latestBy = listOf(randomMessageMark())),
