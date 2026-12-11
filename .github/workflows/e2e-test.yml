@@ -153,7 +153,14 @@ jobs:
           arch : x86_64
           force-avd-creation: ${{ steps.avd.outputs.cache-hit != 'true' }}
           emulator-options: -no-snapshot-save ${{ steps.sdk.outputs.emulator-options }}
-          script: bundle exec fastlane run_e2e_test batch:${{ matrix.batch }} batch_count:${{ strategy.job-total }} mock_server_branch:${{ inputs.mock_server_branch }} ${{ inputs.test_class && format('test_class:{0}', inputs.test_class) || '' }}
+          # A quick boot resumes the device clock at the time the snapshot was saved, so set it to
+          # the host time before the tests. Tests that schedule from "now" depend on it. The run
+          # fails if the clocks still differ by more than 5 seconds.
+          script: |
+            echo "Device clock after boot: $(adb shell date -u +%FT%TZ), host clock: $(date -u +%FT%TZ)"
+            adb shell su 0 date -u "$(date -u +%m%d%H%M%Y.%S)" > /dev/null
+            device=$(adb shell date -u +%s); host=$(date -u +%s); echo "Device clock before the tests: $(date -u -d "@$device" +%FT%TZ), host clock: $(date -u -d "@$host" +%FT%TZ)"; [ $((device - host)) -le 5 ] && [ $((host - device)) -le 5 ]
+            bundle exec fastlane run_e2e_test batch:${{ matrix.batch }} batch_count:${{ strategy.job-total }} mock_server_branch:${{ inputs.mock_server_branch }} ${{ inputs.test_class && format('test_class:{0}', inputs.test_class) || '' }}
       - name: Allure TestOps Upload
         if: ${{ env.LAUNCH_ID != '' && (success() || failure()) }}
         run: bundle exec fastlane allure_upload
