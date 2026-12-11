@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.test.randomChannelTruncatedEvent
 import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelTruncatedEvent
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomReactionNewEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.EventType
@@ -32,6 +33,7 @@ import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomReaction
 import io.getstream.chat.android.randomUser
+import io.getstream.chat.android.state.plugin.state.global.internal.MutableGlobalState
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.`should be equal to`
@@ -46,7 +48,8 @@ import org.mockito.kotlin.whenever
 import java.util.Date
 
 /**
- * Covers the whole-channel unread mark that [EventHandlerSequential] stores for a channel.
+ * Covers the whole-channel unread mark that [EventHandlerSequential] stores for a channel, and the unread thread count
+ * the server sends when it clears the mark.
  */
 internal class EventHandlerSequentialSoftUnreadTest {
 
@@ -142,6 +145,27 @@ internal class EventHandlerSequentialSoftUnreadTest {
         storedMarkAfter(event) `should be equal to` true
     }
 
+    @Test
+    fun `When the server clears the mark, should clear the stored mark`() = runTest {
+        val event = randomNotificationSoftUnreadClearedEvent(cid = storedChannel.cid, user = currentUser)
+
+        storedMarkAfter(event) `should be equal to` false
+    }
+
+    @Test
+    fun `When the server clears the mark, should apply the unread thread count it carries`() = runTest {
+        val event = randomNotificationSoftUnreadClearedEvent(cid = storedChannel.cid, unreadThreads = 3)
+
+        unreadThreadsAfter(event, initial = 7) `should be equal to` 3
+    }
+
+    @Test
+    fun `When the server clears the mark without an unread thread count, should keep the current one`() = runTest {
+        val event = randomNotificationSoftUnreadClearedEvent(cid = storedChannel.cid, unreadThreads = null)
+
+        unreadThreadsAfter(event, initial = 7) `should be equal to` 7
+    }
+
     private fun message(id: String, createdAt: Date, userId: String): Message = randomMessage(
         id = id,
         cid = cid,
@@ -154,6 +178,23 @@ internal class EventHandlerSequentialSoftUnreadTest {
         silent = false,
         shadowed = false,
     )
+
+    private suspend fun TestScope.unreadThreadsAfter(event: ChatEvent, initial: Int): Int {
+        val repos: RepositoryFacade = mock()
+        whenever(repos.selectMessages(any())) doReturn emptyList()
+        whenever(repos.selectChannels(any())) doReturn listOf(storedChannel)
+        whenever(repos.selectThreads(any())) doReturn emptyList()
+        val globalState = MutableGlobalState(currentUser.id).apply { setUnreadThreadsCount(initial) }
+        val handler = EventHandlerSequentialTest.Fixture()
+            .withCurrentUser(currentUser)
+            .withRepositoryFacade(repos)
+            .withMutableGlobalState(globalState)
+            .get(this)
+
+        handler.handleEvents(event)
+
+        return globalState.unreadThreadsCount.value
+    }
 
     private suspend fun TestScope.storedMarkAfter(event: ChatEvent): Boolean {
         val repos: RepositoryFacade = mock()

@@ -344,6 +344,20 @@ internal data class NotificationMarkUnreadEventDto(
 ) : ChatEventDto()
 
 @JsonClass(generateAdapter = true)
+internal data class NotificationSoftUnreadClearedEventDto(
+    val type: String,
+    val created_at: ExactDate,
+    val user: DownstreamUserDto,
+    val cid: String,
+    val channel_type: String,
+    val channel_id: String,
+    val total_unread_count: Int? = null,
+    val unread_channels: Int? = null,
+    val unread_threads: Int? = null,
+    val grouped_unread_channels: Map<String, Int>? = null,
+) : ChatEventDto()
+
+@JsonClass(generateAdapter = true)
 internal data class MarkAllReadEventDto(
     val type: String,
     val created_at: ExactDate,

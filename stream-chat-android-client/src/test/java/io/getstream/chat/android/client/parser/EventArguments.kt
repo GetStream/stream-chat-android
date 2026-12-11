@@ -61,6 +61,7 @@ import io.getstream.chat.android.client.createNotificationMessageNewEventStringJ
 import io.getstream.chat.android.client.createNotificationMutesUpdatedEventStringJson
 import io.getstream.chat.android.client.createNotificationReminderDueEventStringJson
 import io.getstream.chat.android.client.createNotificationRemovedFromChannelEventStringJson
+import io.getstream.chat.android.client.createNotificationSoftUnreadClearedEventStringJson
 import io.getstream.chat.android.client.createNotificationThreadMessageNewEventStringJson
 import io.getstream.chat.android.client.createPollClosedEventStringJson
 import io.getstream.chat.android.client.createPollDeletedEventStringJson
@@ -127,6 +128,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -636,6 +638,18 @@ internal object EventArguments {
         lastReadMessageId = parentMessageId,
         groupedUnreadChannels = groupedUnreadChannels,
     )
+    private val notificationSoftUnreadClearedEvent = NotificationSoftUnreadClearedEvent(
+        type = EventType.NOTIFICATION_SOFT_UNREAD_CLEARED,
+        createdAt = date,
+        rawCreatedAt = streamDateFormatter.format(date),
+        user = user,
+        cid = cid,
+        channelType = channelType,
+        channelId = channelId,
+        totalUnreadCount = totalUnreadCount,
+        unreadChannels = unreadChannels,
+        unreadThreads = 1,
+    )
     private val notificationMessageNewEvent = NotificationMessageNewEvent(
         type = EventType.NOTIFICATION_MESSAGE_NEW,
         createdAt = date,
@@ -1078,6 +1092,7 @@ internal object EventArguments {
         notificationInvitedEvent,
         notificationMarkReadEvent,
         notificationMarkUnreadEvent,
+        notificationSoftUnreadClearedEvent,
         notificationMessageNewEvent,
         notificationRemovedFromChannelEvent,
         reactionDeletedEvent,
@@ -1146,6 +1161,7 @@ internal object EventArguments {
         Arguments.of(createNotificationInvitedEventStringJson(), notificationInvitedEvent),
         Arguments.of(createNotificationMarkReadEventStringJson(), notificationMarkReadEvent),
         Arguments.of(createNotificationMarkUnreadEventStringJson(), notificationMarkUnreadEvent),
+        Arguments.of(createNotificationSoftUnreadClearedEventStringJson(), notificationSoftUnreadClearedEvent),
         Arguments.of(createNotificationMessageNewEventStringJson(), notificationMessageNewEvent),
         Arguments.of(createNotificationRemovedFromChannelEventStringJson(), notificationRemovedFromChannelEvent),
         Arguments.of(createReactionDeletedEventStringJson(), reactionDeletedEvent),
