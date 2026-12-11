@@ -2684,6 +2684,7 @@ internal class MessageComposerControllerTest {
                     ),
                     configState = MutableStateFlow(Config(messageEditWindow = 60)),
                 )
+                .givenScheduledMessages(MutableStateFlow(emptyList()))
                 .get()
             advanceUntilIdle()
 
@@ -2698,6 +2699,55 @@ internal class MessageComposerControllerTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `Given a scheduled message past the edit window When Edit is picked Then edit mode is entered`() = runTest {
+        // Given
+        val currentUser = User("uid1")
+        val scheduledAt = Date(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1))
+        val message = randomMessage(
+            cid = CID,
+            user = currentUser,
+            type = MessageType.REGULAR,
+            syncStatus = SyncStatus.COMPLETED,
+            createdAt = scheduledAt,
+            moderation = null,
+            moderationDetails = null,
+        )
+        val scheduled = randomScheduledMessage(
+            id = message.id,
+            cid = CID,
+            message = message,
+            scheduledAt = scheduledAt,
+            status = ScheduledMessageStatus.Failed,
+        )
+        val controller = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(currentUser)
+            .givenCurrentUser(currentUser)
+            .givenGlobalState()
+            .givenChannelState(
+                channelDataState = MutableStateFlow(
+                    ChannelData(
+                        id = CHANNEL_ID,
+                        type = CHANNEL_TYPE,
+                        ownCapabilities = setOf(ChannelCapabilities.UPDATE_OWN_MESSAGE),
+                    ),
+                ),
+                configState = MutableStateFlow(Config(messageEditWindow = 60)),
+            )
+            .givenScheduledMessages(MutableStateFlow(listOf(scheduled)))
+            .get()
+        advanceUntilIdle()
+
+        // When
+        controller.performMessageAction(Edit(message))
+
+        // Then
+        assertEquals(Edit(message), controller.state.value.action)
+        assertEquals(message.text, controller.state.value.inputValue)
+    }
 
     @Test
     fun `Given an edit the server refuses after the edit window When it is sent Then the event is emitted`() = runTest {

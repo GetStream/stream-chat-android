@@ -36,6 +36,7 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.LinkPreview
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.ScheduledMessage
+import io.getstream.chat.android.models.ScheduledMessageStatus
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
@@ -821,8 +822,13 @@ public class MessageComposerController(
 
     private fun isEditWindowExpired(message: Message): Boolean {
         val config = channelState.value?.channelConfig?.value ?: return false
-        return isMessageEditWindowExpired(chatClient.getCurrentUser(), message, ownCapabilities.value, config)
+        return isMessageEditWindowExpired(chatClient.getCurrentUser(), message, ownCapabilities.value, config) &&
+            !message.isUnsentScheduledMessage()
     }
+
+    // A scheduled message that is not sent yet is edited as a new schedule, which no edit window limits.
+    private fun Message.isUnsentScheduledMessage(): Boolean =
+        chatClient.scheduledMessages.value.any { it.id == id && it.status != ScheduledMessageStatus.Sent }
 
     /**
      * Dismisses all message actions from the UI and clears the input if [isInEditMode] is true.
