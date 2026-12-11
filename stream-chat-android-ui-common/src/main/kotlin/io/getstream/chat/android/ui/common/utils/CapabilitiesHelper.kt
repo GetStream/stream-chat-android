@@ -23,13 +23,17 @@ import io.getstream.chat.android.client.utils.message.hasSharedLocation
 import io.getstream.chat.android.client.utils.message.isDeleted
 import io.getstream.chat.android.client.utils.message.isPoll
 import io.getstream.chat.android.client.utils.message.isThreadReply
+import io.getstream.chat.android.client.utils.message.shouldDeleteRemote
 import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.utils.extensions.hasLink
+import io.getstream.result.Result
+import java.util.Date
 
 private fun Message.isMessageFailed(): Boolean = syncStatus == SyncStatus.FAILED_PERMANENTLY
 private fun Message.isSynced(): Boolean = syncStatus == SyncStatus.COMPLETED
@@ -44,6 +48,74 @@ private fun Set<String>.canDeleteAnyMessage(): Boolean = contains(ChannelCapabil
 private fun Set<String>.canFlagMessage(): Boolean = contains(ChannelCapabilities.FLAG_MESSAGE)
 private fun Set<String>.canPinMessage(): Boolean = contains(ChannelCapabilities.PIN_MESSAGE)
 private fun Set<String>.canMarkAsUnread(): Boolean = contains(ChannelCapabilities.READ_EVENTS)
+
+private const val MILLIS_PER_SECOND = 1000L
+
+// A message only on this device is changed locally, without a request the server could refuse.
+private fun Message.isOnServer(currentUser: User?): Boolean = shouldDeleteRemote(currentUser?.id) is Result.Success
+
+private fun Message.isOlderThan(windowSeconds: Int): Boolean {
+    val createdAt = createdAt ?: return false
+    return windowSeconds > 0 && Date().time - createdAt.time > windowSeconds * MILLIS_PER_SECOND
+}
+
+/**
+ * Checks whether the edit window of the given message has passed for the current user, so the server refuses their
+ * edit. The window is [Config.messageEditWindow], counted from the time the message was sent, by the clock of the
+ * device.
+ *
+ * It has passed when:
+ * - The channel type has an edit window
+ * - The message was sent by the current user and is on the server
+ * - The user can't edit any message
+ * - The message is older than the window
+ *
+ * The UI kits use it when the user picks the edit option.
+ *
+ * @param currentUser The currently authenticated user.
+ * @param message The message to check.
+ * @param ownCapabilities The set of capabilities the current user has in the channel.
+ * @param config The configuration of the channel.
+ * @return `true` if the edit window has passed, `false` otherwise.
+ */
+public fun isMessageEditWindowExpired(
+    currentUser: User?,
+    message: Message,
+    ownCapabilities: Set<String>,
+    config: Config,
+): Boolean = message.isOwnMessage(currentUser) &&
+    !ownCapabilities.canEditAnyMessage() &&
+    message.isOnServer(currentUser) &&
+    message.isOlderThan(config.messageEditWindow)
+
+/**
+ * Checks whether the delete window of the given message has passed for the current user, so the server refuses their
+ * delete. The window is [Config.messageDeleteWindow], counted from the time the message was sent, by the clock of the
+ * device.
+ *
+ * It has passed when:
+ * - The channel type has a delete window
+ * - The message was sent by the current user and is on the server
+ * - The user can't delete any message
+ * - The message is older than the window
+ *
+ * The UI kits use it when the user picks the delete option.
+ *
+ * @param currentUser The currently authenticated user.
+ * @param message The message to check.
+ * @param ownCapabilities The set of capabilities the current user has in the channel.
+ * @param config The configuration of the channel.
+ * @return `true` if the delete window has passed, `false` otherwise.
+ */
+public fun isMessageDeleteWindowExpired(
+    currentUser: User?,
+    message: Message,
+    ownCapabilities: Set<String>,
+    config: Config,
+): Boolean = message.isOwnMessage(currentUser) &&
+    !ownCapabilities.canDeleteAnyMessage() &&
+    message.isOnServer(currentUser) &&
+    message.isOlderThan(config.messageDeleteWindow)
 
 /**
  * Determines whether a reply (quote) can be made to the given message.

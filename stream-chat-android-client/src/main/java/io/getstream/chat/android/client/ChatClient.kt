@@ -92,6 +92,7 @@ import io.getstream.chat.android.client.errorhandler.onQueryMembersError
 import io.getstream.chat.android.client.errorhandler.onReactionError
 import io.getstream.chat.android.client.errors.ChatErrorCode
 import io.getstream.chat.android.client.errors.cause.StreamChannelNotFoundException
+import io.getstream.chat.android.client.errors.isMessageWindowExpiredError
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
@@ -3362,12 +3363,30 @@ internal constructor(
                 }
             }
             .doOnResult(userScope) { result ->
+                val editResult = result.serverCopyIfWindowExpired(message.id)
                 plugins.forEach { plugin ->
                     logger.v { "[updateMessage] #doOnResult; plugin: ${plugin::class.qualifiedName}" }
-                    plugin.onMessageEditResult(message, result)
+                    plugin.onMessageEditResult(message, editResult)
                 }
             }
             .share(userScope) { UpdateMessageIdentifier(message) }
+    }
+
+    /**
+     * When the server refused the edit because the edit window of the message has passed, it still has the message
+     * as it was before the edit. Returns that copy, so the plugins replace the local edit with it and do not send the
+     * edit again. Returns this result for any other outcome, or when the copy cannot be loaded.
+     */
+    private suspend fun Result<Message>.serverCopyIfWindowExpired(messageId: String): Result<Message> {
+        val error = (this as? Result.Failure)?.value ?: return this
+        if (!error.isMessageWindowExpiredError()) return this
+        return when (val serverCopy = api.getMessage(messageId).await()) {
+            is Result.Success -> serverCopy
+            is Result.Failure -> {
+                logger.w { "[updateMessage] Could not load the server copy of $messageId: ${serverCopy.value.message}" }
+                this
+            }
+        }
     }
 
     /**

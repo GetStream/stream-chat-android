@@ -24,6 +24,7 @@ import android.view.Gravity
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.state.messages.list.MessageOptionsUserReactionAlignment
 import io.getstream.chat.android.ui.feature.messages.common.AudioRecordPlayerViewStyle
@@ -103,6 +104,12 @@ import io.getstream.chat.android.ui.utils.extensions.use
  * @property readCountEnabled Enables/disables read count. Enabled by default.
  * @property swipeToReplyEnabled Enables/disables swipe to reply feature. Enabled by default.
  * @property swipeToReplyIcon Icon for swipe to reply feature. Default value is [R.drawable.stream_ui_ic_arrow_curve_left_grey].
+ * @property editMessageAfterWindowEnabled Shows the edit message option once the edit window of the message has passed
+ * for the current user, see [Config.messageEditWindow]. Picking it then shows a message instead of starting the edit.
+ * Enabled by default.
+ * @property deleteMessageAfterWindowEnabled Shows the delete message option once the delete window of the message has
+ * passed for the current user, see [Config.messageDeleteWindow]. Picking it then shows a message instead of deleting
+ * the message. Enabled by default.
  */
 public data class MessageListViewStyle(
     public val scrollButtonViewStyle: ScrollButtonViewStyle,
@@ -168,6 +175,8 @@ public data class MessageListViewStyle(
     public val readCountEnabled: Boolean,
     public val swipeToReplyEnabled: Boolean,
     @DrawableRes public val swipeToReplyIcon: Int,
+    public val editMessageAfterWindowEnabled: Boolean = true,
+    public val deleteMessageAfterWindowEnabled: Boolean = true,
 ) : ViewStyle {
     public companion object {
         private val DEFAULT_BACKGROUND_COLOR = R.color.stream_ui_white_snow
@@ -420,6 +429,12 @@ public data class MessageListViewStyle(
 
                 val editMessageEnabled =
                     attributes.getBoolean(R.styleable.MessageListView_streamUiEditMessageEnabled, true)
+
+                val editMessageAfterWindowEnabled =
+                    attributes.getBoolean(R.styleable.MessageListView_streamUiEditMessageAfterWindowEnabled, true)
+
+                val deleteMessageAfterWindowEnabled =
+                    attributes.getBoolean(R.styleable.MessageListView_streamUiDeleteMessageAfterWindowEnabled, true)
 
                 val threadsEnabled = attributes.getBoolean(R.styleable.MessageListView_streamUiThreadsEnabled, true)
 
@@ -690,6 +705,8 @@ public data class MessageListViewStyle(
                     readCountEnabled = readCountEnabled,
                     swipeToReplyEnabled = swipeToReplyEnabled,
                     swipeToReplyIcon = replyToSwipeIcon,
+                    editMessageAfterWindowEnabled = editMessageAfterWindowEnabled,
+                    deleteMessageAfterWindowEnabled = deleteMessageAfterWindowEnabled,
                 ).let(TransformStyle.messageListStyleTransformer::transform)
             }
         }

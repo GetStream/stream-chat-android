@@ -89,6 +89,11 @@ internal class ThreadLogic(
 
     internal fun upsertMessage(message: Message) = upsertMessages(listOf(message))
 
+    /**
+     * Puts back the server copy of a [message] whose local delete the server refused, replacing the deleted copy.
+     */
+    internal fun restoreMessage(message: Message) = threadStateLogic.writeThreadState().restoreMessage(message)
+
     internal fun upsertMessages(messages: List<Message>) = threadStateLogic.upsertMessages(messages)
 
     /**

@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.ui.common.state.messages.composer
 
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.ui.common.state.messages.MessageAction
 
 /**
@@ -24,6 +25,16 @@ import io.getstream.chat.android.ui.common.state.messages.MessageAction
  * and react with transient UI (e.g. a snackbar).
  */
 public interface MessageComposerViewEvent {
+
+    /**
+     * Emitted when the user picks the edit option, or sends an edit, after the edit window of the [message] has
+     * passed, so the server refuses the edit. The composer does not enter edit mode, and a sent edit is undone.
+     *
+     * @param message The message the user tried to edit.
+     */
+    public data class MessageEditWindowExpired(
+        val message: Message,
+    ) : MessageComposerViewEvent
 
     /**
      * Emitted when the user attempts to trigger a command that is not available for the current

@@ -556,6 +556,8 @@ private val config = Config(
     scheduledMessagesMinLeadTimeSeconds = 4,
     markTypes = listOf("played"),
     voiceTranscription = true,
+    messageEditWindow = 600,
+    messageDeleteWindow = 3600,
 )
 
 private val attachment = Attachment(

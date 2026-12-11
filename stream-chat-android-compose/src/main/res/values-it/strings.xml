@@ -274,6 +274,8 @@
   <string name="stream_compose_poll_end_confirmation_title">"Terminare questo sondaggio?"</string>
   <string name="stream_compose_poll_end_vote">"Termina sondaggio"</string>
   <string name="stream_compose_poll_ended_failure">"Impossibile chiudere il sondaggio"</string>
+  <string name="stream_compose_message_edit_window_expired">"Non puoi più modificare questo messaggio"</string>
+  <string name="stream_compose_message_delete_window_expired">"Non puoi più cancellare questo messaggio"</string>
   <string name="stream_compose_poll_ended_success">"Sondaggio terminato"</string>
   <string name="stream_compose_poll_option_discard_dialog_cancel">"Continua a modificare"</string>
   <string name="stream_compose_poll_option_discard_dialog_confirm">"Scarta"</string>

@@ -110,6 +110,14 @@ internal class ThreadMutableState(
     }
 
     /**
+     * Replaces the loaded copy of [message], even a deleted one, which [upsertMessages] keeps. Does nothing when the
+     * message is not loaded.
+     */
+    fun restoreMessage(message: Message) {
+        _messages?.update { loaded -> if (message.id in loaded) loaded + (message.id to message) else loaded }
+    }
+
+    /**
      * Replaces the loaded replies in one atomic step. The parent message and the local-only replies
      * (not yet on the server) are always kept.
      *

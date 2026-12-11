@@ -401,6 +401,8 @@
     <string name="stream_compose_poll_end_confirmation_action">End Poll</string>
     <string name="stream_compose_poll_ended_success">Poll ended</string>
     <string name="stream_compose_poll_ended_failure">Failed to close the poll</string>
+    <string name="stream_compose_message_edit_window_expired">You can no longer edit this message</string>
+    <string name="stream_compose_message_delete_window_expired">You can no longer delete this message</string>
     <string name="stream_compose_poll_suggest_option">Suggest Option</string>
     <string name="stream_compose_poll_options">Poll Options</string>
     <string name="stream_compose_poll_results">Poll Results</string>

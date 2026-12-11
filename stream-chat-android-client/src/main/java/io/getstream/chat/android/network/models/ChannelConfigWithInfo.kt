@@ -117,6 +117,14 @@ internal data class ChannelConfigWithInfo(
     @Json(name = "voice_transcription")
     internal val voiceTranscription: Boolean = false,
 
+    // Patched: servers before v241.37.1 leave `message_edit_window` and `message_delete_window` out, and a parse
+    // failure fails every channel query and watch. 0 means no limit, as on the server.
+    @Json(name = "message_edit_window")
+    internal val messageEditWindow: Int = 0,
+
+    @Json(name = "message_delete_window")
+    internal val messageDeleteWindow: Int = 0,
+
     @Json(name = "commands")
     internal val commands: List<io.getstream.chat.android.network.models.Command> = emptyList(),
 

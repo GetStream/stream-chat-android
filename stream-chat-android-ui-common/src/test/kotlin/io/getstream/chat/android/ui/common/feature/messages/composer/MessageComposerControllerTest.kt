@@ -2655,6 +2655,83 @@ internal class MessageComposerControllerTest {
         }
 
     @Test
+    fun `Given the edit window has passed When Edit is picked Then the event is emitted and edit mode is not entered`() =
+        runTest {
+            // Given
+            val currentUser = User("uid1")
+            val message = randomMessage(
+                cid = CID,
+                user = currentUser,
+                type = MessageType.REGULAR,
+                syncStatus = SyncStatus.COMPLETED,
+                createdAt = Date(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)),
+                moderation = null,
+                moderationDetails = null,
+            )
+            val controller = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(currentUser)
+                .givenCurrentUser(currentUser)
+                .givenGlobalState()
+                .givenChannelState(
+                    channelDataState = MutableStateFlow(
+                        ChannelData(
+                            id = CHANNEL_ID,
+                            type = CHANNEL_TYPE,
+                            ownCapabilities = setOf(ChannelCapabilities.UPDATE_OWN_MESSAGE),
+                        ),
+                    ),
+                    configState = MutableStateFlow(Config(messageEditWindow = 60)),
+                )
+                .get()
+            advanceUntilIdle()
+
+            controller.events.test {
+                // When
+                controller.performMessageAction(Edit(message))
+
+                // Then
+                assertEquals(MessageComposerViewEvent.MessageEditWindowExpired(message), awaitItem())
+                assertNull(controller.state.value.action)
+                assertEquals("", controller.state.value.inputValue)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `Given an edit the server refuses after the edit window When it is sent Then the event is emitted`() = runTest {
+        // Given
+        val currentUser = User("uid1")
+        val originalMessage = randomMessage(id = "msg-id", cid = CID, text = "Original text", user = currentUser)
+        val windowExpired = Error.NetworkError(message = "expired", serverErrorCode = 142, statusCode = 403)
+        val fixture = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(currentUser)
+            .givenGlobalState()
+            .givenChannelState()
+        whenever(fixture.chatClient.editMessage(any(), any(), any())) doReturn windowExpired.asCall()
+        val controller = fixture.get()
+        controller.performMessageAction(Edit(originalMessage))
+        val callback: Call.Callback<Message> = mock()
+
+        controller.events.test {
+            // When
+            controller.sendMessage(originalMessage.copy(text = "Updated text"), callback)
+            advanceUntilIdle()
+
+            // Then
+            val event = awaitItem()
+            assertTrue(event is MessageComposerViewEvent.MessageEditWindowExpired)
+            assertEquals(originalMessage.id, (event as MessageComposerViewEvent.MessageEditWindowExpired).message.id)
+            verify(callback).onResult(Result.Failure(windowExpired))
+            assertNull(controller.state.value.action)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `Given edit mode with text changes When sendMessage called Then editMessage is invoked`() = runTest {
         // Given
         val currentUser = User("uid1")

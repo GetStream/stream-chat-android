@@ -235,6 +235,10 @@ internal class ChannelLogicImpl(
         state.upsertMessage(message)
     }
 
+    override fun restoreMessage(message: Message) {
+        state.upsertMessage(message)
+    }
+
     override fun updateLastMessageAt(message: Message) {
         state.updateLastMessageAt(message)
     }

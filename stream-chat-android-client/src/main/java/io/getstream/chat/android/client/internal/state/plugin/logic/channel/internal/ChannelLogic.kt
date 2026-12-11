@@ -114,6 +114,14 @@ internal interface ChannelLogic {
     fun upsertMessage(message: Message)
 
     /**
+     * Puts back the server copy of a [message] whose local delete the server refused. Unlike [upsertMessage], it
+     * replaces the deleted copy that the local delete left in the channel's state.
+     *
+     * @param message The server copy of the message.
+     */
+    fun restoreMessage(message: Message)
+
+    /**
      * Updates the channel `lastMessageAt` with the new [message].
      *
      * @param message The [Message] to use to update the channel `lastMessageAt` property.
