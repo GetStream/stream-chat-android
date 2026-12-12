@@ -35,6 +35,9 @@ import io.getstream.chat.android.ui.widgets.avatar.internal.AvatarPlaceholderDra
  * Represents the [User] avatar that's shown on the Messages screen or in headers of DMs.
  *
  * Based on the state within the [User], we either show an image or their initials.
+ *
+ * `android:scaleType` defaults to `CENTER_CROP`. Channel list items inherit it from the
+ * style selected by `streamUiChannelListItemAvatarStyle`.
  */
 public class UserAvatarView : AvatarImageView {
 
@@ -80,7 +83,7 @@ public class UserAvatarView : AvatarImageView {
         attrs,
         defStyleAttr,
     ) {
-        init(context, attrs)
+        init(this.context, attrs, defStyleAttr)
     }
 
     public constructor(context: Context, avatarStyle: AvatarStyle) : super(
@@ -121,13 +124,14 @@ public class UserAvatarView : AvatarImageView {
         invalidate()
     }
 
-    private fun init(context: Context, attrs: AttributeSet?) {
-        setAvatarStyle(AvatarStyle(context, attrs))
+    private fun init(context: Context, attrs: AttributeSet?, defStyleAttr: Int) {
+        setAvatarStyle(AvatarStyle(context, attrs, defStyleAttr))
         avatarRenderer = ChatUI.userAvatarRenderer
     }
 
     private fun setAvatarStyle(avatarStyle: AvatarStyle) {
         this.avatarStyle = avatarStyle
+        scaleType = avatarStyle.scaleType
 
         val padding = (avatarStyle.avatarBorderWidth - AVATAR_SIZE_EXTRA).coerceAtLeast(0)
         setPadding(padding, padding, padding, padding)

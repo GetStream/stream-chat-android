@@ -37,6 +37,9 @@ import io.getstream.chat.android.ui.widgets.avatar.internal.AvatarPlaceholderDra
  * Represents the [Channel] avatar that's shown when browsing channels or when you open the Messages screen.
  *
  * Based on the state of the [Channel] and the number of members, it shows different types of images.
+ *
+ * `android:scaleType` defaults to `CENTER_CROP`. Channel list items inherit it from the
+ * style selected by `streamUiChannelListItemAvatarStyle`.
  */
 public class ChannelAvatarView : ViewGroup {
 
@@ -77,11 +80,11 @@ public class ChannelAvatarView : ViewGroup {
         attrs,
         defStyleAttr,
     ) {
-        init(context, attrs)
+        init(this.context, attrs, defStyleAttr)
     }
 
-    private fun init(context: Context, attrs: AttributeSet?) {
-        this.avatarStyle = AvatarStyle(context, attrs)
+    private fun init(context: Context, attrs: AttributeSet?, defStyleAttr: Int) {
+        this.avatarStyle = AvatarStyle(context, attrs, defStyleAttr)
 
         val padding = (avatarStyle.avatarBorderWidth - AVATAR_SIZE_EXTRA).coerceAtLeast(0)
         setPadding(padding, padding, padding, padding)
@@ -222,7 +225,7 @@ public class ChannelAvatarView : ViewGroup {
         val imageViews: MutableList<AvatarImageView> = ArrayList(count)
         for (i in 0 until count) {
             AvatarImageView(context).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
+                scaleType = avatarStyle.scaleType
                 addView(this)
                 imageViews.add(this)
             }

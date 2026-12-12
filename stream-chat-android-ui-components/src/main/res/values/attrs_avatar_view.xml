@@ -15,7 +15,10 @@
     limitations under the License.
 -->
 <resources>
+    <attr name="streamUiAvatarStyle" format="reference" />
+
     <declare-styleable name="AvatarView">
+        <attr name="android:scaleType" />
         <!-- AvatarView border color -->
         <attr name="streamUiAvatarBorderColor" format="color|reference" />
         <!-- Border width of AvatarView -->
