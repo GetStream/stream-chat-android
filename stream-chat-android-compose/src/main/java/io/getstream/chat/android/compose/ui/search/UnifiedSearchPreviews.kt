@@ -40,6 +40,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.SearchAllSectionError
 import io.getstream.chat.android.models.User
@@ -183,7 +184,7 @@ private fun UnifiedSearchSeeAllLoadMoreFailedPreview() {
 internal fun UnifiedSearchSeeAllLoadMoreFailed() {
     Box {
         PreviewSeeAll(PreviewResults.messages!!.copy(next = "next", isLoadMoreFailed = true))
-        val message = stringResource(R.string.stream_compose_unified_search_load_more_failed_messages)
+        val message = stringResource(R.string.stream_compose_unified_search_load_more_failed)
         StreamSnackbar(
             snackbarData = PreviewSnackbarData(
                 StreamSnackbarVisuals(
@@ -192,6 +193,54 @@ internal fun UnifiedSearchSeeAllLoadMoreFailed() {
                     variant = StreamSnackbarVariant.Error,
                 ),
             ),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(StreamTokens.spacingMd),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UnifiedSearchOpeningPreview() {
+    ChatTheme { UnifiedSearchOpening() }
+}
+
+/** The results while the one-to-one conversation with a selected person is looked up. */
+@Composable
+internal fun UnifiedSearchOpening() {
+    PreviewSearchWithSnackbar(
+        StreamSnackbarVisuals(
+            message = stringResource(R.string.stream_compose_unified_search_opening),
+            variant = StreamSnackbarVariant.Loading,
+        ),
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UnifiedSearchOpenFailedPreview() {
+    ChatTheme { UnifiedSearchOpenFailed() }
+}
+
+/** The results after the one-to-one conversation with a selected person could not be looked up. */
+@Composable
+internal fun UnifiedSearchOpenFailed() {
+    PreviewSearchWithSnackbar(
+        StreamSnackbarVisuals(
+            message = stringResource(R.string.stream_compose_unified_search_open_failed),
+            actionLabel = stringResource(R.string.stream_compose_unified_search_try_again),
+            variant = StreamSnackbarVariant.Error,
+        ),
+    )
+}
+
+@Composable
+private fun PreviewSearchWithSnackbar(visuals: StreamSnackbarVisuals) {
+    Box {
+        PreviewSearch(query = PreviewQuery, state = PreviewResults)
+        StreamSnackbar(
+            snackbarData = PreviewSnackbarData(visuals),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(StreamTokens.spacingMd),
@@ -270,10 +319,9 @@ private val PreviewChannels = listOf(
     ),
     Channel(
         type = "messaging",
-        id = "team",
-        name = "Team Mateo",
-        members = PreviewPeople.dropLast(1).map { Member(user = it) },
-        memberCount = 5,
+        id = "!members-mateo",
+        members = listOf(Member(user = PreviewCurrentUser), Member(user = PreviewPeople.first())),
+        memberCount = 2,
     ),
 )
 
@@ -282,8 +330,14 @@ private val DayMillis = TimeUnit.DAYS.toMillis(1)
 private val PreviewDesignChannel = ChannelInfo(cid = "messaging:design", name = "SDK Design", memberCount = 8)
 private val PreviewTeamChannel = ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5)
 private val PreviewDirectChannel = ChannelInfo(cid = "messaging:direct", memberCount = 2)
+private val PreviewFarewellChannel = ChannelInfo(
+    cid = "messaging:farewell",
+    name = "Mateo's Farewell",
+    memberCount = 12,
+    members = PreviewPeople.map { Member(user = it) },
+)
 
-private val PreviewMessages = listOf(
+private val PreviewTextMessages = listOf(
     Triple("Mateo shared the Q4 numbers in the deck", User(id = "elena", name = "Elena Barros"), PreviewDirectChannel),
     Triple("Can you ask Mateo about the launch date?", User(id = "maya", name = "Maya Ross"), PreviewTeamChannel),
     Triple("Pairing with Mateo on the crash fix today", User(id = "wesley", name = "Wesley Lau"), PreviewDirectChannel),
@@ -298,6 +352,16 @@ private val PreviewMessages = listOf(
         channelInfo = channel,
     )
 }
+
+private val PreviewMessages = PreviewTextMessages + Message(
+    id = "message-system",
+    cid = PreviewFarewellChannel.cid.orEmpty(),
+    text = "Mateo Costa joined the channel",
+    type = MessageType.SYSTEM,
+    user = PreviewPeople.last(),
+    createdAt = Date(PreviewMessageTime - PreviewTextMessages.size * DayMillis),
+    channelInfo = PreviewFarewellChannel,
+)
 
 private val PreviewResults = UnifiedSearchState(
     query = PreviewQuery,

@@ -570,10 +570,10 @@
     <string name="stream_compose_unified_search_channels_failed">Couldn\'t load channels</string>
     <string name="stream_compose_unified_search_messages_failed">Couldn\'t load messages</string>
     <string name="stream_compose_unified_search_section_failed_description">Your other results are still available.</string>
-    <string name="stream_compose_unified_search_load_more_failed_people">Error loading more people</string>
-    <string name="stream_compose_unified_search_load_more_failed_channels">Error loading more channels</string>
-    <string name="stream_compose_unified_search_load_more_failed_messages">Error loading more messages</string>
-    <string name="stream_compose_unified_search_open_chat_failed">Couldn\'t open the conversation</string>
+    <string name="stream_compose_unified_search_load_more_failed">Error loading more</string>
+    <string name="stream_compose_unified_search_opening">Opening…</string>
+    <string name="stream_compose_unified_search_open_failed">Couldn\'t open</string>
+    <string name="stream_compose_unified_search_direct_message">Direct message</string>
     <string name="stream_compose_unified_search_query_limit">Searches can be up to %1$d characters</string>
     <string name="stream_compose_unified_search_see_all_subtitle">Results for \"%1$s\"</string>
 </resources>

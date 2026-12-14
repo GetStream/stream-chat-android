@@ -43,6 +43,7 @@ class UnifiedSearchActivity : ComponentActivity() {
         val viewModelFactory = UnifiedSearchViewModelFactory(
             isUserSearchEnabled = true,
             channelsMatchMemberNames = settings.isMemberNameSearchEnabled,
+            messagesIncludeMembers = true,
         )
         setContent {
             SampleChatTheme {

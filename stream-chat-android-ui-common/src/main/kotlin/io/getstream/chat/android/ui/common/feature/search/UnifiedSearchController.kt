@@ -56,6 +56,8 @@ import kotlin.coroutines.resume
  * @param isUserSearchEnabled Whether users are searched. When false, the users section is never requested.
  * @param channelsMatchMemberNames Whether channels also match the query as a prefix of a member's name, so a channel
  * without a name, such as a one-to-one conversation, can be found by who is in it.
+ * @param messagesIncludeMembers Whether the [io.getstream.chat.android.models.Message.channelInfo] of each message
+ * result includes up to 4 members of its channel.
  * @param chatClient The [ChatClient] that runs the search.
  * @param scope The [CoroutineScope] the controller's work runs under, in a child scope that [close] cancels. The given
  * scope itself is never cancelled.
@@ -64,6 +66,7 @@ import kotlin.coroutines.resume
 public class UnifiedSearchController(
     isUserSearchEnabled: Boolean = false,
     private val channelsMatchMemberNames: Boolean = false,
+    private val messagesIncludeMembers: Boolean = false,
     private val chatClient: ChatClient = ChatClient.instance(),
     scope: CoroutineScope = CoroutineScope(DispatcherProvider.Main),
 ) : AutoCloseable {
@@ -158,6 +161,7 @@ public class UnifiedSearchController(
                 query = query,
                 entities = sections.map(Section<*>::entity).toSet(),
                 channelsMatchMemberNames = channelsMatchMemberNames,
+                messagesIncludeMembers = messagesIncludeMembers,
             ).awaitCancellable()
             _state.value = when (result) {
                 is Result.Success -> sections.fold(UnifiedSearchState(query = query)) { state, section ->
@@ -210,6 +214,7 @@ public class UnifiedSearchController(
             limit = limit,
             next = next?.let { mapOf(section.entity to it) },
             channelsMatchMemberNames = channelsMatchMemberNames,
+            messagesIncludeMembers = messagesIncludeMembers,
         ).awaitCancellable().getOrNull()?.let(section.result)
 
     private fun <T : Any> update(section: Section<T>, transform: (UnifiedSearchSection<T>) -> UnifiedSearchSection<T>) {

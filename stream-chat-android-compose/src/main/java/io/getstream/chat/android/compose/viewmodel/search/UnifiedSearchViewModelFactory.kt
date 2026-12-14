@@ -29,6 +29,9 @@ import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchControlle
  * @param channelsMatchMemberNames Whether channels also match the query as a prefix of a member's name, so a channel
  * without a name, such as a one-to-one conversation, can be found by who is in it. Any member's name counts, the
  * current user's included, so typing their own name finds all of their channels.
+ * @param messagesIncludeMembers Whether each message result includes up to 4 members of its channel. Off by default.
+ * A system message, such as "Ann joined the channel", shows its channel instead of its sender. When on, a channel
+ * without a name shows the names and avatars of its members, as in the channel list. When off, it shows the sender.
  * @param chatClient The [ChatClient] that runs the search.
  *
  * @see UnifiedSearchViewModel
@@ -36,6 +39,7 @@ import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchControlle
 public class UnifiedSearchViewModelFactory(
     private val isUserSearchEnabled: Boolean = false,
     private val channelsMatchMemberNames: Boolean = false,
+    private val messagesIncludeMembers: Boolean = false,
     private val chatClient: ChatClient = ChatClient.instance(),
 ) : ViewModelProvider.Factory {
 
@@ -48,6 +52,7 @@ public class UnifiedSearchViewModelFactory(
             controller = UnifiedSearchController(
                 isUserSearchEnabled = isUserSearchEnabled,
                 channelsMatchMemberNames = channelsMatchMemberNames,
+                messagesIncludeMembers = messagesIncludeMembers,
                 chatClient = chatClient,
             ),
             isUserSearchEnabled = isUserSearchEnabled,

@@ -303,6 +303,22 @@ internal class UnifiedSearchControllerTest {
     }
 
     @Test
+    fun `the search and the section requests ask for the members of message channels when enabled`() = runTest {
+        val fixture = Fixture()
+        val sut = fixture.get(backgroundScope, messagesIncludeMembers = true)
+        search(sut, "mateo")
+        fixture.calls[0].complete(
+            SearchAllResult(messages = SearchAllSection(items = listOf(randomMessage()), next = "cursor")),
+        )
+        runCurrent()
+
+        sut.loadMore(SearchAllEntity.MESSAGES)
+        runCurrent()
+
+        assertEquals(listOf(true, true), fixture.requests.map(Request::messagesIncludeMembers))
+    }
+
+    @Test
     fun `a section without a next page loads nothing more`() = runTest {
         val fixture = Fixture()
         val sut = fixture.get(backgroundScope)
@@ -470,6 +486,7 @@ internal class UnifiedSearchControllerTest {
         val limit: Int?,
         val next: Map<SearchAllEntity, String>?,
         val channelsMatchMemberNames: Boolean,
+        val messagesIncludeMembers: Boolean = false,
     )
 
     /** A call that completes when the test says so, and records whether it was cancelled. */
@@ -511,6 +528,7 @@ internal class UnifiedSearchControllerTest {
                     limit = it.getArgument(2),
                     next = it.getArgument(3),
                     channelsMatchMemberNames = it.getArgument(4),
+                    messagesIncludeMembers = it.getArgument(5),
                 )
                 PendingCall().also(calls::add)
             }
@@ -520,9 +538,11 @@ internal class UnifiedSearchControllerTest {
             scope: CoroutineScope,
             isUserSearchEnabled: Boolean = false,
             channelsMatchMemberNames: Boolean = false,
+            messagesIncludeMembers: Boolean = false,
         ) = UnifiedSearchController(
             isUserSearchEnabled = isUserSearchEnabled,
             channelsMatchMemberNames = channelsMatchMemberNames,
+            messagesIncludeMembers = messagesIncludeMembers,
             chatClient = chatClient,
             scope = scope,
         )

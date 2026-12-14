@@ -37,6 +37,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.SearchAllSectionError
 import io.getstream.chat.android.models.User
@@ -228,10 +229,10 @@ internal class UnifiedSearchContentTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+        composeTestRule.onNodeWithText("Error loading more").assertExists()
         // It stays until the user acts, so a list too short to scroll can still load the page again.
         composeTestRule.mainClock.advanceTimeBy(SnackbarLongDurationMs * 2)
-        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+        composeTestRule.onNodeWithText("Error loading more").assertExists()
         composeTestRule.onNodeWithText("Try again").performClick()
         composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }
     }
@@ -258,11 +259,11 @@ internal class UnifiedSearchContentTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+        composeTestRule.onNodeWithText("Error loading more").assertExists()
 
         isListShown = false
 
-        composeTestRule.onNodeWithText("Error loading more messages").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Error loading more").assertDoesNotExist()
     }
 
     @Test
@@ -298,18 +299,73 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
-    fun `a direct conversation under channels shows the other member`() {
-        val currentUser = User(id = "me", name = "Me")
+    fun `a direct conversation under channels shows the other member and direct message`() {
         val channel = Channel(
             type = "messaging",
-            id = "direct",
-            members = listOf(Member(user = currentUser), Member(user = User(id = "mateo", name = "Mateo Alvarez"))),
+            id = "!members-direct",
+            members = listOf(Member(user = CurrentUser), Member(user = User(id = "mateo", name = "Mateo Alvarez"))),
             memberCount = 2,
         )
         setContent(
             UnifiedSearchState(query = Query, channels = UnifiedSearchSection(items = listOf(channel))),
-            currentUser = currentUser,
+            currentUser = CurrentUser,
         )
+
+        composeTestRule.onNodeWithText("Mateo Alvarez").assertExists()
+        composeTestRule.onNodeWithText("Direct message").assertExists()
+        composeTestRule.onNodeWithText("2 Members").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a group channel under channels shows its member count`() {
+        val channel = Channel(
+            type = "messaging",
+            id = "farewell",
+            name = "Mateo's Farewell",
+            members = listOf(Member(user = CurrentUser), Member(user = User(id = "mateo", name = "Mateo Alvarez"))),
+            memberCount = 12,
+        )
+        setContent(
+            UnifiedSearchState(query = Query, channels = UnifiedSearchSection(items = listOf(channel))),
+            currentUser = CurrentUser,
+        )
+
+        composeTestRule.onNodeWithText("12 Members").assertExists()
+        composeTestRule.onNodeWithText("Direct message").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a system message shows its channel instead of the sender`() {
+        val message = systemMessage(ChannelInfo(cid = "messaging:growth", name = "Growth Squad", memberCount = 5))
+        setContent(UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = listOf(message))))
+
+        composeTestRule.onNodeWithText("Growth Squad").assertExists()
+        composeTestRule.onNodeWithText("Mateo Alvarez joined the channel").assertExists()
+        composeTestRule.onNodeWithText("Mateo Alvarez").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Mateo Alvarez · Growth Squad").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a system message of a channel without a name shows its members`() {
+        val members = listOf(
+            Member(user = CurrentUser),
+            Member(user = User(id = "bob", name = "Bob Smith")),
+            Member(user = User(id = "carla", name = "Carla Diaz")),
+        )
+        val message = systemMessage(ChannelInfo(cid = "messaging:abc", memberCount = 3, members = members))
+        setContent(
+            UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = listOf(message))),
+            currentUser = CurrentUser,
+        )
+
+        composeTestRule.onNodeWithText("Bob Smith", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Mateo Alvarez").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a system message of a channel without a name or members shows the sender`() {
+        val message = systemMessage(ChannelInfo(cid = "messaging:abc", memberCount = 3))
+        setContent(UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = listOf(message))))
 
         composeTestRule.onNodeWithText("Mateo Alvarez").assertExists()
     }
@@ -430,10 +486,20 @@ internal class UnifiedSearchContentTest {
         channelInfo = channelInfo,
     )
 
+    private fun systemMessage(channelInfo: ChannelInfo) = Message(
+        id = "system",
+        cid = channelInfo.cid.orEmpty(),
+        text = "Mateo Alvarez joined the channel",
+        type = MessageType.SYSTEM,
+        user = User(id = "mateo", name = "Mateo Alvarez"),
+        channelInfo = channelInfo,
+    )
+
     private fun error(code: SearchAllSectionError.Code) = SearchAllSectionError(code, "Failed")
 
     private companion object {
         private const val Query = "mateo"
+        private val CurrentUser = User(id = "me", name = "Me")
         private const val SnackbarLongDurationMs = 10_000L
     }
 }

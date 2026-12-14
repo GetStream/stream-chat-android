@@ -482,10 +482,10 @@
   <string name="stream_compose_unified_search_channels_failed">"チャンネルを読み込めませんでした"</string>
   <string name="stream_compose_unified_search_messages_failed">"メッセージを読み込めませんでした"</string>
   <string name="stream_compose_unified_search_section_failed_description">"ほかの結果は引き続き表示できます。"</string>
-  <string name="stream_compose_unified_search_load_more_failed_people">"ユーザーをさらに読み込めませんでした"</string>
-  <string name="stream_compose_unified_search_load_more_failed_channels">"チャンネルをさらに読み込めませんでした"</string>
-  <string name="stream_compose_unified_search_load_more_failed_messages">"メッセージをさらに読み込めませんでした"</string>
-  <string name="stream_compose_unified_search_open_chat_failed">"会話を開けませんでした"</string>
+  <string name="stream_compose_unified_search_load_more_failed">"さらに読み込めませんでした"</string>
+  <string name="stream_compose_unified_search_opening">"開いています…"</string>
+  <string name="stream_compose_unified_search_open_failed">"開けませんでした"</string>
+  <string name="stream_compose_unified_search_direct_message">"ダイレクトメッセージ"</string>
   <string name="stream_compose_unified_search_query_limit">"検索は%1$d文字までです"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\"の検索結果"</string>
 </resources>

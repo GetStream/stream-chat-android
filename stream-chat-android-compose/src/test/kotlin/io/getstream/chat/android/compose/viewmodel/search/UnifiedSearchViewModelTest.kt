@@ -28,6 +28,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.kotlin.any
@@ -53,13 +55,15 @@ internal class UnifiedSearchViewModelTest {
         val results = mutableListOf<Result<List<Channel>>>()
         val user = randomUser()
 
-        sut.findDirectChannel(user, results::add)
-        sut.findDirectChannel(user, results::add)
+        val firstStarted = sut.findDirectChannel(user, results::add)
+        val secondStarted = sut.findDirectChannel(user, results::add)
         val channel = randomChannel()
         response.complete(Result.Success(listOf(channel)))
 
         verify(chatClient, times(1)).queryChannels(any())
         assertEquals(listOf(Result.Success(listOf(channel))), results)
+        assertTrue(firstStarted)
+        assertFalse(secondStarted)
     }
 
     /** A call whose result comes from [result], when the test completes it. */
