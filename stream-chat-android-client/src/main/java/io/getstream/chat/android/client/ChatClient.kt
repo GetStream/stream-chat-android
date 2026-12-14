@@ -518,6 +518,7 @@ internal constructor(
         attachmentUploader = AttachmentUploader(this),
         clientState = clientState,
         getRepositoryFacade = { repositoryFacade },
+        getActiveChannel = ::activeChannelReadState,
         now = now,
         onSentAsMessage = { message ->
             val (channelType, channelId) = message.cid.cidToTypeAndId()

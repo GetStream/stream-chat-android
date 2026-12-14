@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistance.repository.ScheduledMessageRepository
 import io.getstream.chat.android.client.scheduled.LocalScheduledMessage.PendingChange
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ConnectionState
 import io.getstream.chat.android.models.EventType
 import io.getstream.chat.android.models.Message
@@ -160,11 +161,15 @@ internal class ScheduledMessageManagerFixture(
     val sentAsMessages = mutableListOf<Message>()
     val now = Date()
 
+    /** The channels held in memory, by cid. */
+    val activeChannels = mutableMapOf<String, Channel>()
+
     val manager = ScheduledMessageManager(
         api = api,
         attachmentUploader = attachmentUploader,
         clientState = clientState,
         getRepositoryFacade = { repositoryFacade },
+        getActiveChannel = activeChannels::get,
         now = { now },
         onSentAsMessage = { sentAsMessages += it },
     )

@@ -16,8 +16,9 @@
 
 package io.getstream.chat.android.client.scheduled
 
-import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.persistance.repository.selectConfigOfChannel
+import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.ScheduledMessageStatus
@@ -27,12 +28,15 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Refuses on the device what the server would reject, before a change of a scheduled message is saved. The checks
- * use the channel config and messages saved on this device, and pass when they are not known.
+ * use the channel config known on this device, from memory or as saved, and the messages saved on it, and pass when
+ * they are not known.
  *
  * @param getRepositoryFacade Function to provide the [RepositoryFacade] of the connected user.
+ * @param getActiveChannel Function to provide the channel as held in memory, or null if it is not.
  */
 internal class ScheduledMessageValidator(
     private val getRepositoryFacade: () -> RepositoryFacade,
+    private val getActiveChannel: (cid: String) -> Channel?,
     private val now: () -> Date,
 ) {
 
@@ -97,7 +101,7 @@ internal class ScheduledMessageValidator(
     }
 
     private suspend fun config(cid: String): Config? =
-        getRepositoryFacade().selectChannelConfig(cid.cidToTypeAndId().first)?.config
+        getRepositoryFacade().selectConfigOfChannel(cid, getActiveChannel(cid))
 }
 
 /** One minute, the precision of the dates the server sends messages at. */
