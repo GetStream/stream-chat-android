@@ -17,10 +17,12 @@
 package io.getstream.chat.android.compose.ui.search
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -33,6 +35,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarVisuals
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Member
@@ -43,6 +46,9 @@ import io.getstream.chat.android.models.SearchAllSectionError
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -232,6 +238,49 @@ internal class UnifiedSearchContentTest {
         composeTestRule.onNodeWithText("Error loading more").assertExists()
         // It stays until the user acts, so a list too short to scroll can still load the page again.
         composeTestRule.mainClock.advanceTimeBy(SnackbarLongDurationMs * 2)
+        composeTestRule.onNodeWithText("Error loading more").assertExists()
+        composeTestRule.onNodeWithText("Try again").performClick()
+        composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }
+    }
+
+    @Test
+    fun `the load more snackbar comes back after another snackbar replaces it`() {
+        lateinit var snackbarHostState: SnackbarHostState
+        lateinit var scope: CoroutineScope
+        composeTestRule.setContent {
+            ChatTheme {
+                snackbarHostState = remember(::SnackbarHostState)
+                scope = rememberCoroutineScope()
+                Box {
+                    LoadMoreFailedSnackbar(
+                        entity = SearchAllEntity.MESSAGES,
+                        state = UnifiedSearchState(
+                            query = Query,
+                            messages = UnifiedSearchSection(next = "next", isLoadMoreFailed = true),
+                        ),
+                        snackbarHostState = snackbarHostState,
+                        onRetryClick = loadMores::add,
+                    )
+                    StreamSnackbarHost(hostState = snackbarHostState)
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Error loading more").assertExists()
+
+        lateinit var other: Job
+        composeTestRule.runOnUiThread {
+            other = scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    StreamSnackbarVisuals(message = "Opening…", duration = SnackbarDuration.Indefinite),
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("Opening…").assertExists()
+        composeTestRule.onNodeWithText("Error loading more").assertDoesNotExist()
+
+        composeTestRule.runOnUiThread { other.cancel() }
+
         composeTestRule.onNodeWithText("Error loading more").assertExists()
         composeTestRule.onNodeWithText("Try again").performClick()
         composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }

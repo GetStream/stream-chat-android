@@ -501,7 +501,7 @@
   <string name="stream_compose_unified_search_channels_failed">"Impossibile caricare i canali"</string>
   <string name="stream_compose_unified_search_messages_failed">"Impossibile caricare i messaggi"</string>
   <string name="stream_compose_unified_search_section_failed_description">"Gli altri risultati sono ancora disponibili."</string>
-  <string name="stream_compose_unified_search_load_more_failed">"Errore durante il caricamento"</string>
+  <string name="stream_compose_unified_search_load_more_failed">"Impossibile caricarne altri"</string>
   <string name="stream_compose_unified_search_opening">"Apertura…"</string>
   <string name="stream_compose_unified_search_open_failed">"Impossibile aprire"</string>
   <string name="stream_compose_unified_search_direct_message">"Messaggio diretto"</string>

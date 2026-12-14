@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -85,6 +86,7 @@ import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
 import io.getstream.result.Result
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -271,7 +273,8 @@ internal fun openDirectChannel(
 /**
  * Tells with a snackbar that the next page of the section of [entity] in [state] failed to load. Its "Try again" action
  * calls [onRetryClick], for a list too short to scroll. Scrolling to the end of the list again also loads it. The
- * snackbar stays until the user tries again, the page loads, or the user leaves the list.
+ * snackbar stays until the user tries again, the page loads, or the user leaves the list. When another snackbar
+ * replaces it, such as the one of a person lookup, it shows again once that one goes away.
  */
 @VisibleForTesting
 @Composable
@@ -287,15 +290,22 @@ internal fun LoadMoreFailedSnackbar(
     LaunchedEffect(entity, isFailed) {
         if (isFailed) {
             snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showSnackbar(
-                StreamSnackbarVisuals(
-                    message = message,
-                    actionLabel = retryLabel,
-                    duration = SnackbarDuration.Indefinite,
-                    variant = StreamSnackbarVariant.Error,
-                ),
-            )
-            if (result == SnackbarResult.ActionPerformed) onRetryClick(entity)
+            var result: SnackbarResult
+            do {
+                result = snackbarHostState.showSnackbar(
+                    StreamSnackbarVisuals(
+                        message = message,
+                        actionLabel = retryLabel,
+                        duration = SnackbarDuration.Indefinite,
+                        variant = StreamSnackbarVariant.Error,
+                    ),
+                )
+                if (result == SnackbarResult.Dismissed) {
+                    // Only a snackbar that replaces this one dismisses it: show this one again after that one.
+                    snapshotFlow { snackbarHostState.currentSnackbarData }.first { it != null }
+                }
+            } while (result == SnackbarResult.Dismissed)
+            onRetryClick(entity)
         }
     }
 }
