@@ -21,7 +21,9 @@ jobs:
         with:
           ref: develop
           persist-credentials: false
-      - uses: GetStream/android-ci-actions/actions/setup-java@f5f62b6a5de465905ac3ca92e42116cba1fd908f # main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@ce4b90d068097234d297662797024c3928583436 # add-e2e-ci-actions, pending release
+        with:
+          cache-disabled: true
       - name: Run Detekt Baseline
         run: ./gradlew detektBaseline
       - name: Save the baseline changes
