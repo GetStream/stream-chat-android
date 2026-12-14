@@ -244,12 +244,12 @@ public interface MessageRepository {
     public suspend fun deleteDraftMessage(cid: String, parentId: String?)
 
     /**
-     * Evict messages from the repository.
+     * Drops the messages the repository keeps in memory, if it keeps any. The stored messages stay.
      */
     public suspend fun evictMessages()
 
     /**
-     * Evicts a message from the repository.
+     * Drops the message the repository keeps in memory, if it keeps any. The stored message stays.
      *
      * @param messageId String.
      */

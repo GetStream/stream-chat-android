@@ -159,7 +159,6 @@ internal class DatabaseRepositoryFactory(
                 getUser,
                 currentUser,
                 ignoredChannelTypes,
-                DEFAULT_CACHE_SIZE,
             ).also { repository ->
                 repositoriesCache[MessageRepository::class.java] = repository
             }

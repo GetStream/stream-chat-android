@@ -62,10 +62,8 @@ internal class DatabaseMessageRepositorySyncStatusTest {
     }
 
     @Test
-    fun `updateMessageSyncStatus sets the status of a deleted message that was read before`() = testScope.runTest {
-        // Reading a deleted message blocks every later insert of it
+    fun `updateMessageSyncStatus sets the status of a deleted message`() = testScope.runTest {
         val deleted = storedMessage(deletedAt = Date(1_000))
-        sut.selectMessage(deleted.id)
 
         sut.updateMessageSyncStatus(deleted.id, SyncStatus.SYNC_NEEDED)
 
@@ -74,9 +72,8 @@ internal class DatabaseMessageRepositorySyncStatusTest {
     }
 
     @Test
-    fun `markDeletesInProgressAsCompleted updates the stored and the cached copy`() = testScope.runTest {
+    fun `markDeletesInProgressAsCompleted completes a stored delete`() = testScope.runTest {
         val deleted = storedMessage(deletedAt = Date(1_000))
-        sut.selectMessage(deleted.id)
 
         sut.markDeletesInProgressAsCompleted(deletedBefore = Date(2_000))
 

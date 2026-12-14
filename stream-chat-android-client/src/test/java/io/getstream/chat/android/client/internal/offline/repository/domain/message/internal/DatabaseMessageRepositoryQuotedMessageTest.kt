@@ -41,7 +41,6 @@ import org.junit.runner.RunWith
 internal class DatabaseMessageRepositoryQuotedMessageTest {
 
     private val cid = randomCID()
-    private var writes = 0
     private lateinit var database: ChatDatabase
     private lateinit var store: ChatStore
     private lateinit var replyMessageDao: ReplyMessageDao
@@ -50,10 +49,7 @@ internal class DatabaseMessageRepositoryQuotedMessageTest {
     @Before
     fun setUp() {
         database = createRoomDB()
-        store = ChatStore { block ->
-            writes++
-            database.withTransaction { block() }
-        }
+        store = ChatStore { block -> database.withTransaction { block() } }
         replyMessageDao = database.replyMessageDao()
         sut = DatabaseMessageRepository(
             store = store,
@@ -90,7 +86,6 @@ internal class DatabaseMessageRepositoryQuotedMessageTest {
         val quoted = quotedMessage()
         val message = quotingMessage(quoted)
         sut.insertMessage(message)
-        sut.evictMessage(message.id)
 
         sut.selectMessage(message.id)?.replyTo?.id shouldBeEqualTo quoted.id
     }
@@ -100,7 +95,6 @@ internal class DatabaseMessageRepositoryQuotedMessageTest {
         val quoted = quotedMessage()
         val message = quotingMessage(quoted)
         sut.insertMessage(message)
-        sut.evictMessage(message.id)
 
         sut.selectMessages(listOf(message.id)).single().replyTo?.id shouldBeEqualTo quoted.id
     }
@@ -114,16 +108,6 @@ internal class DatabaseMessageRepositoryQuotedMessageTest {
         sut.insertMessage(message.copy(replyTo = quoted.copy(text = "edited")))
 
         readFromDatabase(message).replyTo?.text shouldBeEqualTo "edited"
-    }
-
-    @Test
-    fun `an unchanged message with a quoted message is not written again`(): Unit = runBlocking {
-        val message = quotingMessage(quotedMessage())
-        sut.insertMessage(message)
-
-        sut.insertMessage(message)
-
-        writes shouldBeEqualTo 1
     }
 
     @Test
@@ -180,7 +164,6 @@ internal class DatabaseMessageRepositoryQuotedMessageTest {
         readFromDatabase(message).replyTo?.member shouldBeEqualTo member
     }
 
-    /** Reads the stored rows: reading by id would return the copy the repository cached on insert. */
     private suspend fun readFromDatabase(message: Message): Message =
         sut.selectMessagesForChannel(cid, pagination = null).single { it.id == message.id }
 
