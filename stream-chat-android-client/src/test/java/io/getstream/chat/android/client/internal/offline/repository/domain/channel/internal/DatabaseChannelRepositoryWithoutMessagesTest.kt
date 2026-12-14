@@ -46,7 +46,7 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
         MockChatClientBuilder().build()
     }
 
-    private val messageReads = mutableListOf<String>()
+    private val lastMessageReads = mutableListOf<List<String>>()
     private val draftReads = mutableListOf<String>()
     private val channelDao: ChannelDao = mock {
         onBlocking { select(any<List<String>>()) } doReturn emptyList()
@@ -55,19 +55,18 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
         testChatStore(),
         channelDao,
         { randomUser(id = it) },
-        { id ->
-            messageReads += id
-            storedMessage(id)
-        },
         { channelId ->
             draftReads += channelId
             storedDraft()
         },
         "current-user",
+        getLastMessages = { cids ->
+            lastMessageReads += cids
+            cids.map(::storedLastMessage)
+        },
     )
 
     private val stored = randomChannelEntity(
-        lastMessageId = "last",
         truncatedAt = null,
         ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS),
     )
@@ -82,7 +81,7 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
         assertEquals(stored.ownCapabilities, channel?.ownCapabilities)
         assertEquals(emptyList<Message>(), channel?.messages)
         assertNull(channel?.draftMessage)
-        assertEquals(emptyList<String>(), messageReads)
+        assertEquals(emptyList<List<String>>(), lastMessageReads)
         assertEquals(emptyList<String>(), draftReads)
     }
 
@@ -93,20 +92,20 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
 
         val channel = sut.selectChannel(stored.cid)
 
-        assertEquals(listOf("last"), channel?.messages?.map(Message::id))
+        assertEquals(listOf(storedLastMessage(stored.cid)), channel?.messages)
         assertEquals(storedDraft(), channel?.draftMessage)
     }
 
     @Test
     fun `several stored channels are read without their last messages and drafts`() = runTest {
-        val other = randomChannelEntity(lastMessageId = "other-last", truncatedAt = null)
+        val other = randomChannelEntity(truncatedAt = null)
         whenever(channelDao.select(listOf(stored.cid, other.cid, "messaging:missing"))) doReturn listOf(stored, other)
 
         val channels = sut.selectChannelsWithoutMessages(listOf(stored.cid, other.cid, "messaging:missing"))
 
         assertEquals(listOf(stored.cid, other.cid), channels.map { it.cid })
         assertEquals(listOf(emptyList<Message>(), emptyList()), channels.map { it.messages })
-        assertEquals(emptyList<String>(), messageReads)
+        assertEquals(emptyList<List<String>>(), lastMessageReads)
         assertEquals(emptyList<String>(), draftReads)
     }
 
@@ -115,11 +114,12 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
         assertNull(sut.selectChannelWithoutMessages("messaging:missing"))
     }
 
-    private fun storedMessage(id: String): Message = randomMessage(id = id, createdAt = null, deletedAt = null)
+    private fun storedLastMessage(cid: String): Message = LAST_MESSAGES.getOrPut(cid) { randomMessage(cid = cid) }
 
     private fun storedDraft(): DraftMessage = DRAFT
 
     private companion object {
         private val DRAFT = randomDraftMessage()
+        private val LAST_MESSAGES = mutableMapOf<String, Message>()
     }
 }

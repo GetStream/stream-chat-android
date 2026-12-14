@@ -78,7 +78,7 @@ internal class ListenerDatabaseWriteIntegrationTest : BaseRepositoryFacadeIntegr
             sut.onAttachmentSendRequest(channel.type, channel.id, message)
 
             chatDatabase.messageDao().select(message.id).shouldNotBeNull()
-            chatDatabase.channelStateDao().select(channel.cid)?.lastMessageId shouldBeEqualTo message.id
+            repositoryFacade.selectChannel(channel.cid)?.messages?.map { it.id } shouldBeEqualTo listOf(message.id)
         }
 
     @Test

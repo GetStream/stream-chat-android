@@ -98,11 +98,10 @@ internal class DatabaseRepositoryFactory(
                 store,
                 database.channelStateDao(),
                 getUser,
-                getMessage,
                 messageRepository::selectDraftMessagesByCid,
                 currentUser.id,
                 isLocalUnreadCountEnabled,
-                messageRepository::selectMessages,
+                messageRepository::selectLastMessagesForChannels,
             )
                 .also { repository ->
                     repositoriesCache[ChannelRepository::class.java] = repository

@@ -41,40 +41,34 @@ internal class DatabaseChannelRepositoryMergeTest {
     }
 
     private val channelDao = FakeChannelDao()
-    private val storedMessages = mutableMapOf<String, Message>()
-    private val messageReads = mutableListOf<List<String>>()
-    private val singleMessageReads = mutableListOf<String>()
+    private val lastMessages = mutableMapOf<String, Message>()
+    private val lastMessageReads = mutableListOf<List<String>>()
     private val sut = DatabaseChannelRepository(
         testChatStore(),
         channelDao,
         { randomUser(id = it) },
-        { id ->
-            singleMessageReads += id
-            storedMessages[id]
-        },
         { null },
         "current-user",
-        getMessages = { ids ->
-            messageReads += ids
-            ids.mapNotNull(storedMessages::get)
+        getLastMessages = { cids ->
+            lastMessageReads += cids
+            cids.mapNotNull(lastMessages::get)
         },
     )
 
     @Test
-    fun `a channel that is not stored is written without the messages its truncation removed`() = runTest {
+    fun `a channel that is not stored is written without the date of a message its truncation removed`() = runTest {
         sut.insertChannel(channel(messages = listOf(message("old", createdAt = 1_000)), truncatedAt = Date(2_000)))
 
-        assertNull(stored().lastMessageId)
-        assertEquals(emptyList<List<String>>(), messageReads)
+        assertNull(stored().lastMessageAt)
     }
 
     @Test
-    fun `a truncation drops the stored last message created before it`() = runTest {
+    fun `a truncation drops the stored date of a last message created before it`() = runTest {
         sut.insertChannel(channel(messages = listOf(message("old", createdAt = 1_000))))
 
         sut.insertChannel(channel(truncatedAt = Date(2_000)))
 
-        assertNull(stored().lastMessageId)
+        assertNull(stored().lastMessageAt)
         assertEquals(Date(2_000), stored().truncatedAt)
     }
 
@@ -85,7 +79,7 @@ internal class DatabaseChannelRepositoryMergeTest {
         sut.insertChannel(channel(messages = listOf(message("old", createdAt = 1_000))))
 
         assertEquals(Date(2_000), stored().truncatedAt)
-        assertNull(stored().lastMessageId)
+        assertNull(stored().lastMessageAt)
     }
 
     @Test
@@ -139,15 +133,16 @@ internal class DatabaseChannelRepositoryMergeTest {
     }
 
     @Test
-    fun `a message from before the stored date messages are hidden before is not the last message`() = runTest {
-        sut.insertChannel(channel(hiddenMessagesBefore = Date(2_000)))
+    fun `a message from before the stored date messages are hidden before does not set the last message date`() =
+        runTest {
+            sut.insertChannel(channel(hiddenMessagesBefore = Date(2_000)))
 
-        sut.insertChannel(
-            channel(messages = listOf(message("hidden", createdAt = 1_000)), hiddenMessagesBefore = Date(3_000)),
-        )
+            sut.insertChannel(
+                channel(messages = listOf(message("hidden", createdAt = 1_000)), hiddenMessagesBefore = Date(3_000)),
+            )
 
-        assertNull(stored().lastMessageId)
-    }
+            assertNull(stored().lastMessageAt)
+        }
 
     @Test
     fun `a channel without an active member count keeps the stored one`() = runTest {
@@ -186,73 +181,40 @@ internal class DatabaseChannelRepositoryMergeTest {
     }
 
     @Test
-    fun `a newer last message replaces the stored one without reading it`() = runTest {
+    fun `a newer last message advances the stored date of the last message`() = runTest {
         sut.insertChannel(channel(messages = listOf(message("first", createdAt = 1_000))))
 
         sut.insertChannel(channel(messages = listOf(message("second", createdAt = 2_000))))
 
-        assertEquals("second", stored().lastMessageId)
         assertEquals(Date(2_000), stored().lastMessageAt)
-        assertEquals(emptyList<List<String>>(), messageReads)
     }
 
     @Test
-    fun `the stored last message is not read when the channel carries the same one`() = runTest {
-        // The channel's own date is later than its last message, so only the id tells they are the same.
-        val channel = channel(messages = listOf(message("first", createdAt = 1_000))).copy(lastMessageAt = Date(5_000))
-        sut.insertChannel(channel.copy(name = "before"))
-
-        sut.insertChannel(channel.copy(name = "after"))
-
-        assertEquals("first", stored().lastMessageId)
-        assertEquals("after", stored().name)
-        assertEquals(emptyList<List<String>>(), messageReads)
-    }
-
-    @Test
-    fun `an older last message does not replace the stored one`() = runTest {
+    fun `an older last message does not move the stored date of the last message back`() = runTest {
         sut.insertChannel(channel(messages = listOf(message("newer", createdAt = 2_000))))
 
         sut.insertChannel(channel(messages = listOf(message("older", createdAt = 1_000))))
 
-        assertEquals("newer", stored().lastMessageId)
-        assertEquals(listOf(listOf("newer")), messageReads)
+        assertEquals(Date(2_000), stored().lastMessageAt)
     }
 
     @Test
-    fun `a channel without messages keeps the stored last message`() = runTest {
+    fun `a channel without messages keeps the stored date of the last message`() = runTest {
         sut.insertChannel(channel(messages = listOf(message("last", createdAt = 1_000))))
 
         sut.insertChannel(channel().copy(name = "renamed"))
 
-        assertEquals("last", stored().lastMessageId)
+        assertEquals(Date(1_000), stored().lastMessageAt)
         assertEquals("renamed", stored().name)
     }
 
     @Test
-    fun `a stored last message that was deleted since gives way to an older one`() = runTest {
-        sut.insertChannel(channel(messages = listOf(message("deleted", createdAt = 2_000))))
-        storedMessages["deleted"] = message("deleted", createdAt = 2_000).copy(deletedAt = Date(2_500))
+    fun `a write reads no last message`() = runTest {
+        sut.insertChannel(channel(messages = listOf(message("first", createdAt = 2_000))))
 
-        sut.insertChannel(channel(messages = listOf(message("older", createdAt = 1_000))))
+        sut.insertChannels(listOf(channel(messages = listOf(message("older", createdAt = 1_000))), channel()))
 
-        assertEquals("older", stored().lastMessageId)
-    }
-
-    @Test
-    fun `the stored last messages of several channels are read at once`() = runTest {
-        val other = "messaging:other"
-        sut.insertChannels(
-            listOf(
-                channel(messages = listOf(message("one", createdAt = 2_000))),
-                channel(messages = listOf(message("two", createdAt = 2_000))).copy(id = "other"),
-            ),
-        )
-
-        sut.insertChannels(listOf(channel(), channel().copy(id = "other")))
-
-        assertEquals(listOf(listOf("one", "two")), messageReads)
-        assertEquals("two", stored(other).lastMessageId)
+        assertEquals(emptyList<List<String>>(), lastMessageReads)
     }
 
     @Test
@@ -280,19 +242,25 @@ internal class DatabaseChannelRepositoryMergeTest {
 
     @Test
     fun `the last messages of several channels are read at once`() = runTest {
-        sut.insertChannels(
-            listOf(
-                channel(messages = listOf(message("one", createdAt = 1_000))),
-                channel(messages = listOf(message("two", createdAt = 2_000))).copy(id = "other"),
-                channel().copy(id = "empty"),
-            ),
-        )
+        val other = "messaging:other"
+        val empty = "messaging:empty"
+        sut.insertChannels(listOf(channel(), channel().copy(id = "other"), channel().copy(id = "empty")))
+        lastMessages[CID] = message("one", createdAt = 1_000)
+        lastMessages[other] = message("two", createdAt = 2_000).copy(cid = other)
 
-        val channels = sut.selectChannels(listOf(CID, "messaging:other", "messaging:empty"))
+        val channels = sut.selectChannels(listOf(CID, other, empty))
 
-        assertEquals(listOf(listOf("one", "two")), messageReads)
-        assertEquals(emptyList<String>(), singleMessageReads)
+        assertEquals(listOf(listOf(CID, other, empty)), lastMessageReads)
         assertEquals(listOf(listOf("one"), listOf("two"), emptyList()), channels.map { it.messages.map(Message::id) })
+    }
+
+    @Test
+    fun `a single channel is read with its last message`() = runTest {
+        sut.insertChannel(channel())
+        lastMessages[CID] = message("last", createdAt = 1_000)
+
+        assertEquals(listOf("last"), sut.selectChannel(CID)?.messages?.map(Message::id))
+        assertEquals(listOf(listOf(CID)), lastMessageReads)
     }
 
     @Test
@@ -313,7 +281,7 @@ internal class DatabaseChannelRepositoryMergeTest {
             createdLocallyAt = null,
             deletedAt = null,
             parentId = null,
-        ).copy(deletedForMe = false).also { storedMessages[id] = it }
+        ).copy(deletedForMe = false)
 
     private fun channel(
         messages: List<Message> = emptyList(),

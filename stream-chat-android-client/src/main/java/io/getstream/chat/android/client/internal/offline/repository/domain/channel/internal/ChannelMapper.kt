@@ -18,7 +18,6 @@ package io.getstream.chat.android.client.internal.offline.repository.domain.chan
 
 import io.getstream.chat.android.client.extensions.getCreatedAtOrNull
 import io.getstream.chat.android.client.extensions.internal.lastMessage
-import io.getstream.chat.android.client.extensions.internal.survivesTruncationAt
 import io.getstream.chat.android.client.extensions.syncUnreadCountWithReads
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.MemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.toEntity
@@ -62,7 +61,6 @@ internal fun Channel.toEntity(): ChannelEntity {
         members = members.map(Member::toEntity).associateBy(MemberEntity::userId).toMutableMap(),
         memberCount = memberCount,
         reads = read.map(ChannelUserRead::toEntity).associateBy(ChannelUserReadEntity::userId).toMutableMap(),
-        lastMessageId = lastMessage?.id,
         lastMessageAt = max(lastMessageAt, lastMessage?.getCreatedAtOrNull()),
         createdByUserId = createdBy.id,
         watcherIds = watchers.map(User::id),
@@ -81,7 +79,7 @@ internal fun Channel.toEntity(): ChannelEntity {
 
 internal suspend fun ChannelEntity.toModel(
     getUser: suspend (userId: String) -> User,
-    getMessage: suspend (messageId: String) -> Message?,
+    lastMessage: Message?,
     getDraftMessage: suspend (cid: String) -> DraftMessage?,
 ): Channel = Channel(
     cooldown = cooldown,
@@ -103,9 +101,7 @@ internal suspend fun ChannelEntity.toModel(
     truncatedAt = truncatedAt,
     members = members.values.map { it.toModel(getUser) },
     memberCount = memberCount,
-    messages = listOfNotNull(
-        lastMessageId?.let { getMessage(it) }?.takeIf { truncatedAt == null || it.survivesTruncationAt(truncatedAt) },
-    ),
+    messages = listOfNotNull(lastMessage),
     read = reads.values.map { it.toModel(getUser) },
     createdBy = getUser(createdByUserId),
     watchers = watcherIds.map { getUser(it) },
