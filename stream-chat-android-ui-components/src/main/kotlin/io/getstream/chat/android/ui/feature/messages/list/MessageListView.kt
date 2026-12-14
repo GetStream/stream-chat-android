@@ -506,14 +506,7 @@ public class MessageListView : ConstraintLayout {
             } else {
                 val destination = when {
                     message.attachments.all { it.isImage() || it.isVideo() } -> {
-                        val filteredAttachments = message.attachments
-                            .filter {
-                                (
-                                    it.isImage() && !it.imageUrl.isNullOrEmpty() ||
-                                        it.isVideo() && !it.assetUrl.isNullOrEmpty()
-                                    ) &&
-                                    !it.hasLink()
-                            }
+                        val filteredAttachments = message.attachments.filter(Attachment::isGalleryMedia)
                         val attachmentGalleryItems = filteredAttachments.map {
                             AttachmentGalleryItem(
                                 attachment = it,
@@ -2384,3 +2377,13 @@ public class MessageListView : ConstraintLayout {
         }
     }
 }
+
+/**
+ * Whether the attachment can be shown in the gallery opened from the message list.
+ */
+internal fun Attachment.isGalleryMedia(): Boolean =
+    (
+        isImage() && !(imageUrl ?: assetUrl ?: thumbUrl).isNullOrEmpty() ||
+            isVideo() && !assetUrl.isNullOrEmpty()
+        ) &&
+        !hasLink()
