@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +83,8 @@ import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
+import io.getstream.result.Result
+import kotlinx.coroutines.launch
 
 /**
  * The unified search screen: one search input that finds channels and messages, and people when user search is
@@ -97,8 +100,8 @@ import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
  * @param onChannelClick Called when the user selects a channel, or the one-to-one conversation of a person.
  * @param onMessageClick Called when the user selects a message.
  * @param onUserClick Called when the user selects a person. When null, the one-to-one conversation with that person
- * is opened with [onChannelClick], or [onStartChatClick] is called when there is none yet. The current user can't be
- * selected.
+ * is opened with [onChannelClick], or [onStartChatClick] is called when there is none yet. When the conversation
+ * can't be looked up, for example while offline, a snackbar tells so. The current user can't be selected.
  * @param onStartChatClick Called when the user selects a person with whom the current user has no one-to-one
  * conversation yet, and [onUserClick] is null. The app starts the conversation, for example by creating the channel
  * and opening it. The screen creates nothing.
@@ -124,7 +127,8 @@ public fun UnifiedSearchScreen(
     BackHandler(enabled = seeAllEntity != null) { seeAllEntity = null }
 
     val snackbarHostState = remember(::SnackbarHostState)
-    val onUserSelected = onUserClick ?: rememberDirectChannelOpener(viewModel, onChannelClick, onStartChatClick)
+    val onUserSelected = onUserClick
+        ?: rememberDirectChannelOpener(viewModel, onChannelClick, onStartChatClick, snackbarHostState)
     val actions = UnifiedSearchActions(
         onUserClick = onUserSelected,
         onChannelClick = onChannelClick,
@@ -176,21 +180,50 @@ public fun UnifiedSearchScreen(
 }
 
 /**
- * The default action of a selected user: opens the one-to-one conversation with the user with [onChannelClick], or
- * calls [onStartChatClick] when there is none yet.
+ * The default action of a selected user: opens the one-to-one conversation with the user with [onChannelClick], calls
+ * [onStartChatClick] when there is none yet, or tells with a snackbar that it could not be looked up.
  */
 @Composable
 private fun rememberDirectChannelOpener(
     viewModel: UnifiedSearchViewModel,
     onChannelClick: (Channel) -> Unit,
     onStartChatClick: (User) -> Unit,
-): (User) -> Unit = remember(viewModel, onChannelClick, onStartChatClick) {
-    val open: (User) -> Unit = { user ->
-        viewModel.findDirectChannel(user) { channel ->
-            if (channel != null) onChannelClick(channel) else onStartChatClick(user)
+    snackbarHostState: SnackbarHostState,
+): (User) -> Unit {
+    val failedMessage = stringResource(R.string.stream_compose_unified_search_open_chat_failed)
+    val snackbarScope = rememberCoroutineScope()
+    return remember(viewModel, onChannelClick, onStartChatClick, snackbarHostState, failedMessage) {
+        val open: (User) -> Unit = { user ->
+            viewModel.findDirectChannel(user) { result ->
+                openDirectChannel(result, user, onChannelClick, onStartChatClick) {
+                    snackbarScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            StreamSnackbarVisuals(message = failedMessage, variant = StreamSnackbarVariant.Error),
+                        )
+                    }
+                }
+            }
         }
+        open
     }
-    open
+}
+
+/**
+ * Opens the one-to-one conversation with [user] that [result] found, calls [onStartChatClick] when it found none, or
+ * calls [onLookupFailed] when the lookup failed.
+ */
+internal fun openDirectChannel(
+    result: Result<List<Channel>>,
+    user: User,
+    onChannelClick: (Channel) -> Unit,
+    onStartChatClick: (User) -> Unit,
+    onLookupFailed: () -> Unit,
+) {
+    when (result) {
+        is Result.Success -> result.value.firstOrNull()?.let(onChannelClick) ?: onStartChatClick(user)
+        is Result.Failure -> onLookupFailed()
+    }
 }
 
 /**

@@ -31,6 +31,7 @@ import io.getstream.chat.android.models.querysort.QuerySortByField
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
 import io.getstream.chat.android.ui.common.utils.SearchDebounce
+import io.getstream.result.Error
 import io.getstream.result.Result
 import io.getstream.result.call.Call
 import kotlinx.coroutines.CoroutineScope
@@ -122,17 +123,19 @@ public class UnifiedSearchController(
      * Finds the one-to-one conversation of the current user with the user with [userId].
      *
      * @param userId The ID of the other user.
-     * @return The conversation, or null when there is none or it could not be loaded.
+     * @return A list with the conversation, an empty list when there is none, or a failure when it could not be looked
+     * up, for example while offline or before a user is connected.
      */
-    public suspend fun findDirectChannel(userId: String): Channel? {
-        val currentUserId = chatClient.getCurrentUser()?.id ?: return null
+    public suspend fun findDirectChannel(userId: String): Result<List<Channel>> {
+        val currentUserId = chatClient.getCurrentUser()?.id
+            ?: return Result.Failure(Error.GenericError("No user is connected"))
         val request = QueryChannelsRequest(
             filter = Filters.distinct(listOf(userId, currentUserId)),
             querySort = QuerySortByField.descByName("last_updated"),
             limit = 1,
             messageLimit = 0,
         )
-        return chatClient.queryChannels(request).await().getOrNull()?.firstOrNull()
+        return chatClient.queryChannels(request).await()
     }
 
     override fun close() {
@@ -148,6 +151,8 @@ public class UnifiedSearchController(
         }
         searchJob = ownScope.launch {
             if (isDebounced) delay(SearchDebounce.debounceMsFor(query, SEARCH_DEBOUNCE_MS))
+            // A section request started while typing paused is for the previous query.
+            cancelSectionRequests()
             _state.value = UnifiedSearchState(query = query, isLoading = true)
             val result = chatClient.searchAll(
                 query = query,
@@ -213,6 +218,10 @@ public class UnifiedSearchController(
 
     private fun cancelRequests() {
         searchJob?.cancel()
+        cancelSectionRequests()
+    }
+
+    private fun cancelSectionRequests() {
         sectionJobs.values.forEach(Job::cancel)
         sectionJobs.clear()
     }

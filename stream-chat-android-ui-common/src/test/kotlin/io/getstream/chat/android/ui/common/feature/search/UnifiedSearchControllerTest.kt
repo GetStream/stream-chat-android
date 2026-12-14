@@ -41,7 +41,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -411,7 +410,7 @@ internal class UnifiedSearchControllerTest {
 
         val result = sut.findDirectChannel(userId)
 
-        assertEquals(channel, result)
+        assertEquals(Result.Success(listOf(channel)), result)
         assertEquals(setOf(userId, currentUser.id), (captor.firstValue.filter as DistinctFilterObject).memberIds)
     }
 
@@ -421,7 +420,40 @@ internal class UnifiedSearchControllerTest {
         whenever(fixture.chatClient.getCurrentUser()) doReturn null
         val sut = fixture.get(backgroundScope)
 
-        assertNull(sut.findDirectChannel(randomString()))
+        assertTrue(sut.findDirectChannel(randomString()) is Result.Failure)
+    }
+
+    @Test
+    fun `a direct channel lookup that fails is a failure`() = runTest {
+        val fixture = Fixture()
+        whenever(fixture.chatClient.getCurrentUser()) doReturn randomUser()
+        whenever(fixture.chatClient.queryChannels(any())) doReturn randomGenericError().asCall()
+        val sut = fixture.get(backgroundScope)
+
+        assertTrue(sut.findDirectChannel(randomString()) is Result.Failure)
+    }
+
+    @Test
+    fun `a section request started while typing pauses is cancelled when the new query is searched`() = runTest {
+        val fixture = Fixture()
+        val sut = fixture.get(backgroundScope)
+        search(sut, "mat")
+        fixture.calls[0].complete(
+            SearchAllResult(messages = SearchAllSection(items = listOf(randomMessage()), next = "cursor")),
+        )
+        runCurrent()
+
+        sut.setQuery("mate")
+        sut.loadMore(SearchAllEntity.MESSAGES)
+        runCurrent()
+        assertEquals("mat", fixture.requests[1].query)
+        advanceTimeBy(DEBOUNCE_MS)
+        runCurrent()
+        fixture.calls[1].complete(SearchAllResult(messages = SearchAllSection(items = listOf(randomMessage()))))
+        runCurrent()
+
+        assertTrue(fixture.calls[1].isCancelled)
+        assertEquals(UnifiedSearchState(query = "mate", isLoading = true), sut.state.value)
     }
 
     private fun TestScope.search(sut: UnifiedSearchController, query: String) {

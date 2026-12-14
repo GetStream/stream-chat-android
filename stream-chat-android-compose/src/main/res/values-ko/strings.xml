@@ -485,6 +485,7 @@
   <string name="stream_compose_unified_search_load_more_failed_people">"사람을 더 불러오지 못했습니다"</string>
   <string name="stream_compose_unified_search_load_more_failed_channels">"채널을 더 불러오지 못했습니다"</string>
   <string name="stream_compose_unified_search_load_more_failed_messages">"메시지를 더 불러오지 못했습니다"</string>
+  <string name="stream_compose_unified_search_open_chat_failed">"대화를 열 수 없습니다"</string>
   <string name="stream_compose_unified_search_query_limit">"검색어는 최대 %1$d자까지 입력할 수 있습니다"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\" 검색결과"</string>
 </resources>

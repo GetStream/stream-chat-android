@@ -504,6 +504,7 @@
   <string name="stream_compose_unified_search_load_more_failed_people">"Errore durante il caricamento di altre persone"</string>
   <string name="stream_compose_unified_search_load_more_failed_channels">"Errore durante il caricamento di altri canali"</string>
   <string name="stream_compose_unified_search_load_more_failed_messages">"Errore durante il caricamento di altri messaggi"</string>
+  <string name="stream_compose_unified_search_open_chat_failed">"Impossibile aprire la conversazione"</string>
   <string name="stream_compose_unified_search_query_limit">"Le ricerche possono contenere fino a %1$d caratteri"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Risultati per \"%1$s\""</string>
 </resources>
