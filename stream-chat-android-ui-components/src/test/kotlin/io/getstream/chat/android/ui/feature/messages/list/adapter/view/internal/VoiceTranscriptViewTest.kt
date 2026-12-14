@@ -17,6 +17,7 @@
 package io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal
 
 import android.content.Context
+import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -167,6 +168,25 @@ internal class VoiceTranscriptViewTest : PaparazziViewTest() {
         val view = transcriptView(paparazzi.context, Completed(" "))
 
         assertEquals("No speech detected", view.findViewById<TextView>(R.id.headerLabel).text)
+    }
+
+    @Test
+    fun `a transcript takes its colors from the message style`() {
+        val colors = VoiceTranscriptColors(text = Color.WHITE, link = Color.YELLOW)
+        val view = VoiceTranscriptView(paparazzi.context).apply { setTranscript(Completed(LongTranscript), colors = colors) }
+
+        assertEquals(Color.WHITE, view.findViewById<TextView>(R.id.transcriptText).currentTextColor)
+        assertEquals(Color.WHITE, view.findViewById<TextView>(R.id.headerLabel).currentTextColor)
+        assertEquals(Color.YELLOW, view.findViewById<TextView>(R.id.viewFullTranscript).currentTextColor)
+    }
+
+    @Test
+    fun `the transcribe link takes the link color of the message style`() {
+        val view = VoiceTranscriptView(paparazzi.context).apply {
+            setTranscript(null, onTranscribe = {}, colors = VoiceTranscriptColors(link = Color.YELLOW))
+        }
+
+        assertEquals(Color.YELLOW, view.findViewById<TextView>(R.id.transcribeLabel).currentTextColor)
     }
 
     private fun transcriptView(

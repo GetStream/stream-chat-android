@@ -20,7 +20,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.util.AttributeSet
-import androidx.annotation.ColorRes
+import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.core.content.ContextCompat
@@ -36,11 +36,29 @@ import io.getstream.chat.android.ui.common.utils.extensions.isShown
 import io.getstream.chat.android.ui.common.utils.extensions.isTranscribable
 import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
 import io.getstream.chat.android.ui.databinding.StreamUiVoiceTranscriptBinding
+import io.getstream.chat.android.ui.feature.messages.list.MessageListItemStyle
 import io.getstream.chat.android.ui.font.TextStyle
 import io.getstream.chat.android.ui.font.setTextStyle
 import io.getstream.chat.android.ui.utils.extensions.createStreamThemeWrapper
 import io.getstream.chat.android.ui.utils.extensions.getFragmentManager
 import io.getstream.chat.android.ui.utils.extensions.streamThemeInflater
+
+/**
+ * The colors of a transcript, taken from the message style. Null keeps the default color.
+ *
+ * @param text The color of the transcript and its header.
+ * @param link The color of the links to view the full transcript and to request one.
+ */
+internal data class VoiceTranscriptColors(
+    @ColorInt val text: Int? = null,
+    @ColorInt val link: Int? = null,
+)
+
+/**
+ * The transcript colors of a message, from the text and link colors set for the messages of its side.
+ */
+internal fun MessageListItemStyle?.voiceTranscriptColors(isMine: Boolean): VoiceTranscriptColors =
+    VoiceTranscriptColors(text = this?.getStyleTextColor(isMine), link = this?.getStyleLinkTextColor(isMine))
 
 /**
  * The transcript of a voice recording, shown under its player: the text, the reason there is none, or that it is on
@@ -67,17 +85,24 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
         binding.transcriptText.setTextStyle(TextStyle())
         binding.viewFullTranscript.setTextStyle(TextStyle())
         binding.transcribeLabel.setTextStyle(TextStyle(style = Typeface.BOLD))
-        ImageViewCompat.setImageTintList(
-            binding.transcribeIcon,
-            ColorStateList.valueOf(ContextCompat.getColor(context, R.color.stream_ui_accent_blue)),
-        )
     }
 
     /**
      * Shows the [transcript] of the recording: its result, or that it is on its way. Without a transcript, a link that
      * requests one when [onTranscribe] is given. Hidden otherwise.
      */
-    fun setTranscript(transcript: VoiceTranscript?, onTranscribe: (() -> Unit)? = null) {
+    fun setTranscript(
+        transcript: VoiceTranscript?,
+        onTranscribe: (() -> Unit)? = null,
+        colors: VoiceTranscriptColors = VoiceTranscriptColors(),
+    ) {
+        val textColor = colors.text ?: ContextCompat.getColor(context, R.color.stream_ui_text_color_primary)
+        val linkColor = colors.link ?: ContextCompat.getColor(context, R.color.stream_ui_accent_blue)
+        binding.transcriptText.setTextColor(textColor)
+        binding.viewFullTranscript.setTextColor(linkColor)
+        binding.transcribeLabel.setTextColor(linkColor)
+        ImageViewCompat.setImageTintList(binding.transcribeIcon, ColorStateList.valueOf(linkColor))
+        val secondaryColor = ContextCompat.getColor(context, R.color.stream_ui_text_color_secondary)
         val showTranscribe = transcript == null && onTranscribe != null
         isVisible = transcript?.isShown == true || showTranscribe
         binding.transcribeLink.isVisible = showTranscribe
@@ -91,27 +116,26 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
         val text = transcript.text?.trim()?.takeIf(String::isNotEmpty)
         when {
             transcript.isPending -> {
-                showHeader(R.string.stream_ui_voice_transcript_transcribing, R.color.stream_ui_text_color_primary)
+                showHeader(R.string.stream_ui_voice_transcript_transcribing, textColor)
                 showText(null)
             }
             transcript.error != null || transcript.status == VoiceTranscriptStatus.FAILED -> {
-                showHeader(R.string.stream_ui_voice_transcript_unavailable, R.color.stream_ui_text_color_secondary)
+                showHeader(R.string.stream_ui_voice_transcript_unavailable, secondaryColor)
                 showText(null)
             }
             // An empty transcript is the result for a recording without speech, not a missing one.
             text == null -> {
-                showHeader(R.string.stream_ui_voice_transcript_no_speech, R.color.stream_ui_text_color_secondary)
+                showHeader(R.string.stream_ui_voice_transcript_no_speech, secondaryColor)
                 showText(null)
             }
             else -> {
-                showHeader(R.string.stream_ui_voice_transcript_title, R.color.stream_ui_text_color_primary, bold = true)
+                showHeader(R.string.stream_ui_voice_transcript_title, textColor, bold = true)
                 showText(text)
             }
         }
     }
 
-    private fun showHeader(@StringRes label: Int, @ColorRes color: Int, bold: Boolean = false) {
-        val colorValue = ContextCompat.getColor(context, color)
+    private fun showHeader(@StringRes label: Int, @ColorInt colorValue: Int, bold: Boolean = false) {
         with(binding.headerLabel) {
             setText(label)
             // Applied through a text style so the fonts set in ChatUI.fonts apply.

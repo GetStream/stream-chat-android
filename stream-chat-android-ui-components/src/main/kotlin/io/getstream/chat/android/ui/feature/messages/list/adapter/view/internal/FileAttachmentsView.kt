@@ -67,8 +67,8 @@ internal class FileAttachmentsView : RecyclerView {
     var attachmentLongClickListener: AttachmentLongClickListener? = null
     var attachmentDownloadClickListener: AttachmentDownloadClickListener? = null
 
-    /** Requests transcripts of the voice recordings, or null when the current user can't. */
-    private var onTranscribe: (() -> Unit)? = null
+    /** How the transcripts of the voice recordings show, for the message bound last. */
+    private var transcriptBinding = TranscriptBinding()
 
     private lateinit var style: FileAttachmentViewStyle
 
@@ -99,8 +99,12 @@ internal class FileAttachmentsView : RecyclerView {
      * Sets click listeners on individual items and filters out attachments containing links
      * before setting the data on the RecyclerView adapter.
      */
-    fun setAttachments(attachments: List<Attachment>, onTranscribe: (() -> Unit)? = null) {
-        this.onTranscribe = onTranscribe
+    fun setAttachments(
+        attachments: List<Attachment>,
+        onTranscribe: (() -> Unit)? = null,
+        transcriptColors: VoiceTranscriptColors = VoiceTranscriptColors(),
+    ) {
+        transcriptBinding = TranscriptBinding(onTranscribe, transcriptColors)
         logger.d { "[setAttachments] attachments: $attachments" }
         if (!::fileAttachmentsAdapter.isInitialized) {
             fileAttachmentsAdapter = FileAttachmentsAdapter(
@@ -114,7 +118,8 @@ internal class FileAttachmentsView : RecyclerView {
                     AttachmentDownloadClickListener(listener::onAttachmentDownloadClick)
                 },
                 style,
-                onTranscribe = { onTranscribe },
+                // Read on each bind: the adapter outlives the message the view first showed.
+                transcriptBinding = { transcriptBinding },
             )
 
             adapter = fileAttachmentsAdapter
@@ -148,7 +153,7 @@ private class FileAttachmentsAdapter(
     private val attachmentLongClickListener: AttachmentLongClickListener?,
     private val attachmentDownloadClickListener: AttachmentDownloadClickListener?,
     private val style: FileAttachmentViewStyle,
-    private val onTranscribe: () -> (() -> Unit)?,
+    private val transcriptBinding: () -> TranscriptBinding,
 ) : SimpleListAdapter<Attachment, FileAttachmentViewHolder>() {
 
     companion object {
@@ -175,7 +180,7 @@ private class FileAttachmentsAdapter(
                             attachmentLongClickListener,
                             attachmentDownloadClickListener,
                             style,
-                            onTranscribe,
+                            transcriptBinding,
                         )
                     }
 
@@ -349,7 +354,7 @@ private class RecordingFileAttachmentViewHolder(
     attachmentLongClickListener: AttachmentLongClickListener?,
     attachmentDownloadClickListener: AttachmentDownloadClickListener?,
     private val style: FileAttachmentViewStyle,
-    private val onTranscribe: () -> (() -> Unit)?,
+    private val transcriptBinding: () -> TranscriptBinding,
 ) : FileAttachmentViewHolder(binding.root) {
 
     private val logger by taggedLogger("RecordingAttachmentVH")
@@ -495,9 +500,11 @@ private class RecordingFileAttachmentViewHolder(
             item.waveformData?.also {
                 playerView.setWaveBars(it)
             }
+            val transcript = transcriptBinding()
             transcriptView.setTranscript(
                 transcript = item.voiceTranscript.takeIf { isSuccess },
-                onTranscribe = onTranscribe().takeIf { isSuccess },
+                onTranscribe = transcript.onTranscribe.takeIf { isSuccess },
+                colors = transcript.colors,
             )
 
             if (item.uploadState is Attachment.UploadState.Idle ||
@@ -547,3 +554,14 @@ private class RecordingFileAttachmentViewHolder(
         private const val NULL_DURATION = 0.0f
     }
 }
+
+/**
+ * How the transcripts of the voice recordings of a message show.
+ *
+ * @param onTranscribe Requests transcripts of the recordings, or null when the current user can't.
+ * @param colors The colors of the transcripts, from the message style.
+ */
+private class TranscriptBinding(
+    val onTranscribe: (() -> Unit)? = null,
+    val colors: VoiceTranscriptColors = VoiceTranscriptColors(),
+)

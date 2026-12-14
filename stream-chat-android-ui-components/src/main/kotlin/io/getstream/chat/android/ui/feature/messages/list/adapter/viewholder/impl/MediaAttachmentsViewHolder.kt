@@ -27,6 +27,7 @@ import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.databinding.StreamUiItemMessageMediaAttachmentBinding
 import io.getstream.chat.android.ui.feature.messages.common.AudioRecordPlayerViewStyle
+import io.getstream.chat.android.ui.feature.messages.list.MessageListItemStyle
 import io.getstream.chat.android.ui.feature.messages.list.MessageViewStyle
 import io.getstream.chat.android.ui.feature.messages.list.adapter.MessageListItem
 import io.getstream.chat.android.ui.feature.messages.list.adapter.MessageListItemPayloadDiff
@@ -35,6 +36,7 @@ import io.getstream.chat.android.ui.feature.messages.list.adapter.internal.Decor
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentLongClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.transcribeAction
+import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.voiceTranscriptColors
 import io.getstream.chat.android.ui.feature.messages.list.adapter.viewholder.decorator.Decorator
 import io.getstream.chat.android.ui.feature.messages.list.internal.LongClickFriendlyLinkMovementMethod
 import io.getstream.chat.android.ui.feature.messages.list.internal.dispatchMentionClick
@@ -64,6 +66,7 @@ public class MediaAttachmentsViewHolder internal constructor(
         false,
     ),
     private val canTranscribeVoiceMessages: () -> Boolean = { false },
+    private val messageListItemStyle: MessageListItemStyle? = null,
 ) : DecoratedBaseMessageItemViewHolder<MessageListItem.MessageItem>(binding.root, decorators) {
 
     private val logger by taggedLogger("Chat:MediaAttachmentsVH")
@@ -140,6 +143,7 @@ public class MediaAttachmentsViewHolder internal constructor(
             binding.audioRecordsView.showAudioAttachments(
                 attachments = data.message.attachments,
                 onTranscribe = data.message.transcribeAction(canTranscribeVoiceMessages()),
+                transcriptColors = messageListItemStyle.voiceTranscriptColors(data.isMine),
             )
         } else {
             binding.audioRecordsView.isVisible = false

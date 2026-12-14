@@ -288,6 +288,7 @@ public open class MessageListItemViewHolderFactory {
             textTransformer,
             audioRecordViewStyle,
             canTranscribeVoiceMessages = canTranscribeVoiceMessages,
+            messageListItemStyle = style,
         )
     }
 
@@ -446,6 +447,7 @@ public open class MessageListItemViewHolderFactory {
             listeners = listeners,
             messageTextTransformer = textTransformer,
             canTranscribeVoiceMessages = canTranscribeVoiceMessages,
+            messageListItemStyle = style,
         )
     }
 
