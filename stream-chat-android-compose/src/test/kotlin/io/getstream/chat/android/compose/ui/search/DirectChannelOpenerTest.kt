@@ -17,18 +17,23 @@
 package io.getstream.chat.android.compose.ui.search
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
+import io.getstream.chat.android.compose.ui.util.StreamSnackbarVisuals
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.User
 import io.getstream.result.Error
 import io.getstream.result.Result
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -48,13 +53,16 @@ internal class DirectChannelOpenerTest {
     private var lookups = 0
     private var pendingLookup: ((Result<List<Channel>>) -> Unit)? = null
     private lateinit var open: (User) -> Unit
+    private lateinit var snackbarHostState: SnackbarHostState
+    private lateinit var snackbarScope: CoroutineScope
 
     @Before
     fun setUp() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             ChatTheme {
-                val snackbarHostState = remember(::SnackbarHostState)
+                snackbarHostState = remember(::SnackbarHostState)
+                snackbarScope = rememberCoroutineScope()
                 Box {
                     open = rememberDirectChannelOpener(
                         findDirectChannel = { _, onResult ->
@@ -134,6 +142,44 @@ internal class DirectChannelOpenerTest {
         }
     }
 
+    @Test
+    fun `a slow lookup keeps another snackbar, and its failure replaces it`() {
+        composeTestRule.runOnUiThread {
+            snackbarScope.launch {
+                snackbarHostState.showSnackbar(
+                    StreamSnackbarVisuals(message = LoadMoreFailed, duration = SnackbarDuration.Indefinite),
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(FrameMs)
+        composeTestRule.runOnUiThread { open(Person) }
+        composeTestRule.mainClock.advanceTimeBy(OpeningSnackbarDelayMs + AnimationMs)
+
+        composeTestRule.onNodeWithText(Opening).assertDoesNotExist()
+        composeTestRule.onNodeWithText(LoadMoreFailed).assertExists()
+
+        completeLookup(Result.Failure(Error.GenericError("Offline")))
+        composeTestRule.mainClock.advanceTimeBy(AnimationMs)
+
+        composeTestRule.onNodeWithText("Couldn't open").assertExists()
+        composeTestRule.onNodeWithText(LoadMoreFailed).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a slow lookup replaces the error of an earlier one`() {
+        composeTestRule.runOnUiThread { open(Person) }
+        composeTestRule.mainClock.advanceTimeBy(OpeningSnackbarDelayMs + FrameMs)
+        completeLookup(Result.Failure(Error.GenericError("Offline")))
+        composeTestRule.mainClock.advanceTimeBy(AnimationMs)
+        composeTestRule.onNodeWithText("Couldn't open").assertExists()
+
+        composeTestRule.runOnUiThread { open(Person) }
+        composeTestRule.mainClock.advanceTimeBy(OpeningSnackbarDelayMs + AnimationMs)
+
+        composeTestRule.onNodeWithText(Opening).assertExists()
+        composeTestRule.onNodeWithText("Couldn't open").assertDoesNotExist()
+    }
+
     private fun completeLookup(result: Result<List<Channel>>) {
         composeTestRule.runOnUiThread {
             val onResult = requireNotNull(pendingLookup)
@@ -144,6 +190,7 @@ internal class DirectChannelOpenerTest {
 
     private companion object {
         private const val Opening = "Opening…"
+        private const val LoadMoreFailed = "Error loading more"
         private const val FrameMs = 16L
         private const val AnimationMs = 1_000L
         private val Person = User(id = "mateo", name = "Mateo Alvarez")
