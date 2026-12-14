@@ -22,6 +22,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.setPadding
 import androidx.core.view.updateLayoutParams
 import io.getstream.chat.android.ui.databinding.StreamUiItemFileAttachmentsBinding
+import io.getstream.chat.android.ui.feature.messages.list.MessageListItemStyle
 import io.getstream.chat.android.ui.feature.messages.list.adapter.MessageListItem
 import io.getstream.chat.android.ui.feature.messages.list.adapter.MessageListItemPayloadDiff
 import io.getstream.chat.android.ui.feature.messages.list.adapter.MessageListListeners
@@ -29,6 +30,8 @@ import io.getstream.chat.android.ui.feature.messages.list.adapter.internal.Decor
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentDownloadClickListener
 import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.AttachmentLongClickListener
+import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.transcribeAction
+import io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal.voiceTranscriptColors
 import io.getstream.chat.android.ui.feature.messages.list.adapter.viewholder.decorator.Decorator
 import io.getstream.chat.android.ui.feature.messages.list.internal.LongClickFriendlyLinkMovementMethod
 import io.getstream.chat.android.ui.feature.messages.list.internal.dispatchMentionClick
@@ -62,6 +65,8 @@ public class FileAttachmentsViewHolder internal constructor(
         parent,
         false,
     ),
+    private val canTranscribeVoiceMessages: () -> Boolean = { false },
+    private val messageListItemStyle: MessageListItemStyle? = null,
 ) : DecoratedBaseMessageItemViewHolder<MessageListItem.MessageItem>(binding.root, decorators) {
 
     private val logger by taggedLogger("FileAttachmentListVH")
@@ -86,7 +91,11 @@ public class FileAttachmentsViewHolder internal constructor(
 
         updateHorizontalBias(data)
 
-        binding.fileAttachmentsView.setAttachments(data.message.attachments)
+        binding.fileAttachmentsView.setAttachments(
+            attachments = data.message.attachments,
+            onTranscribe = data.message.transcribeAction(canTranscribeVoiceMessages()),
+            transcriptColors = messageListItemStyle.voiceTranscriptColors(data.isMine),
+        )
 
         if (data.message.text.isNotEmpty()) {
             messageTextTransformer.transformAndApply(binding.messageText, data)

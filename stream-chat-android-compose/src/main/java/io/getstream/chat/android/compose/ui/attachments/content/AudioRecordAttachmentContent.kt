@@ -85,6 +85,7 @@ import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.previewdata.PreviewAttachmentData
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
 import io.getstream.chat.android.ui.common.utils.MediaStringUtil
+import io.getstream.chat.android.ui.common.utils.extensions.isShown
 
 /**
  * Represents the audio recording attachment content.

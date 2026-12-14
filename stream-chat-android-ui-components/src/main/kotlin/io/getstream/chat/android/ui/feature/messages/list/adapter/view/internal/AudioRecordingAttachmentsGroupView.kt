@@ -117,19 +117,42 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
      * Shows audio track.
      *
      * @param attachments attachments of type "audio_recording".
+     * @param onTranscribe Requests transcripts of the recordings, or null when the current user can't.
+     * @param transcriptColors The colors of the transcripts, from the message style.
      */
-    public fun showAudioAttachments(attachments: List<Attachment>) {
+    public fun showAudioAttachments(
+        attachments: List<Attachment>,
+        onTranscribe: (() -> Unit)? = null,
+        transcriptColors: VoiceTranscriptColors = VoiceTranscriptColors(),
+    ) {
         logger.d { "[showAudioAttachments] attachments.size: ${attachments.size}" }
+        val audiosAttachment = attachments.filter { attachment -> attachment.isAudioRecording() }
+        // Rebuilding the players would stop the one playing, so a change of the transcripts only updates them.
+        if (audiosAttachment.withoutTranscripts() == audioAttachments?.withoutTranscripts()) {
+            val transcriptViews = children.filterIsInstance<VoiceTranscriptView>()
+            transcriptViews.zip(audiosAttachment.asSequence()).forEach { (view, item) ->
+                view.setTranscript(item.voiceTranscript, onTranscribe, transcriptColors)
+            }
+            return
+        }
         resetCurrentAttachments()
         removeAllViews()
 
-        val audiosAttachment = attachments.filter { attachment -> attachment.isAudioRecording() }
         this.audioAttachments = audiosAttachment
 
-        audiosAttachment.forEachIndexed(::addAttachmentPlayerView)
+        audiosAttachment.forEachIndexed { index, attachment ->
+            addAttachmentPlayerView(index, attachment, onTranscribe, transcriptColors)
+        }
     }
 
-    private fun addAttachmentPlayerView(index: Int, attachment: Attachment) {
+    private fun List<Attachment>.withoutTranscripts(): List<Attachment> = map { it.copy(voiceTranscript = null) }
+
+    private fun addAttachmentPlayerView(
+        index: Int,
+        attachment: Attachment,
+        onTranscribe: (() -> Unit)?,
+        transcriptColors: VoiceTranscriptColors,
+    ) {
         logger.d { "[addAttachmentPlayerView] index: $index" }
 
         AudioRecordPlayerView(context).apply {
@@ -162,6 +185,10 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
 
             style?.also { playerView.setStyle(it) }
         }
+
+        VoiceTranscriptView(context).apply {
+            setTranscript(attachment.voiceTranscript, onTranscribe, transcriptColors)
+        }.let(::addView)
     }
 
     override fun onDetachedFromWindow() {
