@@ -369,4 +369,15 @@ internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
         result shouldBeEqualTo channel
         verify(channels, never()).selectChannel(any())
     }
+
+    @Test
+    fun `selecting channels without their messages asks the channel repository for that read`() = runTest {
+        val channel = randomChannel()
+        whenever(channels.selectChannelsWithoutMessages(listOf(channel.cid))) doReturn listOf(channel)
+
+        val result = sut.selectChannelsWithoutMessages(listOf(channel.cid))
+
+        result shouldBeEqualTo listOf(channel)
+        verify(channels, never()).selectChannels(any())
+    }
 }

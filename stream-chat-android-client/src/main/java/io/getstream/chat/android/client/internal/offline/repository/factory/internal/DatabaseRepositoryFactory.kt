@@ -51,7 +51,6 @@ internal class DatabaseRepositoryFactory(
     private val scope: CoroutineScope,
     private val ignoredChannelTypes: Set<String>,
     private val isLocalUnreadCountEnabled: Boolean = false,
-    private val now: () -> Long = { System.currentTimeMillis() },
 ) : RepositoryFactory {
 
     /** Runs the writes of every repository of this factory, so the ones made inside a write share its transaction. */
@@ -103,7 +102,7 @@ internal class DatabaseRepositoryFactory(
                 messageRepository::selectDraftMessagesByCid,
                 currentUser.id,
                 isLocalUnreadCountEnabled,
-                now,
+                messageRepository::selectMessages,
             )
                 .also { repository ->
                     repositoriesCache[ChannelRepository::class.java] = repository

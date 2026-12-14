@@ -409,9 +409,17 @@ internal class EventHandlerSequential(
         var unreadThreadsCount = mutableGlobalState.unreadThreadsCount.value
         var blockedUserIds = mutableGlobalState.blockedUserIds.value
 
+        val sortedEvents = batchEvent.takeUnless { it.isFromHistorySync }?.sortedEvents.orEmpty()
+
+        // Read at once: a batch can carry new messages of many channels.
+        val storedCapabilities = sortedEvents
+            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfReadEventsCheck() }
+            .takeUnless { it.isEmpty() }
+            ?.let { cids -> repos.selectChannelsWithoutMessages(cids.toList()) }
+            .orEmpty()
+            .associate { it.cid to it.ownCapabilities }
         val hasReadEventsCapability = parameterizedLazy<String, Boolean> { cid ->
-            // can we somehow get rid of repos usage here?
-            checkReadEventsCapability(cid)
+            checkReadEventsCapability(cid, storedCapabilities[cid])
         }
 
         val modifyValuesFromEvent: suspend (HasUnreadCounts) -> Unit = {
@@ -454,8 +462,6 @@ internal class EventHandlerSequential(
                 unreadThreadsCount = it.unreadThreads ?: unreadThreadsCount
             }
         }
-
-        val sortedEvents = batchEvent.takeUnless { it.isFromHistorySync }?.sortedEvents.orEmpty()
 
         sortedEvents.forEach { event: ChatEvent ->
             (event as? DraftMessageUpdatedEvent)?.let { mutableGlobalState.updateDraftMessage(it.draftMessage) }
@@ -995,7 +1001,6 @@ internal class EventHandlerSequential(
                     repos.setChannelDeletedAt(event.cid, event.createdAt)
                 }
                 is ChannelHiddenEvent -> {
-                    repos.evictChannel(event.cid)
                     if (event.clearHistory) {
                         repos.deleteChannelMessagesBefore(event.cid, event.createdAt)
                     }
@@ -1006,15 +1011,6 @@ internal class EventHandlerSequential(
                     } else {
                         repos.markMessageAsDeleted(event.message)
                     }
-                }
-                is MessageUpdatedEvent -> {
-                    repos.updateChannelMessage(event.message)
-                }
-                is MemberRemovedEvent -> {
-                    repos.evictChannel(event.cid)
-                }
-                is NotificationRemovedFromChannelEvent -> {
-                    repos.evictChannel(event.cid)
                 }
                 is PollDeletedEvent -> {
                     repos.deletePoll(event.poll.id)
@@ -1076,11 +1072,9 @@ internal class EventHandlerSequential(
      *
      * @return True if unread counts should be updated
      */
-    private suspend fun checkReadEventsCapability(cid: String): Boolean {
-        // Check offline storage first
-        val offlineChannel = repos.selectChannelWithoutMessages(cid)
-        return if (offlineChannel != null) {
-            offlineChannel.ownCapabilities.contains(ChannelCapabilities.READ_EVENTS)
+    private fun checkReadEventsCapability(cid: String, storedCapabilities: Set<String>?): Boolean {
+        return if (storedCapabilities != null) {
+            storedCapabilities.contains(ChannelCapabilities.READ_EVENTS)
         } else {
             // Check local state if channel is not found in offline storage, without creating one: channel lists would
             // copy an empty state as a channel with no members.
@@ -1089,6 +1083,15 @@ internal class EventHandlerSequential(
                 ?.channelData?.value?.ownCapabilities
                 ?.contains(ChannelCapabilities.READ_EVENTS) == true
         }
+    }
+
+    /** The cid of the channel whose read events capability decides how the event changes the unread counts. */
+    private fun ChatEvent.cidOfReadEventsCheck(): String? = when (this) {
+        is NewMessageEvent -> cid
+        is NotificationChannelDeletedEvent -> cid
+        is NotificationChannelTruncatedEvent -> cid
+        is NotificationThreadMessageNewEvent -> cid
+        else -> null
     }
 
     /**
@@ -1125,8 +1128,6 @@ internal class EventHandlerSequential(
         if (hard) {
             // Remove messages from DB
             repos.deleteMessages(messages)
-            // Remove messages linked to a channel
-            repos.deleteAllChannelUserMessages(cid, userId)
         } else {
             // Mark messages as deleted
             val markedAsDeleted = messages.map { it.copy(deletedAt = deletedAt) }

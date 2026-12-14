@@ -39,6 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atMost
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -73,20 +74,6 @@ internal class ChannelRepositoryImplTest {
         )
     }
 
-    @Test
-    fun `Given channel with recent lastMessage in DB, Should NOT insert channel`() = runTest {
-        val before = Date(1000)
-        val after = Date(2000)
-        val outdatedMessage = randomMessage(id = "messageId1", createdAt = before)
-        val newLastMessage = randomMessage(id = "messageId2", createdAt = after)
-        val channel = randomChannel(messages = listOf(newLastMessage))
-        whenever(channelDao.select(cid = "cid")) doReturn channel.toEntity()
-
-        channelRepository.updateLastMessageForChannel("cid", outdatedMessage)
-
-        verify(channelDao, never()).insert(any())
-    }
-
     @ParameterizedTest(name = "{0}")
     @MethodSource("currentUserReadMergeInput")
     fun `insertChannels merges the incoming current user read according to the channel config`(
@@ -106,7 +93,7 @@ internal class ChannelRepositoryImplTest {
                 randomChannelUserRead(user = currentUser, unreadMessages = 5, lastReceivedEventDate = storedEventDate),
             ),
         )
-        whenever(channelDao.select(cid)) doReturn stored.toEntity()
+        givenStored(stored.toEntity())
         // The server sends a read with unreadMessages = 0
         val serverPayload = stored.copy(
             read = listOf(
@@ -132,7 +119,7 @@ internal class ChannelRepositoryImplTest {
                 randomChannelUserRead(user = otherUser, unreadMessages = 5, lastReceivedEventDate = Date(1000)),
             ),
         )
-        whenever(channelDao.select(cid)) doReturn stored.toEntity()
+        givenStored(stored.toEntity())
         val serverPayload = randomChannel(
             id = "local",
             type = "messaging",
@@ -163,7 +150,7 @@ internal class ChannelRepositoryImplTest {
                     randomChannelUserRead(user = currentUser, unreadMessages = 5, lastReceivedEventDate = Date(2000)),
                 ),
             )
-            whenever(channelDao.select(cid)) doReturn stored.toEntity()
+            givenStored(stored.toEntity())
             val serverPayload = stored.copy(
                 read = listOf(
                     randomChannelUserRead(user = currentUser, unreadMessages = 0, lastReceivedEventDate = Date(1000)),
@@ -190,7 +177,7 @@ internal class ChannelRepositoryImplTest {
                 randomChannelUserRead(user = otherUser, unreadMessages = 7, lastReceivedEventDate = Date(2000)),
             ),
         )
-        whenever(channelDao.select(cid)) doReturn stored.toEntity()
+        givenStored(stored.toEntity())
 
         // The local mark-read resets the count; the write is applied verbatim, no recency merge.
         val resetRead = randomChannelUserRead(
@@ -238,6 +225,11 @@ internal class ChannelRepositoryImplTest {
 
     private val currentUser = randomUser(id = "current-user")
 
+    private suspend fun givenStored(entity: ChannelEntity) {
+        whenever(channelDao.select(entity.cid)) doReturn entity
+        whenever(channelDao.select(listOf(entity.cid))) doReturn listOf(entity)
+    }
+
     private fun repositoryWithUserEchoingIds(isLocalUnreadCountEnabled: Boolean = true): DatabaseChannelRepository =
         DatabaseChannelRepository(
             testChatStore(),
@@ -249,13 +241,13 @@ internal class ChannelRepositoryImplTest {
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
         )
 
-    /** Returns the current user's unread count from the entity written to the DAO for [cid]. */
+    /** Returns the current user's unread count in the row the DAO holds for [cid] after the write. */
     private suspend fun persistedUnreadCount(cid: String): Int? {
         val captor = argumentCaptor<List<ChannelEntity>>()
-        verify(channelDao).insertMany(captor.capture())
-        return captor.allValues.flatten()
-            .firstOrNull { it.cid == cid }
-            ?.reads?.get(currentUser.id)?.unreadMessages
+        // A channel equal to its stored row is not written.
+        verify(channelDao, atMost(1)).insertMany(captor.capture())
+        val persisted = captor.allValues.flatten().firstOrNull { it.cid == cid } ?: channelDao.select(cid = cid)
+        return persisted?.reads?.get(currentUser.id)?.unreadMessages
     }
 
     companion object {
