@@ -48,6 +48,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
 import io.getstream.chat.android.client.events.PollUpdatedEvent
@@ -405,6 +406,30 @@ public fun randomNotificationMarkUnreadEvent(
     unreadMessages = unreadMessages,
     lastReadMessageAt = lastReadMessageAt,
     lastReadMessageId = lastReadMessageId,
+    groupedUnreadChannels = groupedUnreadChannels,
+)
+
+public fun randomNotificationSoftUnreadClearedEvent(
+    createdAt: Date = Date(),
+    user: User = randomUser(),
+    cid: String = randomCID(),
+    channelType: String = randomString(),
+    channelId: String = randomString(),
+    totalUnreadCount: Int = randomInt(),
+    unreadChannels: Int = randomInt(),
+    unreadThreads: Int? = randomInt(),
+    groupedUnreadChannels: Map<String, Int>? = null,
+): NotificationSoftUnreadClearedEvent = NotificationSoftUnreadClearedEvent(
+    type = EventType.NOTIFICATION_SOFT_UNREAD_CLEARED,
+    createdAt = createdAt,
+    rawCreatedAt = streamFormatter.format(createdAt),
+    user = user,
+    cid = cid,
+    channelType = channelType,
+    channelId = channelId,
+    totalUnreadCount = totalUnreadCount,
+    unreadChannels = unreadChannels,
+    unreadThreads = unreadThreads,
     groupedUnreadChannels = groupedUnreadChannels,
 )
 

@@ -52,6 +52,7 @@ import io.getstream.chat.android.client.test.randomNotificationMarkUnreadEvent
 import io.getstream.chat.android.client.test.randomNotificationMessageNewEvent
 import io.getstream.chat.android.client.test.randomNotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomThreadUpdatedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
@@ -1371,6 +1372,17 @@ internal class EventHandlerSequentialTest {
                 neutralPrepareFixture,
                 initialGroupedUnreadChannels + groupedUnreadChannels,
             ),
+            // NotificationSoftUnreadClearedEvent with grouped unreads updates GlobalState
+            Arguments.of(
+                listOf(
+                    randomNotificationSoftUnreadClearedEvent(
+                        groupedUnreadChannels = groupedUnreadChannels,
+                    ),
+                ),
+                initialGroupedUnreadChannels,
+                neutralPrepareFixture,
+                initialGroupedUnreadChannels + groupedUnreadChannels,
+            ),
             // NotificationMessageNewEvent with grouped unreads updates GlobalState
             Arguments.of(
                 listOf(
@@ -1429,6 +1441,7 @@ internal class EventHandlerSequentialTest {
             unreadArgumentNotificationChannelTruncatedEvent() +
             unreadArgumentNotificationMarkReadEvent() +
             unreadArgumentNotificationMarkUnreadEvent() +
+            unreadArgumentNotificationSoftUnreadClearedEvent() +
             unreadArgumentNotificationMessageNewEvent()
 
         @JvmStatic
@@ -1798,6 +1811,22 @@ internal class EventHandlerSequentialTest {
             Arguments.of(
                 listOf(
                     randomNotificationMarkUnreadEvent(
+                        totalUnreadCount = totalUnreadCount,
+                        unreadChannels = unreadChannelCount,
+                    ),
+                ),
+                initialTotalunreadCount,
+                initialChannelUnreadCount,
+                neutralPrepareFixture,
+                totalUnreadCount,
+                unreadChannelCount,
+            ),
+        )
+
+        private fun unreadArgumentNotificationSoftUnreadClearedEvent() = listOf(
+            Arguments.of(
+                listOf(
+                    randomNotificationSoftUnreadClearedEvent(
                         totalUnreadCount = totalUnreadCount,
                         unreadChannels = unreadChannelCount,
                     ),

@@ -66,6 +66,7 @@ import io.getstream.chat.android.client.events.NotificationMarkReadEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -424,6 +425,7 @@ internal class EventHandlerSequential(
                 is NotificationChannelTruncatedEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
+                is NotificationSoftUnreadClearedEvent -> it
                 is NotificationMessageNewEvent -> it.takeUnless { it.unreadChannels == 0 }
             }?.let { event: HasUnreadCounts ->
                 totalUnreadCount = event.totalUnreadCount
@@ -447,6 +449,7 @@ internal class EventHandlerSequential(
                 is NotificationThreadMessageNewEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
+                is NotificationSoftUnreadClearedEvent -> it
             }?.let {
                 unreadThreadsCount = it.unreadThreads ?: unreadThreadsCount
             }
@@ -925,6 +928,7 @@ internal class EventHandlerSequential(
                             ?.let(batch::addThread)
                     }
                 }
+                is NotificationSoftUnreadClearedEvent -> batch.clearSoftUnread(event.cid)
                 is ThreadUpdatedEvent -> {
                     // Update thread in offline storage when it is partially updated (title or custom data)
                     threadFromPendingUpdateOrRepo(batch, event.thread.parentMessageId)
