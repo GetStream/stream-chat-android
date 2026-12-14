@@ -50,7 +50,7 @@ internal class UnifiedSearchViewModelTest {
             isUserSearchEnabled = true,
             user = MutableStateFlow(null),
         )
-        val results = mutableListOf<Channel?>()
+        val results = mutableListOf<Result<List<Channel>>>()
         val user = randomUser()
 
         sut.findDirectChannel(user, results::add)
@@ -59,7 +59,7 @@ internal class UnifiedSearchViewModelTest {
         response.complete(Result.Success(listOf(channel)))
 
         verify(chatClient, times(1)).queryChannels(any())
-        assertEquals(listOf(channel), results)
+        assertEquals(listOf(Result.Success(listOf(channel))), results)
     }
 
     /** A call whose result comes from [result], when the test completes it. */

@@ -23,6 +23,7 @@ import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchController
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
+import io.getstream.result.Result
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -83,11 +84,11 @@ public class UnifiedSearchViewModel internal constructor(
     private var directChannelJob: Job? = null
 
     /**
-     * Finds the one-to-one conversation of the current user with [user], and calls [onResult] with it, or with null
-     * when there is none or it could not be loaded. Does nothing while a previous call is still looking, so a double
-     * tap opens one screen.
+     * Finds the one-to-one conversation of the current user with [user], and calls [onResult] with a list with it, an
+     * empty list when there is none, or a failure when it could not be looked up. Does nothing while a previous call is
+     * still looking, so a double tap opens one screen.
      */
-    internal fun findDirectChannel(user: User, onResult: (Channel?) -> Unit) {
+    internal fun findDirectChannel(user: User, onResult: (Result<List<Channel>>) -> Unit) {
         if (directChannelJob?.isActive == true) return
         directChannelJob = viewModelScope.launch { onResult(controller.findDirectChannel(user.id)) }
     }
