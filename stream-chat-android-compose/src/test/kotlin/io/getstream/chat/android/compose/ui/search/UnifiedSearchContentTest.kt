@@ -209,7 +209,7 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
-    fun `a failed next page tells it with a snackbar that can load it again`() {
+    fun `a failed next page tells it with a snackbar that stays and can load it again`() {
         composeTestRule.setContent {
             ChatTheme {
                 val snackbarHostState = remember(::SnackbarHostState)
@@ -229,8 +229,40 @@ internal class UnifiedSearchContentTest {
         }
 
         composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+        // It stays until the user acts, so a list too short to scroll can still load the page again.
+        composeTestRule.mainClock.advanceTimeBy(SnackbarLongDurationMs * 2)
+        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
         composeTestRule.onNodeWithText("Try again").performClick()
         composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }
+    }
+
+    @Test
+    fun `the load more snackbar goes away when the user leaves the list`() {
+        var isListShown by mutableStateOf(true)
+        composeTestRule.setContent {
+            ChatTheme {
+                val snackbarHostState = remember(::SnackbarHostState)
+                Box {
+                    if (isListShown) {
+                        LoadMoreFailedSnackbar(
+                            entity = SearchAllEntity.MESSAGES,
+                            state = UnifiedSearchState(
+                                query = Query,
+                                messages = UnifiedSearchSection(next = "next", isLoadMoreFailed = true),
+                            ),
+                            snackbarHostState = snackbarHostState,
+                            onRetryClick = loadMores::add,
+                        )
+                    }
+                    StreamSnackbarHost(hostState = snackbarHostState)
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Error loading more messages").assertExists()
+
+        isListShown = false
+
+        composeTestRule.onNodeWithText("Error loading more messages").assertDoesNotExist()
     }
 
     @Test
@@ -402,5 +434,6 @@ internal class UnifiedSearchContentTest {
 
     private companion object {
         private const val Query = "mateo"
+        private const val SnackbarLongDurationMs = 10_000L
     }
 }
