@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.scheduled
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelConfig
+import io.getstream.chat.android.models.Command
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.ScheduledMessage
@@ -32,7 +33,7 @@ import java.util.Date
 
 /**
  * The config the checks of a scheduled message read: the channel's own, from memory or as saved on this device, else
- * the one saved for its type.
+ * the one saved for its type. Only the commands can differ between two channels of one type.
  */
 internal class ScheduledMessageChannelConfigTest {
 
@@ -40,55 +41,49 @@ internal class ScheduledMessageChannelConfigTest {
     private val manager = fixture.manager
     private val repositoryFacade: RepositoryFacade = fixture.repositoryFacade
     private val later = Date(fixture.now.time + 3_600_000)
+    private val withCommands = Config(commands = listOf(Command("giphy", "", "", "")))
+    private val withoutCommands = Config(name = "messaging")
 
     @Test
-    fun `the limits of each channel are its own, not the ones saved for its type`() = runTest {
+    fun `the slash command check reads the commands of each channel, not the ones saved for its type`() = runTest {
         // The config saved for the type is the one of whichever channel of the type was saved last.
-        whenever(repositoryFacade.selectChannelConfig("messaging"))
-            .thenReturn(ChannelConfig("messaging", Config(scheduledMessagesMaxPerChannel = 5)))
-        givenSavedChannel("messaging:one", Config(scheduledMessagesMaxPerChannel = 1))
-        givenSavedChannel("messaging:two", Config(scheduledMessagesMaxPerChannel = 2))
+        givenTypeConfig(withCommands)
+        givenSavedChannel("messaging:with", withCommands)
+        givenSavedChannel("messaging:without", withoutCommands)
 
-        manager.schedule("messaging:one", Message(id = randomString()), later)
+        manager.schedule("messaging:with", command(), later).shouldBeInstanceOf<Result.Failure>()
+        manager.schedule("messaging:without", command(), later)
             .shouldBeInstanceOf<Result.Success<ScheduledMessage>>()
-        manager.schedule("messaging:one", Message(id = randomString()), later).shouldBeInstanceOf<Result.Failure>()
-        repeat(2) {
-            manager.schedule("messaging:two", Message(id = randomString()), later)
-                .shouldBeInstanceOf<Result.Success<ScheduledMessage>>()
-        }
-        manager.schedule("messaging:two", Message(id = randomString()), later).shouldBeInstanceOf<Result.Failure>()
     }
 
     @Test
     fun `a channel saved without a config of its own uses the one saved for its type`() = runTest {
-        whenever(repositoryFacade.selectChannelConfig("messaging"))
-            .thenReturn(ChannelConfig("messaging", Config(scheduledMessagesMaxPerChannel = 1)))
+        givenTypeConfig(withCommands)
         givenSavedChannel("messaging:one", Config())
 
-        manager.schedule("messaging:one", Message(id = randomString()), later)
-            .shouldBeInstanceOf<Result.Success<ScheduledMessage>>()
-        manager.schedule("messaging:one", Message(id = randomString()), later).shouldBeInstanceOf<Result.Failure>()
+        manager.schedule("messaging:one", command(), later).shouldBeInstanceOf<Result.Failure>()
     }
 
     @Test
     fun `the config of a channel held in memory comes before the saved one`() = runTest {
-        givenSavedChannel("messaging:one", Config(scheduledMessagesMaxLeadTimeSeconds = 7_200))
-        fixture.activeChannels["messaging:one"] =
-            Channel(type = "messaging", id = "one", config = Config(scheduledMessagesMaxLeadTimeSeconds = 60))
-        val wholeMinute = fixture.now.time / 60_000 * 60_000
+        givenSavedChannel("messaging:one", withoutCommands)
+        fixture.activeChannels["messaging:one"] = Channel(type = "messaging", id = "one", config = withCommands)
 
-        manager.schedule("messaging:one", Message(id = randomString()), Date(wholeMinute + 180_000))
-            .shouldBeInstanceOf<Result.Failure>()
+        manager.schedule("messaging:one", command(), later).shouldBeInstanceOf<Result.Failure>()
     }
 
     @Test
     fun `a channel held in memory before its config is known uses the saved one`() = runTest {
-        givenSavedChannel("messaging:one", Config(scheduledMessagesMaxPerChannel = 1))
+        givenSavedChannel("messaging:one", withCommands)
         fixture.activeChannels["messaging:one"] = Channel(type = "messaging", id = "one")
 
-        manager.schedule("messaging:one", Message(id = randomString()), later)
-            .shouldBeInstanceOf<Result.Success<ScheduledMessage>>()
-        manager.schedule("messaging:one", Message(id = randomString()), later).shouldBeInstanceOf<Result.Failure>()
+        manager.schedule("messaging:one", command(), later).shouldBeInstanceOf<Result.Failure>()
+    }
+
+    private fun command() = Message(id = randomString(), text = "/giphy hello")
+
+    private suspend fun givenTypeConfig(config: Config) {
+        whenever(repositoryFacade.selectChannelConfig("messaging")).thenReturn(ChannelConfig("messaging", config))
     }
 
     private suspend fun givenSavedChannel(cid: String, config: Config) {
