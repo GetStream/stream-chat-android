@@ -5,6 +5,16 @@ Guidance for AI coding agents (Copilot, Cursor, Aider, Claude, etc.) working in 
 ### Repository purpose
 This project delivers **Stream Chat Android**, a modular SDK spanning low-level client APIs, offline persistence, and both Compose and XML UI kits. Treat it as customer-facing product code: changes ripple to thousands of apps, so prioritise stability, binary compatibility, and polished UX.
 
+### Public repository
+This repository is public. Every commit, and every pull request, even a closed one, can be read by anyone, and removing content once it was pushed needs GitHub Support. Never add details of Stream's private backend or internal tooling, in code, docs, scripts, agent instructions or skills:
+- database names, schemas, tables and columns;
+- service names, ports, topology and internal hostnames;
+- names, paths and layout of private repositories, and their binaries and flags;
+- internal environment variables, feature flags, test profiles and credentials;
+- logs, configs or command output from those systems.
+
+The public API, as the SDK uses it, is fine. Tooling and agent skills that need backend internals, such as running the backend locally, belong in a private repository. If a change needs such details, stop and ask instead of committing them. The few references that already exist, such as the backend checkout the OpenAPI generator uses, stay as they are: don't add detail to them.
+
 ### Tech & toolchain
 - Language: Kotlin (JVM target 11 across modules) with limited Java interop
 - Android min/target: 21 / 34 (verify in `gradle/libs.versions.toml` before raising)
@@ -70,6 +80,7 @@ E2E tests run a sample app against the mock server (`stream-chat-test-mock-serve
 
 ## Security & configuration
 - Secrets live in `local.properties`/env vars—never commit keys, tokens, or customer data.
+- Never commit details of Stream's private backend or internal tooling (see "Public repository").
 - Verify `config/quality/` templates before adding new env flags; integrate with Sonar only after approval.
 - Sanitise logs and analytics payloads; follow `SECURITY.md` for vulnerability handling.
 
