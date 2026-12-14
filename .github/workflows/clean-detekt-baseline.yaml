@@ -48,7 +48,8 @@ jobs:
     needs: clean_detekt_baseline_files
     if: ${{ needs.clean_detekt_baseline_files.outputs.changed == 'true' }}
     runs-on:
-      group: github-public-amd64
+      group: stream-public-amd64
+      labels: public-amd64-2core
     steps:
       # The commit the patch was made on, so a merge to develop in between can't break it.
       - name: Check out code
