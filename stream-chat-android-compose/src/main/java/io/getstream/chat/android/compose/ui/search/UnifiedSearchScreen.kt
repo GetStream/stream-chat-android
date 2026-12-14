@@ -195,7 +195,8 @@ private fun rememberDirectChannelOpener(
 
 /**
  * Tells with a snackbar that the next page of the section of [entity] in [state] failed to load. Its "Try again" action
- * calls [onRetryClick], for a list too short to scroll. Scrolling to the end of the list again also loads it.
+ * calls [onRetryClick], for a list too short to scroll. Scrolling to the end of the list again also loads it. The
+ * snackbar stays until the user tries again, the page loads, or the user leaves the list.
  */
 @VisibleForTesting
 @Composable
@@ -221,7 +222,7 @@ internal fun LoadMoreFailedSnackbar(
                 StreamSnackbarVisuals(
                     message = message,
                     actionLabel = retryLabel,
-                    duration = SnackbarDuration.Long,
+                    duration = SnackbarDuration.Indefinite,
                     variant = StreamSnackbarVariant.Error,
                 ),
             )
