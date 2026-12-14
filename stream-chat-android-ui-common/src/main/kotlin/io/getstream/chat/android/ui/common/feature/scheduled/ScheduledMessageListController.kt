@@ -362,12 +362,13 @@ public class ScheduledMessageListController(
     }
 
     /**
-     * The config of the channel with [cid], as known on this device when this is called, for example for the lead
+     * The config of the channel with [cid], as saved on this device when this is called, for example for the lead
      * times of a reschedule. Null when this device does not know it.
      *
      * @param cid The channel, in the format `type:id`.
      */
-    public suspend fun channelConfig(cid: String): Config? = chatClient.localChannelConfig(cid)
+    public fun channelConfig(cid: String): Config? =
+        chatClient.repositoryFacade.selectChannelConfig(cid.cidToTypeAndId().first)?.config
 
     /**
      * Cancels the work started by this controller, without cancelling the scope it was given.

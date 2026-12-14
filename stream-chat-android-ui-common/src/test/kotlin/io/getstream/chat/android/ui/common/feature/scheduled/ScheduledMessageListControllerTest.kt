@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities.SCHEDULE_MESSAGE
+import io.getstream.chat.android.models.ChannelConfig
 import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.ConnectionState
@@ -345,20 +346,16 @@ internal class ScheduledMessageListControllerTest {
     }
 
     @Test
-    fun `the channel config is the one of the channel when it is asked for, also when known after the list loaded`() =
-        runTest {
-            val general = Config(scheduledMessagesMaxLeadTimeSeconds = 3600)
-            val random = Config(scheduledMessagesMaxLeadTimeSeconds = 60)
-            scheduledMessages.value = listOf(scheduled(cid = "messaging:general"), scheduled(cid = "messaging:random"))
-            val controller = controller()
-            controller.channelConfig("messaging:general") shouldBeEqualTo null
+    fun `the channel config is the one saved when it is asked for, also when saved after the list loaded`() = runTest {
+        val config = Config(scheduledMessagesMaxLeadTimeSeconds = 3600)
+        scheduledMessages.value = listOf(scheduled(cid = "messaging:general"))
+        val controller = controller()
+        controller.channelConfig("messaging:general") shouldBeEqualTo null
 
-            whenever(client.localChannelConfig("messaging:general")) doReturn general
-            whenever(client.localChannelConfig("messaging:random")) doReturn random
+        whenever(repository.selectChannelConfig("messaging")) doReturn ChannelConfig("messaging", config)
 
-            controller.channelConfig("messaging:general") shouldBeEqualTo general
-            controller.channelConfig("messaging:random") shouldBeEqualTo random
-        }
+        controller.channelConfig("messaging:general") shouldBeEqualTo config
+    }
 
     @Test
     fun `a message with no summary has no channel`() = runTest {
