@@ -533,7 +533,7 @@ internal class MessageReceiptManagerTest {
 
         private val mockRepositoryFacade = mock<RepositoryFacade> {
             onBlocking { selectUser("me") } doReturn CurrentUser
-            onBlocking { selectChannel(DeliverableChannel.cid) } doReturn DeliverableChannel
+            onBlocking { selectChannelWithoutMessages(DeliverableChannel.cid) } doReturn DeliverableChannel
             onBlocking { selectMessage(DeliverableMessage.id) } doReturn DeliverableMessage
         }
         private val mockChatApi = mock<ChatApi> {
@@ -578,7 +578,7 @@ internal class MessageReceiptManagerTest {
         }
 
         fun givenChannelNotFoundFromRepository() = apply {
-            wheneverBlocking { mockRepositoryFacade.selectChannel(cid = any()) } doReturn null
+            wheneverBlocking { mockRepositoryFacade.selectChannelWithoutMessages(cid = any()) } doReturn null
         }
 
         fun givenMessageNotFoundFromRepository() = apply {

@@ -779,7 +779,7 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannel(cid) } doReturn
+            onBlocking { selectChannelWithoutMessages(cid) } doReturn
                 randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
             onBlocking { selectChannels(any()) } doReturn emptyList()
             onBlocking { selectMessages(any()) } doReturn emptyList()
@@ -806,7 +806,7 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannel(cid) } doReturn
+            onBlocking { selectChannelWithoutMessages(cid) } doReturn
                 randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
         }
         val localReads = listOf(
@@ -830,7 +830,7 @@ internal class EventHandlerSequentialTest {
             val cid = "$channelType:$channelId"
             val repos: RepositoryFacade = mock()
             repos.stub {
-                onBlocking { selectChannel(cid) } doReturn
+                onBlocking { selectChannelWithoutMessages(cid) } doReturn
                     randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
                 onBlocking { selectChannels(any()) } doReturn emptyList()
                 onBlocking { selectMessages(any()) } doReturn emptyList()
@@ -1203,7 +1203,7 @@ internal class EventHandlerSequentialTest {
         fun withReadEventsCapability(cid: String) = apply {
             repos.stub {
                 onBlocking {
-                    selectChannel(cid)
+                    selectChannelWithoutMessages(cid)
                 } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
             }
         }
@@ -1211,7 +1211,7 @@ internal class EventHandlerSequentialTest {
         fun withReadEventsCapabilityForAny() = apply {
             repos.stub {
                 onBlocking {
-                    selectChannel(any())
+                    selectChannelWithoutMessages(any())
                 } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
             }
         }

@@ -1078,7 +1078,7 @@ internal class EventHandlerSequential(
      */
     private suspend fun checkReadEventsCapability(cid: String): Boolean {
         // Check offline storage first
-        val offlineChannel = repos.selectChannel(cid)
+        val offlineChannel = repos.selectChannelWithoutMessages(cid)
         return if (offlineChannel != null) {
             offlineChannel.ownCapabilities.contains(ChannelCapabilities.READ_EVENTS)
         } else {
