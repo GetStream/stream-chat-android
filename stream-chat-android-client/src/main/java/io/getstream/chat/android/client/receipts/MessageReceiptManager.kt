@@ -132,7 +132,7 @@ internal class MessageReceiptManager(
         repositoryFacade.selectUser(userId = "me") ?: getConfirmedUser()
 
     private suspend fun retrieveChannel(cid: String): Channel? =
-        repositoryFacade.selectChannel(cid)
+        repositoryFacade.selectChannelWithoutMessages(cid)
             // Until the channel is loaded its state has the default config, which would let receipts through for
             // channels with delivery events disabled. Only a config from the server has a creation date.
             ?: getActiveChannel(cid)?.takeIf { channel -> channel.config.createdAt != null }

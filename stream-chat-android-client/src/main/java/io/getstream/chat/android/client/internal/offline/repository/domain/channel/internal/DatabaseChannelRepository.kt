@@ -260,6 +260,11 @@ internal class DatabaseChannelRepository(
         channelCache[cid] ?: channelDao.select(cid = cid)?.toModel(getUser, getMessage, getDraftMessage)
             ?.also { cacheChannel(it) }
 
+    // Not cached: the cached copy of a channel carries its messages.
+    override suspend fun selectChannelWithoutMessages(cid: String): Channel? =
+        channelCache[cid]
+            ?: channelDao.select(cid = cid)?.toModel(getUser, getMessage = { null }, getDraftMessage = { null })
+
     /**
      * Select a list of channels by cid.
      *

@@ -100,6 +100,11 @@ public interface ChannelRepository {
     public suspend fun selectChannel(cid: String): Channel?
 
     /**
+     * Selects the channel with the given [cid], which may come without its messages and draft.
+     */
+    public suspend fun selectChannelWithoutMessages(cid: String): Channel? = selectChannel(cid)
+
+    /**
      * Read which channel cids need sync.
      */
     public suspend fun selectChannelCidsBySyncNeeded(limit: Int = NO_LIMIT): List<String>
