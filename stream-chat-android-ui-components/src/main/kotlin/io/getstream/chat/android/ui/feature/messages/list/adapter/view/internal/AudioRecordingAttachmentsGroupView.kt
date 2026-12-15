@@ -127,8 +127,9 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
     ) {
         logger.d { "[showAudioAttachments] attachments.size: ${attachments.size}" }
         val audiosAttachment = attachments.filter { attachment -> attachment.isAudioRecording() }
-        // Rebuilding the players would stop the one playing, so a change of the transcripts only updates them.
-        if (audiosAttachment.withoutTranscripts() == audioAttachments?.withoutTranscripts()) {
+        // Rebuilding the players would stop the one playing, so the same recordings only update their transcripts.
+        if (audiosAttachment.map { it.audioHash } == audioAttachments?.map { it.audioHash }) {
+            this.audioAttachments = audiosAttachment
             val transcriptViews = children.filterIsInstance<VoiceTranscriptView>()
             transcriptViews.zip(audiosAttachment.asSequence()).forEach { (view, item) ->
                 view.setTranscript(item.voiceTranscript, onTranscribe, transcriptColors)
@@ -144,8 +145,6 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             addAttachmentPlayerView(index, attachment, onTranscribe, transcriptColors)
         }
     }
-
-    private fun List<Attachment>.withoutTranscripts(): List<Attachment> = map { it.copy(voiceTranscript = null) }
 
     private fun addAttachmentPlayerView(
         index: Int,
@@ -180,7 +179,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             val audioPlayer = ChatClient.instance().audioPlayer
             val audioHash = attachment.audioHash
             audioPlayer.registerStateChange(playerView, audioHash)
-            playerView.registerButtonsListeners(audioPlayer, attachment, audioHash)
+            playerView.registerButtonsListeners(audioPlayer, index, attachment, audioHash)
             playerView.audioHash = audioHash
 
             style?.also { playerView.setStyle(it) }
@@ -228,6 +227,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
 
     private fun AudioRecordPlayerView.registerButtonsListeners(
         audioPlayer: AudioPlayer,
+        index: Int,
         attachment: Attachment,
         audioHash: Int,
     ) {
@@ -242,7 +242,8 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
                 }
             }
 
-            val assetUrl = attachment.assetUrl
+            // The URL may have been signed again since the player was built.
+            val assetUrl = (audioAttachments?.getOrNull(index) ?: attachment).assetUrl
             if (assetUrl != null) {
                 audioPlayer.play(assetUrl, audioHash)
             } else {
