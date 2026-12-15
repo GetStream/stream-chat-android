@@ -36,6 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -94,6 +95,29 @@ internal class VoiceNoteBindingTest : PaparazziViewTest() {
         assertSame(player, view.getChildAt(0))
         assertEquals("Transcribing…", view.findViewById<TextView>(R.id.headerLabel).text)
         verify(audioPlayer, never()).resetAudio(any())
+    }
+
+    @Test
+    fun `a recording signed again keeps its player and plays and clicks with the new attachment`() {
+        val signed = Recording.copy(assetUrl = "https://example.com/recording.aac?Expires=1&Signature=old")
+        val resigned = signed.copy(
+            assetUrl = "https://example.com/recording.aac?Expires=2&Signature=new",
+            voiceTranscript = Pending,
+        )
+        val clicked = mutableListOf<Attachment>()
+        val view = AudioRecordingAttachmentsGroupView(paparazzi.context)
+        view.attachmentClickListener = AttachmentClickListener(clicked::add)
+        view.showAudioAttachments(listOf(signed), onTranscribe = {})
+        val player = view.getChildAt(0)
+
+        view.showAudioAttachments(listOf(resigned), onTranscribe = {})
+        player.findViewById<View>(R.id.playButton).performClick()
+        view.performClick()
+
+        assertSame(player, view.getChildAt(0))
+        assertEquals(listOf(resigned), clicked)
+        verify(audioPlayer, never()).resetAudio(any())
+        verify(audioPlayer).play(eq(resigned.assetUrl!!), any())
     }
 
     @Test

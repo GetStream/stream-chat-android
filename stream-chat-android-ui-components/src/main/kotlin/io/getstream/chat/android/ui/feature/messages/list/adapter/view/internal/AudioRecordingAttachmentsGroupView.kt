@@ -127,8 +127,9 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
     ) {
         logger.d { "[showAudioAttachments] attachments.size: ${attachments.size}" }
         val audiosAttachment = attachments.filter { attachment -> attachment.isAudioRecording() }
-        // Rebuilding the players would stop the one playing, so a change of the transcripts only updates them.
-        if (audiosAttachment.withoutTranscripts() == audioAttachments?.withoutTranscripts()) {
+        // Rebuilding the players would stop the one playing, so the same recordings only update their transcripts.
+        if (audiosAttachment.map { it.audioHash } == audioAttachments?.map { it.audioHash }) {
+            this.audioAttachments = audiosAttachment
             val transcriptViews = children.filterIsInstance<VoiceTranscriptView>()
             transcriptViews.zip(audiosAttachment.asSequence()).forEach { (view, item) ->
                 view.setTranscript(item.voiceTranscript, onTranscribe, transcriptColors)
@@ -144,8 +145,6 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             addAttachmentPlayerView(index, attachment, onTranscribe, transcriptColors)
         }
     }
-
-    private fun List<Attachment>.withoutTranscripts(): List<Attachment> = map { it.copy(voiceTranscript = null) }
 
     private fun addAttachmentPlayerView(
         index: Int,
@@ -163,7 +162,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             logger.i { "[addAttachmentPlayerView] waveformData: ${attachment.waveformData}" }
             attachment.waveformData?.let(::setWaveBars)
         }.let { playerView ->
-            setOnClickListener { attachmentClickListener?.onAttachmentClick(attachment) }
+            setOnClickListener { attachmentClickListener?.onAttachmentClick(latest(attachment)) }
             setOnLongClickListener {
                 attachmentLongClickListener?.onAttachmentLongClick()
                 true
@@ -242,7 +241,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
                 }
             }
 
-            val assetUrl = attachment.assetUrl
+            val assetUrl = latest(attachment).assetUrl
             if (assetUrl != null) {
                 audioPlayer.play(assetUrl, audioHash)
             } else {
@@ -264,6 +263,12 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             logger.v { "[onSeekBarStop] audioHash: $audioHash, progress: $progress, duration: $durationInSeconds" }
             audioPlayer.seekTo(positionInMs, attachment.audioHash)
         })
+    }
+
+    // The URL and transcript may have changed since the player was built.
+    private fun latest(attachment: Attachment): Attachment {
+        val audioHash = attachment.audioHash
+        return audioAttachments?.firstOrNull { it.audioHash == audioHash } ?: attachment
     }
 
     private fun progressToMillis(progress: Int, durationInSeconds: Float): Int {
