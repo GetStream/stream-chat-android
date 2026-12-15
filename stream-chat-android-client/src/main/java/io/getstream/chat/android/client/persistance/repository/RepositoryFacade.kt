@@ -157,6 +157,10 @@ public class RepositoryFacade private constructor(
         messageRepository.deleteChannelMessagesBefore(cid, hideMessagesBefore)
     }
 
+    override suspend fun deleteChannelMessage(message: Message) {
+        messageRepository.deleteChannelMessage(message)
+    }
+
     @InternalStreamChatApi
     public suspend fun markMessageAsDeleted(message: Message) {
         messageRepository.insertMessage(message)

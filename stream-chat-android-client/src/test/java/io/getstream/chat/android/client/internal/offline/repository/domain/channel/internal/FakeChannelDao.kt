@@ -27,6 +27,8 @@ internal class FakeChannelDao : ChannelDao {
     var writtenRows = 0
         private set
 
+    val selectedChunkSizes = mutableListOf<Int>()
+
     override suspend fun insert(channelEntity: ChannelEntity) {
         insertMany(listOf(channelEntity))
     }
@@ -44,7 +46,10 @@ internal class FakeChannelDao : ChannelDao {
     override suspend fun selectSyncNeeded(syncStatus: SyncStatus, limit: Int): List<ChannelEntity> =
         rows.values.filter { it.syncStatus == syncStatus }.let { if (limit < 0) it else it.take(limit) }
 
-    override suspend fun select(cids: List<String>): List<ChannelEntity> = cids.mapNotNull(rows::get)
+    override suspend fun selectChunk(cids: List<String>): List<ChannelEntity> {
+        selectedChunkSizes += cids.size
+        return cids.mapNotNull(rows::get)
+    }
 
     override suspend fun select(cid: String?): ChannelEntity? = rows[cid]
 
