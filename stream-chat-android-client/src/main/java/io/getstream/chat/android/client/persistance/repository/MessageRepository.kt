@@ -89,6 +89,13 @@ public interface MessageRepository {
     public suspend fun selectMessages(messageIds: List<String>): List<Message>
 
     /**
+     * Selects the last message of each of the channels with the given [cids] that has one: the newest message
+     * shown in the channel.
+     */
+    public suspend fun selectLastMessagesForChannels(cids: List<String>): List<Message> =
+        cids.mapNotNull { cid -> selectMessagesForChannel(cid, AnyChannelPaginationRequest(1)).lastOrNull() }
+
+    /**
      * Reads the message with passed ID.
      *
      * @param messageId String.

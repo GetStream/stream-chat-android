@@ -21,6 +21,7 @@ import io.getstream.chat.android.PrivacySettings
 import io.getstream.chat.android.ReadReceipts
 import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.MockChatClientBuilder
+import io.getstream.chat.android.client.extensions.internal.lastMessage
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.toModel
@@ -843,7 +844,7 @@ private val channel = Channel(
 
 private suspend fun Channel.restored(): Channel = toEntity().toModel(
     getUser = getUser,
-    getMessage = { id -> messages.firstOrNull { it.id == id } },
+    lastMessage = lastMessage,
     getDraftMessage = { key -> draftMessage.takeIf { key == cid } },
 )
 

@@ -20,5 +20,5 @@ package io.getstream.chat.android.client.internal.offline.repository.domain.chan
  * Composes a short version of [ChannelEntity.toString] with the last message information only.
  */
 internal fun ChannelEntity.lastMessageInfo(): String {
-    return "ChannelEntity(lastMessageId: $lastMessageId, lastMessageAt: $lastMessageAt, cid: $cid)"
+    return "ChannelEntity(lastMessageAt: $lastMessageAt, cid: $cid)"
 }

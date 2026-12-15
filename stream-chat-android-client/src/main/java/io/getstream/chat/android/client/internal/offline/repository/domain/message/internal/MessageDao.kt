@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.REACTION_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionEntity
+import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
@@ -44,9 +45,38 @@ private const val NOT_TRUNCATED =
     "(createdAt IS NULL OR createdAt >= IFNULL(" +
         "(SELECT c.truncatedAt FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid = $MESSAGE_ENTITY_TABLE_NAME.cid), 0))"
 
+/**
+ * Keeps the messages of the channel aliased `c` that can be its last one: those shown in the channel, neither
+ * ephemeral nor an error, not hard deleted or deleted for the current user, and created after the date the channel
+ * hides its messages before.
+ */
+private const val CAN_BE_LAST_IN_CHANNEL =
+    "m.cid = c.cid AND m.deletedForMe = 0 AND m.hardDelete = 0 " +
+        "AND m.type NOT IN ('${MessageType.EPHEMERAL}', '${MessageType.ERROR}') " +
+        "AND (m.parentId IS NULL OR m.showInChannel = 1) " +
+        "AND IFNULL(m.createdAt, IFNULL(m.createdLocallyAt, 0)) > IFNULL(c.hideMessagesBefore, -1)"
+
 @Dao
 @Suppress("TooManyFunctions")
 internal interface MessageDao {
+
+    /**
+     * Selects, for each of the channels, the newest message the server created and the newest one it has not
+     * created yet, of those that can be the last message of the channel and that its truncation did not remove.
+     * Both are found through the index on the channel and the creation date.
+     */
+    @Query(
+        "SELECT * FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id IN (" +
+            "SELECT (SELECT m.id FROM $MESSAGE_ENTITY_TABLE_NAME m WHERE $CAN_BE_LAST_IN_CHANNEL " +
+            "AND m.createdAt >= IFNULL(c.truncatedAt, 0) ORDER BY m.createdAt DESC LIMIT 1) " +
+            "FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid IN (:cids) " +
+            "UNION ALL " +
+            "SELECT (SELECT m.id FROM $MESSAGE_ENTITY_TABLE_NAME m WHERE $CAN_BE_LAST_IN_CHANNEL " +
+            "AND m.createdAt IS NULL ORDER BY m.createdLocallyAt DESC LIMIT 1) " +
+            "FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid IN (:cids))",
+    )
+    @Transaction
+    suspend fun selectLastCandidatesForChannels(cids: List<String>): List<MessageEntity>
 
     @Transaction
     suspend fun insert(messageEntities: List<MessageEntity>) {

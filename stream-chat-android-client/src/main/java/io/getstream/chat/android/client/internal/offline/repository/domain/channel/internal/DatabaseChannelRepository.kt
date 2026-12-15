@@ -18,7 +18,6 @@ package io.getstream.chat.android.client.internal.offline.repository.domain.chan
 
 import io.getstream.chat.android.client.extensions.getCreatedAtOrDefault
 import io.getstream.chat.android.client.extensions.internal.NEVER
-import io.getstream.chat.android.client.extensions.internal.lastMessage
 import io.getstream.chat.android.client.extensions.internal.withoutTruncatedMessages
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
@@ -27,6 +26,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.toModel
 import io.getstream.chat.android.client.persistance.repository.ChannelRepository
 import io.getstream.chat.android.core.utils.date.after
+import io.getstream.chat.android.core.utils.date.max
 import io.getstream.chat.android.core.utils.date.minOf
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelUserRead
@@ -46,12 +46,10 @@ internal class DatabaseChannelRepository(
     private val store: ChatStore,
     private val channelDao: ChannelDao,
     private val getUser: suspend (userId: String) -> User,
-    private val getMessage: suspend (messageId: String) -> Message?,
     private val getDraftMessage: suspend (cid: String) -> DraftMessage?,
     private val currentUserId: String,
     private val isLocalUnreadCountEnabled: Boolean = false,
-    private val getMessages: suspend (messageIds: List<String>) -> List<Message> =
-        { ids -> ids.mapNotNull { getMessage(it) } },
+    private val getLastMessages: suspend (cids: List<String>) -> List<Message> = { emptyList() },
 ) : ChannelRepository {
 
     private val logger by taggedLogger("Chat:ChannelRepository")
@@ -71,18 +69,11 @@ internal class DatabaseChannelRepository(
         // Read and written in one store write, so a concurrent write of the same channel is not merged away.
         store.write {
             val storedByCid = channelDao.select(channels.map(Channel::cid).distinct()).associateBy(ChannelEntity::cid)
-            val storedLastMessages = channels
-                .mapNotNull { channel -> storedByCid[channel.cid]?.lastMessageIdToCompareWith(channel) }
-                .distinct()
-                .takeUnless { it.isEmpty() }
-                ?.let { ids -> getMessages(ids) }
-                .orEmpty()
-                .associateBy(Message::id)
             val toInsert = channels.mapNotNull { channel ->
                 val stored = storedByCid[channel.cid]
                 val entity = when (stored) {
                     null -> channel.withoutTruncatedMessages().toEntity()
-                    else -> channel.mergedWith(stored, stored.lastMessageId?.let(storedLastMessages::get))
+                    else -> channel.mergedWith(stored)
                 }
                 entity.takeIf { it != stored }
             }
@@ -94,31 +85,15 @@ internal class DatabaseChannelRepository(
     }
 
     /**
-     * The id of the stored last message, when it has to be read to tell whether it or the last message of
-     * [incoming] is the latest: not when they are the same message, or the incoming one is at least as recent as
-     * the stored date.
-     */
-    private fun ChannelEntity.lastMessageIdToCompareWith(incoming: Channel): String? {
-        val incomingLast = incoming.lastMessage
-        val incomingIsLatest = incomingLast != null && (
-            incomingLast.id == lastMessageId ||
-                lastMessageAt?.let { incomingLast.getCreatedAtOrDefault(NEVER).before(it) } == false
-            )
-        return lastMessageId.takeUnless { incomingIsLatest }
-    }
-
-    /**
      * The row to store for this channel over the [stored] one. Fields that not every payload carries are kept
      * from the stored row: the earlier date messages are hidden before, the latest truncation with its user, the
-     * reads of users the channel has none for, the config, the active member count, and the last message, read
-     * as [storedLastMessage] when it could be the latest.
+     * reads of users the channel has none for, the config, the active member count, and the date of the last
+     * message unless it is truncated.
      */
-    private suspend fun Channel.mergedWith(stored: ChannelEntity, storedLastMessage: Message?): ChannelEntity {
+    private suspend fun Channel.mergedWith(stored: ChannelEntity): ChannelEntity {
         val hideMessagesBefore = minOf(hiddenMessagesBefore, stored.hideMessagesBefore)
         val merged = copy(
-            messages = (messages + listOfNotNull(storedLastMessage))
-                .filter { it.after(hideMessagesBefore) }
-                .distinctBy(Message::id),
+            messages = messages.filter { it.after(hideMessagesBefore) },
             hiddenMessagesBefore = hideMessagesBefore,
             truncatedAt = listOfNotNull(truncatedAt, stored.truncatedAt).maxOrNull(),
             config = config.takeIf { hasOwnConfig } ?: stored.config?.toModel()?.config ?: config,
@@ -128,7 +103,10 @@ internal class DatabaseChannelRepository(
             true -> merged.readsKeepingLocallyTracked(stored.reads.values.map { it.toModel(getUser) })
             else -> merged.read
         }.map(ChannelUserRead::toEntity).associateBy(ChannelUserReadEntity::userId)
-        return merged.toEntity().copy(
+        val entity = merged.toEntity()
+        val storedLastMessageAt = stored.lastMessageAt?.takeUnless { merged.truncatedAt?.after(it) == true }
+        return entity.copy(
+            lastMessageAt = max(entity.lastMessageAt, storedLastMessageAt),
             reads = (stored.reads + reads).toMutableMap(),
             truncatedByUserId = when {
                 stored.truncatedAt after truncatedAt -> stored.truncatedByUserId
@@ -194,13 +172,13 @@ internal class DatabaseChannelRepository(
      * @param cid String
      */
     override suspend fun selectChannel(cid: String): Channel? =
-        channelDao.select(cid = cid)?.toModel(getUser, getMessage, getDraftMessage)
+        listOfNotNull(channelDao.select(cid = cid)).toModels().firstOrNull()
 
     override suspend fun selectChannelWithoutMessages(cid: String): Channel? =
-        channelDao.select(cid = cid)?.toModel(getUser, getMessage = { null }, getDraftMessage = { null })
+        channelDao.select(cid = cid)?.toModel(getUser, lastMessage = null, getDraftMessage = { null })
 
     override suspend fun selectChannelsWithoutMessages(cids: List<String>): List<Channel> =
-        channelDao.select(cids).map { it.toModel(getUser, getMessage = { null }, getDraftMessage = { null }) }
+        channelDao.select(cids).map { it.toModel(getUser, lastMessage = null, getDraftMessage = { null }) }
 
     /**
      * Select a list of channels by cid.
@@ -212,12 +190,12 @@ internal class DatabaseChannelRepository(
 
     /** Maps the rows with their last messages read at once. */
     private suspend fun List<ChannelEntity>.toModels(): List<Channel> {
-        val lastMessages = mapNotNull(ChannelEntity::lastMessageId)
+        val lastMessages = map(ChannelEntity::cid)
             .takeUnless { it.isEmpty() }
-            ?.let { ids -> getMessages(ids) }
+            ?.let { cids -> getLastMessages(cids) }
             .orEmpty()
-            .associateBy(Message::id)
-        return map { it.toModel(getUser, lastMessages::get, getDraftMessage) }
+            .associateBy(Message::cid)
+        return map { it.toModel(getUser, lastMessages[it.cid], getDraftMessage) }
     }
 
     /**

@@ -24,7 +24,6 @@ import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.randomDraftMessageOrNull
-import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import io.getstream.chat.android.test.TestCoroutineExtension
@@ -68,7 +67,6 @@ internal class ChannelRepositoryImplTest {
             testChatStore(),
             channelDao,
             { randomUser() },
-            { randomMessage() },
             { randomDraftMessageOrNull() },
             "current-user",
         )
@@ -235,7 +233,6 @@ internal class ChannelRepositoryImplTest {
             testChatStore(),
             channelDao,
             { userId -> randomUser(id = userId) },
-            { randomMessage() },
             { randomDraftMessageOrNull() },
             currentUser.id,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,

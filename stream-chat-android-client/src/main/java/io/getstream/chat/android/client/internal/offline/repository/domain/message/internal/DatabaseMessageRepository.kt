@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.offline.repository.domain.message.internal
 
 import io.getstream.chat.android.client.api.models.Pagination
+import io.getstream.chat.android.client.extensions.internal.NEVER
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.persistance.repository.MessageRepository
 import io.getstream.chat.android.client.query.pagination.AnyChannelPaginationRequest
@@ -109,6 +110,15 @@ internal class DatabaseMessageRepository(
      */
     override suspend fun selectMessages(messageIds: List<String>): List<Message> =
         messageDao.select(messageIds).toMessages()
+
+    override suspend fun selectLastMessagesForChannels(cids: List<String>): List<Message> =
+        cids.chunked(LAST_MESSAGES_CHUNK_SIZE)
+            .flatMap { messageDao.selectLastCandidatesForChannels(it) }
+            .groupBy { it.messageInnerEntity.cid }
+            .map { (_, candidates) ->
+                candidates.maxBy { it.messageInnerEntity.run { createdAt ?: createdLocallyAt ?: NEVER } }
+            }
+            .toMessages()
 
     /**
      * Reads the message with passed ID.
@@ -431,6 +441,8 @@ internal class DatabaseMessageRepository(
     )
 
     private companion object {
+        // The cids are bound twice in the query.
+        private const val LAST_MESSAGES_CHUNK_SIZE = 499
         private const val DEFAULT_MESSAGE_LIMIT = 100
     }
 }

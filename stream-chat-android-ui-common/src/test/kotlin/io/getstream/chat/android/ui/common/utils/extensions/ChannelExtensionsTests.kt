@@ -18,6 +18,7 @@ package io.getstream.chat.android.ui.common.utils.extensions
 
 import android.content.Context
 import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomInt
@@ -209,6 +210,48 @@ internal class ChannelExtensionsTests {
     }
 
     @Test
+    fun `Should return a deleted newest message as preview including deleted`() {
+        val user = randomUser()
+        val older = previewCandidate(user, createdAt = 1000L)
+        val deletedNewest = previewCandidate(user, createdAt = 2000L, deletedAt = 2500L)
+        val channel = randomChannel(
+            isInsideSearch = false,
+            messages = listOf(older, deletedNewest),
+            pendingMessages = emptyList(),
+        )
+
+        Assertions.assertEquals(deletedNewest, channel.getPreviewMessageIncludingDeleted(user))
+    }
+
+    @Test
+    fun `Should return the later of two messages created at the same time as preview including deleted`() {
+        val user = randomUser()
+        val first = previewCandidate(user, createdAt = 1000L)
+        val second = previewCandidate(user, createdAt = 1000L, deletedAt = 2000L)
+        val channel = randomChannel(
+            isInsideSearch = false,
+            messages = listOf(first, second),
+            pendingMessages = emptyList(),
+        )
+
+        Assertions.assertEquals(second, channel.getPreviewMessageIncludingDeleted(user))
+    }
+
+    @Test
+    fun `Should ignore a deleted message from a shadow banned user as preview including deleted`() {
+        val user = randomUser()
+        val older = previewCandidate(user, createdAt = 1000L)
+        val shadowed = previewCandidate(randomUser(), createdAt = 2000L, deletedAt = 2500L).copy(shadowed = true)
+        val channel = randomChannel(
+            isInsideSearch = false,
+            messages = listOf(older, shadowed),
+            pendingMessages = emptyList(),
+        )
+
+        Assertions.assertEquals(older, channel.getPreviewMessageIncludingDeleted(user))
+    }
+
+    @Test
     fun `Should return null when no valid messages exist`() {
         // Given
         val user = randomUser()
@@ -342,4 +385,14 @@ internal class ChannelExtensionsTests {
         // Then
         displayName `should be equal to` fallbackText
     }
+
+    private fun previewCandidate(user: User, createdAt: Long, deletedAt: Long? = null) = randomMessage(
+        type = MessageType.REGULAR,
+        createdAt = Date(createdAt),
+        createdLocallyAt = null,
+        deletedAt = deletedAt?.let(::Date),
+        deletedForMe = false,
+        user = user,
+        shadowed = false,
+    )
 }

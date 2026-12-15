@@ -51,7 +51,6 @@ import java.util.Date
  * @param watcherCount Number of watchers in the channel.
  * @param reads The list of read states.
  * @param lastMessageAt Date of the last message sent.
- * @param lastMessageId The id of the last message.
  * @param createdAt Date/time of creation.
  * @param updatedAt Date/time of the last update.
  * @param deletedAt Date/time of deletion.
@@ -88,7 +87,6 @@ internal data class ChannelEntity(
     val watcherCount: Int,
     val reads: Map<String, ChannelUserReadEntity>,
     val lastMessageAt: Date?,
-    val lastMessageId: String?,
     val createdAt: Date?,
     val updatedAt: Date?,
     val deletedAt: Date?,
