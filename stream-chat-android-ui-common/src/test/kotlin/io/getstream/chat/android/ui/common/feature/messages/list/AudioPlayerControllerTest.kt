@@ -24,6 +24,8 @@ import io.getstream.chat.android.client.extensions.EXTRA_DURATION
 import io.getstream.chat.android.client.extensions.EXTRA_WAVEFORM_DATA
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
+import io.getstream.chat.android.models.VoiceTranscript
+import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.randomAttachment
 import io.getstream.chat.android.randomMessage
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -271,6 +273,25 @@ internal class AudioPlayerControllerTest {
         controller.togglePlayback(attachment)
 
         verify(audioPlayer).pause()
+    }
+
+    @Test
+    fun `togglePlayback pauses a playing recording whose transcript arrived meanwhile`() {
+        val attachment = audioRecordingAttachment().copy(voiceTranscript = null)
+        val listeners = playAndCaptureListeners(attachment)
+        listeners.onProgress(
+            ProgressData(currentPosition = HALF_DURATION_IN_MS, progress = 0.5f, duration = DURATION_IN_MS),
+        )
+        whenever(audioPlayer.currentPlayingId) doReturn attachment.audioHash
+        val transcribed = attachment.copy(
+            voiceTranscript = VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late."),
+        )
+
+        controller.togglePlayback(transcribed)
+
+        verify(audioPlayer).pause()
+        // Only the play that started it.
+        verify(audioPlayer, times(1)).play(any(), any())
     }
 
     @Test
