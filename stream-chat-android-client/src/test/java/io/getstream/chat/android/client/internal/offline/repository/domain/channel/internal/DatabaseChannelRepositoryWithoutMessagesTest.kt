@@ -22,7 +22,6 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Message
-import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomUser
@@ -99,14 +98,16 @@ internal class DatabaseChannelRepositoryWithoutMessagesTest {
     }
 
     @Test
-    fun `a cached channel is returned as it is cached`() = runTest {
-        val cached = randomChannel(messages = listOf(randomMessage()), truncatedAt = null, hiddenMessagesBefore = null)
-        sut.insertChannel(cached)
+    fun `several stored channels are read without their last messages and drafts`() = runTest {
+        val other = randomChannelEntity(lastMessageId = "other-last", truncatedAt = null)
+        whenever(channelDao.select(listOf(stored.cid, other.cid, "messaging:missing"))) doReturn listOf(stored, other)
 
-        val channel = sut.selectChannelWithoutMessages(cached.cid)
+        val channels = sut.selectChannelsWithoutMessages(listOf(stored.cid, other.cid, "messaging:missing"))
 
-        assertEquals(cached.messages.map(Message::id), channel?.messages?.map(Message::id))
+        assertEquals(listOf(stored.cid, other.cid), channels.map { it.cid })
+        assertEquals(listOf(emptyList<Message>(), emptyList()), channels.map { it.messages })
         assertEquals(emptyList<String>(), messageReads)
+        assertEquals(emptyList<String>(), draftReads)
     }
 
     @Test

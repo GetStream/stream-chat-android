@@ -159,14 +159,12 @@ public class RepositoryFacade private constructor(
 
     override suspend fun deleteChannelMessage(message: Message) {
         messageRepository.deleteChannelMessage(message)
-        channelsRepository.deleteChannelMessage(message)
     }
 
     @InternalStreamChatApi
     public suspend fun markMessageAsDeleted(message: Message) {
         messageRepository.insertMessage(message)
         messageRepository.evictMessage(message.id)
-        channelsRepository.updateChannelMessage(message)
     }
 
     override suspend fun insertReaction(reaction: Reaction) {

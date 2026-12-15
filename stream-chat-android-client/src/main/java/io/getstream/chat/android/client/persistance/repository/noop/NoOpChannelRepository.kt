@@ -31,9 +31,6 @@ internal object NoOpChannelRepository : ChannelRepository {
     override suspend fun insertChannel(channel: Channel) { /* No-Op */ }
     override suspend fun insertChannels(channels: Collection<Channel>) { /* No-Op */ }
     override suspend fun deleteChannel(cid: String) { /* No-Op */ }
-    override suspend fun deleteChannelMessage(message: Message) { /* No-Op */ }
-    override suspend fun deleteAllChannelUserMessages(cid: String?, userId: String) { /* No-Op */ }
-    override suspend fun updateChannelMessage(message: Message) { /* No-Op */ }
     override suspend fun selectAllCids(): List<String> = emptyList()
     override suspend fun selectChannels(channelCIDs: List<String>): List<Channel> = emptyList()
     override suspend fun selectChannel(cid: String): Channel? = null
@@ -46,6 +43,5 @@ internal object NoOpChannelRepository : ChannelRepository {
     override suspend fun selectMembersForChannel(cid: String): List<Member> = emptyList()
     override suspend fun updateMembersForChannel(cid: String, members: List<Member>) { /* No-Op */ }
     override suspend fun updateLastMessageForChannel(cid: String, lastMessage: Message) { /* No-Op */ }
-    override suspend fun evictChannel(cid: String) { /* No-Op */ }
     override suspend fun clear() { /* No-Op */ }
 }

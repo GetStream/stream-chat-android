@@ -24,6 +24,8 @@ import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
+private const val NOT_CALLED = "The SDK does not call this method."
+
 /**
  * Repository to read and write [Channel] data.
  */
@@ -51,28 +53,6 @@ public interface ChannelRepository {
      * @param cid String
      */
     public suspend fun deleteChannel(cid: String)
-
-    /**
-     * Deletes a [Message] from a [Channel.messages].
-     *
-     * @param message [Message] to delete.
-     */
-    public suspend fun deleteChannelMessage(message: Message)
-
-    /**
-     * Deletes all messages from a given user in a given channel.
-     *
-     * @param cid The channel ID to filter messages. If null, deletes messages from all channels.
-     * @param userId The user ID to filter messages.
-     */
-    public suspend fun deleteAllChannelUserMessages(cid: String?, userId: String)
-
-    /**
-     * Updates a [Message] from a [Channel.messages].
-     *
-     * @param message [Message] to update.
-     */
-    public suspend fun updateChannelMessage(message: Message)
 
     /**
      * Selects all channels' cids.
@@ -103,6 +83,11 @@ public interface ChannelRepository {
      * Selects the channel with the given [cid], which may come without its messages and draft.
      */
     public suspend fun selectChannelWithoutMessages(cid: String): Channel? = selectChannel(cid)
+
+    /**
+     * Selects the channels with the given [cids], which may come without their messages and drafts.
+     */
+    public suspend fun selectChannelsWithoutMessages(cids: List<String>): List<Channel> = selectChannels(cids)
 
     /**
      * Read which channel cids need sync.
@@ -176,12 +161,25 @@ public interface ChannelRepository {
         // no-op by default
     }
 
-    /**
-     * Evict a [Channel] from the repository.
-     *
-     * @param cid String
-     */
-    public suspend fun evictChannel(cid: String)
+    @Deprecated(NOT_CALLED)
+    public suspend fun deleteChannelMessage(message: Message) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun deleteAllChannelUserMessages(cid: String?, userId: String) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun updateChannelMessage(message: Message) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun evictChannel(cid: String) {
+        // no-op by default
+    }
 
     /**
      * Clear Channels of this repository.

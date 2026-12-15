@@ -779,8 +779,8 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannelWithoutMessages(cid) } doReturn
-                randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+            onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
             onBlocking { selectChannels(any()) } doReturn emptyList()
             onBlocking { selectMessages(any()) } doReturn emptyList()
             onBlocking { selectThreads(any()) } doReturn emptyList()
@@ -806,8 +806,8 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannelWithoutMessages(cid) } doReturn
-                randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+            onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
         }
         val localReads = listOf(
             io.getstream.chat.android.randomChannelUserRead(user = currentUser, unreadMessages = 3),
@@ -830,8 +830,8 @@ internal class EventHandlerSequentialTest {
             val cid = "$channelType:$channelId"
             val repos: RepositoryFacade = mock()
             repos.stub {
-                onBlocking { selectChannelWithoutMessages(cid) } doReturn
-                    randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+                onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                    listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
                 onBlocking { selectChannels(any()) } doReturn emptyList()
                 onBlocking { selectMessages(any()) } doReturn emptyList()
                 onBlocking { selectThreads(any()) } doReturn emptyList()
@@ -1201,18 +1201,24 @@ internal class EventHandlerSequentialTest {
         }
 
         fun withReadEventsCapability(cid: String) = apply {
-            repos.stub {
-                onBlocking {
-                    selectChannelWithoutMessages(cid)
-                } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
-            }
+            withReadEventsCapabilityFor { it == cid }
         }
 
         fun withReadEventsCapabilityForAny() = apply {
+            withReadEventsCapabilityFor { true }
+        }
+
+        private fun withReadEventsCapabilityFor(isCapable: (cid: String) -> Boolean) {
             repos.stub {
-                onBlocking {
-                    selectChannelWithoutMessages(any())
-                } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+                onBlocking { selectChannelsWithoutMessages(any()) } doSuspendableAnswer { invocation ->
+                    invocation.getArgument<List<String>>(0).filter(isCapable).map { cid ->
+                        randomChannel(
+                            type = cid.substringBefore(':'),
+                            id = cid.substringAfter(':'),
+                            ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS),
+                        )
+                    }
+                }
             }
         }
 
