@@ -20,8 +20,9 @@ import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Attachment
 
 /**
- * Creates a hash identifier for the audio attachment.
+ * Creates a hash identifier for the audio attachment. It leaves out the transcript, so a recording keeps its identity
+ * in the player while it is transcribed.
  */
 @InternalStreamChatApi
 public val Attachment.audioHash: Int
-    get() = this.hashCode()
+    get() = copy(voiceTranscript = null).hashCode()
