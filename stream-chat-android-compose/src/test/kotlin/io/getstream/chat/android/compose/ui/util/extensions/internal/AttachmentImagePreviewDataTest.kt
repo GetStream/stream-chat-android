@@ -56,6 +56,28 @@ internal class AttachmentImagePreviewDataTest : MockedChatClientTest {
     }
 
     @Test
+    fun `image without an image url or upload falls back to the asset url`() {
+        val data = previewDataOf(Attachment(type = AttachmentType.IMAGE, assetUrl = ASSET_URL, thumbUrl = THUMB_URL))
+
+        assertEquals(ASSET_URL, data)
+    }
+
+    @Test
+    fun `image with only a thumb url uses the thumb url`() {
+        val data = previewDataOf(Attachment(type = AttachmentType.IMAGE, thumbUrl = THUMB_URL))
+
+        assertEquals(THUMB_URL, data)
+    }
+
+    @Test
+    fun `image prefers the local upload to the thumb url`() {
+        val upload = File("image")
+        val data = previewDataOf(Attachment(type = AttachmentType.IMAGE, upload = upload, thumbUrl = THUMB_URL))
+
+        assertEquals(upload, data)
+    }
+
+    @Test
     fun `video uses the thumbnail and the asset as fallback`() {
         val data = previewDataOf(Attachment(type = AttachmentType.VIDEO, thumbUrl = THUMB_URL, assetUrl = VIDEO_URL))
 
@@ -110,6 +132,7 @@ internal class AttachmentImagePreviewDataTest : MockedChatClientTest {
     private companion object {
         private val UNSET = Any()
         private const val IMAGE_URL = "https://cdn.example.com/image.jpg"
+        private const val ASSET_URL = "https://cdn.example.com/asset.jpg"
         private const val THUMB_URL = "https://cdn.example.com/thumb.jpg"
         private const val VIDEO_URL = "https://cdn.example.com/video.mp4"
     }
