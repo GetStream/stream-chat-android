@@ -138,7 +138,7 @@ internal class MediaAttachmentView : ConstraintLayout {
                     ChatUI.streamCdnImageResizer,
                 )
                     ?: attachment.upload
-                    ?: attachment.thumbUrl?.applyStreamCdnImageResizing(
+                    ?: (attachment.assetUrl ?: attachment.thumbUrl)?.applyStreamCdnImageResizing(
                         ChatUI.streamCdnImageResizing,
                         ChatUI.streamCdnImageResizer,
                     )

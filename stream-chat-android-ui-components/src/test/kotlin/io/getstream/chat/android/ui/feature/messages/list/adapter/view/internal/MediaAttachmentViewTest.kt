@@ -100,6 +100,21 @@ internal class MediaAttachmentViewTest : MockedChatClientTest {
         assertFalse(ThumbUrl in requestedData)
     }
 
+    @Test
+    fun `image with only an asset url loads the asset url`() {
+        show(Attachment(type = AttachmentType.IMAGE, assetUrl = AssetUrl))
+
+        assertRequested(AssetUrl)
+    }
+
+    @Test
+    fun `image with an asset url and a thumb url loads the asset url`() {
+        show(Attachment(type = AttachmentType.IMAGE, assetUrl = AssetUrl, thumbUrl = ThumbUrl))
+
+        assertRequested(AssetUrl)
+        assertFalse(ThumbUrl in requestedData)
+    }
+
     private fun show(attachment: Attachment) {
         // Coil only starts a request for a view that is attached to a window and has a size.
         val activity = Robolectric.buildActivity(Activity::class.java).setup()
@@ -124,6 +139,7 @@ internal class MediaAttachmentViewTest : MockedChatClientTest {
 
     private companion object {
         const val ImageUrl = "https://example.com/image.png"
+        const val AssetUrl = "https://example.com/asset.png"
         const val ThumbUrl = "https://example.com/thumb.png"
         const val ViewSizePx = 100
     }
