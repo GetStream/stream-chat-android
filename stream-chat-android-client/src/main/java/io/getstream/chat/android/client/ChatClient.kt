@@ -178,6 +178,7 @@ import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.message.ensureId
 import io.getstream.chat.android.client.utils.observable.ChatEventsObservable
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.client.utils.retry.NoRetryPolicy
 import io.getstream.chat.android.client.utils.stringify
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
@@ -1604,6 +1605,15 @@ internal constructor(
         chatSocket.removeListener(listener)
     }
 
+    /**
+     * Subscribes to the events of the client.
+     *
+     * With the state plugin installed, the [listener] is called for an event after the SDK has applied it to the
+     * state and the offline storage, or failed to. A running sync delays it. Connection events, and new messages
+     * of the channel types of [io.getstream.chat.android.client.api.MessageBufferConfig], are delivered as they
+     * arrive instead, and can come before earlier events.
+     * The same holds for every other `subscribe` method of the client and of [ChannelClient].
+     */
     public fun subscribe(
         listener: ChatEventListener<ChatEvent>,
     ): Disposable {
@@ -1616,6 +1626,13 @@ internal constructor(
      */
     internal fun subscribeInternal(listener: ChatEventListener<ChatEvent>): Disposable {
         return eventsObservable.subscribeInternal(listener)
+    }
+
+    /**
+     * Parks the callbacks of [subscribe] for the events [isHeld] accepts until the returned hold releases them.
+     */
+    internal fun holdSubscribeCallbacks(isHeld: (ChatEvent) -> Boolean): PublicCallbackHold {
+        return eventsObservable.holdPublicCallbacks(isHeld)
     }
 
     /**

@@ -34,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.launch
 import java.util.Date
+import java.util.concurrent.atomic.AtomicReference
 
 internal class ChatEventsObservable(
     private val waitConnection: FlowCollector<Result<ConnectionData>>,
@@ -53,10 +54,25 @@ internal class ChatEventsObservable(
 
     private val connectionResultDispatcher = scope.serialDispatcher()
 
+    private val hold = AtomicReference<Hold?>(null)
+
     private fun onNext(event: ChatEvent) {
+        // Parked before the SDK's consumers get the event, so they cannot release it first.
+        val parked = hold.get()?.park(event) ?: false
         sdkLane.notify(event)
-        publicLane.notify(event)
+        if (!parked) publicLane.notify(event)
         emitConnectionEvents(event)
+    }
+
+    /**
+     * Parks the public callbacks of the events [isHeld] accepts until the returned hold releases them.
+     * Other events, and every event once the hold is closed, reach the public subscribers as they arrive.
+     * A hold that is still open is closed.
+     */
+    fun holdPublicCallbacks(isHeld: (ChatEvent) -> Boolean): PublicCallbackHold {
+        val newHold = Hold(isHeld)
+        hold.getAndSet(newHold)?.close()
+        return newHold
     }
 
     private fun emitConnectionEvents(event: ChatEvent) {
@@ -116,6 +132,38 @@ internal class ChatEventsObservable(
         if (--subscriptionCount == 0) {
             chatSocket.removeListener(eventsMapper)
         }
+    }
+
+    private inner class Hold(private val isHeld: (ChatEvent) -> Boolean) : PublicCallbackHold {
+        // In arrival order.
+        private val parked = LinkedHashSet<ParkedEvent>()
+        private var closed = false
+
+        // Closed is checked for a hold that was read just before its close: nothing would release the event.
+        fun park(event: ChatEvent): Boolean = synchronized(this) {
+            isHeld(event) && !closed && parked.add(ParkedEvent(event))
+        }
+
+        override fun release(events: List<ChatEvent>) = synchronized(this) {
+            events.forEach { event ->
+                if (parked.remove(ParkedEvent(event))) publicLane.notify(event)
+            }
+        }
+
+        // Queued under the lock, so an event that arrives during the close cannot overtake the parked ones.
+        override fun close() = synchronized(this) {
+            closed = true
+            parked.forEach { publicLane.notify(it.event) }
+            parked.clear()
+            hold.compareAndSet(this, null)
+            Unit
+        }
+    }
+
+    /** Compared by identity: two equal events are two callbacks. */
+    private class ParkedEvent(val event: ChatEvent) {
+        override fun equals(other: Any?): Boolean = other is ParkedEvent && other.event === event
+        override fun hashCode(): Int = System.identityHashCode(event)
     }
 
     /**
@@ -196,4 +244,21 @@ internal class ChatEventsObservable(
             )
         }
     }
+}
+
+/**
+ * Parks the callbacks of public subscribers. See [ChatEventsObservable.holdPublicCallbacks].
+ */
+internal interface PublicCallbackHold {
+
+    /**
+     * Calls the public subscribers with those of [events] that are parked, in the order given, without waiting
+     * for them.
+     */
+    fun release(events: List<ChatEvent>)
+
+    /**
+     * Releases every parked event in arrival order and parks no more.
+     */
+    fun close()
 }
