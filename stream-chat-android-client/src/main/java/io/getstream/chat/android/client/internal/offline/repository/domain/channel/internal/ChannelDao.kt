@@ -21,6 +21,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
@@ -63,7 +64,9 @@ internal interface ChannelDao {
         "SELECT * FROM $CHANNEL_ENTITY_TABLE_NAME " +
             "WHERE $CHANNEL_ENTITY_TABLE_NAME.cid IN (:cids)",
     )
-    suspend fun select(cids: List<String>): List<ChannelEntity>
+    suspend fun selectChunk(cids: List<String>): List<ChannelEntity>
+
+    suspend fun select(cids: List<String>): List<ChannelEntity> = cids.selectInChunks { selectChunk(it) }
 
     @Query(
         "SELECT * FROM $CHANNEL_ENTITY_TABLE_NAME " +

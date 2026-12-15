@@ -1085,14 +1085,9 @@ internal class EventHandlerSequential(
         }
     }
 
-    /** The cid of the channel whose read events capability decides how the event changes the unread counts. */
-    private fun ChatEvent.cidOfReadEventsCheck(): String? = when (this) {
-        is NewMessageEvent -> cid
-        is NotificationChannelDeletedEvent -> cid
-        is NotificationChannelTruncatedEvent -> cid
-        is NotificationThreadMessageNewEvent -> cid
-        else -> null
-    }
+    /** The cid of the channel whose read events capability can decide how the event changes the unread counts. */
+    private fun ChatEvent.cidOfReadEventsCheck(): String? =
+        (this as? CidEvent)?.takeIf { it is HasUnreadCounts || it is HasUnreadThreadCounts }?.cid
 
     /**
      * Persists the in-memory reads of the locally tracked channels affected by new-message events, so

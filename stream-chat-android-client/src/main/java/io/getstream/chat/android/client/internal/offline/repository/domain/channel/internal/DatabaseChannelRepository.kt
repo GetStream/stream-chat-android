@@ -69,7 +69,7 @@ internal class DatabaseChannelRepository(
         if (channels.isEmpty()) return
         // Read and written in one store write, so a concurrent write of the same channel is not merged away.
         store.write {
-            val storedByCid = selectEntities(channels.map(Channel::cid).distinct()).associateBy(ChannelEntity::cid)
+            val storedByCid = channelDao.select(channels.map(Channel::cid).distinct()).associateBy(ChannelEntity::cid)
             val toInsert = channels.mapNotNull { channel ->
                 val stored = storedByCid[channel.cid]
                 val entity = when (stored) {
@@ -179,7 +179,7 @@ internal class DatabaseChannelRepository(
         channelDao.select(cid = cid)?.toModel(getUser, lastMessage = null, getDraftMessage = { null })
 
     override suspend fun selectChannelsWithoutMessages(cids: List<String>): List<Channel> =
-        selectEntities(cids).map { it.toModel(getUser, lastMessage = null, getDraftMessage = { null }) }
+        channelDao.select(cids).map { it.toModel(getUser, lastMessage = null, getDraftMessage = { null }) }
 
     /**
      * Select a list of channels by cid.
@@ -187,10 +187,7 @@ internal class DatabaseChannelRepository(
      * @param channelCIDs List<String>
      */
     override suspend fun selectChannels(channelCIDs: List<String>): List<Channel> =
-        selectEntities(channelCIDs).toModels()
-
-    private suspend fun selectEntities(cids: List<String>): List<ChannelEntity> =
-        cids.chunked(SQLITE_MAX_VARIABLE_NUMBER).flatMap { channelDao.select(it) }
+        channelDao.select(channelCIDs).toModels()
 
     /** Maps the rows with their last messages read at once. */
     private suspend fun List<ChannelEntity>.toModels(): List<Channel> {
@@ -298,9 +295,5 @@ internal class DatabaseChannelRepository(
 
     override suspend fun clear() {
         store.write { channelDao.deleteAll() }
-    }
-
-    private companion object {
-        private const val SQLITE_MAX_VARIABLE_NUMBER = 999
     }
 }

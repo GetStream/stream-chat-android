@@ -24,6 +24,8 @@ import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
+private const val NOT_CALLED = "The SDK does not call this method."
+
 /**
  * Repository to read and write [Channel] data.
  */
@@ -156,6 +158,26 @@ public interface ChannelRepository {
      * count to survive app restarts.
      */
     public suspend fun upsertChannelReads(cid: String, reads: List<ChannelUserRead>) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun deleteChannelMessage(message: Message) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun deleteAllChannelUserMessages(cid: String?, userId: String) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun updateChannelMessage(message: Message) {
+        // no-op by default
+    }
+
+    @Deprecated(NOT_CALLED)
+    public suspend fun evictChannel(cid: String) {
         // no-op by default
     }
 

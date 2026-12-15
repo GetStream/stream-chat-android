@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal
 
 import io.getstream.chat.android.client.MockChatClientBuilder
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.SQLITE_MAX_VARIABLE_NUMBER
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Message
@@ -252,6 +253,15 @@ internal class DatabaseChannelRepositoryMergeTest {
 
         assertEquals(listOf(listOf(CID, other, empty)), lastMessageReads)
         assertEquals(listOf(listOf("one"), listOf("two"), emptyList()), channels.map { it.messages.map(Message::id) })
+    }
+
+    @Test
+    fun `more channels than one statement can bind are read in chunks`() = runTest {
+        val cids = List(SQLITE_MAX_VARIABLE_NUMBER + 1) { "messaging:$it" }
+
+        sut.selectChannels(cids)
+
+        assertEquals(listOf(SQLITE_MAX_VARIABLE_NUMBER, 1), channelDao.selectedChunkSizes)
     }
 
     @Test
