@@ -23,7 +23,7 @@ import io.getstream.chat.android.ui.common.extensions.internal.cast
 import io.getstream.chat.android.ui.common.extensions.internal.safeCast
 import io.getstream.chat.android.ui.feature.channels.list.adapter.ChannelListItem
 import io.getstream.chat.android.ui.feature.channels.list.adapter.ChannelListPayloadDiff
-import io.getstream.chat.android.ui.utils.extensions.getLastMessage
+import io.getstream.chat.android.ui.utils.extensions.getChannelListPreviewMessage
 
 internal object ChannelListItemDiffCallback : DiffUtil.ItemCallback<ChannelListItem>() {
     override fun areItemsTheSame(oldItem: ChannelListItem, newItem: ChannelListItem): Boolean {
@@ -67,7 +67,7 @@ internal object ChannelListItemDiffCallback : DiffUtil.ItemCallback<ChannelListI
             avatarViewChanged = usersChanged,
             usersChanged = usersChanged,
             readStateChanged = channel.read != other.channel.read,
-            lastMessageChanged = channel.getLastMessage() != other.channel.getLastMessage(),
+            lastMessageChanged = channel.getChannelListPreviewMessage() != other.channel.getChannelListPreviewMessage(),
             unreadCountChanged = channel.currentUserUnreadCount() != other.channel.currentUserUnreadCount(),
             extraDataChanged = channel.extraData != other.channel.extraData,
             typingUsersChanged = typingUsers != other.typingUsers,

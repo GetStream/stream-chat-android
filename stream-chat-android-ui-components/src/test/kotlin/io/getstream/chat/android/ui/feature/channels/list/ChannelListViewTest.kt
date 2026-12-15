@@ -20,6 +20,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.previewdata.PreviewChannelData
+import io.getstream.chat.android.previewdata.PreviewMessageData
 import io.getstream.chat.android.previewdata.PreviewUserData
 import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.PaparazziViewTest
@@ -137,6 +138,32 @@ internal class ChannelListViewTest : PaparazziViewTest() {
                         draftMessage = null,
                     ),
                     ChannelListItem.LoadingMoreItem,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `channels with a deleted last message`() {
+        val deleted = PreviewMessageData.message2.copy(deletedAt = PreviewMessageData.message2.createdAt)
+        channelList {
+            setChannels(
+                listOf(
+                    ChannelListItem.ChannelItem(
+                        channel = PreviewChannelData.channelWithMessages.copy(
+                            messages = listOf(PreviewMessageData.message1, deleted),
+                        ),
+                        typingUsers = emptyList(),
+                        draftMessage = null,
+                    ),
+                    ChannelListItem.ChannelItem(
+                        channel = PreviewChannelData.channelWithMessages.copy(
+                            id = "ownDeleted",
+                            messages = listOf(deleted.copy(user = PreviewUserData.user1)),
+                        ),
+                        typingUsers = emptyList(),
+                        draftMessage = null,
+                    ),
                 ),
             )
         }

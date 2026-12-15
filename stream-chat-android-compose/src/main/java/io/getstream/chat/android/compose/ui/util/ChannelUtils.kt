@@ -17,18 +17,13 @@
 package io.getstream.chat.android.compose.ui.util
 
 import android.content.Context
-import io.getstream.chat.android.client.extensions.getCreatedAtOrDefault
-import io.getstream.chat.android.client.extensions.internal.NEVER
-import io.getstream.chat.android.client.utils.message.isDeleted
-import io.getstream.chat.android.client.utils.message.isRegular
-import io.getstream.chat.android.client.utils.message.isSystem
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Message
-import io.getstream.chat.android.models.PendingMessage
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.utils.extensions.getMembersStatusText
 import io.getstream.chat.android.ui.common.utils.extensions.getPreviewMessage
+import io.getstream.chat.android.ui.common.utils.extensions.getPreviewMessageIncludingDeleted
 import java.util.Date
 
 /**
@@ -45,30 +40,8 @@ public fun Channel.getLastMessage(currentUser: User?): Message? = getPreviewMess
  * When several messages share the same creation time, the one closest to the end of
  * [Channel.messages] wins, since the list keeps insertion order for equal timestamps.
  */
-internal fun Channel.getLastMessageIncludingDeleted(currentUser: User?): Message? {
-    // Consider last pending message (if available)
-    val lastPendingMessage = pendingMessages.lastOrNull()?.let(PendingMessage::message)
-    // Consider the currently active set of messages
-    val activeMessages = if (isInsideSearch) {
-        cachedLatestMessages
-    } else {
-        messages
-    }
-    return (activeMessages + listOfNotNull(lastPendingMessage))
-        .asSequence()
-        .filter { it.createdAt != null || it.createdLocallyAt != null }
-        .filter { it.user.id == currentUser?.id || !it.shadowed }
-        .filter { it.isRegular() || it.isSystem() || it.isDeleted() }
-        // Backends with second-precision timestamps can produce equal creation times,
-        // so on a tie the later element wins as the newer message
-        .reduceOrNull { latest, message ->
-            if (message.getCreatedAtOrDefault(NEVER) >= latest.getCreatedAtOrDefault(NEVER)) {
-                message
-            } else {
-                latest
-            }
-        }
-}
+internal fun Channel.getLastMessageIncludingDeleted(currentUser: User?): Message? =
+    getPreviewMessageIncludingDeleted(currentUser)
 
 /**
  * Filters the read status of each person other than the target user.
