@@ -162,7 +162,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             logger.i { "[addAttachmentPlayerView] waveformData: ${attachment.waveformData}" }
             attachment.waveformData?.let(::setWaveBars)
         }.let { playerView ->
-            setOnClickListener { attachmentClickListener?.onAttachmentClick(attachment) }
+            setOnClickListener { attachmentClickListener?.onAttachmentClick(latest(attachment)) }
             setOnLongClickListener {
                 attachmentLongClickListener?.onAttachmentLongClick()
                 true
@@ -179,7 +179,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             val audioPlayer = ChatClient.instance().audioPlayer
             val audioHash = attachment.audioHash
             audioPlayer.registerStateChange(playerView, audioHash)
-            playerView.registerButtonsListeners(audioPlayer, index, attachment, audioHash)
+            playerView.registerButtonsListeners(audioPlayer, attachment, audioHash)
             playerView.audioHash = audioHash
 
             style?.also { playerView.setStyle(it) }
@@ -227,7 +227,6 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
 
     private fun AudioRecordPlayerView.registerButtonsListeners(
         audioPlayer: AudioPlayer,
-        index: Int,
         attachment: Attachment,
         audioHash: Int,
     ) {
@@ -242,8 +241,7 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
                 }
             }
 
-            // The URL may have been signed again since the player was built.
-            val assetUrl = (audioAttachments?.getOrNull(index) ?: attachment).assetUrl
+            val assetUrl = latest(attachment).assetUrl
             if (assetUrl != null) {
                 audioPlayer.play(assetUrl, audioHash)
             } else {
@@ -265,6 +263,12 @@ internal class AudioRecordingAttachmentsGroupView : LinearLayoutCompat {
             logger.v { "[onSeekBarStop] audioHash: $audioHash, progress: $progress, duration: $durationInSeconds" }
             audioPlayer.seekTo(positionInMs, attachment.audioHash)
         })
+    }
+
+    // The URL and transcript may have changed since the player was built.
+    private fun latest(attachment: Attachment): Attachment {
+        val audioHash = attachment.audioHash
+        return audioAttachments?.firstOrNull { it.audioHash == audioHash } ?: attachment
     }
 
     private fun progressToMillis(progress: Int, durationInSeconds: Float): Int {
