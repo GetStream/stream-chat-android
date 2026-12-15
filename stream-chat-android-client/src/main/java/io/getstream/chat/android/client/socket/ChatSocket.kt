@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.events.ConnectionErrorEvent
 import io.getstream.chat.android.client.events.HealthEvent
 import io.getstream.chat.android.client.network.NetworkStateProvider
 import io.getstream.chat.android.client.scope.UserScope
+import io.getstream.chat.android.client.scope.serialDispatcher
 import io.getstream.chat.android.client.socket.ChatSocketStateService.State
 import io.getstream.chat.android.client.token.TokenManager
 import io.getstream.chat.android.client.utils.internal.ServerClockOffset
@@ -35,13 +36,13 @@ import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
 import io.getstream.result.Error
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlin.coroutines.EmptyCoroutineContext
 
 @Suppress("TooManyFunctions", "LongParameterList")
 internal open class ChatSocket(
@@ -58,7 +59,11 @@ internal open class ChatSocket(
     private var streamWebSocket: StreamWebSocket? = null
     private val logger by taggedLogger(TAG)
     private var connectionConf: SocketFactory.ConnectionConf? = null
-    private val listeners = mutableSetOf<SocketListener>()
+
+    /**
+     * Each listener with the dispatcher that runs its calls off the main thread in the order the socket made them.
+     */
+    private val listeners = linkedMapOf<SocketListener, CoroutineDispatcher>()
     private val chatSocketStateService = ChatSocketStateService()
     private var socketStateObserverJob: Job? = null
     private val healthMonitor = HealthMonitor(
@@ -265,7 +270,7 @@ internal open class ChatSocket(
 
     fun addListener(listener: SocketListener) {
         synchronized(listeners) {
-            listeners.add(listener)
+            listeners.getOrPut(listener) { userScope.serialDispatcher() }
         }
     }
 
@@ -320,13 +325,10 @@ internal open class ChatSocket(
 
     private fun callListeners(call: (SocketListener) -> Unit) {
         synchronized(listeners) {
-            listeners.forEach { listener ->
-                val context = if (listener.deliverOnMainThread) {
-                    DispatcherProvider.Main
-                } else {
-                    EmptyCoroutineContext
-                }
-                userScope.launch(context) { call(listener) }
+            listeners.forEach { (listener, serialDispatcher) ->
+                // The main dispatcher already runs coroutines in launch order.
+                val dispatcher = if (listener.deliverOnMainThread) DispatcherProvider.Main else serialDispatcher
+                userScope.launch(dispatcher) { call(listener) }
             }
         }
     }

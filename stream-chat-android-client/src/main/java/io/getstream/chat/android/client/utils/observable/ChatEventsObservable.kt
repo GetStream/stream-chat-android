@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.ErrorEvent
+import io.getstream.chat.android.client.scope.serialDispatcher
 import io.getstream.chat.android.client.socket.ChatSocket
 import io.getstream.chat.android.client.socket.SocketListener
 import io.getstream.chat.android.models.ConnectionData
@@ -32,8 +33,6 @@ import io.getstream.result.Result
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.util.Date
 
 internal class ChatEventsObservable(
@@ -42,94 +41,113 @@ internal class ChatEventsObservable(
     private val chatSocket: ChatSocket,
 ) {
 
-    private val mutex = Mutex()
-
-    private val subscriptions = mutableSetOf<EventSubscription>()
+    private val socketListenerLock = Any()
+    private var subscriptionCount = 0
     private val eventsMapper = EventsMapper(this)
 
+    /** The SDK's own subscribers, which never wait for integrator code. */
+    private val sdkLane = Lane()
+
+    /** Subscribers added through the public API. */
+    private val publicLane = Lane()
+
+    private val connectionResultDispatcher = scope.serialDispatcher()
+
     private fun onNext(event: ChatEvent) {
-        notifySubscriptions(event)
+        sdkLane.notify(event)
+        publicLane.notify(event)
         emitConnectionEvents(event)
     }
 
     private fun emitConnectionEvents(event: ChatEvent) {
-        scope.launch {
-            when (event) {
-                is ConnectedEvent -> {
-                    waitConnection.emit(Result.Success(ConnectionData(event.me, event.connectionId)))
-                }
-                is ErrorEvent -> {
-                    waitConnection.emit(Result.Failure(event.error))
-                }
-                is DisconnectedEvent -> {
-                    // We can get an unrecoverable error when attempting to connect to the socket
-                    // (ex. connection.error event - wrapped in a DisconnectedEvent)
-                    val error = (event.disconnectCause as? DisconnectCause.UnrecoverableError)?.error
-                    if (error != null) {
-                        waitConnection.emit(Result.Failure(error))
-                    }
-                }
-                else -> Unit // Ignore other events
-            }
-        }
+        val result = when (event) {
+            is ConnectedEvent -> Result.Success(ConnectionData(event.me, event.connectionId))
+            is ErrorEvent -> Result.Failure(event.error)
+            // We can get an unrecoverable error when attempting to connect to the socket
+            // (ex. connection.error event - wrapped in a DisconnectedEvent)
+            is DisconnectedEvent ->
+                (event.disconnectCause as? DisconnectCause.UnrecoverableError)?.error?.let { Result.Failure(it) }
+            else -> null
+        } ?: return
+        scope.launch(connectionResultDispatcher) { waitConnection.emit(result) }
     }
 
     fun subscribe(
         filter: (ChatEvent) -> Boolean = { true },
         listener: ChatEventListener<ChatEvent>,
     ): Disposable {
-        return addSubscription(SubscriptionImpl(filter, listener))
+        return publicLane.add(SubscriptionImpl(filter, listener))
+    }
+
+    /**
+     * Subscribes one of the SDK's own consumers. The [listener] must not block: it holds up the other SDK consumers.
+     */
+    fun subscribeInternal(listener: ChatEventListener<ChatEvent>): Disposable {
+        return sdkLane.add(SubscriptionImpl({ true }, listener))
     }
 
     fun subscribeSuspend(
         filter: (ChatEvent) -> Boolean = { true },
         listener: ChatEventSuspendListener<ChatEvent>,
     ): Disposable {
-        return addSubscription(SuspendSubscription(scope, filter, listener))
+        return sdkLane.add(SuspendSubscription(scope, filter, listener))
     }
 
     fun subscribeSingle(
         filter: (ChatEvent) -> Boolean = { true },
         listener: ChatEventListener<ChatEvent>,
     ): Disposable {
-        return addSubscription(
+        return publicLane.add(
             SubscriptionImpl(filter, listener).apply {
                 afterEventDelivered = this::dispose
             },
         )
     }
 
-    private fun notifySubscriptions(event: ChatEvent) {
-        scope.launch {
-            mutex.withLock {
+    private fun onSubscriptionAdded() = synchronized(socketListenerLock) {
+        // add listener to socket events only once
+        if (subscriptionCount++ == 0) {
+            chatSocket.addListener(eventsMapper)
+        }
+    }
+
+    private fun onSubscriptionRemoved() = synchronized(socketListenerLock) {
+        // remove listener from socket events if there are no subscriptions
+        if (--subscriptionCount == 0) {
+            chatSocket.removeListener(eventsMapper)
+        }
+    }
+
+    /**
+     * A set of subscriptions that get every event one at a time, in the order the socket emitted them.
+     */
+    private inner class Lane {
+        val dispatcher = scope.serialDispatcher()
+
+        // Only touched by coroutines of the dispatcher, which run one at a time.
+        private val subscriptions = mutableSetOf<EventSubscription>()
+
+        fun add(subscription: EventSubscription): Disposable {
+            scope.launch(dispatcher) {
+                if (subscriptions.add(subscription)) onSubscriptionAdded()
+            }
+            return subscription
+        }
+
+        fun notify(event: ChatEvent) {
+            scope.launch(dispatcher) {
                 val iterator = subscriptions.iterator()
                 while (iterator.hasNext()) {
                     val subscription = iterator.next()
                     if (subscription.isDisposed) {
                         iterator.remove()
+                        onSubscriptionRemoved()
                     } else {
                         subscription.onNext(event)
                     }
                 }
-                // remove listener from socket events if there are no subscriptions
-                if (subscriptions.isEmpty()) {
-                    chatSocket.removeListener(eventsMapper)
-                }
             }
         }
-    }
-
-    private fun addSubscription(subscription: EventSubscription): Disposable {
-        scope.launch {
-            mutex.withLock {
-                // add listener to socket events only once
-                if (subscriptions.isEmpty()) {
-                    chatSocket.addListener(eventsMapper)
-                }
-                subscriptions.add(subscription)
-            }
-        }
-        return subscription
     }
 
     internal fun interface ChatEventSuspendListener<EventT : ChatEvent> {
