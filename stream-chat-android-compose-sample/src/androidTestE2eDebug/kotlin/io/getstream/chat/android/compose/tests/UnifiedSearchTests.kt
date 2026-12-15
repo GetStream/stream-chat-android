@@ -29,6 +29,7 @@ import io.getstream.chat.android.compose.sample.ui.InitTestActivity
 import io.getstream.chat.android.e2e.test.mockserver.SearchAllSection
 import io.getstream.chat.android.e2e.test.robots.ParticipantRobot
 import io.qameta.allure.kotlin.Allure.step
+import io.qameta.allure.kotlin.AllureId
 import org.junit.Test
 
 class UnifiedSearchTests : StreamTestCase() {
@@ -36,6 +37,7 @@ class UnifiedSearchTests : StreamTestCase() {
     override fun initTestActivity() = InitTestActivity.UserLogin
     override var useUnifiedSearch = true
 
+    @AllureId("13889")
     @Test
     fun test_userSearchesPeopleChannelsAndMessages() {
         step("GIVEN a group channel and a direct message channel with the participant exist") {
@@ -67,6 +69,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13890")
     @Test
     fun test_userLoadsTheNextPageOfChannelsInSeeAll() {
         step("GIVEN more matching channels exist than one page holds") {
@@ -89,6 +92,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13891")
     @Test
     fun test_userSeesTheOtherSectionsWhenOneSectionFails() {
         step("GIVEN a group channel and a direct message channel with the participant exist") {
@@ -125,6 +129,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13892")
     @Test
     fun test_userOpensPersonFromSearch() {
         step("GIVEN a group channel and a direct message channel with the participant exist, each with a message") {
@@ -152,6 +157,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13893")
     @Test
     fun test_userOpensChannelFromSearch() {
         step("GIVEN channels exist, one with a searchable name") {
@@ -173,6 +179,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13894")
     @Test
     fun test_userOpensMessageFromSearch() {
         step("GIVEN channels exist, one with a searchable name") {
