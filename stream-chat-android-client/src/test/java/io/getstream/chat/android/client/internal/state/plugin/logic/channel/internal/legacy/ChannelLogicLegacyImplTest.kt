@@ -47,6 +47,7 @@ internal class ChannelLogicLegacyImplTest {
 
     private val currentUserId = randomString()
     private val sortedMessages = MutableStateFlow<List<Message>>(emptyList())
+    private val visibleMessages = MutableStateFlow<Map<String, Message>>(emptyMap())
     private lateinit var channelStateLogic: ChannelStateLogic
     private lateinit var sut: ChannelLogic
 
@@ -57,6 +58,7 @@ internal class ChannelLogicLegacyImplTest {
         val mutableState = mock<ChannelStateLegacyImpl>()
         whenever(mutableState.cid).doReturn(cid)
         whenever(mutableState.sortedMessages).doReturn(sortedMessages)
+        whenever(mutableState.visibleMessages).doReturn(visibleMessages)
         // Channel state logic
         channelStateLogic = mock()
         whenever(channelStateLogic.writeChannelState()).doReturn(mutableState)
@@ -105,6 +107,42 @@ internal class ChannelLogicLegacyImplTest {
         val base = (sut as ChannelLogicLegacyImpl).getLoadMoreBaseMessage(Pagination.LESS_THAN)
 
         base shouldBeEqualTo null
+    }
+
+    @Test
+    fun `When the supplied anchor is local only, Then the newest server message is used instead`() {
+        val newestServerMessage = randomMessage(syncStatus = SyncStatus.COMPLETED, type = MessageType.REGULAR)
+        val pending = randomMessage(syncStatus = SyncStatus.IN_PROGRESS, type = MessageType.REGULAR)
+        setMessages(newestServerMessage, pending)
+
+        val anchorId = (sut as ChannelLogicLegacyImpl).loadMoreAnchorId(Pagination.GREATER_THAN, pending.id)
+
+        anchorId shouldBeEqualTo newestServerMessage.id
+    }
+
+    @Test
+    fun `When the supplied anchor is a server message, Then it is used as given`() {
+        val olderServerMessage = randomMessage(syncStatus = SyncStatus.COMPLETED, type = MessageType.REGULAR)
+        val newestServerMessage = randomMessage(syncStatus = SyncStatus.COMPLETED, type = MessageType.REGULAR)
+        setMessages(olderServerMessage, newestServerMessage)
+
+        val anchorId = (sut as ChannelLogicLegacyImpl).loadMoreAnchorId(Pagination.GREATER_THAN, olderServerMessage.id)
+
+        anchorId shouldBeEqualTo olderServerMessage.id
+    }
+
+    @Test
+    fun `When the supplied anchor is not in the state, Then it is used as given`() {
+        setMessages(randomMessage(syncStatus = SyncStatus.COMPLETED, type = MessageType.REGULAR))
+
+        val anchorId = (sut as ChannelLogicLegacyImpl).loadMoreAnchorId(Pagination.GREATER_THAN, "unknown")
+
+        anchorId shouldBeEqualTo "unknown"
+    }
+
+    private fun setMessages(vararg messages: Message) {
+        sortedMessages.value = messages.toList()
+        visibleMessages.value = messages.associateBy(Message::id)
     }
 
     @Test
