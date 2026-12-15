@@ -722,7 +722,7 @@ class UserRobot {
 
     /** Opens the unified search from the channel list header and searches for [query]. */
     fun searchAll(query: String): UserRobot {
-        UnifiedSearchPage.entry.waitToAppearAndClick()
+        ChannelListPage.Header.searchField.waitToAppearAndClick()
         UnifiedSearchPage.searchField.waitToAppear().typeText(query)
         return this
     }

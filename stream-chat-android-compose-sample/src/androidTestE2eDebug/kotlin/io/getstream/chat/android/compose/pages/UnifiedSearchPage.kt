@@ -28,8 +28,6 @@ import io.getstream.chat.android.compose.R as ComposeR
 class UnifiedSearchPage {
 
     companion object {
-        /** The search entry of the channel list header. It has no test tag, so it is matched by its hint. */
-        val entry get() = By.text(appContext.getString(ComposeR.string.stream_compose_search_input_hint))
         val searchField get() = By.res("Stream_UnifiedSearchInput")
         val seeAll get() = By.res("Stream_UnifiedSearchSeeAll")
         val sectionList get() = By.res("Stream_UnifiedSearchSectionList")
