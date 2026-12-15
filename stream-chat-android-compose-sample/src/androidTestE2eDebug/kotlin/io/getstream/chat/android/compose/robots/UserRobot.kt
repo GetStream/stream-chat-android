@@ -32,6 +32,7 @@ import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Messa
 import io.getstream.chat.android.compose.pages.ScheduledMessagesPage
 import io.getstream.chat.android.compose.pages.ThreadListPage
 import io.getstream.chat.android.compose.pages.ThreadPage
+import io.getstream.chat.android.compose.pages.UnifiedSearchPage
 import io.getstream.chat.android.e2e.test.mockserver.AttachmentType
 import io.getstream.chat.android.e2e.test.mockserver.ReactionType
 import io.getstream.chat.android.e2e.test.robots.ParticipantRobot
@@ -716,6 +717,55 @@ class UserRobot {
      */
     fun openThreadFromThreadList(): UserRobot {
         ThreadListPage.parentMessagePreview.waitToAppearAndClick()
+        return this
+    }
+
+    /** Opens the unified search from the channel list header and searches for [query]. */
+    fun searchAll(query: String): UserRobot {
+        UnifiedSearchPage.entry.waitToAppearAndClick()
+        UnifiedSearchPage.searchField.waitToAppear().typeText(query)
+        return this
+    }
+
+    /** Opens the full list of the only section of the unified search that has more results. */
+    fun openUnifiedSearchSeeAll(): UserRobot {
+        UnifiedSearchPage.seeAll.waitToAppearAndClick()
+        return this
+    }
+
+    /**
+     * Scrolls the full list of a unified search section down until the channel named [name] is displayed. Reaching the
+     * end of the list loads the next page.
+     */
+    fun scrollUnifiedSearchListToChannel(name: String, maxScrolls: Int = 10): UserRobot {
+        UnifiedSearchPage.sectionList.wait()
+        val channel = UnifiedSearchPage.channel(name)
+        repeat(maxScrolls) {
+            if (channel.waitDisplayed(timeOutMillis = 1_000)) {
+                return this
+            }
+            device.swipeUp()
+        }
+        return this
+    }
+
+    fun tapOnUnifiedSearchUser(name: String): UserRobot {
+        UnifiedSearchPage.user(name).waitToAppearAndClick()
+        return this
+    }
+
+    fun tapOnUnifiedSearchChannel(name: String): UserRobot {
+        UnifiedSearchPage.channel(name).waitToAppearAndClick()
+        return this
+    }
+
+    fun tapOnUnifiedSearchMessage(text: String): UserRobot {
+        UnifiedSearchPage.message(text).waitToAppearAndClick()
+        return this
+    }
+
+    fun tapOnUnifiedSearchSectionRetry(): UserRobot {
+        UnifiedSearchPage.sectionRetry.waitToAppearAndClick()
         return this
     }
 

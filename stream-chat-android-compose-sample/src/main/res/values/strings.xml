@@ -50,7 +50,7 @@
     <string name="custom_login_flag_channel_search_label">Channel search</string>
     <string name="custom_login_flag_channel_search_description">Search for channels instead of messages from the channel list header</string>
     <string name="custom_login_flag_member_name_search_label">Member name search</string>
-    <string name="custom_login_flag_member_name_search_description">Also find channels by the name of a member when searching for channels</string>
+    <string name="custom_login_flag_member_name_search_description">Also find channels by the name of a member in the channel list search</string>
     <string name="custom_login_flag_unified_search_label">Unified search</string>
     <string name="custom_login_flag_unified_search_description">Search people, channels and messages at once from the channel list</string>
     <string name="custom_login_flag_markdown_label">Markdown</string>

@@ -30,6 +30,13 @@ public enum class ReactionType(public val reaction: String) {
     LIKE("like"),
 }
 
+/** A section of the unified search, which searches people, channels and messages at once. */
+public enum class SearchAllSection(public val entity: String) {
+    MESSAGES("messages"),
+    USERS("users"),
+    CHANNELS("channels"),
+}
+
 public enum class MessageDeliveryStatus {
     READ,
     PENDING,
