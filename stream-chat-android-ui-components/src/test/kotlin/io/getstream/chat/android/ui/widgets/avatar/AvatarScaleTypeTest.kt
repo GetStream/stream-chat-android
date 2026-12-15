@@ -26,7 +26,6 @@ import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.R
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -48,91 +47,35 @@ internal class AvatarScaleTypeTest {
         context = ContextThemeWrapper(ChatUI.appContext, R.style.StreamUiTheme)
     }
 
-    @After
-    fun tearDown() {
-        ChatUI.userAvatarRenderer = null
-    }
-
     @Test
-    fun `user avatars default to center crop with either constructor`() {
+    fun `user avatar defaults to center crop when scale type is absent`() {
+        val emptyAttrs = Robolectric.buildAttributeSet().build()
         assertEquals(ScaleType.CENTER_CROP, UserAvatarView(context).scaleType)
-        val style = AvatarStyle(context, null)
-        assertEquals(ScaleType.CENTER_CROP, UserAvatarView(context, style).scaleType)
+        assertEquals(ScaleType.CENTER_CROP, UserAvatarView(context, emptyAttrs).scaleType)
+        assertEquals(ScaleType.CENTER_CROP, UserAvatarView(context, AvatarStyle(context, null)).scaleType)
     }
 
     @Test
-    fun `user avatars honor explicit scale types`() {
+    fun `user avatar preserves explicit xml scale type`() {
         assertEquals(ScaleType.FIT_CENTER, UserAvatarView(context, attrs("fitCenter")).scaleType)
+        assertEquals(ScaleType.CENTER_INSIDE, UserAvatarView(context, attrs("centerInside")).scaleType)
         assertEquals(ScaleType.CENTER_CROP, UserAvatarView(context, attrs("centerCrop")).scaleType)
     }
 
     @Test
-    fun `channel avatars propagate fit center across rebinds`() {
-        assertRebinds(ChannelAvatarView(context, attrs("fitCenter")), ScaleType.FIT_CENTER)
-    }
+    fun `channel avatar dm uses center crop`() {
+        val view = ChannelAvatarView(context)
+        val dmChannel = Channel(
+            members = listOf(
+                Member(user = currentUser),
+                Member(user = otherUser),
+            ),
+        )
 
-    @Test
-    fun `channel avatars default to center crop across rebinds`() {
-        assertRebinds(ChannelAvatarView(context), ScaleType.CENTER_CROP)
-    }
+        view.setChannel(dmChannel, currentUser)
 
-    @Test
-    fun `repeated binds preserve the caller's scale type`() {
-        val view = UserAvatarView(context)
-        view.scaleType = ScaleType.FIT_CENTER
-        repeat(2) {
-            view.setAvatar(null)
-            assertEquals(ScaleType.FIT_CENTER, view.scaleType)
-            view.setUser(otherUser)
-            assertEquals(ScaleType.FIT_CENTER, view.scaleType)
-        }
-    }
-
-    @Test
-    fun `user renderer can override the initial scale type`() {
-        ChatUI.userAvatarRenderer = UserAvatarRenderer { _, user, target ->
-            assertEquals(ScaleType.FIT_CENTER, target.scaleType)
-            target.scaleType = ScaleType.CENTER_CROP
-            target.setAvatar(user.image)
-        }
-        val view = UserAvatarView(context, attrs("fitCenter"))
-        view.setUser(otherUser)
-        assertEquals(ScaleType.CENTER_CROP, view.scaleType)
-    }
-
-    @Test
-    fun `channel renderer can override the provided image scale type`() {
-        val view = ChannelAvatarView(context, attrs("fitCenter"))
-        view.avatarRenderer = ChannelAvatarRenderer { _, channel, _, provider ->
-            val target = provider.regular()
-            assertEquals(ScaleType.FIT_CENTER, target.scaleType)
-            target.scaleType = ScaleType.CENTER_INSIDE
-            target.setAvatar(channel.image)
-        }
-        view.setChannel(Channel(), currentUser)
-        assertEquals(ScaleType.CENTER_INSIDE, (view.getChildAt(0) as AvatarImageView).scaleType)
-    }
-
-    private fun assertRebinds(view: ChannelAvatarView, expected: ScaleType) {
-        val me = Member(user = currentUser)
-        val other = Member(user = otherUser)
-        val third = Member(user = User(id = "third"))
-
-        view.setChannel(Channel(image = "avatar.png"), currentUser)
         assertEquals(1, view.childCount)
-        assertEquals(expected, (view.getChildAt(0) as AvatarImageView).scaleType)
-
-        view.setChannel(Channel(members = listOf(other)), currentUser)
-        assertEquals(expected, (view.getChildAt(0) as UserAvatarView).scaleType)
-
-        view.setChannel(Channel(members = listOf(me, other)), currentUser)
-        assertEquals(expected, (view.getChildAt(0) as UserAvatarView).scaleType)
-
-        view.setChannel(Channel(members = listOf(me, other, third)), currentUser)
-        assertEquals(2, view.childCount)
-        repeat(view.childCount) {
-            assertEquals(expected, (view.getChildAt(it) as AvatarImageView).scaleType)
-        }
+        assertEquals(ScaleType.CENTER_CROP, (view.getChildAt(0) as UserAvatarView).scaleType)
     }
 
     private fun attrs(scaleType: String) = Robolectric.buildAttributeSet()

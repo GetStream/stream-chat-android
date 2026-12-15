@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
+import androidx.core.content.res.use
 import com.google.android.material.shape.AbsoluteCornerSize
 import com.google.android.material.shape.RelativeCornerSize
 import com.google.android.material.shape.ShapeAppearanceModel
@@ -36,8 +37,7 @@ import io.getstream.chat.android.ui.widgets.avatar.internal.AvatarPlaceholderDra
  *
  * Based on the state within the [User], we either show an image or their initials.
  *
- * `android:scaleType` defaults to `CENTER_CROP`. Channel list items inherit it from the
- * style selected by `streamUiChannelListItemAvatarStyle`.
+ * `android:scaleType` defaults to `CENTER_CROP` when not explicitly specified in XML.
  */
 public class UserAvatarView : AvatarImageView {
 
@@ -83,12 +83,13 @@ public class UserAvatarView : AvatarImageView {
         attrs,
         defStyleAttr,
     ) {
-        init(this.context, attrs, defStyleAttr)
+        init(context, attrs)
     }
 
     public constructor(context: Context, avatarStyle: AvatarStyle) : super(
         context.createStreamThemeWrapper(),
     ) {
+        scaleType = ScaleType.CENTER_CROP
         setAvatarStyle(avatarStyle)
     }
 
@@ -124,14 +125,23 @@ public class UserAvatarView : AvatarImageView {
         invalidate()
     }
 
-    private fun init(context: Context, attrs: AttributeSet?, defStyleAttr: Int) {
-        setAvatarStyle(AvatarStyle(context, attrs, defStyleAttr))
+    private fun init(context: Context, attrs: AttributeSet?) {
+        if (!hasExplicitScaleType(attrs)) {
+            scaleType = ScaleType.CENTER_CROP
+        }
+        setAvatarStyle(AvatarStyle(context, attrs))
         avatarRenderer = ChatUI.userAvatarRenderer
+    }
+
+    private fun hasExplicitScaleType(attrs: AttributeSet?): Boolean {
+        if (attrs == null) return false
+        return context.obtainStyledAttributes(attrs, intArrayOf(android.R.attr.scaleType)).use {
+            it.hasValue(0)
+        }
     }
 
     private fun setAvatarStyle(avatarStyle: AvatarStyle) {
         this.avatarStyle = avatarStyle
-        scaleType = avatarStyle.scaleType
 
         val padding = (avatarStyle.avatarBorderWidth - AVATAR_SIZE_EXTRA).coerceAtLeast(0)
         setPadding(padding, padding, padding, padding)
