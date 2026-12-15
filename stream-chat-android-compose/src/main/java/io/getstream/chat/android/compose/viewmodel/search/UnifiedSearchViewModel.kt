@@ -87,9 +87,12 @@ public class UnifiedSearchViewModel internal constructor(
      * Finds the one-to-one conversation of the current user with [user], and calls [onResult] with a list with it, an
      * empty list when there is none, or a failure when it could not be looked up. Does nothing while a previous call is
      * still looking, so a double tap opens one screen.
+     *
+     * @return True when the lookup started, false when it was ignored and [onResult] is not called.
      */
-    internal fun findDirectChannel(user: User, onResult: (Result<List<Channel>>) -> Unit) {
-        if (directChannelJob?.isActive == true) return
+    internal fun findDirectChannel(user: User, onResult: (Result<List<Channel>>) -> Unit): Boolean {
+        if (directChannelJob?.isActive == true) return false
         directChannelJob = viewModelScope.launch { onResult(controller.findDirectChannel(user.id)) }
+        return true
     }
 }

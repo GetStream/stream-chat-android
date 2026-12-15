@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.getstream.chat.android.client.utils.message.isSystem
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.channels.list.ChannelListLoadingItem
 import io.getstream.chat.android.compose.ui.components.EmptyContent
@@ -66,9 +68,11 @@ import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchSectionHeaderParams
 import io.getstream.chat.android.compose.ui.theme.UserAvatarParams
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelInfo
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.ui.common.utils.extensions.isOneToOne
 
 /**
  * The default row of a user found by the unified search.
@@ -117,7 +121,8 @@ private val User.handle: String
     get() = (extraData[UsernameKey] as? String)?.takeIf(String::isNotBlank) ?: id
 
 /**
- * The default row of a channel found by the unified search.
+ * The default row of a channel found by the unified search. A one-to-one conversation shows "Direct message" below its
+ * name, and any other channel its member count.
  *
  * @param channel The channel.
  * @param currentUser The currently logged in user.
@@ -153,11 +158,12 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = pluralStringResource(
-                    R.plurals.stream_compose_member_count,
-                    channel.memberCount,
-                    channel.memberCount,
-                ),
+                text = if (channel.isOneToOne(currentUser)) {
+                    stringResource(R.string.stream_compose_unified_search_direct_message)
+                } else {
+                    val count = channel.memberCount
+                    pluralStringResource(R.plurals.stream_compose_member_count, count, count)
+                },
                 style = ChatTheme.typography.captionDefault,
                 color = ChatTheme.colors.textSecondary,
                 maxLines = 1,
@@ -167,7 +173,9 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
 }
 
 /**
- * The default row of a message found by the unified search.
+ * The default row of a message found by the unified search. A system message, such as "Ann joined the channel", shows
+ * the avatar and the name of its channel instead of its sender, as the channel list does. When the channel has neither
+ * a name nor members to name it by, it shows the sender.
  *
  * @param message The message.
  * @param query The text the message was found for.
@@ -190,9 +198,20 @@ internal fun DefaultUnifiedSearchMessageItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingMd),
     ) {
-        ChatTheme.componentFactory.UserAvatar(
-            params = UserAvatarParams(user = message.user, modifier = Modifier.size(AvatarSize.ExtraLarge)),
-        )
+        val systemMessageChannel = remember(message) { message.systemMessageChannel() }
+        if (systemMessageChannel != null) {
+            ChatTheme.componentFactory.ChannelAvatar(
+                params = ChannelAvatarParams(
+                    channel = systemMessageChannel,
+                    currentUser = currentUser,
+                    modifier = Modifier.size(AvatarSize.ExtraLarge),
+                ),
+            )
+        } else {
+            ChatTheme.componentFactory.UserAvatar(
+                params = UserAvatarParams(user = message.user, modifier = Modifier.size(AvatarSize.ExtraLarge)),
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
@@ -203,7 +222,9 @@ internal fun DefaultUnifiedSearchMessageItem(
             ) {
                 Text(
                     modifier = Modifier.weight(1f),
-                    text = messageTitle(message, currentUser),
+                    text = systemMessageChannel
+                        ?.let { AnnotatedString(ChatTheme.channelNameFormatter.formatChannelName(it, currentUser)) }
+                        ?: messageTitle(message, currentUser),
                     style = ChatTheme.typography.headingSmall,
                     color = ChatTheme.colors.textPrimary,
                     maxLines = 1,
@@ -248,6 +269,28 @@ private fun messageTitle(message: Message, currentUser: User?): AnnotatedString 
             }
         }
     }
+}
+
+/**
+ * The channel of this system message, built from its [Message.channelInfo], or null when this is not a system message
+ * or its channel has neither a name nor members to name it by.
+ */
+private fun Message.systemMessageChannel(): Channel? {
+    val info = channelInfo?.takeIf { isSystem() } ?: return null
+    if (info.name.isNullOrBlank() && info.members.isEmpty()) return null
+    return info.toChannel()
+}
+
+private fun ChannelInfo.toChannel(): Channel {
+    val cidParts = cid.orEmpty().split(CidSeparator, limit = 2)
+    return Channel(
+        id = id ?: cidParts.getOrNull(1).orEmpty(),
+        type = type ?: cidParts.getOrNull(0).orEmpty(),
+        name = name.orEmpty(),
+        image = image.orEmpty(),
+        memberCount = memberCount,
+        members = members,
+    )
 }
 
 /**
@@ -549,6 +592,7 @@ internal const val PreviewItemCount = 3
 
 private const val UsernameKey = "username"
 private const val DirectChannelMemberCount = 2
+private const val CidSeparator = ':'
 private val LineBreaks = Regex("[\\r\\n]+")
 private val Whitespace = Regex("\\s+")
 private val UserItemMinHeight = 52.dp

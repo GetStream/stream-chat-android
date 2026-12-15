@@ -84,6 +84,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
 import io.getstream.result.Result
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -100,8 +101,9 @@ import kotlinx.coroutines.launch
  * @param onChannelClick Called when the user selects a channel, or the one-to-one conversation of a person.
  * @param onMessageClick Called when the user selects a message.
  * @param onUserClick Called when the user selects a person. When null, the one-to-one conversation with that person
- * is opened with [onChannelClick], or [onStartChatClick] is called when there is none yet. When the conversation
- * can't be looked up, for example while offline, a snackbar tells so. The current user can't be selected.
+ * is opened with [onChannelClick], or [onStartChatClick] is called when there is none yet. A snackbar shows while a
+ * slow lookup runs, and another one with "Try again" when it fails, for example while offline. The current user can't
+ * be selected.
  * @param onStartChatClick Called when the user selects a person with whom the current user has no one-to-one
  * conversation yet, and [onUserClick] is null. The app starts the conversation, for example by creating the channel
  * and opening it. The screen creates nothing.
@@ -179,10 +181,6 @@ public fun UnifiedSearchScreen(
     }
 }
 
-/**
- * The default action of a selected user: opens the one-to-one conversation with the user with [onChannelClick], calls
- * [onStartChatClick] when there is none yet, or tells with a snackbar that it could not be looked up.
- */
 @Composable
 private fun rememberDirectChannelOpener(
     viewModel: UnifiedSearchViewModel,
@@ -190,20 +188,67 @@ private fun rememberDirectChannelOpener(
     onStartChatClick: (User) -> Unit,
     snackbarHostState: SnackbarHostState,
 ): (User) -> Unit {
-    val failedMessage = stringResource(R.string.stream_compose_unified_search_open_chat_failed)
+    val findDirectChannel = remember(viewModel) { viewModel::findDirectChannel }
+    return rememberDirectChannelOpener(findDirectChannel, onChannelClick, onStartChatClick, snackbarHostState)
+}
+
+/**
+ * The default action of a selected user: looks up the one-to-one conversation with the user with [findDirectChannel],
+ * then opens it with [onChannelClick], or calls [onStartChatClick] when there is none yet. A loading snackbar shows
+ * while a lookup runs longer than a moment, unless another snackbar, such as the load more one, is showing. When the
+ * lookup fails, an error snackbar replaces any snackbar, and its "Try again" action looks up again.
+ *
+ * @param findDirectChannel Starts the lookup and returns true, or returns false when a lookup is already running.
+ */
+@VisibleForTesting
+@Composable
+internal fun rememberDirectChannelOpener(
+    findDirectChannel: (User, (Result<List<Channel>>) -> Unit) -> Boolean,
+    onChannelClick: (Channel) -> Unit,
+    onStartChatClick: (User) -> Unit,
+    snackbarHostState: SnackbarHostState,
+): (User) -> Unit {
+    val openingMessage = stringResource(R.string.stream_compose_unified_search_opening)
+    val failedMessage = stringResource(R.string.stream_compose_unified_search_open_failed)
+    val retryLabel = stringResource(R.string.stream_compose_unified_search_try_again)
     val snackbarScope = rememberCoroutineScope()
-    return remember(viewModel, onChannelClick, onStartChatClick, snackbarHostState, failedMessage) {
-        val open: (User) -> Unit = { user ->
-            viewModel.findDirectChannel(user) { result ->
+    val messages = listOf(openingMessage, failedMessage, retryLabel)
+    return remember(findDirectChannel, onChannelClick, onStartChatClick, snackbarHostState, messages) {
+        lateinit var open: (User) -> Unit
+        open = { user ->
+            // Cancelling the coroutine that shows the snackbar dismisses it.
+            val opening = snackbarScope.launch {
+                delay(OpeningSnackbarDelayMs)
+                val current = snackbarHostState.currentSnackbarData
+                // Only an earlier failure of a lookup is replaced: another snackbar, such as the load more one, stays.
+                if (current != null && current.visuals.message != failedMessage) return@launch
+                current?.dismiss()
+                snackbarHostState.showSnackbar(
+                    StreamSnackbarVisuals(
+                        message = openingMessage,
+                        duration = SnackbarDuration.Indefinite,
+                        variant = StreamSnackbarVariant.Loading,
+                    ),
+                )
+            }
+            val isStarted = findDirectChannel(user) { result ->
+                opening.cancel()
                 openDirectChannel(result, user, onChannelClick, onStartChatClick) {
                     snackbarScope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(
-                            StreamSnackbarVisuals(message = failedMessage, variant = StreamSnackbarVariant.Error),
+                        val action = snackbarHostState.showSnackbar(
+                            StreamSnackbarVisuals(
+                                message = failedMessage,
+                                actionLabel = retryLabel,
+                                duration = SnackbarDuration.Long,
+                                variant = StreamSnackbarVariant.Error,
+                            ),
                         )
+                        if (action == SnackbarResult.ActionPerformed) open(user)
                     }
                 }
             }
+            if (!isStarted) opening.cancel()
         }
         open
     }
@@ -229,7 +274,7 @@ internal fun openDirectChannel(
 /**
  * Tells with a snackbar that the next page of the section of [entity] in [state] failed to load. Its "Try again" action
  * calls [onRetryClick], for a list too short to scroll. Scrolling to the end of the list again also loads it. The
- * snackbar stays until the user tries again, the page loads, or the user leaves the list.
+ * snackbar stays until the user tries again, the page loads, the user leaves the list, or a person lookup fails.
  */
 @VisibleForTesting
 @Composable
@@ -240,13 +285,7 @@ internal fun LoadMoreFailedSnackbar(
     onRetryClick: (SearchAllEntity) -> Unit,
 ) {
     val isFailed = state.section(entity)?.isLoadMoreFailed == true
-    val message = stringResource(
-        when (entity) {
-            SearchAllEntity.USERS -> R.string.stream_compose_unified_search_load_more_failed_people
-            SearchAllEntity.CHANNELS -> R.string.stream_compose_unified_search_load_more_failed_channels
-            else -> R.string.stream_compose_unified_search_load_more_failed_messages
-        },
-    )
+    val message = stringResource(R.string.stream_compose_unified_search_load_more_failed)
     val retryLabel = stringResource(R.string.stream_compose_unified_search_try_again)
     LaunchedEffect(entity, isFailed) {
         if (isFailed) {
@@ -581,3 +620,6 @@ private val SectionOrder = listOf(SearchAllEntity.USERS, SearchAllEntity.CHANNEL
 
 /** The length limit of a query, in Unicode code points. */
 internal const val MaxQueryLength = 80
+
+/** How long a person lookup runs before its loading snackbar shows, so a fast lookup shows none. */
+internal const val OpeningSnackbarDelayMs = 500L

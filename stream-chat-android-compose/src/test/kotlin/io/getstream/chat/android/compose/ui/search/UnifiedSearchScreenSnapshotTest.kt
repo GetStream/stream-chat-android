@@ -82,6 +82,16 @@ internal class UnifiedSearchScreenSnapshotTest : PaparazziComposeTest {
     }
 
     @Test
+    fun opening() {
+        snapshot { UnifiedSearchOpening() }
+    }
+
+    @Test
+    fun `open failed`() {
+        snapshot { UnifiedSearchOpenFailed() }
+    }
+
+    @Test
     fun `results in dark mode`() {
         snapshot(isInDarkMode = true) { UnifiedSearchResults() }
     }

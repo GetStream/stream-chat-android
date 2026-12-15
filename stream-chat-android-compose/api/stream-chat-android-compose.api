@@ -2441,6 +2441,8 @@ public final class io/getstream/chat/android/compose/ui/search/ComposableSinglet
 	public final fun getLambda$-630837108$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1150285353$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1812870889$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$264810239$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$822566310$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$867683388$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$91511904$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 }
@@ -8017,8 +8019,8 @@ public final class io/getstream/chat/android/compose/viewmodel/search/UnifiedSea
 public final class io/getstream/chat/android/compose/viewmodel/search/UnifiedSearchViewModelFactory : androidx/lifecycle/ViewModelProvider$Factory {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZZLio/getstream/chat/android/client/ChatClient;)V
-	public synthetic fun <init> (ZZLio/getstream/chat/android/client/ChatClient;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZZLio/getstream/chat/android/client/ChatClient;)V
+	public synthetic fun <init> (ZZZLio/getstream/chat/android/client/ChatClient;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun create (Ljava/lang/Class;)Landroidx/lifecycle/ViewModel;
 	public fun create (Ljava/lang/Class;Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/lifecycle/ViewModel;
 	public fun create (Lkotlin/reflect/KClass;Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/lifecycle/ViewModel;

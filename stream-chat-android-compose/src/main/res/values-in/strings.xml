@@ -483,10 +483,10 @@
   <string name="stream_compose_unified_search_channels_failed">"Tidak dapat memuat saluran"</string>
   <string name="stream_compose_unified_search_messages_failed">"Tidak dapat memuat pesan"</string>
   <string name="stream_compose_unified_search_section_failed_description">"Hasil lainnya masih tersedia."</string>
-  <string name="stream_compose_unified_search_load_more_failed_people">"Gagal memuat lebih banyak orang"</string>
-  <string name="stream_compose_unified_search_load_more_failed_channels">"Gagal memuat lebih banyak saluran"</string>
-  <string name="stream_compose_unified_search_load_more_failed_messages">"Gagal memuat lebih banyak pesan"</string>
-  <string name="stream_compose_unified_search_open_chat_failed">"Tidak dapat membuka percakapan"</string>
+  <string name="stream_compose_unified_search_load_more_failed">"Gagal memuat lebih banyak"</string>
+  <string name="stream_compose_unified_search_opening">"Membuka…"</string>
+  <string name="stream_compose_unified_search_open_failed">"Tidak dapat membuka"</string>
+  <string name="stream_compose_unified_search_direct_message">"Pesan langsung"</string>
   <string name="stream_compose_unified_search_query_limit">"Pencarian dapat berisi hingga %1$d karakter"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Hasil untuk \"%1$s\""</string>
 </resources>

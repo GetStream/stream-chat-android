@@ -501,10 +501,10 @@
   <string name="stream_compose_unified_search_channels_failed">"चैनल लोड नहीं हो सके"</string>
   <string name="stream_compose_unified_search_messages_failed">"मैसेज लोड नहीं हो सके"</string>
   <string name="stream_compose_unified_search_section_failed_description">"आपके बाकी परिणाम अभी भी उपलब्ध हैं।"</string>
-  <string name="stream_compose_unified_search_load_more_failed_people">"और लोग लोड करने में त्रुटि"</string>
-  <string name="stream_compose_unified_search_load_more_failed_channels">"और चैनल लोड करने में त्रुटि"</string>
-  <string name="stream_compose_unified_search_load_more_failed_messages">"और मैसेज लोड करने में त्रुटि"</string>
-  <string name="stream_compose_unified_search_open_chat_failed">"बातचीत नहीं खुल सकी"</string>
+  <string name="stream_compose_unified_search_load_more_failed">"और लोड करने में त्रुटि"</string>
+  <string name="stream_compose_unified_search_opening">"खुल रहा है…"</string>
+  <string name="stream_compose_unified_search_open_failed">"नहीं खुल सका"</string>
+  <string name="stream_compose_unified_search_direct_message">"डायरेक्ट मैसेज"</string>
   <string name="stream_compose_unified_search_query_limit">"खोज में ज़्यादा से ज़्यादा %1$d अक्षर हो सकते हैं"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\" के लिए परिणाम"</string>
 </resources>
