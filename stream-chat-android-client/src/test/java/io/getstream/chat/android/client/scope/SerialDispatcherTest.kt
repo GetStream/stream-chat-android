@@ -42,7 +42,7 @@ internal class SerialDispatcherTest {
     }
 
     @Test
-    fun `coroutines on a multi-threaded dispatcher run in launch order`() = runBlocking {
+    fun `coroutines on a multi-threaded dispatcher run in launch order`() = runBlocking<Unit> {
         val dispatcher = scope.serialDispatcher()
         val started = mutableListOf<Int>()
 
@@ -53,14 +53,16 @@ internal class SerialDispatcherTest {
     }
 
     @Test
-    fun `a blocked view does not hold up another view`() = runBlocking {
+    fun `a blocked view does not hold up another view`() = runBlocking<Unit> {
         val release = CountDownLatch(1)
         val blocked = scope.launch(scope.serialDispatcher()) { release.await() }
 
-        val other = scope.launch(scope.serialDispatcher()) { }
-        withTimeout(TIMEOUT) { other.join() }
-
-        release.countDown()
+        try {
+            val other = scope.launch(scope.serialDispatcher()) { }
+            withTimeout(TIMEOUT) { other.join() }
+        } finally {
+            release.countDown()
+        }
         blocked.join()
     }
 
