@@ -24,7 +24,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
-import io.getstream.chat.android.compose.sample.data.customSettings
 import io.getstream.chat.android.compose.sample.feature.channel.draft.DraftChannelActivity
 import io.getstream.chat.android.compose.sample.ui.SampleChatTheme
 import io.getstream.chat.android.compose.sample.ui.channel.ChannelActivity
@@ -39,10 +38,9 @@ class UnifiedSearchActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val settings = customSettings()
         val viewModelFactory = UnifiedSearchViewModelFactory(
             isUserSearchEnabled = true,
-            channelsMatchMemberNames = settings.isMemberNameSearchEnabled,
+            channelsMatchMemberNames = true,
             messagesIncludeMembers = true,
         )
         setContent {
