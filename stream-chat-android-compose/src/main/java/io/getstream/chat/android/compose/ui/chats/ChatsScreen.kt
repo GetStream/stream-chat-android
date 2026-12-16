@@ -466,6 +466,81 @@ public fun ChatsScreen(
 }
 
 /**
+ * The [ChatsScreen] without the unified search entry, kept for binary compatibility.
+ */
+@Deprecated(
+    message = "Kept for binary compatibility. Use the ChatsScreen that takes onUnifiedSearchClick.",
+    level = DeprecationLevel.HIDDEN,
+)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun ChatsScreen(
+    modifier: Modifier = Modifier,
+    navigator: ThreePaneNavigator = rememberThreePaneNavigator(),
+    channelListViewModelFactory: ChannelListViewModelFactory = ChannelListViewModelFactory(),
+    mentionListViewModelFactory: MentionListViewModelFactory = MentionListViewModelFactory(),
+    threadsViewModelFactory: ThreadsViewModelFactory = ThreadsViewModelFactory(QueryThreadsRequest()),
+    channelViewModelFactoryProvider: ChannelViewModelFactoryProvider = DefaultChannelViewModelFactoryProvider(),
+    title: String = "Stream Chat",
+    searchMode: SearchMode = SearchMode.None,
+    listContentMode: ChatListContentMode = ChatListContentMode.Channels,
+    onBackPress: () -> Unit = {},
+    onListTopBarAvatarClick: (User?) -> Unit = {},
+    onListTopBarActionClick: () -> Unit = {},
+    onDetailTopBarTitleClick: ((channel: Channel) -> Unit)? = null,
+    onDetailTopBarAvatarClick: ((channel: Channel) -> Unit)? = null,
+    onViewChannelInfoClick: (channel: Channel) -> Unit = {},
+    onScheduledMessagesBannerClick: ((cid: String, parentMessageId: String?) -> Unit)? = null,
+    listTopBarContent: @Composable () -> Unit = {
+        DefaultListTopBarContent(
+            viewModelFactory = channelListViewModelFactory,
+            title = title,
+            onAvatarClick = onListTopBarAvatarClick,
+            onActionClick = onListTopBarActionClick,
+        )
+    },
+    listBottomBarContent: @Composable () -> Unit = {},
+    detailTopBarContent: @Composable (viewModelFactory: ChannelViewModelFactory, backAction: BackAction) -> Unit =
+        { viewModelFactory, backAction ->
+            DefaultDetailTopBarContent(
+                viewModelFactory = viewModelFactory,
+                backAction = backAction,
+                onTitleClick = onDetailTopBarTitleClick,
+                onAvatarClick = onDetailTopBarAvatarClick,
+            )
+        },
+    detailBottomBarContent: @Composable (viewModelFactory: ChannelViewModelFactory) -> Unit = { viewModelFactory ->
+        DefaultDetailBottomBarContent(viewModelFactory = viewModelFactory)
+    },
+    infoContent: @Composable (arguments: Any?) -> Unit = {},
+) {
+    ChatsScreen(
+        modifier = modifier,
+        navigator = navigator,
+        channelListViewModelFactory = channelListViewModelFactory,
+        mentionListViewModelFactory = mentionListViewModelFactory,
+        threadsViewModelFactory = threadsViewModelFactory,
+        channelViewModelFactoryProvider = channelViewModelFactoryProvider,
+        title = title,
+        searchMode = searchMode,
+        listContentMode = listContentMode,
+        onBackPress = onBackPress,
+        onListTopBarAvatarClick = onListTopBarAvatarClick,
+        onListTopBarActionClick = onListTopBarActionClick,
+        onDetailTopBarTitleClick = onDetailTopBarTitleClick,
+        onDetailTopBarAvatarClick = onDetailTopBarAvatarClick,
+        onViewChannelInfoClick = onViewChannelInfoClick,
+        onScheduledMessagesBannerClick = onScheduledMessagesBannerClick,
+        listTopBarContent = listTopBarContent,
+        listBottomBarContent = listBottomBarContent,
+        detailTopBarContent = detailTopBarContent,
+        detailBottomBarContent = detailBottomBarContent,
+        infoContent = infoContent,
+        onUnifiedSearchClick = null,
+    )
+}
+
+/**
  * A lambda function that provides a [ChannelViewModelFactory] for managing messages within a selected channel.
  */
 public typealias ChannelViewModelFactoryProvider =
