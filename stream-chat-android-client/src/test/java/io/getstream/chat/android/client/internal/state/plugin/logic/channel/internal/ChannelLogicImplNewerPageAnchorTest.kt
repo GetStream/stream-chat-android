@@ -75,6 +75,17 @@ internal class ChannelLogicImplNewerPageAnchorTest {
     }
 
     @Test
+    fun `given a synced own message after the window, the newest fetched message is used as the anchor`() {
+        jumpToOlderMessages()
+        val synced = ownMessage(id = "synced", syncStatus = SyncStatus.COMPLETED).copy(createdAt = Date(2_500))
+        sut.upsertMessage(synced)
+        val pending = ownMessage(id = "pending", syncStatus = SyncStatus.IN_PROGRESS)
+        sut.upsertMessage(pending)
+
+        sut.newerPageAnchorId(pending.id) shouldBeEqualTo newestServerMessage.id
+    }
+
+    @Test
     fun `given a server message as the anchor, it is used as given`() {
         jumpToOlderMessages()
 
@@ -101,6 +112,17 @@ internal class ChannelLogicImplNewerPageAnchorTest {
     @Test
     fun `given the newest fetched message is deleted, the newest remaining server message is used as the anchor`() {
         jumpToOlderMessages()
+        state.deleteMessage(newestServerMessage.id)
+        val pending = ownMessage(id = "pending", syncStatus = SyncStatus.SYNC_NEEDED)
+        sut.upsertMessage(pending)
+
+        sut.newerPageAnchorId(pending.id) shouldBeEqualTo olderServerMessage.id
+    }
+
+    @Test
+    fun `given the newest fetched message is deleted after an own message synced, the window's newest is the anchor`() {
+        jumpToOlderMessages()
+        sut.upsertMessage(ownMessage(id = "synced", syncStatus = SyncStatus.COMPLETED).copy(createdAt = Date(2_500)))
         state.deleteMessage(newestServerMessage.id)
         val pending = ownMessage(id = "pending", syncStatus = SyncStatus.SYNC_NEEDED)
         sut.upsertMessage(pending)

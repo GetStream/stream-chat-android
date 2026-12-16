@@ -664,17 +664,14 @@ internal class ChannelStateImpl(
     }
 
     /**
-     * Retrieves the message to load newer messages after: the newest message in the list the server knows, or the
-     * newest fetched message when that is newer.
+     * Retrieves the message to load newer messages after: the newest fetched message or, without one, the newest
+     * message in the list the server knows.
      */
     fun getNewestMessage(): Message? {
-        // Mirrors getOldestMessage. Local only messages are skipped because the server resolves the cursor by id.
-        return listOfNotNull(
-            paginationManager.state.value.newestMessage,
-            _messages.value.lastOrNull { !it.isLocalOnly() },
-        )
-            .filterNot { it.isLocalOnly() }
-            .maxByOrNull { it.getCreatedAtOrDefault(NEVER) }
+        // An own message sent after a jump sits past the window's end, so anchoring on it would skip the messages
+        // in between. Local only messages are skipped because the server resolves the cursor by id.
+        return paginationManager.state.value.newestMessage?.takeUnless { it.isLocalOnly() }
+            ?: _messages.value.lastOrNull { !it.isLocalOnly() }
     }
 
     // The server rejects a pagination cursor it no longer has, so a removed fetched message is replaced
@@ -683,9 +680,14 @@ internal class ChannelStateImpl(
         if (pagination.oldestMessage?.let(isRemoved) == true) {
             paginationManager.setOldestMessage(_messages.value.firstOrNull())
         }
-        // A null newest fetched message means the latest page is loaded, so it is only replaced, never cleared
-        if (pagination.newestMessage?.let(isRemoved) == true) {
-            _messages.value.lastOrNull { !it.isLocalOnly() }?.let(paginationManager::setNewestMessage)
+        // A null newest fetched message means the latest page is loaded, so it is only replaced, never cleared.
+        // Own messages sent after a jump sit past the window's end, so the replacement stays within the window.
+        val newestFetched = pagination.newestMessage
+        if (newestFetched != null && isRemoved(newestFetched)) {
+            val windowEnd = newestFetched.getCreatedAtOrDefault(NEVER)
+            _messages.value
+                .lastOrNull { !it.isLocalOnly() && it.getCreatedAtOrDefault(NEVER) <= windowEnd }
+                ?.let(paginationManager::setNewestMessage)
         }
     }
 
