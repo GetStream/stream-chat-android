@@ -25,8 +25,10 @@ import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchControlle
 import io.getstream.result.Result
 import io.getstream.result.call.Call
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -66,12 +68,38 @@ internal class UnifiedSearchViewModelTest {
         assertFalse(secondStarted)
     }
 
-    /** A call whose result comes from [result], when the test completes it. */
+    @Test
+    fun `a cancelled person lookup drops its result and lets a new lookup start`() = runTest {
+        val chatClient: ChatClient = mock()
+        val response = CompletableDeferred<Result<List<Channel>>>()
+        whenever(chatClient.getCurrentUser()) doReturn randomUser()
+        whenever(chatClient.queryChannels(any())) doReturn DeferredCall(response)
+        val sut = UnifiedSearchViewModel(
+            controller = UnifiedSearchController(chatClient = chatClient, scope = testCoroutines.scope),
+            previewItemCount = 3,
+            user = MutableStateFlow(null),
+        )
+        val results = mutableListOf<Result<List<Channel>>>()
+        val user = randomUser()
+
+        sut.findDirectChannel(user, results::add)
+        sut.cancelDirectChannelLookup()
+        response.complete(Result.Success(listOf(randomChannel())))
+        val restarted = sut.findDirectChannel(user) {}
+
+        assertEquals(emptyList<Result<List<Channel>>>(), results)
+        assertTrue(restarted)
+    }
+
+    /**
+     * A call whose result comes from [result], when the test completes it. Like a request that keeps running, it still
+     * returns its result when the coroutine that waits for it is cancelled.
+     */
     private class DeferredCall<T : Any>(private val result: CompletableDeferred<Result<T>>) : Call<T> {
         override fun execute(): Result<T> = error("Not used")
         override fun enqueue(callback: Call.Callback<T>) = error("Not used")
         override fun cancel() = Unit
-        override suspend fun await(): Result<T> = result.await()
+        override suspend fun await(): Result<T> = withContext(NonCancellable) { result.await() }
     }
 
     companion object {

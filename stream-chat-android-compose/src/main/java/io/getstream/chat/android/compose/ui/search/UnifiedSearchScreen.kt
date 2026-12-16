@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -178,6 +179,8 @@ private fun rememberDirectChannelOpener(
     snackbarHostState: SnackbarHostState,
 ): (User) -> Unit {
     val findDirectChannel = remember(viewModel) { viewModel::findDirectChannel }
+    // The result of a lookup reports to this composition, so a lookup it leaves behind, as on rotation, is dropped.
+    DisposableEffect(viewModel) { onDispose(viewModel::cancelDirectChannelLookup) }
     return rememberDirectChannelOpener(findDirectChannel, onChannelClick, onStartChatClick, snackbarHostState)
 }
 

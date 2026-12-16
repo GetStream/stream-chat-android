@@ -25,6 +25,7 @@ import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchControlle
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
 import io.getstream.result.Result
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -97,7 +98,19 @@ public class UnifiedSearchViewModel internal constructor(
      */
     internal fun findDirectChannel(user: User, onResult: (Result<List<Channel>>) -> Unit): Boolean {
         if (directChannelJob?.isActive == true) return false
-        directChannelJob = viewModelScope.launch { onResult(controller.findDirectChannel(user.id)) }
+        directChannelJob = viewModelScope.launch {
+            val result = controller.findDirectChannel(user.id)
+            // The request may not stop when the lookup is cancelled, so its result is dropped here.
+            ensureActive()
+            onResult(result)
+        }
         return true
+    }
+
+    /**
+     * Cancels the running lookup of [findDirectChannel], so its result is not delivered, and a new lookup can start.
+     */
+    internal fun cancelDirectChannelLookup() {
+        directChannelJob?.cancel()
     }
 }
