@@ -54,8 +54,10 @@ private class FoldedText(private val original: String) {
 
     val text: String = buildString {
         original.forEachIndexed { index, char ->
+            // Composed again after removing the accents, so a Korean syllable stays one letter.
             Normalizer.normalize(char.toString(), Normalizer.Form.NFD)
-                .filterNot(::isCombiningMark)
+                .filterNot(::isAccent)
+                .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
                 .lowercase(Locale.ROOT)
                 .forEach { folded ->
                     append(folded)
@@ -70,12 +72,19 @@ private class FoldedText(private val original: String) {
      */
     fun originalRange(start: Int, end: Int): IntRange {
         var originalEnd = origins[end - 1] + 1
-        while (originalEnd < original.length && isCombiningMark(original[originalEnd])) originalEnd++
+        while (originalEnd < original.length && isAccent(original[originalEnd])) originalEnd++
         return origins[start] until originalEnd
     }
 }
 
-private fun isCombiningMark(char: Char): Boolean = Character.getType(char) == Character.NON_SPACING_MARK.toInt()
+/**
+ * Whether [char] is an accent that matching ignores. The Japanese voicing marks are kept, as they make another letter:
+ * "パ" is not "ハ".
+ */
+private fun isAccent(char: Char): Boolean =
+    Character.getType(char) == Character.NON_SPACING_MARK.toInt() && char !in KanaVoicingMarks
+
+private val KanaVoicingMarks = setOf('\u3099', '\u309A')
 
 private val LineBreaks = Regex("[\\r\\n]+")
 private val Whitespace = Regex("\\s+")

@@ -410,7 +410,7 @@ private fun LazyListScope.previewSection(
     }
     when {
         section.isReloading -> item(key = "loading-${entity.value}") {
-            Column { UnifiedSearchLoadingItems(entity = entity, count = previewItemCount) }
+            Column { UnifiedSearchLoadingItems(entity = entity, count = LoadingItemCount) }
         }
         section.error != null -> item(key = "error-${entity.value}") {
             ChatTheme.componentFactory.UnifiedSearchSectionErrorContent(
@@ -554,8 +554,9 @@ internal fun UnifiedSearchBar(query: String, onQueryChange: (String) -> Unit, on
                 onBackPressed = onBackPressed,
             ),
         )
-        if (isQueryRejected || query.codePointCount(0, query.length) >= MaxQueryLength) {
-            Box(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        // The live region stays in the layout, so TalkBack reads the warning when it shows inside it.
+        Box(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            if (isQueryRejected || query.codePointCount(0, query.length) >= MaxQueryLength) {
                 ChatTheme.componentFactory.UnifiedSearchQueryLimitNotice(
                     params = UnifiedSearchQueryLimitNoticeParams(maxLength = MaxQueryLength),
                 )

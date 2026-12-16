@@ -124,8 +124,8 @@ import kotlin.math.abs
  * scheduled replies the banner opens, or null for the whole channel, as described for [ChannelScreen]. When this
  * callback is null, the banner can't be tapped.
  * @param onUnifiedSearchClick Called when the user taps the search field of the list pane to open the unified
- * search. When set, the list pane shows a field that opens it in place of the search input of [searchMode], and the
- * app shows [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. Defaults to null.
+ * search. When set, the list pane shows a field that opens it, even with [SearchMode.None], and [searchMode] is
+ * ignored. The app shows [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. Defaults to null.
  * @param listTopBarContent The content to display at the top of the list pane.
  * @param listBottomBarContent The content to display at the bottom of the list pane.
  * @param detailTopBarContent The content to display at the top of the detail pane.

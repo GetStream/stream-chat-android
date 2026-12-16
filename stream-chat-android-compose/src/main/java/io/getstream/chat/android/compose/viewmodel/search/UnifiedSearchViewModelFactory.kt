@@ -33,7 +33,8 @@ import io.getstream.chat.android.ui.common.feature.search.UnifiedSearchControlle
  * apps with many users, and the whole search waits for it.
  * @param previewItemCount The number of results each section shows before "See all", at least 1. The first results
  * of a section are at most 10, the default page size of the server, so a higher count shows 10.
- * @param pageSize The number of results requested each time "See all" loads more results of a section, 1 to 30.
+ * @param pageSize The number of results requested each time "See all" loads more results of a section, kept between
+ * 1 and 30.
  * @param channelsMatchMemberNames Whether channels also match the query as a prefix of a member's name, so a channel
  * without a name, such as a one-to-one conversation, can be found by who is in it. Any member's name counts, the
  * current user's included, so typing their own name finds all of their channels.

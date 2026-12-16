@@ -96,7 +96,7 @@ internal fun DefaultUnifiedSearchMessageItem(
             modifier = Modifier.weight(1f),
             name = name,
             channelName = message.groupChannelName().takeIf { systemMessageChannel == null },
-            text = highlightMatches(text = message.text, query = query),
+            text = remember(message.text, query) { highlightMatches(text = message.text, query = query) },
             date = message.createdAt ?: message.createdLocallyAt,
         )
     }
@@ -251,5 +251,8 @@ private const val CidSeparator = ':'
 /** The font scale from which the message row moves the channel to its own line and wraps the text. */
 private const val LargeFontScale = 1.3f
 
-/** The font scale from which the name of a message row and "See all" of a section header wrap below. */
+/**
+ * The font scale from which the name of a message row wraps and its date moves to the last line, and "See all" of a
+ * section header moves below the title.
+ */
 private const val LargestFontScale = 1.8f

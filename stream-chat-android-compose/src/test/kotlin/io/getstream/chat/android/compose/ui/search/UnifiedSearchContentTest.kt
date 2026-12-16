@@ -254,6 +254,19 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `the live region of the query limit warning is there before the warning shows`() {
+        composeTestRule.setContent {
+            ChatTheme {
+                UnifiedSearchBar(query = "mateo", onQueryChange = {}, onBackPressed = {})
+            }
+        }
+
+        composeTestRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assertExists()
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchQueryLimit").assertDoesNotExist()
+    }
+
+    @Test
     fun `the query limit warning is read by TalkBack when it shows`() {
         composeTestRule.setContent {
             ChatTheme {

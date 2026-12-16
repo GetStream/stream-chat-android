@@ -67,6 +67,18 @@ internal class HighlightMatchesTest {
     }
 
     @Test
+    fun `a Korean syllable does not match a shorter syllable`() {
+        assertEquals(emptyList<String>(), highlighted("한국 여행", "하"))
+        assertEquals(listOf("한국"), highlighted("한국 여행", "한국"))
+    }
+
+    @Test
+    fun `a Japanese voiced kana does not match its unvoiced kana`() {
+        assertEquals(emptyList<String>(), highlighted("パン を 買う", "ハン"))
+        assertEquals(listOf("パン"), highlighted("パン を 買う", "パン"))
+    }
+
+    @Test
     fun `line breaks become spaces`() {
         assertEquals("Hello Mateo", highlightMatches("Hello\nMateo", "mateo").text)
     }

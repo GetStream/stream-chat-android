@@ -91,7 +91,7 @@ import kotlinx.coroutines.launch
  * @param modifier The modifier to be applied to the root layout of the screen. In an edge-to-edge window, pass
  * `Modifier.safeDrawingPadding()` to keep the header clear of the status bar.
  * @param onUnifiedSearchClick Called when the user taps the search field to open the unified search. When set, the
- * screen shows a field that opens it in place of the search input of [searchMode], and the app shows
+ * screen shows a field that opens it, even with [SearchMode.None], and [searchMode] is ignored. The app shows
  * [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. The field is made by
  * [io.getstream.chat.android.compose.ui.theme.ChatComponentFactory.ChannelListUnifiedSearchInput]. Defaults to null.
  */
