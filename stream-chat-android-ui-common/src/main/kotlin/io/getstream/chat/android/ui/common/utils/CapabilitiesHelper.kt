@@ -43,7 +43,7 @@ private fun Set<String>.canDeleteOwnMessage(): Boolean = contains(ChannelCapabil
 private fun Set<String>.canDeleteAnyMessage(): Boolean = contains(ChannelCapabilities.DELETE_ANY_MESSAGE)
 private fun Set<String>.canFlagMessage(): Boolean = contains(ChannelCapabilities.FLAG_MESSAGE)
 private fun Set<String>.canPinMessage(): Boolean = contains(ChannelCapabilities.PIN_MESSAGE)
-private fun Set<String>.canMarkAsUnread(): Boolean = contains(ChannelCapabilities.READ_EVENTS)
+private fun Set<String>.canMarkAsUnread(): Boolean = contains(ChannelCapabilities.MARK_READ)
 
 /**
  * Determines whether a reply (quote) can be made to the given message.
@@ -240,7 +240,7 @@ public fun canBlockUser(
  *
  * Messages can be marked as unread when:
  * - Mark as unread functionality is enabled in the UI configuration
- * - The user has the capability to receive read events in the channel
+ * - The user has their own read state in the channel ([ChannelCapabilities.MARK_READ])
  * - The message was not sent by the current user (users cannot mark their own messages as unread)
  *
  * @param markAsUnreadEnabled Whether the mark as unread feature is enabled in the UI.

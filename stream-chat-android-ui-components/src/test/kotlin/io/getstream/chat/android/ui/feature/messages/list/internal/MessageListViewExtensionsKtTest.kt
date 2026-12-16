@@ -206,15 +206,15 @@ internal class MessageListViewExtensionsKtTest {
                 randomMessageListViewStyle(markAsUnreadEnabled = false),
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
-            // case: no READ_EVENTS capability
+            // case: no MARK_READ capability
             Arguments.of(
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: own message
@@ -222,7 +222,7 @@ internal class MessageListViewExtensionsKtTest {
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
                 currentUser,
                 randomMessage(user = currentUser),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: all conditions met
@@ -230,7 +230,7 @@ internal class MessageListViewExtensionsKtTest {
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 true,
             ),
         )

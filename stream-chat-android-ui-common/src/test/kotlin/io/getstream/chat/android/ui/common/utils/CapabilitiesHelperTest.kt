@@ -214,15 +214,15 @@ internal class CapabilitiesHelperTest {
                 false,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
-            // case: no READ_EVENTS capability
+            // case: no MARK_READ capability
             Arguments.of(
                 true,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: own message
@@ -230,7 +230,7 @@ internal class CapabilitiesHelperTest {
                 true,
                 currentUser,
                 randomMessage(user = currentUser),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: all conditions met
@@ -238,7 +238,7 @@ internal class CapabilitiesHelperTest {
                 true,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 true,
             ),
         )

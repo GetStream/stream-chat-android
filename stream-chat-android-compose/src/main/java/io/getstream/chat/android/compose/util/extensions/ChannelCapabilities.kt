@@ -40,6 +40,7 @@ public fun ChannelCapabilities.toSet(): Set<String> = setOf(
     PIN_MESSAGE,
     QUOTE_MESSAGE,
     READ_EVENTS,
+    MARK_READ,
     SEARCH_MESSAGES,
     SEND_CUSTOM_EVENTS,
     SEND_LINKS,

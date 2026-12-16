@@ -66,6 +66,12 @@ public object ChannelCapabilities {
     /** Ability to receive read events. */
     public const val READ_EVENTS: String = "read-events"
 
+    /**
+     * Ability to mark the channel read or unread. The user has their own read state here: the channel type has read
+     * events on and the user is an active member.
+     */
+    public const val MARK_READ: String = "mark-read"
+
     /** Ability to receive delivery events. */
     public const val DELIVERY_EVENTS: String = "delivery-events"
 

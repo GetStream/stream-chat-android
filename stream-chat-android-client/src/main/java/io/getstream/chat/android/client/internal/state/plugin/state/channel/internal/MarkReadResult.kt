@@ -16,6 +16,8 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.state.channel.internal
 
+import io.getstream.chat.android.models.ChannelCapabilities
+
 /**
  * Outcome of a request to mark a channel as read.
  */
@@ -30,3 +32,9 @@ internal sealed interface MarkReadResult {
     /** The channel does not need to be marked as read. */
     data object NotNeeded : MarkReadResult
 }
+
+/**
+ * Whether these channel capabilities let the current user mark the channel read. No capabilities means the channel
+ * was not loaded from the server yet, so the server decides.
+ */
+internal fun Set<String>.allowsMarkRead(): Boolean = isEmpty() || contains(ChannelCapabilities.MARK_READ)
