@@ -42,6 +42,31 @@ internal class HighlightMatchesTest {
     }
 
     @Test
+    fun `an accented word matches a query without accents`() {
+        assertEquals(listOf("José"), highlighted("Ask José about it", "jose"))
+    }
+
+    @Test
+    fun `a word without accents matches an accented query`() {
+        assertEquals(listOf("Jose"), highlighted("Ask Jose about it", "josé"))
+    }
+
+    @Test
+    fun `a decomposed accent is highlighted with its letter`() {
+        assertEquals(listOf("Jose\u0301"), highlighted("Ask Jose\u0301 about it", "jose"))
+    }
+
+    @Test
+    fun `each accented word of the query is highlighted`() {
+        assertEquals(listOf("Crème", "brûlée"), highlighted("Crème brûlée for dessert", "creme brulee"))
+    }
+
+    @Test
+    fun `a match after an accented letter inside a word is not highlighted`() {
+        assertEquals(emptyList<String>(), highlighted("Cafe\u0301s", "s"))
+    }
+
+    @Test
     fun `line breaks become spaces`() {
         assertEquals("Hello Mateo", highlightMatches("Hello\nMateo", "mateo").text)
     }

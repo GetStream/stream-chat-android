@@ -63,7 +63,6 @@ import io.getstream.chat.android.compose.sample.feature.channel.isGroupChannel
 import io.getstream.chat.android.compose.sample.feature.reminders.MessageRemindersActivity
 import io.getstream.chat.android.compose.sample.feature.scheduled.ScheduledMessagesActivity
 import io.getstream.chat.android.compose.sample.feature.search.UnifiedSearchActivity
-import io.getstream.chat.android.compose.sample.feature.search.channelListComponentFactory
 import io.getstream.chat.android.compose.sample.ui.SampleChatTheme
 import io.getstream.chat.android.compose.sample.ui.channel.ChannelActivity
 import io.getstream.chat.android.compose.sample.ui.channel.DirectChannelInfoActivity
@@ -151,7 +150,6 @@ class ChannelsActivity : ComponentActivity() {
                         ),
                     ),
                 ),
-                componentFactory = channelListComponentFactory(settings.isUnifiedSearchEnabled, ::openUnifiedSearch),
             ) {
                 val user by channelsViewModel.user.collectAsStateWithLifecycle()
                 val scheduledMessagesCount = if (settings.isScheduledMessagesEnabled) {
@@ -242,6 +240,7 @@ class ChannelsActivity : ComponentActivity() {
             searchMode = if (settings.isChannelSearchEnabled) SearchMode.Channels else SearchMode.Messages,
             onChannelClick = ::openMessages,
             onSearchMessageItemClick = ::openMessages,
+            onUnifiedSearchClick = ::openUnifiedSearch.takeIf { settings.isUnifiedSearchEnabled },
             onBackPressed = ::finish,
             onHeaderAvatarClick = onHeaderAvatarClick,
             onHeaderActionClick = ::openAddChannel,

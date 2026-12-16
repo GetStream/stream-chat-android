@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,21 +42,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import io.getstream.chat.android.client.utils.message.isSystem
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.channels.list.ChannelListLoadingItem
 import io.getstream.chat.android.compose.ui.components.EmptyContent
 import io.getstream.chat.android.compose.ui.components.ShimmerProgressIndicator
-import io.getstream.chat.android.compose.ui.components.Timestamp
 import io.getstream.chat.android.compose.ui.components.avatar.AvatarSize
 import io.getstream.chat.android.compose.ui.components.button.StreamButtonSize
 import io.getstream.chat.android.compose.ui.components.button.StreamButtonStyleDefaults
@@ -65,11 +58,10 @@ import io.getstream.chat.android.compose.ui.components.button.StreamTextButton
 import io.getstream.chat.android.compose.ui.theme.ChannelAvatarParams
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
+import io.getstream.chat.android.compose.ui.theme.UnifiedSearchLoadingItemParams
 import io.getstream.chat.android.compose.ui.theme.UnifiedSearchSectionHeaderParams
 import io.getstream.chat.android.compose.ui.theme.UserAvatarParams
 import io.getstream.chat.android.models.Channel
-import io.getstream.chat.android.models.ChannelInfo
-import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.utils.extensions.isOneToOne
@@ -173,147 +165,6 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
 }
 
 /**
- * The default row of a message found by the unified search. A system message, such as "Ann joined the channel", shows
- * the avatar and the name of its channel instead of its sender, as the channel list does. When the channel has neither
- * a name nor members to name it by, it shows the sender.
- *
- * @param message The message.
- * @param query The text the message was found for.
- * @param currentUser The currently logged in user.
- * @param onClick Called when the message is clicked.
- */
-@Composable
-internal fun DefaultUnifiedSearchMessageItem(
-    message: Message,
-    query: String,
-    currentUser: User?,
-    onClick: (Message) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .testTag("Stream_UnifiedSearchMessageItem")
-            .fillMaxWidth()
-            .clickable { onClick(message) }
-            .padding(StreamTokens.spacingMd),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingMd),
-    ) {
-        val systemMessageChannel = remember(message) { message.systemMessageChannel() }
-        if (systemMessageChannel != null) {
-            ChatTheme.componentFactory.ChannelAvatar(
-                params = ChannelAvatarParams(
-                    channel = systemMessageChannel,
-                    currentUser = currentUser,
-                    modifier = Modifier.size(AvatarSize.ExtraLarge),
-                ),
-            )
-        } else {
-            ChatTheme.componentFactory.UserAvatar(
-                params = UserAvatarParams(user = message.user, modifier = Modifier.size(AvatarSize.ExtraLarge)),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs),
-            ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = systemMessageChannel
-                        ?.let { AnnotatedString(ChatTheme.channelNameFormatter.formatChannelName(it, currentUser)) }
-                        ?: messageTitle(message, currentUser),
-                    style = ChatTheme.typography.headingSmall,
-                    color = ChatTheme.colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Timestamp(date = message.createdAt ?: message.createdLocallyAt)
-            }
-            Text(
-                text = highlightMatches(text = message.text, query = query),
-                style = ChatTheme.typography.captionDefault,
-                color = ChatTheme.colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/**
- * The sender of [message], followed by the name of its channel when it is a group channel: one with a name and more
- * than two members. A direct conversation shows the sender only.
- */
-@Composable
-private fun messageTitle(message: Message, currentUser: User?): AnnotatedString {
-    val sender = if (message.user.id == currentUser?.id) {
-        stringResource(R.string.stream_compose_channel_list_you)
-    } else {
-        message.user.name.ifBlank { message.user.id }
-    }
-    val channelName = message.channelInfo
-        ?.takeIf { it.memberCount > DirectChannelMemberCount }
-        ?.name
-        ?.takeIf(String::isNotBlank)
-    val channelColor = ChatTheme.colors.textSecondary
-    val channelStyle = ChatTheme.typography.bodyDefault
-    return buildAnnotatedString {
-        append(sender)
-        if (channelName != null) {
-            withStyle(channelStyle.toSpanStyle().copy(color = channelColor)) {
-                append(" · ")
-                append(channelName)
-            }
-        }
-    }
-}
-
-/**
- * The channel of this system message, built from its [Message.channelInfo], or null when this is not a system message
- * or its channel has neither a name nor members to name it by.
- */
-private fun Message.systemMessageChannel(): Channel? {
-    val info = channelInfo?.takeIf { isSystem() } ?: return null
-    if (info.name.isNullOrBlank() && info.members.isEmpty()) return null
-    return info.toChannel()
-}
-
-private fun ChannelInfo.toChannel(): Channel {
-    val cidParts = cid.orEmpty().split(CidSeparator, limit = 2)
-    return Channel(
-        id = id ?: cidParts.getOrNull(1).orEmpty(),
-        type = type ?: cidParts.getOrNull(0).orEmpty(),
-        name = name.orEmpty(),
-        image = image.orEmpty(),
-        memberCount = memberCount,
-        members = members,
-    )
-}
-
-/**
- * [text] on one line, with each word of [query] in bold where a word of the text starts with it, ignoring the case.
- */
-internal fun highlightMatches(text: String, query: String): AnnotatedString {
-    val line = text.replace(LineBreaks, " ")
-    val terms = query.split(Whitespace).filter(String::isNotEmpty)
-    val matches = terms.flatMap { term ->
-        generateSequence(line.indexOf(term, ignoreCase = true).takeIf { it >= 0 }) { previous ->
-            line.indexOf(term, startIndex = previous + 1, ignoreCase = true).takeIf { it >= 0 }
-        }
-            .filter { start -> start == 0 || !line[start - 1].isLetterOrDigit() }
-            .map { start -> start until start + term.length }
-            .toList()
-    }
-    return buildAnnotatedString {
-        append(line)
-        matches.forEach { range -> addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1) }
-    }
-}
-
-/**
  * The default header of a section of the unified search.
  *
  * @param entity The section.
@@ -321,45 +172,59 @@ internal fun highlightMatches(text: String, query: String): AnnotatedString {
  */
 @Composable
 internal fun DefaultUnifiedSearchSectionHeader(entity: SearchAllEntity, onSeeAllClick: (() -> Unit)?) {
-    Row(
-        modifier = Modifier
-            .testTag("Stream_UnifiedSearchSectionHeader")
-            .fillMaxWidth()
-            .background(ChatTheme.colors.backgroundCoreSurfaceSubtle)
-            .heightIn(min = SectionHeaderMinHeight)
-            .padding(horizontal = StreamTokens.spacingMd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val title = sectionTitle(entity)
+    val modifier = Modifier
+        .testTag("Stream_UnifiedSearchSectionHeader")
+        .fillMaxWidth()
+        .background(ChatTheme.colors.backgroundCoreSurfaceSubtle)
+        .heightIn(min = SectionHeaderMinHeight)
+        .padding(horizontal = StreamTokens.spacingMd)
+    val titleText: @Composable (Modifier) -> Unit = { titleModifier ->
         Text(
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            text = sectionTitle(entity),
+            modifier = titleModifier.semantics { heading() },
+            text = title,
             style = ChatTheme.typography.captionEmphasis,
             color = ChatTheme.colors.textSecondary,
         )
-        if (onSeeAllClick != null) {
-            Text(
-                modifier = Modifier
-                    .testTag("Stream_UnifiedSearchSeeAll")
-                    .clickable(role = Role.Button, onClick = onSeeAllClick)
-                    .padding(vertical = StreamTokens.spacingXs),
-                text = stringResource(R.string.stream_compose_unified_search_see_all),
-                style = ChatTheme.typography.captionEmphasis,
-                color = ChatTheme.colors.accentPrimary,
-            )
+    }
+    if (onSeeAllClick != null && rememberTextSize() == TextSize.Largest) {
+        // At the largest text sizes, the title and "See all" may not fit on one line, so "See all" moves below.
+        Column(modifier = modifier.padding(top = StreamTokens.spacingXs)) {
+            titleText(Modifier)
+            SeeAllButton(title = title, onClick = onSeeAllClick)
+        }
+    } else {
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            titleText(Modifier.weight(1f))
+            if (onSeeAllClick != null) SeeAllButton(title = title, onClick = onSeeAllClick)
         }
     }
 }
 
+@Composable
+private fun SeeAllButton(title: String, onClick: () -> Unit) {
+    val description = stringResource(R.string.stream_compose_unified_search_see_all_description, title)
+    Text(
+        modifier = Modifier
+            .testTag("Stream_UnifiedSearchSeeAll")
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(vertical = StreamTokens.spacingXs),
+        text = stringResource(R.string.stream_compose_unified_search_see_all),
+        style = ChatTheme.typography.captionEmphasis,
+        color = ChatTheme.colors.accentPrimary,
+    )
+}
+
 /**
- * The default content of a section that failed: an error notice and a button to request the section again.
+ * The default content of a section that failed: an error notice and, when [onRetryClick] is set, a button to request
+ * the section again.
  *
  * @param entity The section that failed.
- * @param onRetryClick Called when the user wants to request the section again.
+ * @param onRetryClick Called when the user wants to request the section again, or null to hide the button.
  */
 @Composable
-internal fun DefaultUnifiedSearchSectionErrorContent(entity: SearchAllEntity, onRetryClick: () -> Unit) {
+internal fun DefaultUnifiedSearchSectionErrorContent(entity: SearchAllEntity, onRetryClick: (() -> Unit)?) {
     Column(
         modifier = Modifier
             .testTag("Stream_UnifiedSearchSectionError")
@@ -374,13 +239,15 @@ internal fun DefaultUnifiedSearchSectionErrorContent(entity: SearchAllEntity, on
             title = sectionErrorTitle(entity),
             text = stringResource(R.string.stream_compose_unified_search_section_failed_description),
         )
-        StreamTextButton(
-            modifier = Modifier.testTag("Stream_UnifiedSearchSectionRetry"),
-            onClick = onRetryClick,
-            text = stringResource(R.string.stream_compose_unified_search_try_again),
-            style = StreamButtonStyleDefaults.secondaryOutline,
-            size = StreamButtonSize.Medium,
-        )
+        if (onRetryClick != null) {
+            StreamTextButton(
+                modifier = Modifier.testTag("Stream_UnifiedSearchSectionRetry"),
+                onClick = onRetryClick,
+                text = stringResource(R.string.stream_compose_unified_search_try_again),
+                style = StreamButtonStyleDefaults.secondaryOutline,
+                size = StreamButtonSize.Medium,
+            )
+        }
     }
 }
 
@@ -413,7 +280,7 @@ internal fun DefaultUnifiedSearchLoadingContent(entities: List<SearchAllEntity>,
             ChatTheme.componentFactory.UnifiedSearchSectionHeader(
                 params = UnifiedSearchSectionHeaderParams(entity = entity, onSeeAllClick = null),
             )
-            UnifiedSearchLoadingItems(entity = entity, count = PreviewItemCount)
+            UnifiedSearchLoadingItems(entity = entity, count = LoadingItemCount)
         }
     }
 }
@@ -468,10 +335,12 @@ internal fun DefaultUnifiedSearchErrorContent(onRetryClick: () -> Unit, modifier
 }
 
 /**
- * The warning shown while the query is at the length limit, and typing more is blocked.
+ * The default warning shown while the query is at the length limit, and typing more is blocked.
+ *
+ * @param maxLength The length limit of a query, in characters.
  */
 @Composable
-internal fun UnifiedSearchQueryLimitNotice(maxLength: Int) {
+internal fun DefaultUnifiedSearchQueryLimitNotice(maxLength: Int) {
     UnifiedSearchNotice(
         modifier = Modifier
             .testTag("Stream_UnifiedSearchQueryLimit")
@@ -484,13 +353,23 @@ internal fun UnifiedSearchQueryLimitNotice(maxLength: Int) {
 }
 
 /**
- * Placeholder rows of the section of [entity], shaped like its rows.
+ * [count] placeholder rows of the section of [entity].
  */
 @Composable
 internal fun UnifiedSearchLoadingItems(entity: SearchAllEntity, count: Int) {
     repeat(count) {
-        if (entity == SearchAllEntity.USERS) UserLoadingItem() else ChannelListLoadingItem()
+        ChatTheme.componentFactory.UnifiedSearchLoadingItem(params = UnifiedSearchLoadingItemParams(entity = entity))
     }
+}
+
+/**
+ * The default placeholder row of the section of [entity], shaped like its rows.
+ *
+ * @param entity The section that is loading.
+ */
+@Composable
+internal fun DefaultUnifiedSearchLoadingItem(entity: SearchAllEntity) {
+    if (entity == SearchAllEntity.USERS) UserLoadingItem() else ChannelListLoadingItem()
 }
 
 /**
@@ -587,14 +466,10 @@ private fun UserLoadingItem() {
     }
 }
 
-/** The number of results each section shows before "See all". */
-internal const val PreviewItemCount = 3
+/** The number of placeholder rows of each section while the results load. */
+internal const val LoadingItemCount = 3
 
 private const val UsernameKey = "username"
-private const val DirectChannelMemberCount = 2
-private const val CidSeparator = ':'
-private val LineBreaks = Regex("[\\r\\n]+")
-private val Whitespace = Regex("\\s+")
 private val UserItemMinHeight = 52.dp
 private val SectionHeaderMinHeight = 36.dp
 private val NoticeIconSize = 20.dp

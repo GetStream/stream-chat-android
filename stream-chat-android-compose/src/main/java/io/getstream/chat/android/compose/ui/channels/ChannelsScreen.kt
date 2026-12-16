@@ -51,6 +51,7 @@ import io.getstream.chat.android.compose.ui.components.SimpleDialog
 import io.getstream.chat.android.compose.ui.components.channels.buildDefaultChannelActions
 import io.getstream.chat.android.compose.ui.theme.ChannelListHeaderParams
 import io.getstream.chat.android.compose.ui.theme.ChannelListSearchInputParams
+import io.getstream.chat.android.compose.ui.theme.ChannelListUnifiedSearchInputParams
 import io.getstream.chat.android.compose.ui.theme.ChannelMenuParams
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
@@ -82,6 +83,11 @@ import kotlinx.coroutines.launch
  * @param onStartChatClick Handler for the "Start a chat" button in the empty state.
  * If null, the button is hidden. Defaults to null.
  * @param onChannelClick Handler for Channel item clicks.
+ * @param onSearchMessageItemClick Handler for message search result clicks, with [SearchMode.Messages].
+ * @param onUnifiedSearchClick Called when the user taps the search field to open the unified search. When set, the
+ * screen shows a field that opens it in place of the search input of [searchMode], and the app shows
+ * [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. The field is made by
+ * [io.getstream.chat.android.compose.ui.theme.ChatComponentFactory.ChannelListUnifiedSearchInput]. Defaults to null.
  * @param onViewChannelInfoAction Handler for when the user selects the [ViewInfo] option for a [Channel].
  * @param onBackPressed Handler for back press action.
  * @param isBackPressEnabled Indicator if the default back handler is enabled. Set to `false` to fully disable the back
@@ -102,6 +108,7 @@ public fun ChannelsScreen(
     onStartChatClick: (() -> Unit)? = null,
     onChannelClick: (Channel) -> Unit = {},
     onSearchMessageItemClick: (Message) -> Unit = {},
+    onUnifiedSearchClick: (() -> Unit)? = null,
     onViewChannelInfoAction: (Channel) -> Unit = {},
     onBackPressed: () -> Unit = {},
     isBackPressEnabled: Boolean = true,
@@ -162,7 +169,22 @@ public fun ChannelsScreen(
                     .fillMaxSize()
                     .background(color = ChatTheme.colors.backgroundCoreApp),
             ) {
-                if (searchMode != SearchMode.None) {
+                if (onUnifiedSearchClick != null) {
+                    ChatTheme.componentFactory.ChannelListUnifiedSearchInput(
+                        params = ChannelListUnifiedSearchInputParams(
+                            onClick = onUnifiedSearchClick,
+                            modifier = Modifier
+                                .testTag("Stream_SearchInput")
+                                .padding(
+                                    top = StreamTokens.spacingMd,
+                                    bottom = StreamTokens.spacingXs,
+                                    start = StreamTokens.spacingMd,
+                                    end = StreamTokens.spacingMd,
+                                )
+                                .fillMaxWidth(),
+                        ),
+                    )
+                } else if (searchMode != SearchMode.None) {
                     ChatTheme.componentFactory.ChannelListSearchInput(
                         params = ChannelListSearchInputParams(
                             modifier = Modifier

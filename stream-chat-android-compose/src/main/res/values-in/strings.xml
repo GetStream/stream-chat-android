@@ -489,4 +489,6 @@
   <string name="stream_compose_unified_search_direct_message">"Pesan langsung"</string>
   <string name="stream_compose_unified_search_query_limit">"Pencarian dapat berisi hingga %1$d karakter"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Hasil untuk \"%1$s\""</string>
+  <string name="stream_compose_unified_search_see_all_description">"Lihat semua, %1$s"</string>
+  <string name="stream_compose_unified_search_loading_more">"Memuat hasil lainnya"</string>
 </resources>

@@ -22,9 +22,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -95,6 +102,36 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `a section shows the configured number of first results`() {
+        setContent(
+            UnifiedSearchState(query = Query, channels = UnifiedSearchSection(items = channels(5))),
+            previewItemCount = 5,
+        )
+
+        composeTestRule.onAllNodesWithTag("Stream_UnifiedSearchChannelItem").assertCountEquals(5)
+        composeTestRule.onAllNodesWithTag("Stream_UnifiedSearchSeeAll").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the sections show in the configured order, and only the searched ones`() {
+        setContent(
+            UnifiedSearchState(
+                query = Query,
+                users = UnifiedSearchSection(items = listOf(User(id = "mateo", name = "Mateo"))),
+                channels = UnifiedSearchSection(items = channels(1)),
+                messages = UnifiedSearchSection(items = messages(1)),
+            ),
+            sections = listOf(SearchAllEntity.MESSAGES, SearchAllEntity.USERS),
+        )
+
+        val headers = composeTestRule.onAllNodesWithTag("Stream_UnifiedSearchSectionHeader")
+        headers.assertCountEquals(2)
+        headers[0].assert(hasAnyDescendant(hasText("Messages")))
+        headers[1].assert(hasAnyDescendant(hasText("People")))
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchChannelItem").assertDoesNotExist()
+    }
+
+    @Test
     fun `a failed section can be requested again`() {
         setContent(
             UnifiedSearchState(
@@ -107,6 +144,20 @@ internal class UnifiedSearchContentTest {
         composeTestRule.onNodeWithText("Couldn't load messages").assertExists()
         composeTestRule.onNodeWithTag("Stream_UnifiedSearchSectionRetry").performClick()
         assertEquals(listOf(SearchAllEntity.MESSAGES), sectionRetries)
+    }
+
+    @Test
+    fun `a section that failed with an unexpected error can't be requested again`() {
+        setContent(
+            UnifiedSearchState(
+                query = Query,
+                channels = UnifiedSearchSection(items = channels(1)),
+                messages = UnifiedSearchSection(error = error(SearchAllSectionError.Code.INTERNAL_ERROR)),
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Couldn't load messages").assertExists()
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchSectionRetry").assertDoesNotExist()
     }
 
     @Test
@@ -185,6 +236,33 @@ internal class UnifiedSearchContentTest {
 
         composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadingMore").assertExists()
         composeTestRule.runOnIdle { assertEquals(listOf(SearchAllEntity.MESSAGES), loadMores) }
+    }
+
+    @Test
+    fun `the row that loads more results has a label for TalkBack`() {
+        setSectionList(UnifiedSearchSection(items = messages(2), next = "next"))
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadingMore")
+            .assert(hasContentDescription("Loading more results"))
+    }
+
+    @Test
+    fun `see all names its section for TalkBack`() {
+        setContent(UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = messages(1), next = "next")))
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchSeeAll").assert(hasContentDescription("See all, Messages"))
+    }
+
+    @Test
+    fun `the query limit warning is read by TalkBack when it shows`() {
+        composeTestRule.setContent {
+            ChatTheme {
+                UnifiedSearchBar(query = "a".repeat(MaxQueryLength), onQueryChange = {}, onBackPressed = {})
+            }
+        }
+
+        composeTestRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assert(hasText("Searches can be up to 80 characters"))
     }
 
     @Test
@@ -271,7 +349,7 @@ internal class UnifiedSearchContentTest {
         var query by mutableStateOf("")
         composeTestRule.setContent {
             ChatTheme {
-                UnifiedSearchSectionListHeader(entity = SearchAllEntity.MESSAGES, query = query, onBackPressed = {})
+                DefaultUnifiedSearchSeeAllHeader(entity = SearchAllEntity.MESSAGES, query = query, onBackPressed = {})
             }
         }
         composeTestRule.onNodeWithText("Results for", substring = true).assertDoesNotExist()
@@ -439,13 +517,20 @@ internal class UnifiedSearchContentTest {
         composeTestRule.runOnIdle { assertEquals(emptyList<SearchAllEntity>(), loadMores) }
     }
 
-    private fun setContent(state: UnifiedSearchState, query: String = state.query, currentUser: User? = null) {
+    private fun setContent(
+        state: UnifiedSearchState,
+        query: String = state.query,
+        currentUser: User? = null,
+        sections: List<SearchAllEntity> = AllSections,
+        previewItemCount: Int = 3,
+    ) {
         composeTestRule.setContent {
             ChatTheme {
                 UnifiedSearchContent(
                     state = state,
                     query = query,
-                    isUserSearchEnabled = true,
+                    sections = sections,
+                    previewItemCount = previewItemCount,
                     currentUser = currentUser,
                     actions = actions,
                 )
@@ -500,6 +585,7 @@ internal class UnifiedSearchContentTest {
     private companion object {
         private const val Query = "mateo"
         private val CurrentUser = User(id = "me", name = "Me")
+        private val AllSections = listOf(SearchAllEntity.USERS, SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES)
         private const val SnackbarLongDurationMs = 10_000L
     }
 }

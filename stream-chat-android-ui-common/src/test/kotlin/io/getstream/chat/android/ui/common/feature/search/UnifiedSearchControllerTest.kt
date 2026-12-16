@@ -98,7 +98,11 @@ internal class UnifiedSearchControllerTest {
     @Test
     fun `the results fill every requested section`() = runTest {
         val fixture = Fixture()
-        val sut = fixture.get(backgroundScope, isUserSearchEnabled = true, channelsMatchMemberNames = true)
+        val sut = fixture.get(
+            backgroundScope,
+            sections = listOf(SearchAllEntity.USERS, SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES),
+            channelsMatchMemberNames = true,
+        )
         val users = listOf(randomUser())
         val channels = listOf(randomChannel())
         val messages = listOf(randomMessage())
@@ -399,7 +403,7 @@ internal class UnifiedSearchControllerTest {
     }
 
     @Test
-    fun `the users section is not requested again when user search is disabled`() = runTest {
+    fun `the users section is not requested again when users are not searched`() = runTest {
         val fixture = Fixture()
         val sut = fixture.get(backgroundScope)
         search(sut, "mateo")
@@ -411,6 +415,49 @@ internal class UnifiedSearchControllerTest {
         runCurrent()
 
         assertEquals(1, fixture.requests.size)
+    }
+
+    @Test
+    fun `the sections are searched in the given order, without repeats or unsupported entities`() = runTest {
+        val fixture = Fixture()
+        val sut = fixture.get(
+            backgroundScope,
+            sections = listOf(
+                SearchAllEntity.MESSAGES,
+                SearchAllEntity("polls"),
+                SearchAllEntity.USERS,
+                SearchAllEntity.MESSAGES,
+            ),
+        )
+
+        search(sut, "mateo")
+
+        assertEquals(listOf(SearchAllEntity.MESSAGES, SearchAllEntity.USERS), sut.entities)
+        assertEquals(setOf(SearchAllEntity.MESSAGES, SearchAllEntity.USERS), fixture.requests.single().entities)
+    }
+
+    @Test
+    fun `channels and messages are searched when no given section is supported`() = runTest {
+        val fixture = Fixture()
+        val sut = fixture.get(backgroundScope, sections = listOf(SearchAllEntity("polls")))
+
+        assertEquals(listOf(SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES), sut.entities)
+    }
+
+    @Test
+    fun `loading more requests the page size, kept between 1 and 30`() = runTest {
+        listOf(10 to 10, 0 to 1, 50 to 30).forEach { (pageSize, expectedLimit) ->
+            val fixture = Fixture()
+            val sut = fixture.get(backgroundScope, pageSize = pageSize)
+            search(sut, "mateo")
+            fixture.calls[0].complete(SearchAllResult(messages = SearchAllSection(listOf(randomMessage()), "cursor")))
+            runCurrent()
+
+            sut.loadMore(SearchAllEntity.MESSAGES)
+            runCurrent()
+
+            assertEquals(expectedLimit, fixture.requests[1].limit)
+        }
     }
 
     @Test
@@ -536,11 +583,13 @@ internal class UnifiedSearchControllerTest {
 
         fun get(
             scope: CoroutineScope,
-            isUserSearchEnabled: Boolean = false,
+            sections: List<SearchAllEntity> = listOf(SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES),
+            pageSize: Int = 30,
             channelsMatchMemberNames: Boolean = false,
             messagesIncludeMembers: Boolean = false,
         ) = UnifiedSearchController(
-            isUserSearchEnabled = isUserSearchEnabled,
+            sections = sections,
+            pageSize = pageSize,
             channelsMatchMemberNames = channelsMatchMemberNames,
             messagesIncludeMembers = messagesIncludeMembers,
             chatClient = chatClient,

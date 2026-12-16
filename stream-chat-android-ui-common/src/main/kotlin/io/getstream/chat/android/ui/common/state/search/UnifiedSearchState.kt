@@ -66,4 +66,16 @@ public data class UnifiedSearchSection<T>(
      */
     val isVisible: Boolean
         get() = items.isNotEmpty() || (error != null && error.code != SearchAllSectionError.Code.UNSUPPORTED)
+
+    /**
+     * Whether requesting the section again can fix its [error]: only after a timeout
+     * ([SearchAllSectionError.Code.BACKEND_TIMEOUT]) or under load ([SearchAllSectionError.Code.BACKEND_UNAVAILABLE]).
+     */
+    val isRetryable: Boolean
+        get() = error?.code in RetryableErrorCodes
 }
+
+private val RetryableErrorCodes = setOf(
+    SearchAllSectionError.Code.BACKEND_TIMEOUT,
+    SearchAllSectionError.Code.BACKEND_UNAVAILABLE,
+)

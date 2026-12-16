@@ -29,6 +29,7 @@ import io.getstream.chat.android.compose.sample.ui.SampleChatTheme
 import io.getstream.chat.android.compose.sample.ui.channel.ChannelActivity
 import io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen
 import io.getstream.chat.android.compose.viewmodel.search.UnifiedSearchViewModelFactory
+import io.getstream.chat.android.models.SearchAllEntity
 
 /**
  * Searches people, channels and messages at once, and opens the selected result. Selecting a person without a
@@ -39,7 +40,7 @@ class UnifiedSearchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val viewModelFactory = UnifiedSearchViewModelFactory(
-            isUserSearchEnabled = true,
+            sections = listOf(SearchAllEntity.USERS, SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES),
             channelsMatchMemberNames = true,
             messagesIncludeMembers = true,
         )

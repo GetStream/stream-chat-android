@@ -53,7 +53,11 @@ import kotlin.coroutines.resume
  * A new query is searched once typing pauses (see [SearchDebounce]), and it cancels the request of the previous one.
  * Each section can be requested again on its own when it failed, and loads its next pages with its own cursor.
  *
- * @param isUserSearchEnabled Whether users are searched. When false, the users section is never requested.
+ * @param sections The sections to search, in the order they are shown: [SearchAllEntity.USERS],
+ * [SearchAllEntity.CHANNELS] and [SearchAllEntity.MESSAGES]. Users are searched only when the list has
+ * [SearchAllEntity.USERS]. Other entities and repeated sections are ignored, and the default sections, channels then
+ * messages, are searched when none is left.
+ * @param pageSize The number of results requested when loading the next page of a section, 1 to 30.
  * @param channelsMatchMemberNames Whether channels also match the query as a prefix of a member's name, so a channel
  * without a name, such as a one-to-one conversation, can be found by who is in it.
  * @param messagesIncludeMembers Whether the [io.getstream.chat.android.models.Message.channelInfo] of each message
@@ -64,7 +68,8 @@ import kotlin.coroutines.resume
  */
 @InternalStreamChatApi
 public class UnifiedSearchController(
-    isUserSearchEnabled: Boolean = false,
+    sections: List<SearchAllEntity> = DefaultSections,
+    pageSize: Int = MAX_PAGE_SIZE,
     private val channelsMatchMemberNames: Boolean = false,
     private val messagesIncludeMembers: Boolean = false,
     private val chatClient: ChatClient = ChatClient.instance(),
@@ -72,7 +77,10 @@ public class UnifiedSearchController(
 ) : AutoCloseable {
 
     private val ownScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
-    private val sections = listOfNotNull(UsersSection.takeIf { isUserSearchEnabled }, ChannelsSection, MessagesSection)
+    private val searchedSections: List<Section<*>> = sections.distinct()
+        .mapNotNull(::supportedSection)
+        .ifEmpty { DefaultSections.mapNotNull(::supportedSection) }
+    private val pageSize = pageSize.coerceIn(1, MAX_PAGE_SIZE)
     private val _state = MutableStateFlow(UnifiedSearchState())
     private var requestedQuery = ""
     private var searchJob: Job? = null
@@ -82,6 +90,11 @@ public class UnifiedSearchController(
      * The state of the search.
      */
     public val state: StateFlow<UnifiedSearchState> = _state.asStateFlow()
+
+    /**
+     * The searched sections, in the order they are shown, without the ignored ones.
+     */
+    public val entities: List<SearchAllEntity> = searchedSections.map(Section<*>::entity)
 
     /**
      * Searches for [query], once typing pauses. A query that only differs in leading or trailing whitespace from the
@@ -159,12 +172,12 @@ public class UnifiedSearchController(
             _state.value = UnifiedSearchState(query = query, isLoading = true)
             val result = chatClient.searchAll(
                 query = query,
-                entities = sections.map(Section<*>::entity).toSet(),
+                entities = entities.toSet(),
                 channelsMatchMemberNames = channelsMatchMemberNames,
                 messagesIncludeMembers = messagesIncludeMembers,
             ).awaitCancellable()
             _state.value = when (result) {
-                is Result.Success -> sections.fold(UnifiedSearchState(query = query)) { state, section ->
+                is Result.Success -> searchedSections.fold(UnifiedSearchState(query = query)) { state, section ->
                     section.withFirstPage(state, result.value)
                 }
                 is Result.Failure -> UnifiedSearchState(query = query, isFailed = true)
@@ -188,7 +201,7 @@ public class UnifiedSearchController(
         if (current.isLoadingMore || current.isReloading) return
         update(section) { it.copy(isLoadingMore = true, isLoadMoreFailed = false) }
         sectionJobs[section.entity] = ownScope.launch {
-            val page = requestPage(section, next = next, limit = PAGE_SIZE)
+            val page = requestPage(section, next = next, limit = pageSize)
             update(section) { latest ->
                 if (page == null || page.error != null) {
                     latest.copy(isLoadingMore = false, isLoadMoreFailed = true)
@@ -231,7 +244,7 @@ public class UnifiedSearchController(
         sectionJobs.clear()
     }
 
-    private fun sectionOf(entity: SearchAllEntity): Section<*>? = sections.firstOrNull { it.entity == entity }
+    private fun sectionOf(entity: SearchAllEntity): Section<*>? = searchedSections.firstOrNull { it.entity == entity }
 
     /**
      * How to read and write one section of the state, and how to read it from a [SearchAllResult].
@@ -252,7 +265,8 @@ public class UnifiedSearchController(
 
     private companion object {
         private const val SEARCH_DEBOUNCE_MS = 300L
-        private const val PAGE_SIZE = 30
+        private const val MAX_PAGE_SIZE = 30
+        private val DefaultSections = listOf(SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES)
 
         private val UsersSection = Section(
             entity = SearchAllEntity.USERS,
@@ -275,6 +289,10 @@ public class UnifiedSearchController(
             result = SearchAllResult::messages,
             id = Message::id,
         )
+        private val SupportedSections = listOf(UsersSection, ChannelsSection, MessagesSection)
+
+        private fun supportedSection(entity: SearchAllEntity): Section<*>? =
+            SupportedSections.firstOrNull { it.entity == entity }
     }
 }
 
