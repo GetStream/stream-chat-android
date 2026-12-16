@@ -230,7 +230,7 @@ public class StreamStatePluginFactory(
         return EventHandlerSequential(
             scope = scope,
             currentUserId = user.id,
-            subscribeForEvents = { listener -> client.subscribe(listener) },
+            subscribeForEvents = { listener -> client.subscribeInternal(listener) },
             logicRegistry = logicRegistry,
             stateRegistry = stateRegistry,
             clientState = clientState,

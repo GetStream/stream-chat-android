@@ -73,6 +73,16 @@ internal class FakeChatSocket private constructor(
         webSocketListener.onMessage(mock(), randomString)
     }
 
+    /**
+     * Delivers [events] back to back, with nothing between two of them but the socket's own work.
+     */
+    fun mockEventsReceived(events: List<ChatEvent>) {
+        val frames = events.mapIndexed { index, event ->
+            "$index-${randomString()}".also { whenever(eventParser.parse(eq(it))) doReturn event }
+        }
+        frames.forEach { webSocketListener.onMessage(mock(), it) }
+    }
+
     suspend fun prepareAliveConnection(user: User, connectionId: String) {
         val createdAt = Date()
         val rawCreatedAt = streamDateFormatter.format(createdAt)

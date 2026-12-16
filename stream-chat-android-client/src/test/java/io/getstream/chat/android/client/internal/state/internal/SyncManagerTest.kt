@@ -1543,25 +1543,25 @@ internal class SyncManagerTest {
     @Test
     fun `start should subscribe to chatClient events if not already subscribed`() = runTest(testDispatcher) {
         val sut = buildSyncManager()
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         sut.start()
 
-        verify(chatClient).subscribe(any())
+        verify(chatClient).subscribeInternal(any())
     }
 
     @Test
     fun `start should not subscribe again if already subscribed`() = runTest(testDispatcher) {
         val sut = buildSyncManager()
         val disposable = mock<Disposable> { on { isDisposed } doReturn true }
-        whenever(chatClient.subscribe(any())) doReturn disposable
+        whenever(chatClient.subscribeInternal(any())) doReturn disposable
         sut.start()
 
         whenever(disposable.isDisposed) doReturn false
 
         sut.start()
 
-        verify(chatClient, times(1)).subscribe(any())
+        verify(chatClient, times(1)).subscribeInternal(any())
     }
 
     @Test
@@ -1569,7 +1569,7 @@ internal class SyncManagerTest {
         val channel = randomChannel(syncStatus = SyncStatus.IN_PROGRESS)
         whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(channel.cid)
         whenever(repositoryFacade.selectChannel(channel.cid)) doReturn channel
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1581,7 +1581,7 @@ internal class SyncManagerTest {
     fun `start should hand messages stuck in progress back to the retry flow`() = runTest(testDispatcher) {
         val messageId = randomString()
         whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)) doReturn listOf(messageId)
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1592,7 +1592,7 @@ internal class SyncManagerTest {
     @Test
     fun `start should complete the deletes past the sync threshold before handing messages back`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             advanceTimeBy(10_000)
             val startedAt = currentTime
 
@@ -1611,7 +1611,7 @@ internal class SyncManagerTest {
         val reaction = randomReaction(syncStatus = SyncStatus.IN_PROGRESS)
         whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(reactionRowId)
         whenever(repositoryFacade.selectReactionById(reactionRowId)) doReturn reaction
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1624,7 +1624,7 @@ internal class SyncManagerTest {
         runTest(testDispatcher) {
             whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(randomCID())
             whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(1)
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
@@ -1645,12 +1645,12 @@ internal class SyncManagerTest {
             whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
                 listOf(reactionRowId)
             whenever(repositoryFacade.selectReactionById(reactionRowId)) doReturn reaction
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
 
-            verify(chatClient).subscribe(any())
+            verify(chatClient).subscribeInternal(any())
             verify(repositoryFacade).updateMessageSyncStatus(messageId, SyncStatus.SYNC_NEEDED)
             verify(repositoryFacade).insertReaction(reaction.copy(syncStatus = SyncStatus.SYNC_NEEDED))
         }
@@ -1663,7 +1663,7 @@ internal class SyncManagerTest {
                 delay(100)
                 listOf(messageId)
             }
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
@@ -1679,7 +1679,7 @@ internal class SyncManagerTest {
             delay(100)
             emptyList()
         }
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1692,7 +1692,7 @@ internal class SyncManagerTest {
     @Test
     fun `start should not rescue entities in progress when already started`() = runTest(testDispatcher) {
         val disposable = mock<Disposable> { on { isDisposed } doReturn false }
-        whenever(chatClient.subscribe(any())) doReturn disposable
+        whenever(chatClient.subscribeInternal(any())) doReturn disposable
 
         val sut = buildSyncManager()
         sut.start()
@@ -4230,7 +4230,7 @@ internal class SyncManagerTest {
     fun `start reads and hands back each channel stuck in progress in a write of its own`() =
         runTest(testDispatcher) {
             val channels = listOf(randomChannel(), randomChannel())
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
                 channels.map(Channel::cid)
             val writes = RecordedWrites()
@@ -4250,7 +4250,7 @@ internal class SyncManagerTest {
     @Test
     fun `start completes the old deletes and hands the messages stuck in progress back in one write`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             val writes = RecordedWrites()
             whenever(repositoryFacade.markDeletesInProgressAsCompleted(any())) doSuspendableAnswer {
                 writes.record("deletes")
@@ -4271,7 +4271,7 @@ internal class SyncManagerTest {
     @Test
     fun `start reads and hands back each reaction stuck in progress in a write of its own`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(1, 2)
             val writes = RecordedWrites()
             whenever(repositoryFacade.selectReactionById(any())) doSuspendableAnswer {

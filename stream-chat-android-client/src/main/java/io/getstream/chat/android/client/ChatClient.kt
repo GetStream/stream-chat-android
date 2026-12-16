@@ -1611,6 +1611,14 @@ internal constructor(
     }
 
     /**
+     * Subscribes one of the SDK's own consumers, which gets events without waiting for the callbacks of [subscribe].
+     * The [listener] must not block.
+     */
+    internal fun subscribeInternal(listener: ChatEventListener<ChatEvent>): Disposable {
+        return eventsObservable.subscribeInternal(listener)
+    }
+
+    /**
      * Subscribes to the specific [eventTypes] of the client.
      *
      * @see [EventType] for type constants
