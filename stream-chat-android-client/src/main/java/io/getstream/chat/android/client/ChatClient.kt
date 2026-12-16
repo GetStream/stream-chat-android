@@ -1609,9 +1609,12 @@ internal constructor(
      * Subscribes to the events of the client.
      *
      * With the state plugin installed, the [listener] is called for an event after the SDK has applied it to the
-     * state and the offline storage, or failed to. A running sync delays it. Connection events, and new messages
-     * of the channel types of [io.getstream.chat.android.client.api.MessageBufferConfig], are delivered as they
-     * arrive instead, and can come before earlier events.
+     * state and the offline storage, or failed to. A running sync delays it. [ConnectingEvent], [ConnectedEvent]
+     * and [DisconnectedEvent], and new messages of the channel types of
+     * [io.getstream.chat.android.client.api.MessageBufferConfig], are delivered as they arrive instead, and can
+     * come before earlier events.
+     * When the user disconnects, the events that were not applied yet are dropped by the SDK, and the [listener]
+     * can still be called for them.
      * The same holds for every other `subscribe` method of the client and of [ChannelClient].
      */
     public fun subscribe(
