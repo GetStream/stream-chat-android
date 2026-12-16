@@ -94,7 +94,11 @@ private fun UnifiedSearchResultsWithoutPeoplePreview() {
 /** The first results of each section, with user search disabled. */
 @Composable
 internal fun UnifiedSearchResultsWithoutPeople() {
-    PreviewSearch(query = PreviewQuery, state = PreviewResults.copy(users = null), isUserSearchEnabled = false)
+    PreviewSearch(
+        query = PreviewQuery,
+        state = PreviewResults.copy(users = null),
+        sections = PreviewSections - SearchAllEntity.USERS,
+    )
 }
 
 @Preview(showBackground = true)
@@ -254,7 +258,7 @@ private class PreviewSnackbarData(override val visuals: SnackbarVisuals) : Snack
 }
 
 @Composable
-private fun PreviewSearch(query: String, state: UnifiedSearchState, isUserSearchEnabled: Boolean = true) {
+private fun PreviewSearch(query: String, state: UnifiedSearchState, sections: List<SearchAllEntity> = PreviewSections) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -264,7 +268,8 @@ private fun PreviewSearch(query: String, state: UnifiedSearchState, isUserSearch
         UnifiedSearchContent(
             state = state,
             query = query,
-            isUserSearchEnabled = isUserSearchEnabled,
+            sections = sections,
+            previewItemCount = LoadingItemCount,
             currentUser = PreviewCurrentUser,
             actions = PreviewActions,
         )
@@ -278,7 +283,7 @@ private fun PreviewSeeAll(messages: UnifiedSearchSection<Message>) {
             .fillMaxSize()
             .background(ChatTheme.colors.backgroundCoreApp),
     ) {
-        UnifiedSearchSectionListHeader(entity = SearchAllEntity.MESSAGES, query = PreviewQuery, onBackPressed = {})
+        DefaultUnifiedSearchSeeAllHeader(entity = SearchAllEntity.MESSAGES, query = PreviewQuery, onBackPressed = {})
         UnifiedSearchSectionList(
             entity = SearchAllEntity.MESSAGES,
             state = PreviewResults.copy(messages = messages),
@@ -291,6 +296,8 @@ private fun PreviewSeeAll(messages: UnifiedSearchSection<Message>) {
 private const val PreviewQuery = "Mateo"
 
 private val PreviewCurrentUser = User(id = "me", name = "Me")
+
+private val PreviewSections = listOf(SearchAllEntity.USERS, SearchAllEntity.CHANNELS, SearchAllEntity.MESSAGES)
 
 private val PreviewActions = UnifiedSearchActions(
     onUserClick = {},

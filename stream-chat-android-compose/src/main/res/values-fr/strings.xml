@@ -507,4 +507,6 @@
   <string name="stream_compose_unified_search_direct_message">"Message direct"</string>
   <string name="stream_compose_unified_search_query_limit">"Les recherches peuvent contenir jusqu'à %1$d caractères"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"Résultats pour \"%1$s\""</string>
+  <string name="stream_compose_unified_search_see_all_description">"Tout voir, %1$s"</string>
+  <string name="stream_compose_unified_search_loading_more">"Chargement d'autres résultats"</string>
 </resources>

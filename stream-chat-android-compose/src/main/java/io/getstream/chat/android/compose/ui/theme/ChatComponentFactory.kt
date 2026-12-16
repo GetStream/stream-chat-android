@@ -1961,7 +1961,8 @@ public interface ChatComponentFactory {
     }
 
     /**
-     * The default content of a section of the unified search that failed, with a button to request it again.
+     * The default content of a section of the unified search that failed, with a button to request it again when
+     * that can help.
      *
      * @param params Parameters for this component.
      */
@@ -2018,6 +2019,72 @@ public interface ChatComponentFactory {
     public fun UnifiedSearchErrorContent(params: UnifiedSearchErrorContentParams) {
         io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchErrorContent(
             onRetryClick = params.onRetryClick,
+            modifier = params.modifier,
+        )
+    }
+
+    /**
+     * The default search bar of the unified search: a back button and the search input, which takes the focus when
+     * it shows. The screen cuts a query longer than the limit, so the input only shows the text it gets.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchInput(params: UnifiedSearchInputParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchInput(
+            query = params.query,
+            onValueChange = params.onValueChange,
+            onBackPressed = params.onBackPressed,
+        )
+    }
+
+    /**
+     * The default warning of the unified search shown below the search bar while the query is at its length limit.
+     * TalkBack reads it when it shows.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchQueryLimitNotice(params: UnifiedSearchQueryLimitNoticeParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchQueryLimitNotice(maxLength = params.maxLength)
+    }
+
+    /**
+     * The default header of the full list of a section of the unified search, opened with "See all": a back button,
+     * the title of the section and the query.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchSeeAllHeader(params: UnifiedSearchSeeAllHeaderParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchSeeAllHeader(
+            entity = params.entity,
+            query = params.query,
+            onBackPressed = params.onBackPressed,
+        )
+    }
+
+    /**
+     * The default placeholder row of a section of the unified search, shaped like its rows. Used while the results
+     * load, while a failed section is requested again, and at the end of a full list while its next page loads.
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun UnifiedSearchLoadingItem(params: UnifiedSearchLoadingItemParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchLoadingItem(entity = params.entity)
+    }
+
+    /**
+     * The default field at the top of the channel list that opens the unified search: it looks like the search input
+     * of the channel list, and a tap on it calls [ChannelListUnifiedSearchInputParams.onClick].
+     *
+     * @param params Parameters for this component.
+     */
+    @Composable
+    public fun ChannelListUnifiedSearchInput(params: ChannelListUnifiedSearchInputParams) {
+        io.getstream.chat.android.compose.ui.search.DefaultChannelListUnifiedSearchInput(
+            onClick = params.onClick,
             modifier = params.modifier,
         )
     }

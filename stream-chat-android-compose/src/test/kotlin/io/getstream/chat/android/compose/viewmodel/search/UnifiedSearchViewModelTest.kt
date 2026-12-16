@@ -49,7 +49,7 @@ internal class UnifiedSearchViewModelTest {
         whenever(chatClient.queryChannels(any())) doReturn DeferredCall(response)
         val sut = UnifiedSearchViewModel(
             controller = UnifiedSearchController(chatClient = chatClient, scope = testCoroutines.scope),
-            isUserSearchEnabled = true,
+            previewItemCount = 3,
             user = MutableStateFlow(null),
         )
         val results = mutableListOf<Result<List<Channel>>>()

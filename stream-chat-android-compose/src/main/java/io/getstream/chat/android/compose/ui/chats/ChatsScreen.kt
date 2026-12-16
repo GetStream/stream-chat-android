@@ -123,6 +123,9 @@ import kotlin.math.abs
  * the detail pane, to show the scheduled messages. It gets the channel's `cid`, and the ID of the thread whose
  * scheduled replies the banner opens, or null for the whole channel, as described for [ChannelScreen]. When this
  * callback is null, the banner can't be tapped.
+ * @param onUnifiedSearchClick Called when the user taps the search field of the list pane to open the unified
+ * search. When set, the list pane shows a field that opens it, even with [SearchMode.None], and [searchMode] is
+ * ignored. The app shows [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. Defaults to null.
  * @param listTopBarContent The content to display at the top of the list pane.
  * @param listBottomBarContent The content to display at the bottom of the list pane.
  * @param detailTopBarContent The content to display at the top of the detail pane.
@@ -149,6 +152,7 @@ public fun ChatsScreen(
     onDetailTopBarAvatarClick: ((channel: Channel) -> Unit)? = null,
     onViewChannelInfoClick: (channel: Channel) -> Unit = {},
     onScheduledMessagesBannerClick: ((cid: String, parentMessageId: String?) -> Unit)? = null,
+    onUnifiedSearchClick: (() -> Unit)? = null,
     listTopBarContent: @Composable () -> Unit = {
         DefaultListTopBarContent(
             viewModelFactory = channelListViewModelFactory,
@@ -210,6 +214,7 @@ public fun ChatsScreen(
                                 viewModelFactory = channelListViewModelFactory,
                                 isShowingHeader = false,
                                 searchMode = searchMode,
+                                onUnifiedSearchClick = onUnifiedSearchClick,
                                 onChannelClick = { channel ->
                                     navigator.navigateTo(
                                         destination = ThreePaneDestination(
@@ -458,6 +463,81 @@ public fun ChatsScreen(
             }
         }
     }
+}
+
+/**
+ * The [ChatsScreen] without the unified search entry, kept for binary compatibility.
+ */
+@Deprecated(
+    message = "Kept for binary compatibility. Use the ChatsScreen that takes onUnifiedSearchClick.",
+    level = DeprecationLevel.HIDDEN,
+)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun ChatsScreen(
+    modifier: Modifier = Modifier,
+    navigator: ThreePaneNavigator = rememberThreePaneNavigator(),
+    channelListViewModelFactory: ChannelListViewModelFactory = ChannelListViewModelFactory(),
+    mentionListViewModelFactory: MentionListViewModelFactory = MentionListViewModelFactory(),
+    threadsViewModelFactory: ThreadsViewModelFactory = ThreadsViewModelFactory(QueryThreadsRequest()),
+    channelViewModelFactoryProvider: ChannelViewModelFactoryProvider = DefaultChannelViewModelFactoryProvider(),
+    title: String = "Stream Chat",
+    searchMode: SearchMode = SearchMode.None,
+    listContentMode: ChatListContentMode = ChatListContentMode.Channels,
+    onBackPress: () -> Unit = {},
+    onListTopBarAvatarClick: (User?) -> Unit = {},
+    onListTopBarActionClick: () -> Unit = {},
+    onDetailTopBarTitleClick: ((channel: Channel) -> Unit)? = null,
+    onDetailTopBarAvatarClick: ((channel: Channel) -> Unit)? = null,
+    onViewChannelInfoClick: (channel: Channel) -> Unit = {},
+    onScheduledMessagesBannerClick: ((cid: String, parentMessageId: String?) -> Unit)? = null,
+    listTopBarContent: @Composable () -> Unit = {
+        DefaultListTopBarContent(
+            viewModelFactory = channelListViewModelFactory,
+            title = title,
+            onAvatarClick = onListTopBarAvatarClick,
+            onActionClick = onListTopBarActionClick,
+        )
+    },
+    listBottomBarContent: @Composable () -> Unit = {},
+    detailTopBarContent: @Composable (viewModelFactory: ChannelViewModelFactory, backAction: BackAction) -> Unit =
+        { viewModelFactory, backAction ->
+            DefaultDetailTopBarContent(
+                viewModelFactory = viewModelFactory,
+                backAction = backAction,
+                onTitleClick = onDetailTopBarTitleClick,
+                onAvatarClick = onDetailTopBarAvatarClick,
+            )
+        },
+    detailBottomBarContent: @Composable (viewModelFactory: ChannelViewModelFactory) -> Unit = { viewModelFactory ->
+        DefaultDetailBottomBarContent(viewModelFactory = viewModelFactory)
+    },
+    infoContent: @Composable (arguments: Any?) -> Unit = {},
+) {
+    ChatsScreen(
+        modifier = modifier,
+        navigator = navigator,
+        channelListViewModelFactory = channelListViewModelFactory,
+        mentionListViewModelFactory = mentionListViewModelFactory,
+        threadsViewModelFactory = threadsViewModelFactory,
+        channelViewModelFactoryProvider = channelViewModelFactoryProvider,
+        title = title,
+        searchMode = searchMode,
+        listContentMode = listContentMode,
+        onBackPress = onBackPress,
+        onListTopBarAvatarClick = onListTopBarAvatarClick,
+        onListTopBarActionClick = onListTopBarActionClick,
+        onDetailTopBarTitleClick = onDetailTopBarTitleClick,
+        onDetailTopBarAvatarClick = onDetailTopBarAvatarClick,
+        onViewChannelInfoClick = onViewChannelInfoClick,
+        onScheduledMessagesBannerClick = onScheduledMessagesBannerClick,
+        listTopBarContent = listTopBarContent,
+        listBottomBarContent = listBottomBarContent,
+        detailTopBarContent = detailTopBarContent,
+        detailBottomBarContent = detailBottomBarContent,
+        infoContent = infoContent,
+        onUnifiedSearchClick = null,
+    )
 }
 
 /**

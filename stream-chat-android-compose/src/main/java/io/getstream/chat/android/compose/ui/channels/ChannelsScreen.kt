@@ -51,6 +51,7 @@ import io.getstream.chat.android.compose.ui.components.SimpleDialog
 import io.getstream.chat.android.compose.ui.components.channels.buildDefaultChannelActions
 import io.getstream.chat.android.compose.ui.theme.ChannelListHeaderParams
 import io.getstream.chat.android.compose.ui.theme.ChannelListSearchInputParams
+import io.getstream.chat.android.compose.ui.theme.ChannelListUnifiedSearchInputParams
 import io.getstream.chat.android.compose.ui.theme.ChannelMenuParams
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
@@ -82,12 +83,17 @@ import kotlinx.coroutines.launch
  * @param onStartChatClick Handler for the "Start a chat" button in the empty state.
  * If null, the button is hidden. Defaults to null.
  * @param onChannelClick Handler for Channel item clicks.
+ * @param onSearchMessageItemClick Handler for message search result clicks, with [SearchMode.Messages].
  * @param onViewChannelInfoAction Handler for when the user selects the [ViewInfo] option for a [Channel].
  * @param onBackPressed Handler for back press action.
  * @param isBackPressEnabled Indicator if the default back handler is enabled. Set to `false` to fully disable the back
  * handling and catch the back-press event in a [BackHandler] higher in the compose hierarchy. Default: `true`.
  * @param modifier The modifier to be applied to the root layout of the screen. In an edge-to-edge window, pass
  * `Modifier.safeDrawingPadding()` to keep the header clear of the status bar.
+ * @param onUnifiedSearchClick Called when the user taps the search field to open the unified search. When set, the
+ * screen shows a field that opens it, even with [SearchMode.None], and [searchMode] is ignored. The app shows
+ * [io.getstream.chat.android.compose.ui.search.UnifiedSearchScreen]. The field is made by
+ * [io.getstream.chat.android.compose.ui.theme.ChatComponentFactory.ChannelListUnifiedSearchInput]. Defaults to null.
  */
 @Composable
 @Suppress("LongMethod")
@@ -106,6 +112,7 @@ public fun ChannelsScreen(
     onBackPressed: () -> Unit = {},
     isBackPressEnabled: Boolean = true,
     modifier: Modifier = Modifier,
+    onUnifiedSearchClick: (() -> Unit)? = null,
 ) {
     val listViewModel: ChannelListViewModel = viewModel(
         ChannelListViewModel::class.java,
@@ -162,7 +169,22 @@ public fun ChannelsScreen(
                     .fillMaxSize()
                     .background(color = ChatTheme.colors.backgroundCoreApp),
             ) {
-                if (searchMode != SearchMode.None) {
+                if (onUnifiedSearchClick != null) {
+                    ChatTheme.componentFactory.ChannelListUnifiedSearchInput(
+                        params = ChannelListUnifiedSearchInputParams(
+                            onClick = onUnifiedSearchClick,
+                            modifier = Modifier
+                                .testTag("Stream_SearchInput")
+                                .padding(
+                                    top = StreamTokens.spacingMd,
+                                    bottom = StreamTokens.spacingXs,
+                                    start = StreamTokens.spacingMd,
+                                    end = StreamTokens.spacingMd,
+                                )
+                                .fillMaxWidth(),
+                        ),
+                    )
+                } else if (searchMode != SearchMode.None) {
                     ChatTheme.componentFactory.ChannelListSearchInput(
                         params = ChannelListSearchInputParams(
                             modifier = Modifier
@@ -248,6 +270,49 @@ public fun ChannelsScreen(
             )
         }
     }
+}
+
+/**
+ * The [ChannelsScreen] without the unified search entry, kept for binary compatibility.
+ */
+@Deprecated(
+    message = "Kept for binary compatibility. Use the ChannelsScreen that takes onUnifiedSearchClick.",
+    level = DeprecationLevel.HIDDEN,
+)
+@Composable
+public fun ChannelsScreen(
+    viewModelFactory: ChannelListViewModelFactory = ChannelListViewModelFactory(),
+    viewModelKey: String? = null,
+    title: String = "Chats",
+    isShowingHeader: Boolean = true,
+    searchMode: SearchMode = SearchMode.None,
+    onHeaderActionClick: () -> Unit = {},
+    onHeaderAvatarClick: () -> Unit = {},
+    onStartChatClick: (() -> Unit)? = null,
+    onChannelClick: (Channel) -> Unit = {},
+    onSearchMessageItemClick: (Message) -> Unit = {},
+    onViewChannelInfoAction: (Channel) -> Unit = {},
+    onBackPressed: () -> Unit = {},
+    isBackPressEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    ChannelsScreen(
+        viewModelFactory = viewModelFactory,
+        viewModelKey = viewModelKey,
+        title = title,
+        isShowingHeader = isShowingHeader,
+        searchMode = searchMode,
+        onHeaderActionClick = onHeaderActionClick,
+        onHeaderAvatarClick = onHeaderAvatarClick,
+        onStartChatClick = onStartChatClick,
+        onChannelClick = onChannelClick,
+        onSearchMessageItemClick = onSearchMessageItemClick,
+        onViewChannelInfoAction = onViewChannelInfoAction,
+        onBackPressed = onBackPressed,
+        isBackPressEnabled = isBackPressEnabled,
+        modifier = modifier,
+        onUnifiedSearchClick = null,
+    )
 }
 
 /**

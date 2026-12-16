@@ -1571,11 +1571,12 @@ public data class UnifiedSearchSectionHeaderParams(
  * Parameters for [ChatComponentFactory.UnifiedSearchSectionErrorContent].
  *
  * @param entity The section that failed, for example [SearchAllEntity.MESSAGES].
- * @param onRetryClick Action invoked when the user wants to request the section again.
+ * @param onRetryClick Action invoked when the user wants to request the section again, or null when requesting it
+ * again can't help, for example after an unexpected server error.
  */
 public data class UnifiedSearchSectionErrorContentParams(
     val entity: SearchAllEntity,
-    val onRetryClick: () -> Unit,
+    val onRetryClick: (() -> Unit)?,
 )
 
 /**
@@ -1617,6 +1618,63 @@ public data class UnifiedSearchNoResultsContentParams(
  */
 public data class UnifiedSearchErrorContentParams(
     val onRetryClick: () -> Unit,
+    val modifier: Modifier = Modifier,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchInput].
+ *
+ * @param query The query in the input.
+ * @param onValueChange Action invoked with the new text when the user changes it. A text longer than the length limit
+ * is cut before it reaches [query].
+ * @param onBackPressed Action invoked when the user presses the back button.
+ */
+public data class UnifiedSearchInputParams(
+    val query: String,
+    val onValueChange: (String) -> Unit,
+    val onBackPressed: () -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchQueryLimitNotice].
+ *
+ * @param maxLength The length limit of a query, in characters.
+ */
+public data class UnifiedSearchQueryLimitNoticeParams(
+    val maxLength: Int,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchSeeAllHeader].
+ *
+ * @param entity The section of the list, for example [SearchAllEntity.MESSAGES].
+ * @param query The query of the results, or empty for a moment after the process is restored, until the search runs
+ * again.
+ * @param onBackPressed Action invoked when the user presses the back button.
+ */
+public data class UnifiedSearchSeeAllHeaderParams(
+    val entity: SearchAllEntity,
+    val query: String,
+    val onBackPressed: () -> Unit,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.UnifiedSearchLoadingItem].
+ *
+ * @param entity The section that is loading, for example [SearchAllEntity.USERS].
+ */
+public data class UnifiedSearchLoadingItemParams(
+    val entity: SearchAllEntity,
+)
+
+/**
+ * Parameters for [ChatComponentFactory.ChannelListUnifiedSearchInput].
+ *
+ * @param onClick Action invoked when the field is clicked, to open the unified search.
+ * @param modifier Modifier for styling.
+ */
+public data class ChannelListUnifiedSearchInputParams(
+    val onClick: () -> Unit,
     val modifier: Modifier = Modifier,
 )
 

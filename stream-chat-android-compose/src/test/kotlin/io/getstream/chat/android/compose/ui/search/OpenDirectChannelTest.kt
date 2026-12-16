@@ -53,6 +53,25 @@ internal class OpenDirectChannelTest {
     }
 
     @Test
+    fun `a found conversation is opened when no chat can be started`() {
+        val channel = randomChannel()
+
+        open(Result.Success(listOf(channel)), canStartChat = false)
+
+        assertEquals(listOf(channel), openedChannels)
+        assertEquals(0, failures)
+    }
+
+    @Test
+    fun `no conversation does nothing when no chat can be started`() {
+        open(Result.Success(emptyList()), canStartChat = false)
+
+        assertEquals(emptyList<Channel>(), openedChannels)
+        assertEquals(emptyList<User>(), startedChats)
+        assertEquals(0, failures)
+    }
+
+    @Test
     fun `a failed lookup neither opens nor starts a conversation`() {
         open(Result.Failure(randomGenericError()))
 
@@ -61,12 +80,12 @@ internal class OpenDirectChannelTest {
         assertEquals(1, failures)
     }
 
-    private fun open(result: Result<List<Channel>>) {
+    private fun open(result: Result<List<Channel>>, canStartChat: Boolean = true) {
         openDirectChannel(
             result = result,
             user = user,
             onChannelClick = openedChannels::add,
-            onStartChatClick = startedChats::add,
+            onStartChatClick = if (canStartChat) { user -> startedChats += user } else null,
             onLookupFailed = { failures++ },
         )
     }

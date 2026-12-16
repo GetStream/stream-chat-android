@@ -32,14 +32,19 @@ import kotlinx.coroutines.launch
  * ViewModel of a unified search of users, channels and messages.
  *
  * @param controller The [UnifiedSearchController] handling the search and its state.
- * @param isUserSearchEnabled Whether users are searched.
+ * @param previewItemCount The number of results each section shows before "See all", at least 1.
  * @param user The currently logged in user.
  */
 public class UnifiedSearchViewModel internal constructor(
     private val controller: UnifiedSearchController,
-    internal val isUserSearchEnabled: Boolean,
+    internal val previewItemCount: Int,
     public val user: StateFlow<User?>,
 ) : ViewModel(controller) {
+
+    /**
+     * The searched sections, in the order they are shown.
+     */
+    internal val sections: List<SearchAllEntity> = controller.entities
 
     /**
      * The state of the search.

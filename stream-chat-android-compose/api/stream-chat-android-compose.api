@@ -879,7 +879,8 @@ public final class io/getstream/chat/android/compose/ui/channel/info/GroupChanne
 }
 
 public final class io/getstream/chat/android/compose/ui/channels/ChannelsScreenKt {
-	public static final fun ChannelsScreen (Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Ljava/lang/String;Ljava/lang/String;ZLio/getstream/chat/android/compose/ui/channels/SearchMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final synthetic fun ChannelsScreen (Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Ljava/lang/String;Ljava/lang/String;ZLio/getstream/chat/android/compose/ui/channels/SearchMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun ChannelsScreen (Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Ljava/lang/String;Ljava/lang/String;ZLio/getstream/chat/android/compose/ui/channels/SearchMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class io/getstream/chat/android/compose/ui/channels/SearchMode : java/lang/Enum {
@@ -1073,13 +1074,17 @@ public final class io/getstream/chat/android/compose/ui/chats/ChatMessageSelecti
 }
 
 public final class io/getstream/chat/android/compose/ui/chats/ChatsScreenKt {
-	public static final fun ChatsScreen (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/compose/ui/util/adaptivelayout/ThreePaneNavigator;Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/mentions/MentionListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/threads/ThreadsViewModelFactory;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Lio/getstream/chat/android/compose/ui/channels/SearchMode;Lio/getstream/chat/android/compose/ui/chats/ChatListContentMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun ChatsScreen (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/compose/ui/util/adaptivelayout/ThreePaneNavigator;Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/mentions/MentionListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/threads/ThreadsViewModelFactory;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Lio/getstream/chat/android/compose/ui/channels/SearchMode;Lio/getstream/chat/android/compose/ui/chats/ChatListContentMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
+	public static final synthetic fun ChatsScreen (Landroidx/compose/ui/Modifier;Lio/getstream/chat/android/compose/ui/util/adaptivelayout/ThreePaneNavigator;Lio/getstream/chat/android/compose/viewmodel/channels/ChannelListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/mentions/MentionListViewModelFactory;Lio/getstream/chat/android/compose/viewmodel/threads/ThreadsViewModelFactory;Lkotlin/jvm/functions/Function2;Ljava/lang/String;Lio/getstream/chat/android/compose/ui/channels/SearchMode;Lio/getstream/chat/android/compose/ui/chats/ChatListContentMode;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class io/getstream/chat/android/compose/ui/chats/ComposableSingletons$ChatsScreenKt {
 	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/chats/ComposableSingletons$ChatsScreenKt;
 	public fun <init> ()V
 	public final fun getLambda$-1657225386$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-251151902$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-573539378$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1587992040$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1900197954$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$2089028316$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
 }
@@ -2430,6 +2435,12 @@ public final class io/getstream/chat/android/compose/ui/scheduled/ScheduledMessa
 	public static final fun ScheduledMessagesScreen (Lio/getstream/chat/android/compose/viewmodel/scheduled/ScheduledMessageListViewModelFactory;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchBarsKt {
+	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchBarsKt;
+	public fun <init> ()V
+	public final fun getLambda$-937243201$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
 public final class io/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchPreviewsKt {
 	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchPreviewsKt;
 	public fun <init> ()V
@@ -2445,12 +2456,6 @@ public final class io/getstream/chat/android/compose/ui/search/ComposableSinglet
 	public final fun getLambda$822566310$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$867683388$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$91511904$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class io/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchScreenKt {
-	public static final field INSTANCE Lio/getstream/chat/android/compose/ui/search/ComposableSingletons$UnifiedSearchScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$1240159605$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class io/getstream/chat/android/compose/ui/search/UnifiedSearchScreenKt {
@@ -3367,6 +3372,21 @@ public final class io/getstream/chat/android/compose/ui/theme/ChannelListSearchI
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Landroidx/compose/ui/Modifier;
+	public final fun copy (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;)Lio/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModifier ()Landroidx/compose/ui/Modifier;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsEmptyContentParams {
 	public static final field $stable I
 	public fun <init> ()V
@@ -3690,6 +3710,7 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun ChannelListLoadingIndicator (Lio/getstream/chat/android/compose/ui/theme/ChannelListLoadingIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelListLoadingMoreItemContent (Landroidx/compose/foundation/lazy/LazyItemScope;Lio/getstream/chat/android/compose/ui/theme/ChannelListLoadingMoreItemContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelListSearchInput (Lio/getstream/chat/android/compose/ui/theme/ChannelListSearchInputParams;Landroidx/compose/runtime/Composer;I)V
+	public fun ChannelListUnifiedSearchInput (Lio/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelMediaAttachmentsEmptyContent (Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsEmptyContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelMediaAttachmentsErrorContent (Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsErrorContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun ChannelMediaAttachmentsFloatingHeader (Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsFloatingHeaderParams;Landroidx/compose/runtime/Composer;I)V
@@ -3849,11 +3870,15 @@ public abstract interface class io/getstream/chat/android/compose/ui/theme/ChatC
 	public fun UnifiedSearchChannelItem (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchEmptyContent (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchEmptyContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchErrorContent (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchErrorContentParams;Landroidx/compose/runtime/Composer;I)V
+	public fun UnifiedSearchInput (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchLoadingContent (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingContentParams;Landroidx/compose/runtime/Composer;I)V
+	public fun UnifiedSearchLoadingItem (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchMessageItem (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchMessageItemParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchNoResultsContent (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchNoResultsContentParams;Landroidx/compose/runtime/Composer;I)V
+	public fun UnifiedSearchQueryLimitNotice (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchSectionErrorContent (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSectionErrorContentParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchSectionHeader (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSectionHeaderParams;Landroidx/compose/runtime/Composer;I)V
+	public fun UnifiedSearchSeeAllHeader (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UnifiedSearchUserItem (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;Landroidx/compose/runtime/Composer;I)V
 	public fun UserAvatar (Lio/getstream/chat/android/compose/ui/theme/UserAvatarParams;Landroidx/compose/runtime/Composer;I)V
 	public fun VoiceTranscriptContent (Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Landroidx/compose/runtime/Composer;I)V
@@ -3914,6 +3939,7 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun ChannelListLoadingIndicator (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelListLoadingIndicatorParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelListLoadingMoreItemContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/lazy/LazyItemScope;Lio/getstream/chat/android/compose/ui/theme/ChannelListLoadingMoreItemContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelListSearchInput (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelListSearchInputParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun ChannelListUnifiedSearchInput (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/ChannelListUnifiedSearchInputParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelMediaAttachmentsEmptyContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsEmptyContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelMediaAttachmentsErrorContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsErrorContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun ChannelMediaAttachmentsFloatingHeader (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Landroidx/compose/foundation/layout/BoxScope;Lio/getstream/chat/android/compose/ui/theme/ChannelMediaAttachmentsFloatingHeaderParams;Landroidx/compose/runtime/Composer;I)V
@@ -4073,11 +4099,15 @@ public final class io/getstream/chat/android/compose/ui/theme/ChatComponentFacto
 	public static fun UnifiedSearchChannelItem (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchEmptyContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchEmptyContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchErrorContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchErrorContentParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun UnifiedSearchInput (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchLoadingContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingContentParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun UnifiedSearchLoadingItem (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchMessageItem (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchMessageItemParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchNoResultsContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchNoResultsContentParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun UnifiedSearchQueryLimitNotice (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchSectionErrorContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSectionErrorContentParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchSectionHeader (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSectionHeaderParams;Landroidx/compose/runtime/Composer;I)V
+	public static fun UnifiedSearchSeeAllHeader (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UnifiedSearchUserItem (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun UserAvatar (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/UserAvatarParams;Landroidx/compose/runtime/Composer;I)V
 	public static fun VoiceTranscriptContent (Lio/getstream/chat/android/compose/ui/theme/ChatComponentFactory;Lio/getstream/chat/android/compose/ui/theme/VoiceTranscriptContentParams;Landroidx/compose/runtime/Composer;I)V
@@ -7044,6 +7074,22 @@ public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchError
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchInputParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnBackPressed ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnValueChange ()Lkotlin/jvm/functions/Function1;
+	public final fun getQuery ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingContentParams {
 	public static final field $stable I
 	public fun <init> (Ljava/util/List;Landroidx/compose/ui/Modifier;)V
@@ -7055,6 +7101,18 @@ public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadi
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEntities ()Ljava/util/List;
 	public final fun getModifier ()Landroidx/compose/ui/Modifier;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/models/SearchAllEntity;)V
+	public final fun component1 ()Lio/getstream/chat/android/models/SearchAllEntity;
+	public final fun copy (Lio/getstream/chat/android/models/SearchAllEntity;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams;Lio/getstream/chat/android/models/SearchAllEntity;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchLoadingItemParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntity ()Lio/getstream/chat/android/models/SearchAllEntity;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -7092,6 +7150,18 @@ public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchNoRes
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams {
+	public static final field $stable I
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams;IILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchQueryLimitNoticeParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxLength ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchSectionErrorContentParams {
 	public static final field $stable I
 	public fun <init> (Lio/getstream/chat/android/models/SearchAllEntity;Lkotlin/jvm/functions/Function0;)V
@@ -7116,6 +7186,22 @@ public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchSecti
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEntity ()Lio/getstream/chat/android/models/SearchAllEntity;
 	public final fun getOnSeeAllClick ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams {
+	public static final field $stable I
+	public fun <init> (Lio/getstream/chat/android/models/SearchAllEntity;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Lio/getstream/chat/android/models/SearchAllEntity;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Lio/getstream/chat/android/models/SearchAllEntity;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams;Lio/getstream/chat/android/models/SearchAllEntity;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAllHeaderParams;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntity ()Lio/getstream/chat/android/models/SearchAllEntity;
+	public final fun getOnBackPressed ()Lkotlin/jvm/functions/Function0;
+	public final fun getQuery ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -8019,8 +8105,8 @@ public final class io/getstream/chat/android/compose/viewmodel/search/UnifiedSea
 public final class io/getstream/chat/android/compose/viewmodel/search/UnifiedSearchViewModelFactory : androidx/lifecycle/ViewModelProvider$Factory {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZZZLio/getstream/chat/android/client/ChatClient;)V
-	public synthetic fun <init> (ZZZLio/getstream/chat/android/client/ChatClient;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;IIZZLio/getstream/chat/android/client/ChatClient;)V
+	public synthetic fun <init> (Ljava/util/List;IIZZLio/getstream/chat/android/client/ChatClient;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun create (Ljava/lang/Class;)Landroidx/lifecycle/ViewModel;
 	public fun create (Ljava/lang/Class;Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/lifecycle/ViewModel;
 	public fun create (Lkotlin/reflect/KClass;Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/lifecycle/ViewModel;

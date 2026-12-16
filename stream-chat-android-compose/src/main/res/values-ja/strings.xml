@@ -488,4 +488,6 @@
   <string name="stream_compose_unified_search_direct_message">"ダイレクトメッセージ"</string>
   <string name="stream_compose_unified_search_query_limit">"検索は%1$d文字までです"</string>
   <string name="stream_compose_unified_search_see_all_subtitle">"\"%1$s\"の検索結果"</string>
+  <string name="stream_compose_unified_search_see_all_description">"すべて表示、%1$s"</string>
+  <string name="stream_compose_unified_search_loading_more">"さらに結果を読み込んでいます"</string>
 </resources>

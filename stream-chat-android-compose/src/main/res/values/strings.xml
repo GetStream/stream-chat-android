@@ -576,4 +576,6 @@
     <string name="stream_compose_unified_search_direct_message">Direct message</string>
     <string name="stream_compose_unified_search_query_limit">Searches can be up to %1$d characters</string>
     <string name="stream_compose_unified_search_see_all_subtitle">Results for \"%1$s\"</string>
+    <string name="stream_compose_unified_search_see_all_description">See all, %1$s</string>
+    <string name="stream_compose_unified_search_loading_more">Loading more results</string>
 </resources>

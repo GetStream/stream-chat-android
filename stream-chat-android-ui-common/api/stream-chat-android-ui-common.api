@@ -3588,6 +3588,7 @@ public final class io/getstream/chat/android/ui/common/state/search/UnifiedSearc
 	public final fun isLoadMoreFailed ()Z
 	public final fun isLoadingMore ()Z
 	public final fun isReloading ()Z
+	public final fun isRetryable ()Z
 	public final fun isVisible ()Z
 	public fun toString ()Ljava/lang/String;
 }

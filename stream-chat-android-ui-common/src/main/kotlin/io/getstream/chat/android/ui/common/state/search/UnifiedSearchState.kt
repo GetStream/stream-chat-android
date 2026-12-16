@@ -61,9 +61,22 @@ public data class UnifiedSearchSection<T>(
 ) {
 
     /**
-     * Whether the section has something to show: results, or an error that trying again can fix. A section the
-     * app's configuration can't serve ([SearchAllSectionError.Code.UNSUPPORTED]) is not shown.
+     * Whether the section has something to show: results, or an error. A section the app's configuration can't serve
+     * ([SearchAllSectionError.Code.UNSUPPORTED]) is not shown. See [isRetryable] for the errors that requesting the
+     * section again can fix.
      */
     val isVisible: Boolean
         get() = items.isNotEmpty() || (error != null && error.code != SearchAllSectionError.Code.UNSUPPORTED)
+
+    /**
+     * Whether requesting the section again can fix its [error]: only after a timeout
+     * ([SearchAllSectionError.Code.BACKEND_TIMEOUT]) or under load ([SearchAllSectionError.Code.BACKEND_UNAVAILABLE]).
+     */
+    val isRetryable: Boolean
+        get() = error?.code in RetryableErrorCodes
 }
+
+private val RetryableErrorCodes = setOf(
+    SearchAllSectionError.Code.BACKEND_TIMEOUT,
+    SearchAllSectionError.Code.BACKEND_UNAVAILABLE,
+)
