@@ -66,9 +66,9 @@ internal class MessageRepositoryTests {
             randomUser(id = "currentUserId"),
             emptySet(),
         )
-        val createdAt = Date()
+        val sortAt = Date(1_000)
         val cid = randomString()
-        val messageEntity = randomMessageEntity(createdAt = createdAt)
+        val messageEntity = randomMessageEntity(createdAt = Date(2_000), createdLocallyAt = sortAt)
 
         val requestGreaterOrEqual = AnyChannelPaginationRequest(30).apply {
             messageFilterDirection = Pagination.GREATER_THAN_OR_EQUAL
@@ -102,11 +102,33 @@ internal class MessageRepositoryTests {
         sut.selectMessagesForChannel(cid, requestLessOrEqualThan)
 
         inOrder(messageDao).run {
-            verify(messageDao).messagesForChannelEqualOrNewerThan(cid, requestGreaterOrEqual.messageLimit, createdAt)
-            verify(messageDao).messagesForChannelNewerThan(cid, requestGreaterOrEqual.messageLimit, createdAt)
-            verify(messageDao).messagesForChannelOlderThan(cid, requestLessOrEqualThan.messageLimit, createdAt)
-            verify(messageDao).messagesForChannelEqualOrOlderThan(cid, requestLessThan.messageLimit, createdAt)
+            verify(messageDao).messagesForChannelEqualOrNewerThan(cid, requestGreaterOrEqual.messageLimit, sortAt)
+            verify(messageDao).messagesForChannelNewerThan(cid, requestGreaterOrEqual.messageLimit, sortAt)
+            verify(messageDao).messagesForChannelOlderThan(cid, requestLessOrEqualThan.messageLimit, sortAt)
+            verify(messageDao).messagesForChannelEqualOrOlderThan(cid, requestLessThan.messageLimit, sortAt)
         }
+    }
+
+    @Test
+    fun `when the message to page from is not created by the server yet, pages from its local date`() = runTest {
+        val sut = DatabaseMessageRepository(
+            testChatStore(),
+            messageDao,
+            replyMessageDao,
+            pollDao,
+            ::randomUser,
+            randomUser(id = "currentUserId"),
+            emptySet(),
+        )
+        val cid = randomString()
+        val pending = randomMessageEntity(createdAt = null, createdLocallyAt = Date(1_000))
+        val request = AnyChannelPaginationRequest(30).apply { messageFilterDirection = Pagination.LESS_THAN }
+        whenever(messageDao.select(request.messageFilterValue)) doReturn pending
+        whenever(messageDao.messagesForChannelOlderThan(any(), any(), any())) doReturn emptyList()
+
+        sut.selectMessagesForChannel(cid, request)
+
+        verify(messageDao).messagesForChannelOlderThan(cid, request.messageLimit, Date(1_000))
     }
 
     @Test

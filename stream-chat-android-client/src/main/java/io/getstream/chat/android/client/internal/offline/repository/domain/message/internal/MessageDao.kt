@@ -198,78 +198,63 @@ internal interface MessageDao {
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt > :dateFilter OR createdLocallyAt > :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END ASC LIMIT :limit",
+            "AND sortAt > :sortAt " +
+            "ORDER BY sortAt ASC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelNewerThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt >= :dateFilter OR createdLocallyAt >= :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END ASC LIMIT :limit",
+            "AND sortAt >= :sortAt " +
+            "ORDER BY sortAt ASC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelEqualOrNewerThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt < :dateFilter OR createdLocallyAt < :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "AND sortAt < :sortAt " +
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelOlderThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt <= :dateFilter OR createdLocallyAt <= :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "AND sortAt <= :sortAt " +
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelEqualOrOlderThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannel(cid: String, limit: Int = 100): List<MessageEntity>
@@ -278,10 +263,7 @@ internal interface MessageDao {
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE (parentId = :messageId OR id = :messageId) " +
             "AND $NOT_TRUNCATED " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForThread(messageId: String, limit: Int = 100): List<MessageEntity>
