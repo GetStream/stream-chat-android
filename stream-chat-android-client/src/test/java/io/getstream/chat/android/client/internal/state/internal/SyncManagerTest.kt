@@ -1412,20 +1412,22 @@ internal class SyncManagerTest {
     }
 
     @Test
-    fun `a pending reaction is retried from its stored row`() = runTest(testDispatcher) {
-        val listed = randomReaction(deletedAt = null, score = 1, syncStatus = SyncStatus.SYNC_NEEDED)
-        val stored = listed.copy(score = 2)
+    fun `a pending reaction deleted since it was listed is retried as a deletion`() = runTest(testDispatcher) {
+        val listed = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
+            .copy(createdLocallyAt = localDate())
+        val stored = listed.copy(deletedAt = localDate())
         whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(listed)
         whenever(
             repositoryFacade.selectUserReactionToMessage(listed.type, listed.messageId, listed.userId),
         ) doReturn stored
+        whenever(chatClient.deleteReaction(any(), any(), anyOrNull())) doReturn
+            TestCall(Result.Success(randomMessage()))
         val syncManager = buildSyncManager()
 
-        delay(7_000)
         syncManager.onEvent(randomConnectedEvent())
 
-        verify(repositoryFacade).deleteReaction(stored)
-        verify(repositoryFacade, never()).deleteReaction(listed)
+        verify(chatClient).deleteReaction(stored.messageId, stored.type, null)
+        verify(chatClient, never()).sendReaction(any(), any(), anyOrNull(), any())
     }
 
     @Test
