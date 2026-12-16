@@ -23,7 +23,6 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.push.
 import io.getstream.chat.android.client.persistance.repository.UserRepository
 import io.getstream.chat.android.models.Device
 import io.getstream.chat.android.models.Mute
-import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineScope
@@ -195,7 +194,7 @@ internal class DatabaseUserRepository(
             extraData = extraData,
             online = online,
             language = language,
-            devices = devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+            devices = devices.map(Device::toEntity),
             deactivatedAt = deactivatedAt,
         )
 
@@ -219,7 +218,7 @@ internal class DatabaseUserRepository(
             extraData = extraData.toMutableMap(),
             online = online,
             language = language,
-            devices = devices.map { Device(it.token, PushProvider.fromKey(it.pushProvider), it.providerName) },
+            devices = devices.map(UserDeviceEntity::toModel),
             deactivatedAt = deactivatedAt,
         )
     }

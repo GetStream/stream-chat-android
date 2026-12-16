@@ -34,7 +34,6 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.ReadReceiptsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.TypingIndicatorsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDao
-import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDeviceEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserMuteEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.toEntity
@@ -107,7 +106,7 @@ internal class UserRepositoryTests {
                 invisible = user.invisible,
                 online = user.online,
                 language = user.language,
-                devices = user.devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+                devices = user.devices.map { it.toEntity() },
                 deactivatedAt = user.deactivatedAt,
                 privacySettings = PrivacySettingsEntity(
                     typingIndicators = TypingIndicatorsEntity(
@@ -183,7 +182,7 @@ internal class UserRepositoryTests {
             invisible = user.invisible,
             online = user.online,
             language = user.language,
-            devices = user.devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+            devices = user.devices.map { it.toEntity() },
             deactivatedAt = user.deactivatedAt,
             privacySettings = PrivacySettingsEntity(
                 typingIndicators = TypingIndicatorsEntity(
