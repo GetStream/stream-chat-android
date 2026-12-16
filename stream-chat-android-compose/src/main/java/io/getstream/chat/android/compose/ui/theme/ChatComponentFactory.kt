@@ -1932,9 +1932,7 @@ public interface ChatComponentFactory {
 
     /**
      * The default row of a message in the unified search: the avatar of the sender, the sender and, for a message of
-     * a group channel, the channel name, the date, and the text with the words that match the query in bold. At large
-     * font sizes, the channel name moves to its own line and the text wraps to two lines. At the largest ones, the
-     * sender also wraps and the date moves to the last line.
+     * a group channel, the channel name, the date, and the text with the words that match the query in bold.
      *
      * @param params Parameters for this component.
      */
@@ -1950,7 +1948,7 @@ public interface ChatComponentFactory {
 
     /**
      * The default header of a section of the unified search: its title and, when the section has more results than
-     * it shows, a "See all" button, which moves below the title at the largest font sizes.
+     * it shows, a "See all" button.
      *
      * @param params Parameters for this component.
      */

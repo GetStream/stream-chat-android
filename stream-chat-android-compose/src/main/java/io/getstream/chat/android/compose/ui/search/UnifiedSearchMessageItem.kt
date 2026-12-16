@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -103,9 +102,7 @@ internal fun DefaultUnifiedSearchMessageItem(
 }
 
 /**
- * The text of a message row: the [name] and the [date], the [channelName] when there is one, and the [text]. At large
- * text sizes, the channel moves to its own line and the text wraps. At the largest ones, the name also wraps and the
- * date moves to the last line.
+ * The text of a message row: the [name] followed by the [channelName] when there is one, the [date], and the [text].
  */
 @Composable
 private fun MessageItemText(
@@ -115,60 +112,32 @@ private fun MessageItemText(
     date: Date?,
     modifier: Modifier = Modifier,
 ) {
-    val textSize = rememberTextSize()
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
     ) {
-        if (textSize == TextSize.Largest) {
-            // The date moves to the last line, so the name has the whole width.
-            MessageItemName(text = AnnotatedString(name), maxLines = 2)
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs),
-            ) {
-                MessageItemName(
-                    modifier = Modifier.weight(1f),
-                    // At large text sizes, the channel moves to its own line, so less is cut.
-                    text = if (textSize == TextSize.Default) messageTitle(name, channelName) else AnnotatedString(name),
-                    maxLines = 1,
-                )
-                Timestamp(date = date)
-            }
-        }
-        if (textSize != TextSize.Default && channelName != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs),
+        ) {
             Text(
-                text = channelName,
-                style = ChatTheme.typography.bodyDefault,
-                color = ChatTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f),
+                text = messageTitle(name, channelName),
+                style = ChatTheme.typography.headingSmall,
+                color = ChatTheme.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Timestamp(date = date)
         }
         Text(
             text = text,
             style = ChatTheme.typography.captionDefault,
             color = ChatTheme.colors.textSecondary,
-            maxLines = if (textSize == TextSize.Default) 1 else 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (textSize == TextSize.Largest) {
-            Timestamp(date = date)
-        }
     }
-}
-
-@Composable
-private fun MessageItemName(text: AnnotatedString, maxLines: Int, modifier: Modifier = Modifier) {
-    Text(
-        modifier = modifier,
-        text = text,
-        style = ChatTheme.typography.headingSmall,
-        color = ChatTheme.colors.textPrimary,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 /**
@@ -230,29 +199,5 @@ private fun ChannelInfo.toChannel(): Channel {
     )
 }
 
-/**
- * How large the text of the device is, from its font scale, for the layouts that change at large sizes.
- */
-internal enum class TextSize { Default, Large, Largest }
-
-@Composable
-internal fun rememberTextSize(): TextSize {
-    val fontScale = LocalDensity.current.fontScale
-    return when {
-        fontScale >= LargestFontScale -> TextSize.Largest
-        fontScale >= LargeFontScale -> TextSize.Large
-        else -> TextSize.Default
-    }
-}
-
 private const val DirectChannelMemberCount = 2
 private const val CidSeparator = ':'
-
-/** The font scale from which the message row moves the channel to its own line and wraps the text. */
-private const val LargeFontScale = 1.3f
-
-/**
- * The font scale from which the name of a message row wraps and its date moves to the last line, and "See all" of a
- * section header moves below the title.
- */
-private const val LargestFontScale = 1.8f

@@ -173,31 +173,24 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
 @Composable
 internal fun DefaultUnifiedSearchSectionHeader(entity: SearchAllEntity, onSeeAllClick: (() -> Unit)?) {
     val title = sectionTitle(entity)
-    val modifier = Modifier
-        .testTag("Stream_UnifiedSearchSectionHeader")
-        .fillMaxWidth()
-        .background(ChatTheme.colors.backgroundCoreSurfaceSubtle)
-        .heightIn(min = SectionHeaderMinHeight)
-        .padding(horizontal = StreamTokens.spacingMd)
-    val titleText: @Composable (Modifier) -> Unit = { titleModifier ->
+    Row(
+        modifier = Modifier
+            .testTag("Stream_UnifiedSearchSectionHeader")
+            .fillMaxWidth()
+            .background(ChatTheme.colors.backgroundCoreSurfaceSubtle)
+            .heightIn(min = SectionHeaderMinHeight)
+            .padding(horizontal = StreamTokens.spacingMd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            modifier = titleModifier.semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
             text = title,
             style = ChatTheme.typography.captionEmphasis,
             color = ChatTheme.colors.textSecondary,
         )
-    }
-    if (onSeeAllClick != null && rememberTextSize() == TextSize.Largest) {
-        // At the largest text sizes, the title and "See all" may not fit on one line, so "See all" moves below.
-        Column(modifier = modifier.padding(top = StreamTokens.spacingXs)) {
-            titleText(Modifier)
-            SeeAllButton(title = title, onClick = onSeeAllClick)
-        }
-    } else {
-        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-            titleText(Modifier.weight(1f))
-            if (onSeeAllClick != null) SeeAllButton(title = title, onClick = onSeeAllClick)
-        }
+        if (onSeeAllClick != null) SeeAllButton(title = title, onClick = onSeeAllClick)
     }
 }
 

@@ -24,32 +24,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The unified search at a large font scale: the channel of a message row moves to its own line and its text wraps.
+ * The unified search at a large font scale, to check that its rows grow and nothing overlaps.
  */
 internal class UnifiedSearchLargeFontSnapshotTest : PaparazziComposeTest {
-
-    @get:Rule
-    override val paparazzi = Paparazzi(deviceConfig = PIXEL_4A_HDPI.copy(fontScale = 1.3f))
-
-    @get:Rule
-    val timeZoneRule = DefaultTimeZoneRule()
-
-    @Test
-    fun results() {
-        snapshot { UnifiedSearchResults() }
-    }
-
-    @Test
-    fun `see all messages`() {
-        snapshot { UnifiedSearchSeeAllMessages() }
-    }
-}
-
-/**
- * The unified search at the largest font scales: the name of a message row also wraps, its date moves to the last
- * line, and "See all" moves below the title of its section.
- */
-internal class UnifiedSearchLargestFontSnapshotTest : PaparazziComposeTest {
 
     @get:Rule
     override val paparazzi = Paparazzi(deviceConfig = PIXEL_4A_HDPI.copy(fontScale = 1.8f))
