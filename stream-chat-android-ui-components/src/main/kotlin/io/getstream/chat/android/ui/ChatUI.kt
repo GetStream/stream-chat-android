@@ -25,6 +25,7 @@ import io.getstream.chat.android.ui.common.images.resizing.StreamCdnImageResizer
 import io.getstream.chat.android.ui.common.images.resizing.StreamCdnImageResizing
 import io.getstream.chat.android.ui.common.images.resizing.StreamCdnMaxPixelsImageResizer
 import io.getstream.chat.android.ui.common.utils.ChannelNameFormatter
+import io.getstream.chat.android.ui.common.utils.extensions.DEFAULT_TRANSCRIPT_CHARACTER_LIMIT
 import io.getstream.chat.android.ui.feature.messages.composer.attachment.picker.poll.PollsConfig
 import io.getstream.chat.android.ui.feature.messages.composer.attachment.preview.AttachmentPreviewFactoryManager
 import io.getstream.chat.android.ui.feature.messages.list.adapter.viewholder.attachment.AttachmentFactoryManager
@@ -175,6 +176,13 @@ public object ChatUI {
      */
     @JvmStatic
     public var videoThumbnailsEnabled: Boolean = true
+
+    /**
+     * The number of characters of a voice recording transcript shown in a message, 400 by default. A longer transcript
+     * is cut at the last whole word, with a link that opens the full transcript. A negative value counts as 0.
+     */
+    @JvmStatic
+    public var voiceTranscriptCharacterLimit: Int = DEFAULT_TRANSCRIPT_CHARACTER_LIMIT
 
     /**
      * Whether draft messages are enabled.

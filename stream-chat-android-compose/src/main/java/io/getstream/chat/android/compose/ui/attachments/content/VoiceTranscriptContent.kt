@@ -185,7 +185,8 @@ private fun ShowFullTranscriptSheet(text: String, onDismiss: () -> Unit) {
 
 @Composable
 private fun TranscriptText(text: String, color: Color, onViewFullTranscript: (String) -> Unit) {
-    val preview = remember(text) { text.transcriptPreview() }
+    val characterLimit = ChatTheme.config.messageList.voiceTranscriptCharacterLimit
+    val preview = remember(text, characterLimit) { text.transcriptPreview(characterLimit) }
     TranscriptHeader(
         label = stringResource(R.string.stream_compose_voice_transcript_title),
         color = color,
