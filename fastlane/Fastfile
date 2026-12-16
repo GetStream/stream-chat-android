@@ -2,6 +2,7 @@ default_platform :android
 skip_docs
 
 require 'json'
+require 'digest'
 require 'net/http'
 import 'Allurefile'
 
@@ -379,23 +380,33 @@ private_lane :install do |options|
     v = '1.5.1'
     output = 'apks/orchestrator.apk'
     url = "https://dl.google.com/dl/android/maven2/androidx/test/orchestrator/#{v}/orchestrator-#{v}.apk"
+    sha256 = '417ec891e0f548870ab15675b7610061af04ddd3fd17f5a5954b9c00fb38ba4f'
   when :test_services
     v = '1.5.0'
     output = 'apks/test-services.apk'
     url = "https://dl.google.com/dl/android/maven2/androidx/test/services/test-services/#{v}/test-services-#{v}.apk"
+    sha256 = '69893d87f3682a2abf95757bfa57c062a491d34f316cb55dc99a022e9c1dbbbe'
   when :test_parser
     v = '2.2.1'
     output = 'test-parser.jar'
     url = "https://linkedin.jfrog.io/artifactory/open-source/com/linkedin/dextestparser/parser/#{v}/parser-#{v}-all.jar"
+    sha256 = '2c1aeedc12c02cc180e38c6525e2e91031ed085cba5c59e5725fb34e7fa8d878'
   when :allurectl
     v = '2.16.0'
     output = 'allurectl'
     arch = RbConfig::CONFIG['host_os'].include?('darwin') ? 'darwin_amd64' : 'linux_amd64'
     url = "https://github.com/allure-framework/allurectl/releases/download/#{v}/allurectl_#{arch}"
+    sha256 = {
+      'darwin_amd64' => '87899b944b07899d60220217549c2548c07cf976338a368ce5385bfabf74e789',
+      'linux_amd64' => 'dd823bb220b43cddd1553614c1e29514b25080b484b60354062d071f4215e8d4'
+    }.fetch(arch)
   else
     UI.user_error!('Provide a correct tool name.')
   end
   sh("wget -O #{output} '#{url}' 2>/dev/null") unless File.exist?(output)
+  # A changed download fails here; bump the checksum together with the version.
+  actual_sha256 = Digest::SHA256.file(output).hexdigest
+  UI.user_error!("#{output}: expected SHA-256 #{sha256}, got #{actual_sha256}.") unless actual_sha256 == sha256
   sh("adb install #{options[:api_level] >= 30 ? '--force-queryable' : ''} -r #{output}") if options[:api_level]
   sh("chmod +x #{output}") if options[:chmod]
 end
