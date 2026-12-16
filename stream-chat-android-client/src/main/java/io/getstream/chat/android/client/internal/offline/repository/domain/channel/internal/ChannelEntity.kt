@@ -22,6 +22,7 @@ import androidx.room.PrimaryKey
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.member.internal.MemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.userread.internal.ChannelUserReadEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.push.internal.PushPreferenceEntity
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
@@ -51,7 +52,6 @@ import java.util.Date
  * @param watcherCount Number of watchers in the channel.
  * @param reads The list of read states.
  * @param lastMessageAt Date of the last message sent.
- * @param lastMessageId The id of the last message.
  * @param createdAt Date/time of creation.
  * @param updatedAt Date/time of the last update.
  * @param deletedAt Date/time of deletion.
@@ -88,7 +88,6 @@ internal data class ChannelEntity(
     val watcherCount: Int,
     val reads: Map<String, ChannelUserReadEntity>,
     val lastMessageAt: Date?,
-    val lastMessageId: String?,
     val createdAt: Date?,
     val updatedAt: Date?,
     val deletedAt: Date?,
@@ -103,6 +102,12 @@ internal data class ChannelEntity(
     val autoTranslationLanguages: List<String>,
     val activeMemberCount: Int? = null,
     val config: ChannelConfigEntity? = null,
+    /** The push preference of the current user for the channel. Not written yet. */
+    val pushPreference: PushPreferenceEntity? = null,
+    /** The date of the oldest message of the latest loaded page. Not written yet. */
+    val oldestLoadedAt: Date? = null,
+    /** The store write that last changed the row. */
+    val version: Long = 0,
 ) {
     /**
      * The channel id in the format messaging:123.

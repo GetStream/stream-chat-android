@@ -41,8 +41,9 @@ internal interface ReplyMessageDao {
 
     @Transaction
     suspend fun insert(replyMessageEntities: List<ReplyMessageEntity>) {
-        insertAttachments(replyMessageEntities.flatMap(ReplyMessageEntity::attachments))
+        // The rows first: replacing a stored row deletes its attachments.
         insertInnerEntity(replyMessageEntities.map(ReplyMessageEntity::replyMessageInnerEntity))
+        insertAttachments(replyMessageEntities.flatMap(ReplyMessageEntity::attachments))
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

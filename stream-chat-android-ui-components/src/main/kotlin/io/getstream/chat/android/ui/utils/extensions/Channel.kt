@@ -18,6 +18,7 @@ package io.getstream.chat.android.ui.utils.extensions
 
 import android.content.Context
 import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.utils.message.isDeleted
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
@@ -25,6 +26,7 @@ import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.utils.extensions.getMembersStatusText
 import io.getstream.chat.android.ui.common.utils.extensions.getPreviewMessage
+import io.getstream.chat.android.ui.common.utils.extensions.getPreviewMessageIncludingDeleted
 
 internal fun Channel.isCurrentUserBanned(): Boolean {
     val currentUserId = ChatClient.instance().clientState.user.value?.id ?: return false
@@ -61,6 +63,15 @@ public fun Channel.getMembersStatusText(
  * @return Last message from the channel or null if it doesn't exist.
  */
 public fun Channel.getLastMessage(): Message? = getPreviewMessage(ChatUI.currentUserProvider.getCurrentUser())
+
+/**
+ * Returns the message the channel list previews: the channel's newest message when it is deleted, otherwise
+ * [getLastMessage].
+ */
+internal fun Channel.getChannelListPreviewMessage(): Message? {
+    val currentUser = ChatUI.currentUserProvider.getCurrentUser()
+    return getPreviewMessageIncludingDeleted(currentUser)?.takeIf { it.isDeleted() } ?: getPreviewMessage(currentUser)
+}
 
 internal fun Channel.readCount(message: Message): Int {
     val currentUser = ChatClient.instance().clientState.user.value

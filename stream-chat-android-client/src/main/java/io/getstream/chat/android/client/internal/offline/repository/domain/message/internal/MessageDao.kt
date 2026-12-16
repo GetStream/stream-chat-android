@@ -28,6 +28,8 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.REACTION_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionKey
+import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
 
@@ -44,9 +46,38 @@ private const val NOT_TRUNCATED =
     "(createdAt IS NULL OR createdAt >= IFNULL(" +
         "(SELECT c.truncatedAt FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid = $MESSAGE_ENTITY_TABLE_NAME.cid), 0))"
 
+/**
+ * Keeps the messages of the channel aliased `c` that can be its last one: those shown in the channel, neither
+ * ephemeral nor an error, not hard deleted or deleted for the current user, and created after the date the channel
+ * hides its messages before.
+ */
+private const val CAN_BE_LAST_IN_CHANNEL =
+    "m.cid = c.cid AND m.deletedForMe = 0 AND m.hardDelete = 0 " +
+        "AND m.type NOT IN ('${MessageType.EPHEMERAL}', '${MessageType.ERROR}') " +
+        "AND (m.parentId IS NULL OR m.showInChannel = 1) " +
+        "AND IFNULL(m.createdAt, IFNULL(m.createdLocallyAt, 0)) > IFNULL(c.hideMessagesBefore, -1)"
+
 @Dao
 @Suppress("TooManyFunctions")
 internal interface MessageDao {
+
+    /**
+     * Selects, for each of the channels, the newest message the server created and the newest one it has not
+     * created yet, of those that can be the last message of the channel and that its truncation did not remove.
+     * Both are found through the index on the channel and the creation date.
+     */
+    @Query(
+        "SELECT * FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id IN (" +
+            "SELECT (SELECT m.id FROM $MESSAGE_ENTITY_TABLE_NAME m WHERE $CAN_BE_LAST_IN_CHANNEL " +
+            "AND m.createdAt >= IFNULL(c.truncatedAt, 0) ORDER BY m.createdAt DESC LIMIT 1) " +
+            "FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid IN (:cids) " +
+            "UNION ALL " +
+            "SELECT (SELECT m.id FROM $MESSAGE_ENTITY_TABLE_NAME m WHERE $CAN_BE_LAST_IN_CHANNEL " +
+            "AND m.createdAt IS NULL ORDER BY m.createdLocallyAt DESC LIMIT 1) " +
+            "FROM $CHANNEL_ENTITY_TABLE_NAME c WHERE c.cid IN (:cids))",
+    )
+    @Transaction
+    suspend fun selectLastCandidatesForChannels(cids: List<String>): List<MessageEntity>
 
     @Transaction
     suspend fun insert(messageEntities: List<MessageEntity>) {
@@ -64,15 +95,18 @@ internal interface MessageDao {
     @Transaction
     suspend fun withoutPendingReactions(reactions: List<ReactionEntity>): List<ReactionEntity> {
         if (reactions.isEmpty()) return reactions
-        val pendingIds = reactions.map(ReactionEntity::id).distinct()
+        val pendingKeys = reactions.map(ReactionEntity::messageId).distinct()
             .chunked(SQLITE_MAX_VARIABLE_NUMBER - 1)
-            .flatMap { ids -> selectReactionIdsWithSyncStatus(ids, SyncStatus.SYNC_NEEDED.status) }
+            .flatMap { messageIds -> selectReactionKeysWithSyncStatus(messageIds, SyncStatus.SYNC_NEEDED.status) }
             .toSet()
-        return reactions.filterNot { it.id in pendingIds }
+        return reactions.filterNot { ReactionKey(it.messageId, it.userId, it.type) in pendingKeys }
     }
 
-    @Query("SELECT id FROM $REACTION_ENTITY_TABLE_NAME WHERE id IN (:ids) AND syncStatus = :syncStatus")
-    suspend fun selectReactionIdsWithSyncStatus(ids: List<Int>, syncStatus: Int): List<Int>
+    @Query(
+        "SELECT messageId, userId, type FROM $REACTION_ENTITY_TABLE_NAME " +
+            "WHERE messageId IN (:messageIds) AND syncStatus = :syncStatus",
+    )
+    suspend fun selectReactionKeysWithSyncStatus(messageIds: List<String>, syncStatus: Int): List<ReactionKey>
 
     @Transaction
     fun deleteAttachments(messageIds: List<String>) {
@@ -311,16 +345,6 @@ internal interface MessageDao {
     @Query("UPDATE $MESSAGE_ENTITY_TABLE_NAME SET member = :member WHERE cid = :cid AND userId = :userId")
     suspend fun updateMemberByCidAndUserId(cid: String, userId: String, member: MemberInfoEntity?)
 
-    /** The stored deletes of the messages among [ids] that are deleted. */
-    suspend fun selectDeletes(ids: List<String>): List<StoredDelete> =
-        ids.selectInChunks { chunk -> selectDeletesChunked(chunk) }
-
-    @Query(
-        "SELECT id, deletedAt, syncStatus FROM $MESSAGE_ENTITY_TABLE_NAME " +
-            "WHERE id IN (:ids) AND (deletedAt IS NOT NULL OR deletedForMe = 1)",
-    )
-    suspend fun selectDeletesChunked(ids: List<String>): List<StoredDelete>
-
     @Query("SELECT hardDelete FROM $MESSAGE_ENTITY_TABLE_NAME WHERE id = :id")
     suspend fun selectHardDelete(id: String): Boolean?
 
@@ -372,15 +396,3 @@ internal interface MessageDao {
         private const val NO_LIMIT: Int = -1
     }
 }
-
-/**
- * The delete of a stored message.
- *
- * @param deletedAt When it was deleted for everyone, or null when it is deleted only for the current user.
- * @param syncStatus [SyncStatus.COMPLETED] once the server has the delete.
- */
-internal data class StoredDelete(
-    val id: String,
-    val deletedAt: Date?,
-    val syncStatus: SyncStatus,
-)

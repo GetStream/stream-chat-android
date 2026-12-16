@@ -46,7 +46,7 @@ import java.util.Date
 internal class MessageRepositoryTests {
 
     private val messageDao: MessageDao = mock {
-        onBlocking { selectDeletes(any()) } doReturn emptyList()
+        onBlocking { select(any<List<String>>()) } doReturn emptyList()
     }
     private val replyMessageDao: ReplyMessageDao = mock {
         onBlocking { selectByIds(any()) } doReturn emptyList()
@@ -65,7 +65,6 @@ internal class MessageRepositoryTests {
             ::randomUser,
             randomUser(id = "currentUserId"),
             emptySet(),
-            100,
         )
         val createdAt = Date()
         val cid = randomString()
@@ -250,28 +249,27 @@ internal class MessageRepositoryTests {
     }
 
     @Test
-    fun `selectLocalOnlyMessagesForChannel includes messages not yet written to the database`() = runTest {
+    fun `selectLocalOnlyMessagesForChannel reads the stored local-only messages of the channel`() = runTest {
         val repository = localOnlyRepository()
         val cid = randomCID()
-        val unwritten = randomMessage(cid = cid, createdAt = null, deletedAt = null, deletedForMe = false, syncStatus = SyncStatus.SYNC_NEEDED)
-        val otherChannel = randomMessage(createdAt = null, deletedAt = null, deletedForMe = false, syncStatus = SyncStatus.SYNC_NEEDED)
-        val synced = randomMessage(cid = cid, deletedAt = null, deletedForMe = false, syncStatus = SyncStatus.COMPLETED)
-        whenever(messageDao.selectBySyncStatusOrTypeForChannel(any(), any(), any())) doReturn emptyList()
-        repository.insertMessages(listOf(unwritten, otherChannel, synced))
+        val first = randomMessageEntity(cid = cid, syncStatus = SyncStatus.SYNC_NEEDED)
+        val second = randomMessageEntity(cid = cid, type = "error")
+        whenever(
+            messageDao.selectBySyncStatusOrTypeForChannel(
+                cid = cid,
+                syncStatuses = listOf(
+                    SyncStatus.SYNC_NEEDED.status,
+                    SyncStatus.IN_PROGRESS.status,
+                    SyncStatus.AWAITING_ATTACHMENTS.status,
+                    SyncStatus.FAILED_PERMANENTLY.status,
+                ),
+                types = listOf("ephemeral", "error"),
+            ),
+        ) doReturn listOf(first, second)
 
-        assertEquals(listOf(unwritten), repository.selectLocalOnlyMessagesForChannel(cid))
-    }
+        val messages = repository.selectLocalOnlyMessagesForChannel(cid)
 
-    @Test
-    fun `selectLocalOnlyMessagesForChannel drops stored messages whose cached copy is no longer local-only`() = runTest {
-        val repository = localOnlyRepository()
-        val cid = randomCID()
-        val sent = randomMessage(cid = cid, deletedAt = null, deletedForMe = false, syncStatus = SyncStatus.COMPLETED, type = "regular")
-        whenever(messageDao.selectBySyncStatusOrTypeForChannel(any(), any(), any())) doReturn
-            listOf(randomMessageEntity(id = sent.id, cid = cid, syncStatus = SyncStatus.SYNC_NEEDED))
-        repository.insertMessages(listOf(sent))
-
-        assertEquals(emptyList<Message>(), repository.selectLocalOnlyMessagesForChannel(cid))
+        assertEquals(listOf(first.messageInnerEntity.id, second.messageInnerEntity.id), messages.map(Message::id))
     }
 
     private fun TestScope.localOnlyRepository() = DatabaseMessageRepository(

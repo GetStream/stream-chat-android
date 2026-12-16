@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.internal.state.event
 
 import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.events.ChatEvent
+import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandler
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandlerSequential
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
@@ -26,6 +27,7 @@ import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.utils.TestDataHelper
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.EventType
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.test.TestCoroutineExtension
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +44,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import java.util.Date
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class TotalUnreadCountTest {
@@ -86,6 +89,56 @@ internal class TotalUnreadCountTest {
         mutableGlobalState.totalUnreadCount.value `should be equal to` 5
         mutableGlobalState.channelUnreadCount.value `should be equal to` 2
     }
+
+    @Test
+    fun `a new message in a stored channel without the read events capability does not update the unread counts`() =
+        runTest {
+            val channelWithoutReadCapability = data.channel1.copy(ownCapabilities = emptySet())
+            val mutableGlobalState = MutableGlobalState(data.user1.id)
+            val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
+                .givenMockedRepositories()
+                .givenChannel(channelWithoutReadCapability)
+                .get()
+
+            sut.handleEvents(
+                data.newMessageEvent.copy(
+                    cid = channelWithoutReadCapability.cid,
+                    totalUnreadCount = 5,
+                    unreadChannels = 2,
+                ),
+            )
+
+            mutableGlobalState.totalUnreadCount.value `should be equal to` 0
+            mutableGlobalState.channelUnreadCount.value `should be equal to` 0
+        }
+
+    @Test
+    fun `a new thread message in a channel with the read events capability updates the unread threads count`() =
+        runTest {
+            val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+            val mutableGlobalState = MutableGlobalState(data.user1.id)
+            val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
+                .givenMockedRepositories()
+                .givenChannel(channelWithReadCapability)
+                .get()
+
+            sut.handleEvents(
+                NotificationThreadMessageNewEvent(
+                    type = EventType.NOTIFICATION_THREAD_MESSAGE_NEW,
+                    cid = channelWithReadCapability.cid,
+                    channelId = channelWithReadCapability.id,
+                    channelType = channelWithReadCapability.type,
+                    message = data.message1,
+                    channel = channelWithReadCapability,
+                    createdAt = Date(),
+                    rawCreatedAt = null,
+                    unreadThreads = 3,
+                    unreadThreadMessages = 4,
+                ),
+            )
+
+            mutableGlobalState.unreadThreadsCount.value `should be equal to` 3
+        }
 
     @Test
     fun `When mark read event is received for channel with read capability Should properly update total unread counts`() = runTest {
@@ -160,6 +213,7 @@ internal class TotalUnreadCountTest {
         fun givenChannel(channel: Channel) = apply {
             runTest {
                 whenever(repos.selectChannel(eq(channel.cid))) doReturn channel
+                whenever(repos.selectChannelsWithoutMessages(eq(listOf(channel.cid)))) doReturn listOf(channel)
             }
         }
 

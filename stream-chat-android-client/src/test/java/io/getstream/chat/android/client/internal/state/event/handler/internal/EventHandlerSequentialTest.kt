@@ -52,6 +52,7 @@ import io.getstream.chat.android.client.test.randomNotificationMarkUnreadEvent
 import io.getstream.chat.android.client.test.randomNotificationMessageNewEvent
 import io.getstream.chat.android.client.test.randomNotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomThreadUpdatedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
@@ -778,8 +779,8 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannel(cid) } doReturn
-                randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+            onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
             onBlocking { selectChannels(any()) } doReturn emptyList()
             onBlocking { selectMessages(any()) } doReturn emptyList()
             onBlocking { selectThreads(any()) } doReturn emptyList()
@@ -805,8 +806,8 @@ internal class EventHandlerSequentialTest {
         val cid = "$channelType:$channelId"
         val repos: RepositoryFacade = mock()
         repos.stub {
-            onBlocking { selectChannel(cid) } doReturn
-                randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+            onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
         }
         val localReads = listOf(
             io.getstream.chat.android.randomChannelUserRead(user = currentUser, unreadMessages = 3),
@@ -829,8 +830,8 @@ internal class EventHandlerSequentialTest {
             val cid = "$channelType:$channelId"
             val repos: RepositoryFacade = mock()
             repos.stub {
-                onBlocking { selectChannel(cid) } doReturn
-                    randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet())
+                onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
+                    listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
                 onBlocking { selectChannels(any()) } doReturn emptyList()
                 onBlocking { selectMessages(any()) } doReturn emptyList()
                 onBlocking { selectThreads(any()) } doReturn emptyList()
@@ -1200,18 +1201,24 @@ internal class EventHandlerSequentialTest {
         }
 
         fun withReadEventsCapability(cid: String) = apply {
-            repos.stub {
-                onBlocking {
-                    selectChannel(cid)
-                } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
-            }
+            withReadEventsCapabilityFor { it == cid }
         }
 
         fun withReadEventsCapabilityForAny() = apply {
+            withReadEventsCapabilityFor { true }
+        }
+
+        private fun withReadEventsCapabilityFor(isCapable: (cid: String) -> Boolean) {
             repos.stub {
-                onBlocking {
-                    selectChannel(any())
-                } doReturn randomChannel(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+                onBlocking { selectChannelsWithoutMessages(any()) } doSuspendableAnswer { invocation ->
+                    invocation.getArgument<List<String>>(0).filter(isCapable).map { cid ->
+                        randomChannel(
+                            type = cid.substringBefore(':'),
+                            id = cid.substringAfter(':'),
+                            ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS),
+                        )
+                    }
+                }
             }
         }
 
@@ -1371,6 +1378,17 @@ internal class EventHandlerSequentialTest {
                 neutralPrepareFixture,
                 initialGroupedUnreadChannels + groupedUnreadChannels,
             ),
+            // NotificationSoftUnreadClearedEvent with grouped unreads updates GlobalState
+            Arguments.of(
+                listOf(
+                    randomNotificationSoftUnreadClearedEvent(
+                        groupedUnreadChannels = groupedUnreadChannels,
+                    ),
+                ),
+                initialGroupedUnreadChannels,
+                neutralPrepareFixture,
+                initialGroupedUnreadChannels + groupedUnreadChannels,
+            ),
             // NotificationMessageNewEvent with grouped unreads updates GlobalState
             Arguments.of(
                 listOf(
@@ -1429,6 +1447,7 @@ internal class EventHandlerSequentialTest {
             unreadArgumentNotificationChannelTruncatedEvent() +
             unreadArgumentNotificationMarkReadEvent() +
             unreadArgumentNotificationMarkUnreadEvent() +
+            unreadArgumentNotificationSoftUnreadClearedEvent() +
             unreadArgumentNotificationMessageNewEvent()
 
         @JvmStatic
@@ -1798,6 +1817,22 @@ internal class EventHandlerSequentialTest {
             Arguments.of(
                 listOf(
                     randomNotificationMarkUnreadEvent(
+                        totalUnreadCount = totalUnreadCount,
+                        unreadChannels = unreadChannelCount,
+                    ),
+                ),
+                initialTotalunreadCount,
+                initialChannelUnreadCount,
+                neutralPrepareFixture,
+                totalUnreadCount,
+                unreadChannelCount,
+            ),
+        )
+
+        private fun unreadArgumentNotificationSoftUnreadClearedEvent() = listOf(
+            Arguments.of(
+                listOf(
+                    randomNotificationSoftUnreadClearedEvent(
                         totalUnreadCount = totalUnreadCount,
                         unreadChannels = unreadChannelCount,
                     ),

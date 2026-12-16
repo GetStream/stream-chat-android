@@ -39,14 +39,19 @@ import java.util.Date
  * @param updatedAt Date/time of the last update.
  * @param lastActive Date of last activity.
  * @param invisible Determines if the user should share its online status. Can only be changed while connecting the
- * user.
- * @param banned Whether a user is banned or not.
+ * user. Null when the payload did not say.
+ * @param banned Whether a user is banned or not. Null when the payload did not say.
  * @param mutes A list of users muted by the current user.
  * @param teams A list of teams of which the user is a member of.
  * @param teamsRole The roles of the user in the teams they are part of
  * @param extraData A map of custom fields for the user.
  * @param avgResponseTime Average response time of the user in milliseconds.
  * @param pushPreference User's push preference.
+ * @param online Whether the user was online when the row was written.
+ * @param language The user's preferred language.
+ * @param devices The devices registered for push. Only the current user has them.
+ * @param deactivatedAt Date/time of deactivation.
+ * @param version The store write that last changed the row.
  */
 @Entity(tableName = USER_ENTITY_TABLE_NAME)
 internal data class UserEntity(
@@ -59,15 +64,20 @@ internal data class UserEntity(
     val createdAt: Date? = null,
     val updatedAt: Date? = null,
     val lastActive: Date? = null,
-    val invisible: Boolean = false,
+    val invisible: Boolean? = null,
     val privacySettings: PrivacySettingsEntity?,
-    val banned: Boolean = false,
+    val banned: Boolean? = null,
     val mutes: List<UserMuteEntity>,
     val teams: List<String> = emptyList(),
     val teamsRole: Map<String, String> = emptyMap(),
     val extraData: Map<String, Any> = emptyMap(),
     val avgResponseTime: Long? = null,
     val pushPreference: PushPreferenceEntity? = null,
+    val online: Boolean = false,
+    val language: String = "",
+    val devices: List<UserDeviceEntity> = emptyList(),
+    val deactivatedAt: Date? = null,
+    val version: Long = 0,
 )
 
 internal const val USER_ENTITY_TABLE_NAME = "stream_chat_user"

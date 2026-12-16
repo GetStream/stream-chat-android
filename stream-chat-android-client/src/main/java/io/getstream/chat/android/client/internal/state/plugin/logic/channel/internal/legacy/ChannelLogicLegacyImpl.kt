@@ -451,9 +451,7 @@ internal class ChannelLogicLegacyImpl(
      */
     private fun watchChannelRequest(pagination: Pagination, limit: Int, baseMessageId: String?): WatchChannelRequest {
         logger.d { "[watchChannelRequest] pagination: $pagination, limit: $limit, baseMessageId: $baseMessageId" }
-        val messageId = baseMessageId ?: getLoadMoreBaseMessage(pagination)?.also {
-            logger.v { "[watchChannelRequest] baseMessage(${it.id}): ${it.text}" }
-        }?.id
+        val messageId = loadMoreAnchorId(pagination, baseMessageId)
         return QueryChannelPaginationRequest(limit).apply {
             messageId?.let {
                 messageFilterDirection = pagination
@@ -461,6 +459,17 @@ internal class ChannelLogicLegacyImpl(
             }
         }.toWatchChannelRequest(userPresence)
     }
+
+    /**
+     * The anchor of a page request: [baseMessageId] unless it is local only, which the server would reject,
+     * otherwise the one [getLoadMoreBaseMessage] calculates.
+     */
+    @VisibleForTesting
+    internal fun loadMoreAnchorId(pagination: Pagination, baseMessageId: String?): String? =
+        baseMessageId?.takeUnless { getMessage(it)?.isLocalOnly() == true }
+            ?: getLoadMoreBaseMessage(pagination)?.also {
+                logger.v { "[loadMoreAnchorId] baseMessageId: $baseMessageId, anchor: ${it.id}" }
+            }?.id
 
     /**
      * Calculates base messageId for [WatchChannelRequest] depending on [Pagination] when requesting more messages.

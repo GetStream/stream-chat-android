@@ -107,6 +107,7 @@ public sealed interface HasWatcherCount {
  * - notification.message_new
  * - notification.mark_read
  * - notification.mark_unread
+ * - notification.soft_unread_cleared
  * - notification.added_to_channel
  * - notification.channel_deleted
  * - notification.channel_truncated
@@ -137,6 +138,7 @@ public sealed interface HasUnreadThreadCounts {
  * - notification.message_new
  * - notification.mark_read
  * - notification.mark_unread
+ * - notification.soft_unread_cleared
  * - notification.channel_deleted
  * - notification.channel_truncated
  */
@@ -561,6 +563,31 @@ public data class NotificationMarkUnreadEvent(
     override val unreadThreadMessages: Int? = null,
     override val groupedUnreadChannels: Map<String, Int>? = null,
     val softUnread: Boolean = false,
+) : CidEvent(), UserEvent, HasUnreadCounts, HasUnreadThreadCounts, HasGroupedUnreadChannels
+
+/**
+ * Triggered when the current user's whole-channel unread mark ([NotificationMarkUnreadEvent.softUnread]) is cleared by
+ * their own message, their own reaction or a truncation. It carries the user's unread counts after the clear. It does
+ * not mean that the channel was read: unread messages stay unread.
+ *
+ * Apps with grouped unread counts get 0 in [totalUnreadCount] and [unreadChannels], and their counts come in
+ * [groupedUnreadChannels].
+ *
+ * @property unreadThreadMessages Always null: the event does not carry it.
+ */
+public data class NotificationSoftUnreadClearedEvent(
+    override val type: String,
+    override val createdAt: Date,
+    override val rawCreatedAt: String,
+    override val user: User,
+    override val cid: String,
+    override val channelType: String,
+    override val channelId: String,
+    override val totalUnreadCount: Int = 0,
+    override val unreadChannels: Int = 0,
+    override val unreadThreads: Int? = null,
+    override val unreadThreadMessages: Int? = null,
+    override val groupedUnreadChannels: Map<String, Int>? = null,
 ) : CidEvent(), UserEvent, HasUnreadCounts, HasUnreadThreadCounts, HasGroupedUnreadChannels
 
 /**

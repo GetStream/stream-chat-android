@@ -50,6 +50,7 @@ import io.getstream.chat.android.client.utils.message.isThreadReply
 import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Option
@@ -518,14 +519,7 @@ public class MessageListView : ConstraintLayout {
             } else {
                 val destination = when {
                     message.attachments.all { it.isImage() || it.isVideo() } -> {
-                        val filteredAttachments = message.attachments
-                            .filter {
-                                (
-                                    it.isImage() && !it.imageUrl.isNullOrEmpty() ||
-                                        it.isVideo() && !it.assetUrl.isNullOrEmpty()
-                                    ) &&
-                                    !it.hasLink()
-                            }
+                        val filteredAttachments = message.attachments.filter(Attachment::isGalleryMedia)
                         val attachmentGalleryItems = filteredAttachments.map {
                             AttachmentGalleryItem(
                                 attachment = it,
@@ -842,7 +836,13 @@ public class MessageListView : ConstraintLayout {
      * in the given channel.
      */
     public fun setOwnCapabilities(ownCapabilities: Set<String>) {
+        val couldTranscribe = ChannelCapabilities.TRANSCRIBE_VOICE_MESSAGE in this.ownCapabilities
         this.ownCapabilities = ownCapabilities
+        val canTranscribe = ChannelCapabilities.TRANSCRIBE_VOICE_MESSAGE in ownCapabilities
+        // The Transcribe link of the voice recordings already shown follows the capability.
+        if (couldTranscribe != canTranscribe && isAdapterInitialized()) {
+            adapter.notifyItemRangeChanged(0, adapter.itemCount)
+        }
     }
 
     override fun onAttachedToWindow() {
@@ -962,6 +962,9 @@ public class MessageListView : ConstraintLayout {
         messageListItemViewHolderFactory.setMessageListItemStyle(style.itemStyle)
         messageListItemViewHolderFactory.setGiphyViewHolderStyle(style.giphyViewHolderStyle)
         messageListItemViewHolderFactory.setAudioRecordViewStyle(style.audioRecordPlayerViewStyle)
+        messageListItemViewHolderFactory.setCanTranscribeVoiceMessages {
+            ChannelCapabilities.TRANSCRIBE_VOICE_MESSAGE in ownCapabilities
+        }
         messageListItemViewHolderFactory.setReplyMessageListItemViewStyle(style.replyMessageStyle)
 
         adapter = MessageListItemAdapter(messageListItemViewHolderFactory).also {
@@ -2399,3 +2402,13 @@ public class MessageListView : ConstraintLayout {
         }
     }
 }
+
+/**
+ * Whether the attachment can be shown in the gallery opened from the message list.
+ */
+internal fun Attachment.isGalleryMedia(): Boolean =
+    (
+        isImage() && !(imageUrl ?: assetUrl ?: thumbUrl).isNullOrEmpty() ||
+            isVideo() && !assetUrl.isNullOrEmpty()
+        ) &&
+        !hasLink()

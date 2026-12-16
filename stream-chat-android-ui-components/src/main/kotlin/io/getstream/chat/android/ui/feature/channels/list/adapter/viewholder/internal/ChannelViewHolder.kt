@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.extensions.currentUserUnreadCount
 import io.getstream.chat.android.client.extensions.deliveredReadsOf
 import io.getstream.chat.android.client.extensions.getCreatedAtOrNull
 import io.getstream.chat.android.client.extensions.isAnonymousChannel
+import io.getstream.chat.android.client.utils.message.isDeleted
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Message
@@ -46,8 +47,8 @@ import io.getstream.chat.android.ui.feature.channels.list.adapter.ChannelListIte
 import io.getstream.chat.android.ui.feature.channels.list.adapter.ChannelListPayloadDiff
 import io.getstream.chat.android.ui.feature.channels.list.adapter.viewholder.SwipeViewHolder
 import io.getstream.chat.android.ui.font.setTextStyle
+import io.getstream.chat.android.ui.utils.extensions.getChannelListPreviewMessage
 import io.getstream.chat.android.ui.utils.extensions.getDimension
-import io.getstream.chat.android.ui.utils.extensions.getLastMessage
 import io.getstream.chat.android.ui.utils.extensions.isMuted
 import io.getstream.chat.android.ui.utils.extensions.isRtlLayout
 import io.getstream.chat.android.ui.utils.extensions.readCount
@@ -225,7 +226,7 @@ internal class ChannelViewHolder @JvmOverloads constructor(
     private fun configureForeground(diff: ChannelListPayloadDiff, channelItem: ChannelListItem.ChannelItem) {
         binding.itemForegroundView.apply {
             diff.run {
-                val lastMessage = channelItem.channel.getLastMessage()
+                val lastMessage = channelItem.channel.getChannelListPreviewMessage()
                 if (channelNameLabelChanged(channelItem.channel.isAnonymousChannel())) {
                     configureChannelNameLabel(lastMessage, channelItem)
                 }
@@ -302,6 +303,8 @@ internal class ChannelViewHolder @JvmOverloads constructor(
                 ?: ""
         lastMessageLabel.text =
             draftMessage?.text
+                ?: lastMessage?.takeIf { it.isDeleted() }
+                    ?.let { context.getString(R.string.stream_ui_message_list_deleted_message) }
                 ?: lastMessage?.let {
                     ChatUI.messagePreviewFormatter.formatMessagePreview(
                         channel = channel,
@@ -332,9 +335,10 @@ internal class ChannelViewHolder @JvmOverloads constructor(
     private fun StreamUiChannelListItemForegroundViewBinding.configureCurrentUserLastMessageStatus(
         lastMessage: Message?,
     ) {
-        messageStatusImageView.isVisible = lastMessage != null && style.showChannelDeliveryStatusIndicator
+        val showStatus = lastMessage != null && !lastMessage.isDeleted() && style.showChannelDeliveryStatusIndicator
+        messageStatusImageView.isVisible = showStatus
 
-        if (lastMessage == null || !style.showChannelDeliveryStatusIndicator) return
+        if (lastMessage == null || !showStatus) return
 
         // read - if the last message doesn't belong to current user, or if channel reads indicates it
         // delivered - if the last message belongs to the current user and reads indicate it wasn't read

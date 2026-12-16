@@ -20,8 +20,28 @@ import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Attachment
 
 /**
- * Creates a hash identifier for the audio attachment.
+ * Creates a hash identifier for the audio attachment. It leaves out the transcript and the CDN signature of its URLs,
+ * so a recording keeps its identity in the player while it is transcribed or its URLs are signed again.
  */
 @InternalStreamChatApi
 public val Attachment.audioHash: Int
-    get() = this.hashCode()
+    get() = copy(
+        voiceTranscript = null,
+        assetUrl = assetUrl?.withoutSigningParams(),
+        imageUrl = imageUrl?.withoutSigningParams(),
+        thumbUrl = thumbUrl?.withoutSigningParams(),
+    ).hashCode()
+
+// The query parameters CloudFront and Cloud CDN set when they sign a URL.
+private val signingParams = setOf("policy", "expires", "signature", "key-pair-id", "keyname", "urlprefix")
+
+private fun String.withoutSigningParams(): String {
+    val queryStart = indexOf('?')
+    if (queryStart < 0) return this
+    val queryEnd = indexOf('#', queryStart).takeIf { it >= 0 } ?: length
+    val kept = substring(queryStart + 1, queryEnd)
+        .split('&')
+        .filterNot { it.substringBefore('=').lowercase() in signingParams }
+    val query = if (kept.isEmpty()) "" else kept.joinToString("&", prefix = "?")
+    return substring(0, queryStart) + query + substring(queryEnd)
+}

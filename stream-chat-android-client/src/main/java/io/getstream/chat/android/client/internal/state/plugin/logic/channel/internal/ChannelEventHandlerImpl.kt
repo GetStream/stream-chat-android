@@ -48,6 +48,7 @@ import io.getstream.chat.android.client.events.NotificationMarkReadEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -353,6 +354,7 @@ internal class ChannelEventHandlerImpl(
             }
 
             is NotificationMarkUnreadEvent -> state.replaceRead(event.toChannelUserRead())
+            is NotificationSoftUnreadClearedEvent -> state.clearSoftUnread()
             is MessageDeliveredEvent -> state.updateDelivered(event.toChannelUserRead())
             // Invitation events
             is NotificationInviteAcceptedEvent -> {

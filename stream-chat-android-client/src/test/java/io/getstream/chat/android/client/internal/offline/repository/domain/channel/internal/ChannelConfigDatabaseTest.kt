@@ -107,7 +107,6 @@ internal class ChannelConfigDatabaseTest {
         channelDao,
         { randomUser(id = it) },
         { null },
-        { null },
         "current-user",
     )
 }

@@ -42,6 +42,7 @@ import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.ui.common.state.messages.list.AudioPlayerState
+import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
 import io.getstream.result.call.Call
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -59,6 +59,7 @@ import io.getstream.chat.android.client.test.randomNotificationMarkReadEvent
 import io.getstream.chat.android.client.test.randomNotificationMarkUnreadEvent
 import io.getstream.chat.android.client.test.randomNotificationMessageNewEvent
 import io.getstream.chat.android.client.test.randomNotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomPollClosedEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomPollUpdatedEvent
@@ -417,6 +418,13 @@ internal class ChannelEventHandlerLegacyImplTest {
     @Test
     fun `When the current user's ReactionNewEvent is handled, Then the whole-channel unread mark is cleared`() {
         handler.handle(randomReactionNewEvent(cid = cid, user = randomUser(id = currentUserId)))
+
+        verify(stateLogic).clearSoftUnread()
+    }
+
+    @Test
+    fun `When a NotificationSoftUnreadClearedEvent is handled, Then the whole-channel unread mark is cleared`() {
+        handler.handle(randomNotificationSoftUnreadClearedEvent(cid = cid, user = randomUser(id = currentUserId)))
 
         verify(stateLogic).clearSoftUnread()
     }

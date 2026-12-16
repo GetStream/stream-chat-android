@@ -67,6 +67,7 @@ import io.getstream.chat.android.models.InFilterObject
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageType
+import io.getstream.chat.android.models.Reaction
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.TimeDuration
 import io.getstream.chat.android.models.User
@@ -186,7 +187,7 @@ internal class SyncManagerTest {
                 on(it.selectChannelCidsBySyncStatus(any())) doReturn emptyList()
                 on(it.selectChannels(any<List<String>>())) doReturn emptyList()
                 on(it.selectMessageIdsBySyncState(any())) doReturn emptyList()
-                on(it.selectReactionIdsBySyncStatus(any())) doReturn emptyList()
+                on(it.selectReactionsBySyncStatus(any())) doReturn emptyList()
                 on(it.selectDraftMessages()) doReturn emptyList()
                 on(it.selectPendingDraftMessages()) doReturn emptyList()
                 on(it.selectDeletedDraftMessages()) doReturn emptyList()
@@ -208,7 +209,7 @@ internal class SyncManagerTest {
             verify(repositoryFacade, times(2)).selectChannelCidsBySyncNeeded()
             verify(repositoryFacade).selectMessageIdsBySyncState(SyncStatus.SYNC_NEEDED)
             verify(repositoryFacade).selectMessageIdsBySyncState(SyncStatus.AWAITING_ATTACHMENTS)
-            verify(repositoryFacade).selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)
+            verify(repositoryFacade).selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)
         }
 
     @ParameterizedTest
@@ -537,7 +538,7 @@ internal class SyncManagerTest {
             _syncState.value = SyncState(userId = user.id)
             val disconnectGate = CompletableDeferred<Unit>()
             whenever(repositoryFacade.insertSyncState(any())) doSuspendableAnswer { disconnectGate.await() }
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(any())) doSuspendableAnswer { awaitCancellation() }
+            whenever(repositoryFacade.selectReactionsBySyncStatus(any())) doSuspendableAnswer { awaitCancellation() }
             val syncManager = buildSyncManager()
             syncManager.onEvent(DisconnectedEvent(EventType.CONNECTION_DISCONNECTED, Date(currentTime), null))
             syncManager.onEvent(randomConnectedEvent())
@@ -582,7 +583,7 @@ internal class SyncManagerTest {
         runTest(testDispatcher) {
             /* Given */
             _syncState.value = SyncState(userId = user.id)
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(any())) doSuspendableAnswer { awaitCancellation() }
+            whenever(repositoryFacade.selectReactionsBySyncStatus(any())) doSuspendableAnswer { awaitCancellation() }
             val syncManager = buildSyncManager()
             syncManager.onEvent(randomConnectedEvent())
 
@@ -622,7 +623,7 @@ internal class SyncManagerTest {
             _syncState.value = SyncState(userId = user.id)
             val cancelledSyncGate = CompletableDeferred<Unit>()
             var reactionReads = 0
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(any())) doSuspendableAnswer {
+            whenever(repositoryFacade.selectReactionsBySyncStatus(any())) doSuspendableAnswer {
                 if (reactionReads++ > 0) awaitCancellation()
                 withContext(NonCancellable) { cancelledSyncGate.await() }
                 emptyList()
@@ -1352,6 +1353,14 @@ internal class SyncManagerTest {
             verify(repositoryFacade, never()).insertMessage(any())
         }
 
+    /** Stubs the stored reactions with [status], and the read of each by its message, user and type. */
+    private suspend fun stubReactions(status: SyncStatus, vararg reactions: Reaction) {
+        whenever(repositoryFacade.selectReactionsBySyncStatus(status)) doReturn reactions.toList()
+        reactions.forEach {
+            whenever(repositoryFacade.selectUserReactionToMessage(it.type, it.messageId, it.userId)) doReturn it
+        }
+    }
+
     private fun TestScope.failedUploadMessage(): Message = localRandomMessage().copy(
         syncStatus = SyncStatus.AWAITING_ATTACHMENTS,
         attachments = listOf(Attachment(uploadState = Attachment.UploadState.Failed(Error.GenericError("upload")))),
@@ -1384,15 +1393,9 @@ internal class SyncManagerTest {
     @Test
     fun `test sync max threshold for reactions`() = runTest(testDispatcher) {
         /* Given */
-        val reactionId1 = 1
-        val reactionId2 = 2
-        val reaction1 = randomReaction(deletedAt = null)
-        val reaction2 = randomReaction()
-        whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(
-            reactionId1, reactionId2,
-        )
-        whenever(repositoryFacade.selectReactionById(reactionId1)) doReturn reaction1
-        whenever(repositoryFacade.selectReactionById(reactionId2)) doReturn reaction2
+        val reaction1 = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
+        val reaction2 = randomReaction(syncStatus = SyncStatus.SYNC_NEEDED)
+        stubReactions(SyncStatus.SYNC_NEEDED, reaction1, reaction2)
 
         val syncManager = buildSyncManager()
 
@@ -1409,6 +1412,69 @@ internal class SyncManagerTest {
     }
 
     @Test
+    fun `a pending reaction deleted since it was listed is retried as a deletion`() = runTest(testDispatcher) {
+        val listed = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
+            .copy(createdLocallyAt = localDate())
+        val stored = listed.copy(deletedAt = localDate())
+        whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(listed)
+        whenever(
+            repositoryFacade.selectUserReactionToMessage(listed.type, listed.messageId, listed.userId),
+        ) doReturn stored
+        whenever(chatClient.deleteReaction(any(), any(), anyOrNull())) doReturn
+            TestCall(Result.Success(randomMessage()))
+        val syncManager = buildSyncManager()
+
+        syncManager.onEvent(randomConnectedEvent())
+
+        verify(chatClient).deleteReaction(stored.messageId, stored.type, null)
+        verify(chatClient, never()).sendReaction(any(), any(), anyOrNull(), any())
+    }
+
+    @Test
+    fun `a pending reaction that is no longer pending when it is read again is not retried`() =
+        runTest(testDispatcher) {
+            val listed = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
+            whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(listed)
+            whenever(
+                repositoryFacade.selectUserReactionToMessage(listed.type, listed.messageId, listed.userId),
+            ) doReturn listed.copy(syncStatus = SyncStatus.COMPLETED)
+            val syncManager = buildSyncManager()
+
+            delay(7_000)
+            syncManager.onEvent(randomConnectedEvent())
+
+            verify(repositoryFacade, never()).deleteReaction(any())
+            verify(chatClient, never()).sendReaction(any(), any(), any(), any())
+        }
+
+    @Test
+    fun `start leaves a reaction that is no longer in progress when it is read again`() = runTest(testDispatcher) {
+        val listed = randomReaction(syncStatus = SyncStatus.IN_PROGRESS)
+        whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(listed)
+        whenever(
+            repositoryFacade.selectUserReactionToMessage(listed.type, listed.messageId, listed.userId),
+        ) doReturn listed.copy(syncStatus = SyncStatus.COMPLETED)
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
+
+        buildSyncManager().start()
+
+        verify(repositoryFacade, never()).insertReaction(any())
+    }
+
+    @Test
+    fun `a pending reaction that is no longer stored is not retried`() = runTest(testDispatcher) {
+        val listed = randomReaction(deletedAt = null)
+        whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(listed)
+        val syncManager = buildSyncManager()
+
+        delay(7_000)
+        syncManager.onEvent(randomConnectedEvent())
+
+        verify(repositoryFacade, never()).deleteReaction(any())
+        verify(chatClient, never()).sendReaction(any(), any(), any(), any())
+    }
+
+    @Test
     fun `an outdated unsent reaction is removed from its message in the database, channel and threads`() =
         runTest(testDispatcher) {
             val reaction = randomReaction(score = 1, deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
@@ -1419,8 +1485,7 @@ internal class SyncManagerTest {
                 latestReactions = listOf(reaction),
                 ownReactions = listOf(reaction),
             )
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(1)
-            whenever(repositoryFacade.selectReactionById(1)) doReturn reaction
+            stubReactions(SyncStatus.SYNC_NEEDED, reaction)
             whenever(repositoryFacade.selectMessage(message.id)) doReturn message
             val channelLogic: ChannelLogic = mock { on(it.getMessage(message.id)) doReturn message }
             val threadLogic: ThreadLogic = mock { on(it.getMessage(message.id)) doReturn message }
@@ -1452,8 +1517,7 @@ internal class SyncManagerTest {
     fun `an outdated unsent reaction stays pending when its message cannot be stored`() = runTest(testDispatcher) {
         val reaction = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
         val message = randomMessage(id = reaction.messageId, ownReactions = listOf(reaction))
-        whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(1)
-        whenever(repositoryFacade.selectReactionById(1)) doReturn reaction
+        stubReactions(SyncStatus.SYNC_NEEDED, reaction)
         whenever(repositoryFacade.selectMessage(message.id)) doReturn message
         whenever(repositoryFacade.insertMessage(any())).thenThrow(IllegalStateException("database closed"))
 
@@ -1465,8 +1529,7 @@ internal class SyncManagerTest {
     @Test
     fun `an outdated reaction deletion is dropped without changing its message again`() = runTest(testDispatcher) {
         val reaction = randomReaction(deletedAt = Date(0), syncStatus = SyncStatus.SYNC_NEEDED)
-        whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(1)
-        whenever(repositoryFacade.selectReactionById(1)) doReturn reaction
+        stubReactions(SyncStatus.SYNC_NEEDED, reaction)
         // The server copy of the message still has the reaction.
         val message = randomMessage(id = reaction.messageId, ownReactions = listOf(reaction.copy(deletedAt = null)))
         whenever(repositoryFacade.selectMessage(message.id)) doReturn message
@@ -1543,25 +1606,25 @@ internal class SyncManagerTest {
     @Test
     fun `start should subscribe to chatClient events if not already subscribed`() = runTest(testDispatcher) {
         val sut = buildSyncManager()
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         sut.start()
 
-        verify(chatClient).subscribe(any())
+        verify(chatClient).subscribeInternal(any())
     }
 
     @Test
     fun `start should not subscribe again if already subscribed`() = runTest(testDispatcher) {
         val sut = buildSyncManager()
         val disposable = mock<Disposable> { on { isDisposed } doReturn true }
-        whenever(chatClient.subscribe(any())) doReturn disposable
+        whenever(chatClient.subscribeInternal(any())) doReturn disposable
         sut.start()
 
         whenever(disposable.isDisposed) doReturn false
 
         sut.start()
 
-        verify(chatClient, times(1)).subscribe(any())
+        verify(chatClient, times(1)).subscribeInternal(any())
     }
 
     @Test
@@ -1569,7 +1632,7 @@ internal class SyncManagerTest {
         val channel = randomChannel(syncStatus = SyncStatus.IN_PROGRESS)
         whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(channel.cid)
         whenever(repositoryFacade.selectChannel(channel.cid)) doReturn channel
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1581,7 +1644,7 @@ internal class SyncManagerTest {
     fun `start should hand messages stuck in progress back to the retry flow`() = runTest(testDispatcher) {
         val messageId = randomString()
         whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)) doReturn listOf(messageId)
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1592,7 +1655,7 @@ internal class SyncManagerTest {
     @Test
     fun `start should complete the deletes past the sync threshold before handing messages back`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             advanceTimeBy(10_000)
             val startedAt = currentTime
 
@@ -1607,11 +1670,9 @@ internal class SyncManagerTest {
 
     @Test
     fun `start should hand reactions stuck in progress back to the retry flow`() = runTest(testDispatcher) {
-        val reactionRowId = 1
         val reaction = randomReaction(syncStatus = SyncStatus.IN_PROGRESS)
-        whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(reactionRowId)
-        whenever(repositoryFacade.selectReactionById(reactionRowId)) doReturn reaction
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        stubReactions(SyncStatus.IN_PROGRESS, reaction)
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1623,8 +1684,9 @@ internal class SyncManagerTest {
     fun `start should skip entities in progress that are gone before the rescue reads them`() =
         runTest(testDispatcher) {
             whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(randomCID())
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(1)
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
+                listOf(randomReaction())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
@@ -1640,17 +1702,14 @@ internal class SyncManagerTest {
                 .thenThrow(IllegalStateException("database closed"))
             val messageId = randomString()
             whenever(repositoryFacade.selectMessageIdsBySyncState(SyncStatus.IN_PROGRESS)) doReturn listOf(messageId)
-            val reactionRowId = 1
             val reaction = randomReaction(syncStatus = SyncStatus.IN_PROGRESS)
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
-                listOf(reactionRowId)
-            whenever(repositoryFacade.selectReactionById(reactionRowId)) doReturn reaction
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            stubReactions(SyncStatus.IN_PROGRESS, reaction)
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
 
-            verify(chatClient).subscribe(any())
+            verify(chatClient).subscribeInternal(any())
             verify(repositoryFacade).updateMessageSyncStatus(messageId, SyncStatus.SYNC_NEEDED)
             verify(repositoryFacade).insertReaction(reaction.copy(syncStatus = SyncStatus.SYNC_NEEDED))
         }
@@ -1663,7 +1722,7 @@ internal class SyncManagerTest {
                 delay(100)
                 listOf(messageId)
             }
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
             val sut = buildSyncManager()
             sut.start()
@@ -1679,7 +1738,7 @@ internal class SyncManagerTest {
             delay(100)
             emptyList()
         }
-        whenever(chatClient.subscribe(any())).thenReturn(mock())
+        whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
 
         val sut = buildSyncManager()
         sut.start()
@@ -1692,7 +1751,7 @@ internal class SyncManagerTest {
     @Test
     fun `start should not rescue entities in progress when already started`() = runTest(testDispatcher) {
         val disposable = mock<Disposable> { on { isDisposed } doReturn false }
-        whenever(chatClient.subscribe(any())) doReturn disposable
+        whenever(chatClient.subscribeInternal(any())) doReturn disposable
 
         val sut = buildSyncManager()
         sut.start()
@@ -2329,7 +2388,7 @@ internal class SyncManagerTest {
             }
             whenever(stateRegistry.getActiveChannelStates()) doReturn mapOf(failedChannelId to failedChannelState)
             // An event handled while the failed entities are retried fills the channel data
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doAnswer {
+            whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)) doAnswer {
                 failedChannelData.value = failedChannelData.value.copy(createdAt = localDate())
                 emptyList()
             }
@@ -4154,8 +4213,7 @@ internal class SyncManagerTest {
         runTest(testDispatcher) {
             val reaction = randomReaction(deletedAt = null, syncStatus = SyncStatus.SYNC_NEEDED)
             val message = randomMessage(id = reaction.messageId, ownReactions = listOf(reaction))
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)) doReturn listOf(1)
-            whenever(repositoryFacade.selectReactionById(1)) doReturn reaction
+            stubReactions(SyncStatus.SYNC_NEEDED, reaction)
             val writes = RecordedWrites()
             whenever(repositoryFacade.selectMessage(message.id)) doSuspendableAnswer {
                 writes.record("select")
@@ -4230,7 +4288,7 @@ internal class SyncManagerTest {
     fun `start reads and hands back each channel stuck in progress in a write of its own`() =
         runTest(testDispatcher) {
             val channels = listOf(randomChannel(), randomChannel())
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             whenever(repositoryFacade.selectChannelCidsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
                 channels.map(Channel::cid)
             val writes = RecordedWrites()
@@ -4250,7 +4308,7 @@ internal class SyncManagerTest {
     @Test
     fun `start completes the old deletes and hands the messages stuck in progress back in one write`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
             val writes = RecordedWrites()
             whenever(repositoryFacade.markDeletesInProgressAsCompleted(any())) doSuspendableAnswer {
                 writes.record("deletes")
@@ -4271,12 +4329,13 @@ internal class SyncManagerTest {
     @Test
     fun `start reads and hands back each reaction stuck in progress in a write of its own`() =
         runTest(testDispatcher) {
-            whenever(chatClient.subscribe(any())).thenReturn(mock())
-            whenever(repositoryFacade.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn listOf(1, 2)
+            whenever(chatClient.subscribeInternal(any())).thenReturn(mock())
+            whenever(repositoryFacade.selectReactionsBySyncStatus(SyncStatus.IN_PROGRESS)) doReturn
+                listOf(randomReaction(), randomReaction())
             val writes = RecordedWrites()
-            whenever(repositoryFacade.selectReactionById(any())) doSuspendableAnswer {
+            whenever(repositoryFacade.selectUserReactionToMessage(any(), any(), any())) doSuspendableAnswer {
                 writes.record("select")
-                randomReaction()
+                randomReaction(syncStatus = SyncStatus.IN_PROGRESS)
             }
             whenever(repositoryFacade.insertReaction(any())) doSuspendableAnswer { writes.record("insert") }
 

@@ -21,6 +21,7 @@ import io.getstream.chat.android.PrivacySettings
 import io.getstream.chat.android.ReadReceipts
 import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.MockChatClientBuilder
+import io.getstream.chat.android.client.extensions.internal.lastMessage
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.testChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.toModel
@@ -186,20 +187,20 @@ internal class EntityRoundTripTest {
                 model = currentUser,
                 // No column yet.
                 changed = setOf(
-                    "language", "devices", "online", "totalUnreadCount", "unreadChannels", "unreadThreads",
-                    "channelMutes", "blockedUserIds", "deactivatedAt",
+                    "totalUnreadCount",
+                    "unreadChannels",
+                    "unreadThreads",
+                    "channelMutes",
+                    "blockedUserIds",
                 ),
             ) { restoredUser(it, current = true) },
             RoundTrip(
                 name = "other user",
                 model = otherUser,
-                changed = setOf("language", "online", "deactivatedAt"),
             ) { restoredUser(it, current = false) },
             RoundTrip(
                 name = "user with defaults",
                 model = User(),
-                // Stored as false.
-                changed = setOf("invisible", "banned"),
             ) { restoredUser(it, current = false) },
             RoundTrip(
                 name = "mute",
@@ -845,7 +846,7 @@ private val channel = Channel(
 
 private suspend fun Channel.restored(): Channel = toEntity().toModel(
     getUser = getUser,
-    getMessage = { id -> messages.firstOrNull { it.id == id } },
+    lastMessage = lastMessage,
     getDraftMessage = { key -> draftMessage.takeIf { key == cid } },
 )
 

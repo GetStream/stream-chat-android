@@ -61,19 +61,22 @@ import java.util.concurrent.atomic.AtomicInteger
  * device is online. Events and query results keep the local messages in line with the server.
  *
  * @param getRepositoryFacade Function to provide the [RepositoryFacade] of the connected user.
+ * @param getActiveChannel Function to provide the channel as held in memory, or null if it is not.
  * @param onSentAsMessage Called with the message the server sent right away, because its date had passed.
  */
+@Suppress("LongParameterList")
 internal class ScheduledMessageManager(
     private val api: ChatApi,
     attachmentUploader: AttachmentUploader,
     private val clientState: ClientState,
     private val getRepositoryFacade: () -> RepositoryFacade,
+    getActiveChannel: (cid: String) -> Channel?,
     private val now: () -> Date,
     onSentAsMessage: suspend (Message) -> Unit,
 ) {
 
     private val store = ScheduledMessageStore()
-    private val validator = ScheduledMessageValidator(getRepositoryFacade, now)
+    private val validator = ScheduledMessageValidator(getRepositoryFacade, getActiveChannel, now)
 
     // Never suspends the sender, whatever the collectors do.
     private val _deletedAlreadySent = MutableSharedFlow<ScheduledMessage>(

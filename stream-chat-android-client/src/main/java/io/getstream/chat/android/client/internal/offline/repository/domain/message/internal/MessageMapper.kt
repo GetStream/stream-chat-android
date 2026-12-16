@@ -155,6 +155,8 @@ internal fun Message.toEntity(): MessageEntity = MessageEntity(
         deletedForMe = deletedForMe,
         markGroups = markGroups.mapValues { it.value.toEntity() },
         ownMarks = ownMarks.map(MessageMark::toEntity),
+        // A message with no date is ordered by when it is stored.
+        sortAt = createdLocallyAt ?: createdAt ?: Date(),
     ),
     attachments = attachments.mapIndexed { index, attachment -> attachment.toEntity(id, index) },
     latestReactions = latestReactions.map(Reaction::toEntity),

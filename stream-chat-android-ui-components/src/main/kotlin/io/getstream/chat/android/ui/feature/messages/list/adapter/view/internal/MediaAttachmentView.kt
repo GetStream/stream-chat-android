@@ -137,7 +137,12 @@ internal class MediaAttachmentView : ConstraintLayout {
                     ChatUI.streamCdnImageResizing,
                     ChatUI.streamCdnImageResizer,
                 )
-                    ?: attachment.upload ?: return
+                    ?: attachment.upload
+                    ?: (attachment.assetUrl ?: attachment.thumbUrl)?.applyStreamCdnImageResizing(
+                        ChatUI.streamCdnImageResizing,
+                        ChatUI.streamCdnImageResizer,
+                    )
+                    ?: return
             } else if (attachment.isVideo() && ChatUI.videoThumbnailsEnabled) {
                 val thumbnailUrl =
                     attachment.thumbUrl?.applyStreamCdnImageResizing(

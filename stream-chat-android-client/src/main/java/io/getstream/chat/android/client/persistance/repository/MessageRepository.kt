@@ -89,6 +89,13 @@ public interface MessageRepository {
     public suspend fun selectMessages(messageIds: List<String>): List<Message>
 
     /**
+     * Selects the last message of each of the channels with the given [cids] that has one: the newest message
+     * shown in the channel.
+     */
+    public suspend fun selectLastMessagesForChannels(cids: List<String>): List<Message> =
+        cids.mapNotNull { cid -> selectMessagesForChannel(cid, AnyChannelPaginationRequest(1)).lastOrNull() }
+
+    /**
      * Reads the message with passed ID.
      *
      * @param messageId String.
@@ -244,12 +251,12 @@ public interface MessageRepository {
     public suspend fun deleteDraftMessage(cid: String, parentId: String?)
 
     /**
-     * Evict messages from the repository.
+     * Drops the messages the repository keeps in memory, if it keeps any. The stored messages stay.
      */
     public suspend fun evictMessages()
 
     /**
-     * Evicts a message from the repository.
+     * Drops the message the repository keeps in memory, if it keeps any. The stored message stays.
      *
      * @param messageId String.
      */

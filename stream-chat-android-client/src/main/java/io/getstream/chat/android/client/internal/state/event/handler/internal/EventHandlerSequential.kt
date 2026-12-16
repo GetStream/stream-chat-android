@@ -66,6 +66,7 @@ import io.getstream.chat.android.client.events.NotificationMarkReadEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.NotificationRemovedFromChannelEvent
+import io.getstream.chat.android.client.events.NotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.events.PollClosedEvent
 import io.getstream.chat.android.client.events.PollDeletedEvent
@@ -130,6 +131,7 @@ import io.getstream.chat.android.client.utils.channel.calculateNewLastMessageAt
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -145,6 +147,7 @@ import io.getstream.log.StreamLog
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -174,6 +177,7 @@ private const val TAG_SOCKET = "Chat:SocketEvent"
 internal class EventHandlerSequential(
     private val currentUserId: UserId,
     private val subscribeForEvents: (ChatEventListener<ChatEvent>) -> Disposable,
+    private val holdSubscribeCallbacks: ((ChatEvent) -> Boolean) -> PublicCallbackHold = { NO_HOLD },
     private val logicRegistry: LogicRegistry,
     private val stateRegistry: StateRegistry,
     private val clientState: ClientState,
@@ -216,6 +220,9 @@ internal class EventHandlerSequential(
     }
 
     private var eventsDisposable: Disposable = EMPTY_DISPOSABLE
+
+    @Volatile
+    private var callbackHold: PublicCallbackHold = NO_HOLD
 
     /**
      * Default listener — emits every event into the unbuffered [socketEvents] flow without
@@ -286,10 +293,13 @@ internal class EventHandlerSequential(
                 if (!event.isConnectionEvent()) sideEffect()
                 socketEventCollector.collect(event)
             }
-            scope.launch { socketEvents.collect(collectSocketEvent) }
+            // Undispatched, so the flows have their collector before the first event: they keep no event without one.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { socketEvents.collect(collectSocketEvent) }
             val isBufferingEnabled = bufferConfig.channelTypes.isNotEmpty()
             if (isBufferingEnabled) {
-                scope.launch { bufferedNewMessageEvents.collect(collectSocketEvent) }
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    bufferedNewMessageEvents.collect(collectSocketEvent)
+                }
             }
             val activeListener = if (isBufferingEnabled) {
                 bufferedSocketEventListener
@@ -297,8 +307,17 @@ internal class EventHandlerSequential(
                 defaultSocketEventListener
             }
             eventsDisposable = subscribeForEvents(activeListener)
+            // Opened last: an event parked before this handler is subscribed would never be released by a batch.
+            callbackHold = holdSubscribeCallbacks(::isBatched)
         }
     }
+
+    /**
+     * Whether the event goes through a batch. The others are handled as they arrive, and a buffered message can be
+     * dropped before it is handled.
+     */
+    private fun isBatched(event: ChatEvent): Boolean =
+        !event.isConnectionEvent() && !(event is NewMessageEvent && event.channelType in bufferConfig.channelTypes)
 
     /**
      * Stop listening for events.
@@ -307,6 +326,8 @@ internal class EventHandlerSequential(
         logger.i { "[stopListening] no args" }
         eventsDisposable.dispose()
         scope.coroutineContext.job.cancelChildren()
+        // The events that were not handled are not handled later, so their callbacks are released now.
+        callbackHold.close()
     }
 
     private fun handleUserMessagesDeletedEvent(event: UserMessagesDeletedEvent) {
@@ -394,6 +415,9 @@ internal class EventHandlerSequential(
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }
         } catch (e: Throwable) {
             logger.e(e) { "[handleBatchEvent] failed(${event.id}): ${e.message}" }
+        } finally {
+            // Also after a failure: the callbacks were called without the state before.
+            callbackHold.release(event.sortedEvents)
         }
     }
 
@@ -408,9 +432,17 @@ internal class EventHandlerSequential(
         var unreadThreadsCount = mutableGlobalState.unreadThreadsCount.value
         var blockedUserIds = mutableGlobalState.blockedUserIds.value
 
+        val sortedEvents = batchEvent.takeUnless { it.isFromHistorySync }?.sortedEvents.orEmpty()
+
+        // Read at once: a batch can carry new messages of many channels.
+        val storedCapabilities = sortedEvents
+            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfReadEventsCheck() }
+            .takeUnless { it.isEmpty() }
+            ?.let { cids -> repos.selectChannelsWithoutMessages(cids.toList()) }
+            .orEmpty()
+            .associate { it.cid to it.ownCapabilities }
         val hasReadEventsCapability = parameterizedLazy<String, Boolean> { cid ->
-            // can we somehow get rid of repos usage here?
-            checkReadEventsCapability(cid)
+            checkReadEventsCapability(cid, storedCapabilities[cid])
         }
 
         val modifyValuesFromEvent: suspend (HasUnreadCounts) -> Unit = {
@@ -424,6 +456,7 @@ internal class EventHandlerSequential(
                 is NotificationChannelTruncatedEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
+                is NotificationSoftUnreadClearedEvent -> it
                 is NotificationMessageNewEvent -> it.takeUnless { it.unreadChannels == 0 }
             }?.let { event: HasUnreadCounts ->
                 totalUnreadCount = event.totalUnreadCount
@@ -447,12 +480,11 @@ internal class EventHandlerSequential(
                 is NotificationThreadMessageNewEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
+                is NotificationSoftUnreadClearedEvent -> it
             }?.let {
                 unreadThreadsCount = it.unreadThreads ?: unreadThreadsCount
             }
         }
-
-        val sortedEvents = batchEvent.takeUnless { it.isFromHistorySync }?.sortedEvents.orEmpty()
 
         sortedEvents.forEach { event: ChatEvent ->
             (event as? DraftMessageUpdatedEvent)?.let { mutableGlobalState.updateDraftMessage(it.draftMessage) }
@@ -925,6 +957,7 @@ internal class EventHandlerSequential(
                             ?.let(batch::addThread)
                     }
                 }
+                is NotificationSoftUnreadClearedEvent -> batch.clearSoftUnread(event.cid)
                 is ThreadUpdatedEvent -> {
                     // Update thread in offline storage when it is partially updated (title or custom data)
                     threadFromPendingUpdateOrRepo(batch, event.thread.parentMessageId)
@@ -991,7 +1024,6 @@ internal class EventHandlerSequential(
                     repos.setChannelDeletedAt(event.cid, event.createdAt)
                 }
                 is ChannelHiddenEvent -> {
-                    repos.evictChannel(event.cid)
                     if (event.clearHistory) {
                         repos.deleteChannelMessagesBefore(event.cid, event.createdAt)
                     }
@@ -1002,15 +1034,6 @@ internal class EventHandlerSequential(
                     } else {
                         repos.markMessageAsDeleted(event.message)
                     }
-                }
-                is MessageUpdatedEvent -> {
-                    repos.updateChannelMessage(event.message)
-                }
-                is MemberRemovedEvent -> {
-                    repos.evictChannel(event.cid)
-                }
-                is NotificationRemovedFromChannelEvent -> {
-                    repos.evictChannel(event.cid)
                 }
                 is PollDeletedEvent -> {
                     repos.deletePoll(event.poll.id)
@@ -1072,11 +1095,9 @@ internal class EventHandlerSequential(
      *
      * @return True if unread counts should be updated
      */
-    private suspend fun checkReadEventsCapability(cid: String): Boolean {
-        // Check offline storage first
-        val offlineChannel = repos.selectChannel(cid)
-        return if (offlineChannel != null) {
-            offlineChannel.ownCapabilities.contains(ChannelCapabilities.READ_EVENTS)
+    private fun checkReadEventsCapability(cid: String, storedCapabilities: Set<String>?): Boolean {
+        return if (storedCapabilities != null) {
+            storedCapabilities.contains(ChannelCapabilities.READ_EVENTS)
         } else {
             // Check local state if channel is not found in offline storage, without creating one: channel lists would
             // copy an empty state as a channel with no members.
@@ -1086,6 +1107,10 @@ internal class EventHandlerSequential(
                 ?.contains(ChannelCapabilities.READ_EVENTS) == true
         }
     }
+
+    /** The cid of the channel whose read events capability can decide how the event changes the unread counts. */
+    private fun ChatEvent.cidOfReadEventsCheck(): String? =
+        (this as? CidEvent)?.takeIf { it is HasUnreadCounts || it is HasUnreadThreadCounts }?.cid
 
     /**
      * Persists the in-memory reads of the locally tracked channels affected by new-message events, so
@@ -1121,8 +1146,6 @@ internal class EventHandlerSequential(
         if (hard) {
             // Remove messages from DB
             repos.deleteMessages(messages)
-            // Remove messages linked to a channel
-            repos.deleteAllChannelUserMessages(cid, userId)
         } else {
             // Mark messages as deleted
             val markedAsDeleted = messages.map { it.copy(deletedAt = deletedAt) }
@@ -1196,6 +1219,11 @@ internal class EventHandlerSequential(
         val EMPTY_DISPOSABLE = object : Disposable {
             override val isDisposed: Boolean = true
             override fun dispose() = Unit
+        }
+
+        private val NO_HOLD = object : PublicCallbackHold {
+            override fun release(events: List<ChatEvent>) = Unit
+            override fun close() = Unit
         }
     }
 }

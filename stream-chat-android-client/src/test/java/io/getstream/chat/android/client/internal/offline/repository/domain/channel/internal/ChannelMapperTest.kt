@@ -90,7 +90,6 @@ internal class ChannelMapperTest {
             members = members.map { it.toEntity() }.associateBy { it.userId }.toMutableMap(),
             memberCount = channel.memberCount,
             reads = reads.map { it.toEntity() }.associateBy { it.userId }.toMutableMap(),
-            lastMessageId = lastMessage.id,
             lastMessageAt = listOfNotNull(channel.lastMessageAt, lastMessage.createdAt).maxOrNull(),
             createdByUserId = createdByUser.id,
             watcherIds = watchers.map { it.id },
@@ -130,7 +129,6 @@ internal class ChannelMapperTest {
         val entity = channel.toEntity()
 
         assertEquals(Date(2000), entity.lastMessageAt)
-        assertEquals(newest.id, entity.lastMessageId)
     }
 
     @Test
@@ -159,28 +157,6 @@ internal class ChannelMapperTest {
     }
 
     @Test
-    fun `toModel should drop a last message created before the channel truncation`() = runTest {
-        MockChatClientBuilder().build()
-        val lastMessage = randomMessage(createdAt = Date(1_000))
-        val entity = randomChannelEntity(lastMessageId = lastMessage.id, truncatedAt = Date(2_000))
-
-        val channel = entity.toModel(getUser = { randomUser(id = it) }, getMessage = { lastMessage }, getDraftMessage = { null })
-
-        assertEquals(emptyList<Message>(), channel.messages)
-    }
-
-    @Test
-    fun `toModel should keep a last message created at or after the channel truncation`() = runTest {
-        MockChatClientBuilder().build()
-        val lastMessage = randomMessage(createdAt = Date(2_000))
-        val entity = randomChannelEntity(lastMessageId = lastMessage.id, truncatedAt = Date(2_000))
-
-        val channel = entity.toModel(getUser = { randomUser(id = it) }, getMessage = { lastMessage }, getDraftMessage = { null })
-
-        assertEquals(listOf(lastMessage.id), channel.messages.map { it.id })
-    }
-
-    @Test
     @Suppress("LongMethod")
     fun `Should map ChannelEntity to Channel correctly`() = runTest {
         // Instantiate ChatClient so that getCurrentUser() doesn't fail
@@ -203,7 +179,6 @@ internal class ChannelMapperTest {
             watcherIds = watchers.map { it.id },
             members = members.map { it.toEntity() }.associateBy { it.userId }.toMutableMap(),
             reads = reads.map { it.toEntity() }.associateBy { it.userId }.toMutableMap(),
-            lastMessageId = lastMessage.id,
             membership = membership.toEntity(),
             truncatedByUserId = truncatedByUser.id,
             config = ChannelConfig(randomString(), channelConfig).toEntity(),
@@ -260,9 +235,7 @@ internal class ChannelMapperTest {
                     else -> throw IllegalArgumentException("Unknown user id: $userId")
                 }
             },
-            getMessage = { messageId ->
-                if (messageId == lastMessage.id) lastMessage else null
-            },
+            lastMessage = lastMessage,
             getDraftMessage = { cid ->
                 if (cid == channelEntity.channelId) draftMessage else null
             },

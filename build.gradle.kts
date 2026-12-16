@@ -35,10 +35,6 @@ streamProject {
 
     coverage {
         includedModules = setOf(
-            "stream-chat-android-ai-a2ui",
-            "stream-chat-android-ai-compose",
-            "stream-chat-android-ai-ondevice",
-            "stream-chat-android-ai-openui",
             "stream-chat-android-client",
             "stream-chat-android-compose",
             "stream-chat-android-core",
@@ -48,9 +44,6 @@ streamProject {
         sonarExclusions = listOf(
             // Generated OpenAPI models and endpoints
             "**/io/getstream/chat/android/network/**",
-            // Material icons copied from androidx material-icons-extended
-            "**/io/getstream/chat/android/ai/openui/icons/RoundedIcons.kt",
-            "**/io/getstream/chat/android/ai/openui/icons/AutoMirroredRoundedIcons.kt",
         )
     }
 
@@ -131,7 +124,6 @@ apiValidation {
     ignoredPackages.add("io/getstream/chat/android/ui/databinding")
 
     ignoredProjects += listOf(
-        "stream-chat-android-ai-compose-sample",
         "stream-chat-android-benchmark",
         "stream-chat-android-client-test",
         "stream-chat-android-compose-sample",
@@ -147,6 +139,5 @@ apiValidation {
 
     nonPublicMarkers += listOf(
         "io.getstream.chat.android.core.internal.InternalStreamChatApi",
-        "io.getstream.chat.android.ai.compose.util.internal.InternalStreamAIApi",
     )
 }

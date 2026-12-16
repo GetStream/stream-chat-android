@@ -85,6 +85,7 @@ import io.getstream.chat.android.compose.ui.theme.MediaGalleryConfig
 import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
 import io.getstream.chat.android.compose.ui.util.bottomBorder
+import io.getstream.chat.android.compose.ui.util.extensions.internal.mediaGalleryStartingPage
 import io.getstream.chat.android.compose.ui.util.topBorder
 import io.getstream.chat.android.compose.viewmodel.mediapreview.MediaGalleryPreviewViewModel
 import io.getstream.chat.android.models.Attachment
@@ -363,16 +364,7 @@ public fun MediaGalleryPreviewScreen(
             !attachment.hasLink() && (attachment.isImage() || attachment.isVideo())
         }
     }
-    val startingPosition = if (selectedAttachmentUrl == null) {
-        0
-    } else {
-        filteredAttachments
-            .indexOfFirst {
-                val imagePreviewUrl = it.thumbUrl ?: it.imageUrl
-                imagePreviewUrl == selectedAttachmentUrl
-            }
-            .coerceAtLeast(0)
-    }
+    val startingPosition = mediaGalleryStartingPage(filteredAttachments, selectedAttachmentUrl)
 
     val pagerState = rememberPagerState(
         initialPage = startingPosition,

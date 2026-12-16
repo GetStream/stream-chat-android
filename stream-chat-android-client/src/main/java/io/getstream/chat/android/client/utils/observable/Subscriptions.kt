@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.utils.observable
 
 import io.getstream.chat.android.client.ChatEventListener
 import io.getstream.chat.android.client.events.ChatEvent
+import io.getstream.chat.android.client.scope.serialDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -69,6 +70,9 @@ internal class SuspendSubscription(
     @Volatile
     private var listener: ChatEventsObservable.ChatEventSuspendListener<ChatEvent>? = listener
 
+    // The listener can suspend, so only its starts are ordered.
+    private val dispatcher = scope.serialDispatcher()
+
     @Volatile
     override var isDisposed: Boolean = false
 
@@ -80,7 +84,7 @@ internal class SuspendSubscription(
     override fun onNext(event: ChatEvent) {
         if (isDisposed) return
 
-        scope.launch {
+        scope.launch(dispatcher) {
             if (filter(event)) {
                 listener?.onEvent(event)
             }

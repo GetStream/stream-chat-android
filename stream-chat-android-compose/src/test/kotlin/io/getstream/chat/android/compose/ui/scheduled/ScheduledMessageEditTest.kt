@@ -34,6 +34,7 @@ import io.getstream.chat.android.client.test.MockedChatClientTest
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.viewmodel.messages.MessageComposerViewModel
 import io.getstream.chat.android.compose.viewmodel.scheduled.ScheduledMessageListViewModelFactory
+import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.App
 import io.getstream.chat.android.models.AppSettings
 import io.getstream.chat.android.models.Attachment
@@ -56,6 +57,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -67,7 +69,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.mockingDetails
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -88,6 +89,10 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
 
     @Before
     fun setUp() {
+        // A save copies the attachment files on the IO dispatcher before it calls the client. On the main looper,
+        // `waitForIdle` runs that work too, so a save has made its client call, if any, when the action that started
+        // it returns.
+        DispatcherProvider.set(mainDispatcher = Dispatchers.Main, ioDispatcher = Dispatchers.Main)
         whenever(mockClientState.user) doReturn MutableStateFlow<User?>(User(id = "me"))
         whenever(mockClientState.connectionState) doReturn MutableStateFlow(ConnectionState.Connected)
         whenever(mockChatClient.scheduledMessages) doReturn scheduledMessagesFlow
@@ -107,6 +112,11 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
         )
         whenever(mockChatClient.getAppSettings()) doReturn
             AppSettings(app = App(name = "app", fileUploadConfig = uploadConfig, imageUploadConfig = uploadConfig))
+    }
+
+    @After
+    fun resetDispatchers() {
+        DispatcherProvider.reset()
     }
 
     @Test
@@ -150,7 +160,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
         startEditing("Second message")
 
         save()
-        awaitClientCalls("updateScheduledMessage")
 
         verify(mockChatClient).updateScheduledMessage(eq("b"), argThat { text == "Second message" }, isNull())
         verify(mockChatClient, never()).updateScheduledMessage(eq("a"), any(), anyOrNull())
@@ -174,7 +183,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
         startEditing("Second message")
 
         save()
-        awaitClientCalls("updateScheduledMessage")
 
         verify(mockChatClient).updateScheduledMessage(eq("b"), argThat { attachments.isEmpty() }, isNull())
     }
@@ -190,7 +198,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
         clickTag("Stream_ScheduledMessageRemoveQuote")
 
         save()
-        awaitClientCalls("updateScheduledMessage")
 
         verify(mockChatClient).updateScheduledMessage(eq("a"), argThat { replyTo == null && replyMessageId == null }, isNull())
     }
@@ -230,13 +237,11 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
         startEditing("Heads up")
 
         save()
-        awaitClientCalls("updateScheduledMessage")
         verify(mockChatClient, times(1)).updateScheduledMessage(any(), any(), anyOrNull())
 
         first.complete(Result.Failure(Error.GenericError("Refused")))
         composeTestRule.waitForIdle()
         save()
-        awaitClientCalls("updateScheduledMessage", count = 2)
         verify(mockChatClient, times(2)).updateScheduledMessage(any(), any(), anyOrNull())
     }
 
@@ -261,14 +266,12 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
 
         save()
         composeTestRule.onNodeWithTag("Stream_ScheduleMessageTimeSheet").assertDoesNotExist()
-        awaitClientCalls("scheduleMessage")
         verify(mockChatClient, times(1)).scheduleMessage(any(), any(), any(), any())
 
         first.complete(Result.Failure(Error.GenericError("Refused")))
         composeTestRule.waitForIdle()
         save()
         clickTag("Stream_ScheduleMessageConfirm")
-        awaitClientCalls("scheduleMessage", count = 2)
         verify(mockChatClient, times(2)).scheduleMessage(any(), any(), any(), any())
     }
 
@@ -286,7 +289,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
 
         clickTag("Stream_ScheduledMessageRemoveQuote")
         save()
-        awaitClientCalls("updateScheduledMessage")
         verify(mockChatClient).updateScheduledMessage(eq("a"), any(), isNull())
     }
 
@@ -340,7 +342,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
             .assertDoesNotExist()
         composeTestRule.onNodeWithText("Already sent or deleted on another device").assertDoesNotExist()
         save()
-        awaitClientCalls("updateScheduledMessage")
         verify(mockChatClient).updateScheduledMessage(eq("a"), argThat { text == "Heads up" }, isNull())
     }
 
@@ -384,16 +385,6 @@ internal class ScheduledMessageEditTest : MockedChatClientTest {
     /** Taps the check button by its semantics action, as the channel of the mocked client grants no capability. */
     private fun save() {
         clickTag("Stream_ComposerSaveButton")
-    }
-
-    /**
-     * Waits until the client got [count] calls of [method]. A save copies the attachment files on the IO dispatcher
-     * before it calls the client, and `waitForIdle` does not wait for that.
-     */
-    private fun awaitClientCalls(method: String, count: Int = 1) {
-        composeTestRule.waitUntil {
-            mockingDetails(mockChatClient).invocations.count { it.method.name == method } >= count
-        }
     }
 
     private fun clickTag(tag: String) {

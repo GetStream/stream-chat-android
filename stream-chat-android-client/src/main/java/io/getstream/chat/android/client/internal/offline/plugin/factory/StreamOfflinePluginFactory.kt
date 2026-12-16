@@ -66,14 +66,14 @@ import kotlin.reflect.KClass
  * @param appContext [Context]
  * @param ignoredChannelTypes Set of channel types that should be ignored by the offline plugin.
  * @param isLocalUnreadCountEnabled Whether the on-device unread count tracking is enabled.
- * @param now Function to get the current time in milliseconds. Useful for testing purposes.
+ * @param now Not used.
  */
 @InternalStreamChatApi
 public class StreamOfflinePluginFactory @JvmOverloads constructor(
     private val appContext: Context,
     private val ignoredChannelTypes: Set<String> = emptySet(),
     private val isLocalUnreadCountEnabled: Boolean = false,
-    private val now: () -> Long = { System.currentTimeMillis() },
+    @Suppress("UNUSED_PARAMETER") now: () -> Long = { System.currentTimeMillis() },
 ) : PluginFactory, RepositoryFactory.Provider {
 
     private val logger by taggedLogger("Chat:OfflinePluginFactory")
@@ -93,7 +93,6 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
             scope = ChatClient.instance().inheritScope { SupervisorJob(it) },
             ignoredChannelTypes = ignoredChannelTypes,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
-            now = now,
         )
     }
 

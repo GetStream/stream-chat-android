@@ -179,6 +179,7 @@ import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.message.ensureId
 import io.getstream.chat.android.client.utils.observable.ChatEventsObservable
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.client.utils.retry.NoRetryPolicy
 import io.getstream.chat.android.client.utils.stringify
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
@@ -519,6 +520,7 @@ internal constructor(
         attachmentUploader = AttachmentUploader(this),
         clientState = clientState,
         getRepositoryFacade = { repositoryFacade },
+        getActiveChannel = ::activeChannelReadState,
         now = now,
         onSentAsMessage = { message ->
             val (channelType, channelId) = message.cid.cidToTypeAndId()
@@ -1604,10 +1606,38 @@ internal constructor(
         chatSocket.removeListener(listener)
     }
 
+    /**
+     * Subscribes to the events of the client.
+     *
+     * With the state plugin installed, the [listener] is called for an event after the SDK has applied it to the
+     * state and the offline storage, or failed to. A running sync delays it. [ConnectingEvent], [ConnectedEvent]
+     * and [DisconnectedEvent], and new messages of the channel types of
+     * [io.getstream.chat.android.client.api.MessageBufferConfig], are delivered as they arrive instead, and can
+     * come before earlier events.
+     * When the user disconnects, the events that were not applied yet are dropped by the SDK, and the [listener]
+     * can still be called for them.
+     * An exception thrown by the [listener] is logged, not rethrown, and the other listeners still get the event.
+     * The same holds for every other `subscribe` method of the client and of [ChannelClient].
+     */
     public fun subscribe(
         listener: ChatEventListener<ChatEvent>,
     ): Disposable {
         return eventsObservable.subscribe(listener = listener)
+    }
+
+    /**
+     * Subscribes one of the SDK's own consumers, which gets events without waiting for the callbacks of [subscribe].
+     * The [listener] must not block.
+     */
+    internal fun subscribeInternal(listener: ChatEventListener<ChatEvent>): Disposable {
+        return eventsObservable.subscribeInternal(listener)
+    }
+
+    /**
+     * Parks the callbacks of [subscribe] for the events [isHeld] accepts until the returned hold releases them.
+     */
+    internal fun holdSubscribeCallbacks(isHeld: (ChatEvent) -> Boolean): PublicCallbackHold {
+        return eventsObservable.holdPublicCallbacks(isHeld)
     }
 
     /**

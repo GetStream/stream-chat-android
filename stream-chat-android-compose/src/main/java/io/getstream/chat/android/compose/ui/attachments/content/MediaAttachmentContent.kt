@@ -92,6 +92,7 @@ import io.getstream.chat.android.compose.ui.util.LocalStreamImageLoader
 import io.getstream.chat.android.compose.ui.util.StreamAsyncImage
 import io.getstream.chat.android.compose.ui.util.applyIf
 import io.getstream.chat.android.compose.ui.util.extensions.internal.imagePreviewData
+import io.getstream.chat.android.compose.ui.util.extensions.internal.mediaGallerySelectionUrl
 import io.getstream.chat.android.compose.ui.util.ifNotNull
 import io.getstream.chat.android.compose.ui.util.senderAwareDescription
 import io.getstream.chat.android.compose.ui.util.shouldBeDisplayedAsFullSizeAttachment
@@ -500,7 +501,7 @@ internal fun MediaAttachmentContentItem(
                             MediaAttachmentClickData(
                                 mediaGalleryPreviewLauncher = mixedMediaPreviewLauncher,
                                 message = message,
-                                selectedAttachmentUrl = attachment.thumbUrl ?: attachment.imageUrl,
+                                selectedAttachmentUrl = attachment.mediaGallerySelectionUrl,
                                 videoThumbnailsEnabled = videoThumbnailsEnabled,
                                 streamCdnImageResizing = streamCdnImageResizing,
                                 skipEnrichUrl = skipEnrichUrl,

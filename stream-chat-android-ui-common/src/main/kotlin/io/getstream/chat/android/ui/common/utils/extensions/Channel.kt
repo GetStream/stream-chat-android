@@ -75,6 +75,27 @@ public fun Channel.getPreviewMessage(currentUser: User?): Message? {
 }
 
 /**
+ * Returns the channel's last regular, system or deleted message (including pending messages). Messages from
+ * shadow-banned users are not taken into account.
+ *
+ * When several messages share the same creation time, the one closest to the end of [Channel.messages] wins.
+ */
+@InternalStreamChatApi
+public fun Channel.getPreviewMessageIncludingDeleted(currentUser: User?): Message? {
+    val lastPendingMessage = pendingMessages.lastOrNull()?.let(PendingMessage::message)
+    val activeMessages = if (isInsideSearch) cachedLatestMessages else messages
+    return (activeMessages + listOfNotNull(lastPendingMessage))
+        .asSequence()
+        .filter { it.createdAt != null || it.createdLocallyAt != null }
+        .filter { it.user.id == currentUser?.id || !it.shadowed }
+        .filter { it.isRegular() || it.isSystem() || it.isDeleted() }
+        // Backends with second-precision timestamps can produce equal creation times.
+        .reduceOrNull { latest, message ->
+            if (message.getCreatedAtOrDefault(NEVER) >= latest.getCreatedAtOrDefault(NEVER)) message else latest
+        }
+}
+
+/**
  * Returns the channel name if exists, or the list of member names if the channel is distinct.
  *
  * @param context The context to load string resources.

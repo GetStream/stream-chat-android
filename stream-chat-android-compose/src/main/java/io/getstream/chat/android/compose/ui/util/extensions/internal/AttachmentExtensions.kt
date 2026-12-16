@@ -60,7 +60,8 @@ internal val Attachment.localPreviewData: Any?
  * or the upload [java.io.File] object.
  * Otherwise, it returns null.
  *
- * For image attachments, [Attachment.imageUrl] is used.
+ * For image attachments, [Attachment.imageUrl] is used, then the upload, then [Attachment.assetUrl] and
+ * [Attachment.thumbUrl].
  * For video attachments when thumbnails are enabled, the server [Attachment.thumbUrl] is used,
  * falling back to a frame extracted from the [Attachment.assetUrl] video when the thumbnail is
  * missing or fails to load (see [videoThumbnailImageData]).
@@ -72,6 +73,8 @@ internal val Attachment.imagePreviewData: Any?
             imageUrl
                 ?.applyStreamCdnImageResizing(ChatTheme.streamCdnImageResizing, ChatTheme.streamCdnImageResizer)
                 ?: upload
+                ?: (assetUrl ?: thumbUrl)
+                    ?.applyStreamCdnImageResizing(ChatTheme.streamCdnImageResizing, ChatTheme.streamCdnImageResizer)
         isVideo() && ChatTheme.config.messageList.videoThumbnailsEnabled ->
             videoThumbnailImageData(
                 thumbUrl?.applyStreamCdnImageResizing(
@@ -81,4 +84,20 @@ internal val Attachment.imagePreviewData: Any?
             )
                 ?: upload
         else -> null
+    }
+
+/**
+ * The URL that identifies the attachment the media gallery opens on.
+ */
+internal val Attachment.mediaGallerySelectionUrl: String?
+    get() = thumbUrl ?: imageUrl ?: assetUrl
+
+/**
+ * The page of [attachments] whose [mediaGallerySelectionUrl] is [selectedUrl], or the first page if none matches.
+ */
+internal fun mediaGalleryStartingPage(attachments: List<Attachment>, selectedUrl: String?): Int =
+    if (selectedUrl == null) {
+        0
+    } else {
+        attachments.indexOfFirst { it.mediaGallerySelectionUrl == selectedUrl }.coerceAtLeast(0)
     }

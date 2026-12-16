@@ -26,11 +26,7 @@ import org.amshove.kluent.shouldBeNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Covers that refreshing the member snapshot reaches messages already held in the repository's in-memory cache.
- *
- * The cache is read before the database, so a targeted database update alone would leave stale objects being served.
- */
+/** Covers that refreshing the member snapshot reaches the stored messages of the user. */
 @RunWith(AndroidJUnit4::class)
 internal class MessageMemberRefreshRepositoryTest : BaseDomainTest2() {
 
@@ -41,8 +37,8 @@ internal class MessageMemberRefreshRepositoryTest : BaseDomainTest2() {
     )
 
     @Test
-    fun `refreshing the member updates a cached message`(): Unit = runTest {
-        val message = cachedMessage()
+    fun `refreshing the member updates a stored message`(): Unit = runTest {
+        val message = storedMessage()
 
         repos.updateChannelUserMessagesMember(message.cid, message.user.id, member)
 
@@ -50,8 +46,8 @@ internal class MessageMemberRefreshRepositoryTest : BaseDomainTest2() {
     }
 
     @Test
-    fun `refreshing the member keeps the deprecated channelRole of a cached message in sync`(): Unit = runTest {
-        val message = cachedMessage()
+    fun `refreshing the member keeps the deprecated channelRole of a stored message in sync`(): Unit = runTest {
+        val message = storedMessage()
 
         repos.updateChannelUserMessagesMember(message.cid, message.user.id, member)
 
@@ -60,8 +56,8 @@ internal class MessageMemberRefreshRepositoryTest : BaseDomainTest2() {
     }
 
     @Test
-    fun `clearing the member updates a cached message`(): Unit = runTest {
-        val message = cachedMessage(member = member)
+    fun `clearing the member updates a stored message`(): Unit = runTest {
+        val message = storedMessage(member = member)
 
         repos.updateChannelUserMessagesMember(message.cid, message.user.id, null)
 
@@ -69,16 +65,15 @@ internal class MessageMemberRefreshRepositoryTest : BaseDomainTest2() {
     }
 
     @Test
-    fun `refreshing the member leaves a cached message of another user alone`(): Unit = runTest {
-        val message = cachedMessage()
+    fun `refreshing the member leaves a stored message of another user alone`(): Unit = runTest {
+        val message = storedMessage()
 
         repos.updateChannelUserMessagesMember(message.cid, "someone-else", member)
 
         repos.selectMessage(message.id)?.member.shouldBeNull()
     }
 
-    /** Inserting populates the repository cache synchronously, so the message is served from it afterwards. */
-    private suspend fun cachedMessage(member: MemberInfo? = null) =
+    private suspend fun storedMessage(member: MemberInfo? = null) =
         randomMessage(user = data.user1, member = member, replyTo = null, poll = null)
             .also { repos.insertMessage(it) }
 }

@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.events.NotificationChannelPartialUpdated
 import io.getstream.chat.android.client.events.NotificationChannelTruncatedEvent
 import io.getstream.chat.android.client.events.NotificationMarkReadEvent
 import io.getstream.chat.android.client.events.NotificationMarkUnreadEvent
+import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.GroupedChannels
@@ -367,6 +368,20 @@ internal class GroupedUnreadChannelsUpdaterTest {
 
         assertEquals(mapOf("a" to 6, "b" to 0), afterNewMessage)
         assertEquals(mapOf("a" to 5, "b" to 1), afterUpdate)
+    }
+
+    @Test
+    fun `soft unread clear before channel updated in same batch keeps the delta of a channel with unread messages`() {
+        // The clear leaves message unreads in place, so it must not suppress the delta as a mark read does.
+        seedActiveChannel(oldGroup = "a", unreadMessages = 2)
+        val initial = mapOf("a" to 5, "b" to 0)
+        val cleared = randomNotificationSoftUnreadClearedEvent(cid = CID, groupedUnreadChannels = mapOf("a" to 5, "b" to 0))
+        val update = channelUpdatedEvent(channel(group = "b"))
+
+        val afterCleared = updater.calculateUpdatedCounts(initial, BATCH_ID, cleared)
+        val afterUpdate = updater.calculateUpdatedCounts(afterCleared, BATCH_ID, update)
+
+        assertEquals(mapOf("a" to 4, "b" to 1), afterUpdate)
     }
 
     @Test

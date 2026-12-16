@@ -494,7 +494,7 @@ private class Fixture(
         )
         val facade = mock<RepositoryFacade> {
             onBlocking { selectUser("me") } doReturn currentUser
-            onBlocking { selectChannel(message.cid) } doReturn channel
+            onBlocking { selectChannelWithoutMessages(message.cid) } doReturn channel
             onBlocking { selectMessage(message.id) } doReturn message
         }
         val manager = MessageReceiptManager(
