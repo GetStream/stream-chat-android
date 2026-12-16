@@ -78,7 +78,7 @@ jobs:
       contents: read
       pull-requests: read
     name: Launch Allure TestOps
-    runs-on: { group: stream-public-amd64, labels: public-amd64-2core }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     needs:
       - e2e-scope
       - build-compose-apks
@@ -190,7 +190,7 @@ jobs:
   # protection.
   e2e-result:
     name: E2E result
-    runs-on: { group: stream-public-amd64, labels: public-amd64-2core }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     if: ${{ always() }}
     needs:
       - e2e-scope

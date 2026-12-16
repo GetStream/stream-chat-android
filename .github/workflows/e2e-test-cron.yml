@@ -47,7 +47,7 @@ jobs:
     permissions:
       contents: read
     name: Launch Allure TestOps
-    runs-on: { group: stream-public-amd64, labels: public-amd64-2core }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     outputs:
       launch_ids: ${{ steps.launch.outputs.launch_ids }}
     steps:
