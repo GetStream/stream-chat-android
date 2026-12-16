@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal
 
+import androidx.annotation.VisibleForTesting
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.Pagination
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
@@ -34,6 +35,7 @@ import io.getstream.chat.android.client.internal.state.plugin.state.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
@@ -191,13 +193,26 @@ internal class ChannelLogicImpl(
     }
 
     override suspend fun loadAfter(messageId: String, limit: Int): Result<Channel> {
+        val anchorId = newerPageAnchorId(messageId)
         val request = QueryChannelPaginationRequest(limit)
             .apply {
-                messageFilterValue = messageId
-                messageFilterDirection = Pagination.GREATER_THAN
+                if (anchorId != null) {
+                    messageFilterValue = anchorId
+                    messageFilterDirection = Pagination.GREATER_THAN
+                }
             }
             .toWatchChannelRequest(userPresence)
         return queryChannel(request)
+    }
+
+    /**
+     * The anchor of a newer page request. The server rejects an anchor it never received, so a local only
+     * [messageId] is replaced by the newest message the server knows; without one, the latest page is loaded.
+     */
+    @VisibleForTesting
+    internal fun newerPageAnchorId(messageId: String): String? {
+        if (state.getMessageById(messageId)?.isLocalOnly() != true) return messageId
+        return state.getNewestMessage()?.id
     }
 
     override suspend fun loadBefore(messageId: String?, limit: Int): Result<Channel> {

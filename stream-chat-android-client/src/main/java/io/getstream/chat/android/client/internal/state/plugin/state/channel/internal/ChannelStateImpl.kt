@@ -46,6 +46,7 @@ import io.getstream.chat.android.client.internal.state.utils.internal.upsertSort
 import io.getstream.chat.android.client.internal.state.utils.internal.upsertSortedBounded
 import io.getstream.chat.android.client.utils.channel.calculateNewLastMessageAt
 import io.getstream.chat.android.client.utils.message.isEphemeral
+import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.extensions.lastMessageAt
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
@@ -535,7 +536,7 @@ internal class ChannelStateImpl(
         _messages.update { current ->
             current.filterNot { id == it.id }
         }
-        moveOldestFetchedMessageIf { it.id == id }
+        moveFetchedMessagesIf { it.id == id }
         _cachedLatestMessages.update { current ->
             current.filterNot { id == it.id }
         }
@@ -587,7 +588,7 @@ internal class ChannelStateImpl(
         _messages.update { current ->
             if (current.all(keep)) current else current.filter(keep)
         }
-        moveOldestFetchedMessageIf { !keep(it) }
+        moveFetchedMessagesIf { !keep(it) }
         _cachedLatestMessages.update { current -> current.filter(keep) }
         _pinnedMessages.update { current -> current.filter(keep) }
     }
@@ -620,7 +621,7 @@ internal class ChannelStateImpl(
                     current.filterNot { it.user.id == userId }
                 }
             }
-            moveOldestFetchedMessageIf { it.user.id == userId }
+            moveFetchedMessagesIf { it.user.id == userId }
             _cachedLatestMessages.update { current ->
                 current.filterNot { it.user.id == userId }
             }
@@ -662,11 +663,31 @@ internal class ChannelStateImpl(
             .minByOrNull { it.getCreatedAtOrDefault(NEVER) }
     }
 
-    // The server rejects a pagination cursor it no longer has, so a removed oldest fetched message is replaced
-    private fun moveOldestFetchedMessageIf(isRemoved: (Message) -> Boolean) {
-        val oldestFetched = paginationManager.state.value.oldestMessage ?: return
-        if (isRemoved(oldestFetched)) {
+    /**
+     * Retrieves the message to load newer messages after: the newest fetched message or, without one, the newest
+     * message in the list the server knows.
+     */
+    fun getNewestMessage(): Message? {
+        // An own message sent after a jump sits past the window's end, so anchoring on it would skip the messages
+        // in between. Local only messages are skipped because the server resolves the cursor by id.
+        return paginationManager.state.value.newestMessage?.takeUnless { it.isLocalOnly() }
+            ?: _messages.value.lastOrNull { !it.isLocalOnly() }
+    }
+
+    // The server rejects a pagination cursor it no longer has, so a removed fetched message is replaced
+    private fun moveFetchedMessagesIf(isRemoved: (Message) -> Boolean) {
+        val pagination = paginationManager.state.value
+        if (pagination.oldestMessage?.let(isRemoved) == true) {
             paginationManager.setOldestMessage(_messages.value.firstOrNull())
+        }
+        // A null newest fetched message means the latest page is loaded, so it is only replaced, never cleared.
+        // Own messages sent after a jump sit past the window's end, so the replacement stays within the window.
+        val newestFetched = pagination.newestMessage
+        if (newestFetched != null && isRemoved(newestFetched)) {
+            val windowEnd = newestFetched.getCreatedAtOrDefault(NEVER)
+            _messages.value
+                .lastOrNull { !it.isLocalOnly() && it.getCreatedAtOrDefault(NEVER) <= windowEnd }
+                ?.let(paginationManager::setNewestMessage)
         }
     }
 
