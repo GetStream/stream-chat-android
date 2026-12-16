@@ -20,8 +20,11 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
+      # The diff below compares the working tree with the base branch tip: no history needed.
+      - name: Fetch base branch tip
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
       - uses: GetStream/android-ci-actions/actions/setup-java@f5f62b6a5de465905ac3ca92e42116cba1fd908f # main
       - name: Find touched DB Entities
         id: touchedEntities
