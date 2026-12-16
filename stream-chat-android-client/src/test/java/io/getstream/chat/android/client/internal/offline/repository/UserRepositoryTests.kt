@@ -34,6 +34,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.ReadReceiptsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.TypingIndicatorsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDao
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDeviceEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserMuteEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.toEntity
@@ -103,7 +104,11 @@ internal class UserRepositoryTests {
                 createdAt = user.createdAt,
                 updatedAt = user.updatedAt,
                 lastActive = user.lastActive,
-                invisible = user.isInvisible,
+                invisible = user.invisible,
+                online = user.online,
+                language = user.language,
+                devices = user.devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+                deactivatedAt = user.deactivatedAt,
                 privacySettings = PrivacySettingsEntity(
                     typingIndicators = TypingIndicatorsEntity(
                         enabled = user.privacySettings?.typingIndicators?.enabled ?: false,
@@ -115,7 +120,7 @@ internal class UserRepositoryTests {
                         enabled = user.privacySettings?.deliveryReceipts?.enabled ?: false,
                     ),
                 ),
-                banned = user.isBanned,
+                banned = user.banned,
                 mutes = user.mutes.map { mute ->
                     UserMuteEntity(
                         userId = mute.user?.id,
@@ -175,7 +180,11 @@ internal class UserRepositoryTests {
             createdAt = user.createdAt,
             updatedAt = user.updatedAt,
             lastActive = user.lastActive,
-            invisible = user.isInvisible,
+            invisible = user.invisible,
+            online = user.online,
+            language = user.language,
+            devices = user.devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+            deactivatedAt = user.deactivatedAt,
             privacySettings = PrivacySettingsEntity(
                 typingIndicators = TypingIndicatorsEntity(
                     enabled = user.privacySettings?.typingIndicators?.enabled ?: false,
@@ -187,7 +196,7 @@ internal class UserRepositoryTests {
                     enabled = user.privacySettings?.deliveryReceipts?.enabled ?: false,
                 ),
             ),
-            banned = user.isBanned,
+            banned = user.banned,
             mutes = user.mutes.map(Mute::toEntity),
             teams = user.teams,
             teamsRole = user.teamsRole,

@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.REACTION_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionKey
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
@@ -94,15 +95,18 @@ internal interface MessageDao {
     @Transaction
     suspend fun withoutPendingReactions(reactions: List<ReactionEntity>): List<ReactionEntity> {
         if (reactions.isEmpty()) return reactions
-        val pendingIds = reactions.map(ReactionEntity::id).distinct()
+        val pendingKeys = reactions.map(ReactionEntity::messageId).distinct()
             .chunked(SQLITE_MAX_VARIABLE_NUMBER - 1)
-            .flatMap { ids -> selectReactionIdsWithSyncStatus(ids, SyncStatus.SYNC_NEEDED.status) }
+            .flatMap { messageIds -> selectReactionKeysWithSyncStatus(messageIds, SyncStatus.SYNC_NEEDED.status) }
             .toSet()
-        return reactions.filterNot { it.id in pendingIds }
+        return reactions.filterNot { ReactionKey(it.messageId, it.userId, it.type) in pendingKeys }
     }
 
-    @Query("SELECT id FROM $REACTION_ENTITY_TABLE_NAME WHERE id IN (:ids) AND syncStatus = :syncStatus")
-    suspend fun selectReactionIdsWithSyncStatus(ids: List<Int>, syncStatus: Int): List<Int>
+    @Query(
+        "SELECT messageId, userId, type FROM $REACTION_ENTITY_TABLE_NAME " +
+            "WHERE messageId IN (:messageIds) AND syncStatus = :syncStatus",
+    )
+    suspend fun selectReactionKeysWithSyncStatus(messageIds: List<String>, syncStatus: Int): List<ReactionKey>
 
     @Transaction
     fun deleteAttachments(messageIds: List<String>) {

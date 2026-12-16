@@ -21,7 +21,9 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.internal.offline.repository.domain.push.internal.toEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.push.internal.toModel
 import io.getstream.chat.android.client.persistance.repository.UserRepository
+import io.getstream.chat.android.models.Device
 import io.getstream.chat.android.models.Mute
+import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineScope
@@ -182,15 +184,19 @@ internal class DatabaseUserRepository(
             createdAt = createdAt,
             updatedAt = updatedAt,
             lastActive = lastActive,
-            invisible = isInvisible,
+            invisible = invisible,
             privacySettings = privacySettings?.toEntity(),
-            banned = isBanned,
+            banned = banned,
             mutes = mutes.map(Mute::toEntity),
             teams = teams,
             teamsRole = teamsRole,
             avgResponseTime = avgResponseTime,
             pushPreference = pushPreference?.toEntity(),
             extraData = extraData,
+            online = online,
+            language = language,
+            devices = devices.map { UserDeviceEntity(it.token, it.pushProvider.key, it.providerName) },
+            deactivatedAt = deactivatedAt,
         )
 
     private fun toModel(userEntity: UserEntity): User = with(userEntity) {
@@ -211,6 +217,10 @@ internal class DatabaseUserRepository(
             avgResponseTime = avgResponseTime,
             pushPreference = pushPreference?.toModel(),
             extraData = extraData.toMutableMap(),
+            online = online,
+            language = language,
+            devices = devices.map { Device(it.token, PushProvider.fromKey(it.pushProvider), it.providerName) },
+            deactivatedAt = deactivatedAt,
         )
     }
 
