@@ -22,6 +22,8 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.scheduled.internal.ScheduledMessageChannelMemberEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadParticipantEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.ChannelMuteEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDeviceEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserMuteEntity
 
 @OptIn(ExperimentalStdlibApi::class)
@@ -31,6 +33,8 @@ internal class ListConverter {
     private val channelUserReadListAdapter = moshi.adapter<List<ChannelUserReadEntity>>()
     private val threadParticipantListAdapter = moshi.adapter<List<ThreadParticipantEntity>>()
     private val userMuteListAdapter = moshi.adapter<List<UserMuteEntity>>()
+    private val userDeviceListAdapter = moshi.adapter<List<UserDeviceEntity>>()
+    private val channelMuteListAdapter = moshi.adapter<List<ChannelMuteEntity>>()
     private val attachmentListAdapter = moshi.adapter<List<AttachmentEntity>>()
     private val scheduledMessageChannelMemberListAdapter = moshi.adapter<List<ScheduledMessageChannelMemberEntity>>()
 
@@ -81,6 +85,30 @@ internal class ListConverter {
     @TypeConverter
     fun fromUserMuteList(entities: List<UserMuteEntity>?): String? =
         userMuteListAdapter.toJson(entities)
+
+    @TypeConverter
+    fun toUserDeviceList(data: String?): List<UserDeviceEntity>? {
+        if (data.isNullOrEmpty() || data == "null") {
+            return emptyList()
+        }
+        return userDeviceListAdapter.fromJson(data)
+    }
+
+    @TypeConverter
+    fun fromUserDeviceList(entities: List<UserDeviceEntity>?): String? =
+        userDeviceListAdapter.toJson(entities)
+
+    @TypeConverter
+    fun toChannelMuteList(data: String?): List<ChannelMuteEntity>? {
+        if (data.isNullOrEmpty() || data == "null") {
+            return emptyList()
+        }
+        return channelMuteListAdapter.fromJson(data)
+    }
+
+    @TypeConverter
+    fun fromChannelMuteList(entities: List<ChannelMuteEntity>?): String? =
+        channelMuteListAdapter.toJson(entities)
 
     @TypeConverter
     fun toAttachmentList(data: String?): List<AttachmentEntity>? {
