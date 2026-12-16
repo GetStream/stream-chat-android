@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.socket.ChatSocket
 import io.getstream.chat.android.client.socket.SocketListener
 import io.getstream.chat.android.models.ConnectionData
 import io.getstream.chat.android.models.EventType
+import io.getstream.log.taggedLogger
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.CoroutineScope
@@ -42,15 +43,16 @@ internal class ChatEventsObservable(
     private val chatSocket: ChatSocket,
 ) {
 
+    private val logger by taggedLogger("Chat:EventsObservable")
     private val socketListenerLock = Any()
     private var subscriptionCount = 0
     private val eventsMapper = EventsMapper(this)
 
     /** The SDK's own subscribers, which never wait for integrator code. */
-    private val sdkLane = Lane()
+    private val sdkLane = Lane(isolateFailures = false)
 
     /** Subscribers added through the public API. */
-    private val publicLane = Lane()
+    private val publicLane = Lane(isolateFailures = true)
 
     private val connectionResultDispatcher = scope.serialDispatcher()
 
@@ -168,8 +170,9 @@ internal class ChatEventsObservable(
 
     /**
      * A set of subscriptions that get every event one at a time, in the order the socket emitted them.
+     * With [isolateFailures], a subscription that throws is logged and the other ones still get the event.
      */
-    private inner class Lane {
+    private inner class Lane(private val isolateFailures: Boolean) {
         val dispatcher = scope.serialDispatcher()
 
         // Only touched by coroutines of the dispatcher, which run one at a time.
@@ -191,9 +194,19 @@ internal class ChatEventsObservable(
                         iterator.remove()
                         onSubscriptionRemoved()
                     } else {
-                        subscription.onNext(event)
+                        deliver(subscription, event)
                     }
                 }
+            }
+        }
+
+        @Suppress("TooGenericExceptionCaught")
+        private fun deliver(subscription: EventSubscription, event: ChatEvent) {
+            if (!isolateFailures) return subscription.onNext(event)
+            try {
+                subscription.onNext(event)
+            } catch (e: Exception) {
+                logger.e(e) { "[notify] a subscriber failed on a '${event.type}' event" }
             }
         }
     }

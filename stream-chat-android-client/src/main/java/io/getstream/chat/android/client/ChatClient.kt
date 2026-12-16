@@ -1615,6 +1615,7 @@ internal constructor(
      * come before earlier events.
      * When the user disconnects, the events that were not applied yet are dropped by the SDK, and the [listener]
      * can still be called for them.
+     * An exception thrown by the [listener] is logged, not rethrown, and the other listeners still get the event.
      * The same holds for every other `subscribe` method of the client and of [ChannelClient].
      */
     public fun subscribe(
