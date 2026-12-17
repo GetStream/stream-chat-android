@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   dependency-review:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@bf4a6b3a1e47c030f29fe1ced9c1f971967c4964 # TODO: conventions release with self-hosted-runners
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@d341b38d51a8378e4e78533dc8fc27341c7dda19 # TODO: conventions release with self-hosted-runners
     permissions:
       # The submission job needs it; the other two jobs of the workflow keep read access.
       contents: write
