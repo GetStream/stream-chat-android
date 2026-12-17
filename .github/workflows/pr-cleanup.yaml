@@ -11,5 +11,5 @@ permissions:
 
 jobs:
   pr-clean-stale:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/pr-clean-stale.yaml@4d7654217ac735fff9a30822f0e6c0f510d629b5 # v1.9.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/pr-clean-stale.yaml@6336450ec63feca7f2f6ff3e4d26a35844832387 # v1.10.0
     secrets: inherit
