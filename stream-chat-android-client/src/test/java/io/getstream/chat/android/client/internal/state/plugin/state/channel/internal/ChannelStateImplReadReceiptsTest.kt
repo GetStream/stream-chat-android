@@ -505,6 +505,77 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
             // then
             assertEquals(3, channelState.read.value?.unreadMessages)
         }
+
+        @Test
+        fun `updateCurrentUserRead should skip a message the server read already counts`() = runTest {
+            // given: the server read counts every message up to the channel's last message, at 3000
+            val serverRead = createRead(
+                user = currentUser,
+                unreadMessages = 3,
+                lastRead = Date(500),
+                lastReceivedEventDate = Date(3000),
+            )
+            channelState.updateReads(listOf(serverRead), fromServer = true)
+            // a message the response's message limit left out of the state
+            val message = createMessage(1, timestamp = 2000, user = randomUser(id = "other_user"))
+            // when
+            channelState.updateCurrentUserRead(Date(5000), message)
+            // then
+            assertEquals(3, channelState.read.value?.unreadMessages)
+        }
+
+        @Test
+        fun `updateCurrentUserRead should count a message newer than the server read`() = runTest {
+            // given
+            val serverRead = createRead(
+                user = currentUser,
+                unreadMessages = 3,
+                lastRead = Date(500),
+                lastReceivedEventDate = Date(3000),
+            )
+            channelState.updateReads(listOf(serverRead), fromServer = true)
+            val message = createMessage(1, timestamp = 4000, user = randomUser(id = "other_user"))
+            // when
+            channelState.updateCurrentUserRead(Date(5000), message)
+            // then
+            assertEquals(4, channelState.read.value?.unreadMessages)
+        }
+
+        @Test
+        fun `updateCurrentUserRead should count a message older than a read that is not from the server`() = runTest {
+            // given
+            val read = createRead(
+                user = currentUser,
+                unreadMessages = 3,
+                lastRead = Date(500),
+                lastReceivedEventDate = Date(3000),
+            )
+            channelState.updateReads(listOf(read))
+            val message = createMessage(1, timestamp = 2000, user = randomUser(id = "other_user"))
+            // when
+            channelState.updateCurrentUserRead(Date(5000), message)
+            // then
+            assertEquals(4, channelState.read.value?.unreadMessages)
+        }
+
+        @Test
+        fun `updateCurrentUserRead should count again after destroy clears the server read`() = runTest {
+            // given
+            val serverRead = createRead(
+                user = currentUser,
+                unreadMessages = 3,
+                lastRead = Date(500),
+                lastReceivedEventDate = Date(3000),
+            )
+            channelState.updateReads(listOf(serverRead), fromServer = true)
+            channelState.destroy()
+            channelState.updateRead(serverRead)
+            val message = createMessage(1, timestamp = 2000, user = randomUser(id = "other_user"))
+            // when
+            channelState.updateCurrentUserRead(Date(5000), message)
+            // then
+            assertEquals(4, channelState.read.value?.unreadMessages)
+        }
     }
 
     // endregion
