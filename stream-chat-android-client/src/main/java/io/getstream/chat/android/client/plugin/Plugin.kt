@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.errorhandler.ErrorHandler
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.plugin.listeners.BlockUserListener
 import io.getstream.chat.android.client.plugin.listeners.ChannelMarkReadListener
+import io.getstream.chat.android.client.plugin.listeners.ChannelMarkUnreadListener
 import io.getstream.chat.android.client.plugin.listeners.CreateChannelListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteChannelListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteMessageForMeListener
@@ -99,6 +100,7 @@ public interface Plugin :
     HideChannelListener,
     MarkAllReadListener,
     ChannelMarkReadListener,
+    ChannelMarkUnreadListener,
     CreateChannelListener,
     DeleteChannelListener,
     GetMessageListener,
@@ -341,6 +343,11 @@ public interface Plugin :
     }
 
     override suspend fun onChannelMarkReadPrecondition(
+        channelType: String,
+        channelId: String,
+    ): Result<Unit> = Result.Success(Unit)
+
+    override suspend fun onChannelMarkUnreadPrecondition(
         channelType: String,
         channelId: String,
     ): Result<Unit> = Result.Success(Unit)

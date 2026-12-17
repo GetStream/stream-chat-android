@@ -4399,6 +4399,7 @@ internal constructor(
         channelId: String,
     ): Call<Unit> {
         return api.markUnread(channelType, channelId)
+            .precondition(plugins) { onChannelMarkUnreadPrecondition(channelType, channelId) }
     }
 
     /**
@@ -4415,6 +4416,7 @@ internal constructor(
         messageId: String,
     ): Call<Unit> {
         return api.markUnread(channelType, channelId, messageId = messageId)
+            .precondition(plugins) { onChannelMarkUnreadPrecondition(channelType, channelId) }
     }
 
     /**
@@ -4431,6 +4433,7 @@ internal constructor(
         timestamp: Date,
     ): Call<Unit> {
         return api.markUnread(channelType, channelId, messageTimestamp = timestamp)
+            .precondition(plugins) { onChannelMarkUnreadPrecondition(channelType, channelId) }
     }
 
     /**
