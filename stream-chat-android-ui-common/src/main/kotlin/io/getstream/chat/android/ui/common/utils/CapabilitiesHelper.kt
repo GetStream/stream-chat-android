@@ -68,7 +68,9 @@ private fun estimatedServerTime(): Date =
 /**
  * Checks whether the edit window of the given message has passed for the current user, so the server refuses their
  * edit. The window is [Config.messageEditWindow], counted from the time the message was sent. The current time is the
- * server time as the client estimates it, so a wrong device clock does not change the result.
+ * device clock, corrected by the offset to the server clock that the client measures when the WebSocket connects and
+ * on its health checks. Before the first connection, the device clock is used as it is. An offset larger than one hour
+ * is not used, so a device clock that is wrong by more than one hour can change the result.
  *
  * It has passed when:
  * - The channel type has an edit window
@@ -105,7 +107,9 @@ internal fun isMessageEditWindowExpired(
 /**
  * Checks whether the delete window of the given message has passed for the current user, so the server refuses their
  * delete. The window is [Config.messageDeleteWindow], counted from the time the message was sent. The current time is
- * the server time as the client estimates it, so a wrong device clock does not change the result.
+ * the device clock, corrected by the offset to the server clock that the client measures when the WebSocket connects
+ * and on its health checks. Before the first connection, the device clock is used as it is. An offset larger than one
+ * hour is not used, so a device clock that is wrong by more than one hour can change the result.
  *
  * It has passed when:
  * - The channel type has a delete window
