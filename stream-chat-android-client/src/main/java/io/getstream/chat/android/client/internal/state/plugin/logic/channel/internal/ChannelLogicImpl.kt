@@ -86,7 +86,6 @@ internal class ChannelLogicImpl(
         cid = cid,
         state = state,
         globalState = mutableGlobalState,
-        coroutineScope = coroutineScope,
         getCurrentUserId = getCurrentUserId,
         now = now,
     )

@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomConnectedEvent
@@ -266,6 +267,7 @@ internal class EventHandlerSequentialCallbackHoldTest {
             bufferConfig = bufferConfig,
             isLocalUnreadCountEnabled = false,
             scope = handlerScope,
+            typingStore = TypingStore(handlerScope),
         )
 
         init {

@@ -62,7 +62,6 @@ internal class ChannelLogicLegacyImplMarkReadTest {
             mutableState = state,
             globalMutableState = MutableGlobalState(CURRENT_USER_ID),
             searchLogic = SearchLogic(state),
-            coroutineScope = testCoroutines.scope,
         )
         sut = ChannelLogicLegacyImpl(
             repos = repository,

@@ -23,6 +23,7 @@ import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.toMutableState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
@@ -136,6 +137,7 @@ internal class EventHandlerSequentialUnknownChannelTest {
             bufferConfig = MessageBufferConfig(),
             isLocalUnreadCountEnabled = false,
             scope = testCoroutines.scope,
+            typingStore = TypingStore(testCoroutines.scope),
         )
 
         init {

@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger
 internal class ThreadMutableState(
     override val parentId: String,
     scope: CoroutineScope,
+    override val typing: StateFlow<TypingEvent> = MutableStateFlow(TypingEvent(channelId = "", users = emptyList())),
 ) : ThreadState {
     private var _messages: MutableStateFlow<Map<String, Message>>? = MutableStateFlow(emptyMap())
     private var _loading: MutableStateFlow<Boolean>? = MutableStateFlow(false)
@@ -43,7 +44,6 @@ internal class ThreadMutableState(
     private var _endOfNewerMessages: MutableStateFlow<Boolean>? = MutableStateFlow(false)
     private var _oldestInThread: MutableStateFlow<Message?>? = MutableStateFlow(null)
     private var _newestInThread: MutableStateFlow<Message?>? = MutableStateFlow(null)
-    private val _typing = MutableStateFlow(TypingEvent(channelId = "", users = emptyList()))
 
     val rawMessage: StateFlow<Map<String, Message>> = _messages!!
     override val messages: StateFlow<List<Message>> = rawMessage
@@ -55,7 +55,6 @@ internal class ThreadMutableState(
     override val endOfNewerMessages: StateFlow<Boolean> = _endOfNewerMessages!!
     override val oldestInThread: StateFlow<Message?> = _oldestInThread!!
     override val newestInThread: StateFlow<Message?> = _newestInThread!!
-    override val typing: StateFlow<TypingEvent> = _typing
 
     @Volatile
     override var isJumpPage: Boolean = false
@@ -76,10 +75,6 @@ internal class ThreadMutableState(
      */
     val parentMessage: Message?
         get() = _messages?.value?.get(parentId)
-
-    fun setTyping(typingEvent: TypingEvent) {
-        _typing.value = typingEvent
-    }
 
     fun setLoading(isLoading: Boolean) {
         _loading?.value = isLoading

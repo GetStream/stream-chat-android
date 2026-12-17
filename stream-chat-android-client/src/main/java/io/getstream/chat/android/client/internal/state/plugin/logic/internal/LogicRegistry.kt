@@ -328,7 +328,7 @@ internal class LogicRegistry internal constructor(
         return threads.getOrPut(messageId) {
             val mutableState = stateRegistry.mutableThread(messageId)
             val stateLogic = ThreadStateLogic(mutableState)
-            ThreadLogic(stateLogic, coroutineScope).also { threadLogic ->
+            ThreadLogic(stateLogic).also { threadLogic ->
                 coroutineScope.launch {
                     val parentMessage = getMessageById(messageId) ?: repos.selectMessage(messageId)
                     parentMessage?.let { threadLogic.upsertMessage(it) }
@@ -390,7 +390,6 @@ internal class LogicRegistry internal constructor(
             globalMutableState = mutableGlobalState,
             searchLogic = SearchLogic(mutableState),
             now = now,
-            coroutineScope = coroutineScope,
         )
         return ChannelLogicLegacyImpl(
             repos = repos,
