@@ -383,26 +383,25 @@ internal class DatabaseMessageRepository(
         val messageFilterDirection = pagination?.messageFilterDirection
         return if (messageFilterDirection != null) {
             // handle the differences between gt, gte, lt and lte
-            val message = messageDao.select(pagination.messageFilterValue)
-            if (message?.messageInnerEntity?.createdAt == null) return listOf()
+            val sortAt = messageDao.select(pagination.messageFilterValue)?.messageInnerEntity?.sortAt
+                ?: return listOf()
             val messageLimit = pagination.messageLimit
-            val messageTime = message.messageInnerEntity.createdAt
 
             when (messageFilterDirection) {
                 Pagination.GREATER_THAN_OR_EQUAL -> {
-                    messageDao.messagesForChannelEqualOrNewerThan(cid, messageLimit, messageTime)
+                    messageDao.messagesForChannelEqualOrNewerThan(cid, messageLimit, sortAt)
                 }
 
                 Pagination.GREATER_THAN -> {
-                    messageDao.messagesForChannelNewerThan(cid, messageLimit, messageTime)
+                    messageDao.messagesForChannelNewerThan(cid, messageLimit, sortAt)
                 }
 
                 Pagination.LESS_THAN_OR_EQUAL -> {
-                    messageDao.messagesForChannelEqualOrOlderThan(cid, messageLimit, messageTime)
+                    messageDao.messagesForChannelEqualOrOlderThan(cid, messageLimit, sortAt)
                 }
 
                 Pagination.LESS_THAN -> {
-                    messageDao.messagesForChannelOlderThan(cid, messageLimit, messageTime)
+                    messageDao.messagesForChannelOlderThan(cid, messageLimit, sortAt)
                 }
 
                 Pagination.AROUND_ID -> emptyList()
