@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@2752945e68a46df7848fa52972257d6bd63ccc33 # TODO: conventions release with self-hosted-runners
+    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@0ec3c7f371be8976331f2f9563331771d1275d8f # TODO: conventions release with self-hosted-runners
     with:
       save-gradle-cache: true
     secrets:
@@ -69,7 +69,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
     permissions:
       actions: write
-    uses: GetStream/stream-build-conventions-android/.github/workflows/gradle-cache-cleanup.yml@2752945e68a46df7848fa52972257d6bd63ccc33 # TODO: conventions release with self-hosted-runners
+    uses: GetStream/stream-build-conventions-android/.github/workflows/gradle-cache-cleanup.yml@0ec3c7f371be8976331f2f9563331771d1275d8f # TODO: conventions release with self-hosted-runners
     with:
       self-hosted-runners: true
   rubocop:
