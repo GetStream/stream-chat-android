@@ -69,6 +69,26 @@ internal class TranscriptPreviewTest {
         assertEquals("a".repeat(399) + "e\u0301\u2026", text.transcriptPreview())
     }
 
+    @Test
+    fun `a transcript is cut at the given limit`() {
+        assertEquals("one two…", "one two three".transcriptPreview(characterLimit = 9))
+    }
+
+    @Test
+    fun `a transcript as long as the given limit is not cut`() {
+        assertNull("one two three".transcriptPreview(characterLimit = 13))
+    }
+
+    @Test
+    fun `a limit of zero shows only the ellipsis`() {
+        assertEquals("…", "one two".transcriptPreview(characterLimit = 0))
+    }
+
+    @Test
+    fun `a negative limit counts as zero`() {
+        assertEquals("…", "one two".transcriptPreview(characterLimit = -5))
+    }
+
     private companion object {
         // Emoji joined with zero-width joiners are left out: the JDK only keeps them together from version 20.
         const val EMOJI = "\uD83D\uDE00"

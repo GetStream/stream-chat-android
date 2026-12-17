@@ -25,6 +25,7 @@ public final class io/getstream/chat/android/ui/ChatUI {
 	public static final fun getSupportedReactions ()Lio/getstream/chat/android/ui/helper/SupportedReactions;
 	public static final fun getUserAvatarRenderer ()Lio/getstream/chat/android/ui/widgets/avatar/UserAvatarRenderer;
 	public static final fun getVideoThumbnailsEnabled ()Z
+	public static final fun getVoiceTranscriptCharacterLimit ()I
 	public static final fun setAttachmentFactoryManager (Lio/getstream/chat/android/ui/feature/messages/list/adapter/viewholder/attachment/AttachmentFactoryManager;)V
 	public static final fun setAttachmentPreviewFactoryManager (Lio/getstream/chat/android/ui/feature/messages/composer/attachment/preview/AttachmentPreviewFactoryManager;)V
 	public static final fun setAutoTranslationEnabled (Z)V
@@ -50,6 +51,7 @@ public final class io/getstream/chat/android/ui/ChatUI {
 	public static final fun setSupportedReactions (Lio/getstream/chat/android/ui/helper/SupportedReactions;)V
 	public static final fun setUserAvatarRenderer (Lio/getstream/chat/android/ui/widgets/avatar/UserAvatarRenderer;)V
 	public static final fun setVideoThumbnailsEnabled (Z)V
+	public static final fun setVoiceTranscriptCharacterLimit (I)V
 }
 
 public class io/getstream/chat/android/ui/feature/channels/ChannelListActivity : androidx/appcompat/app/AppCompatActivity {

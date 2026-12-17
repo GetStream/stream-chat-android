@@ -31,6 +31,7 @@ import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptError
 import io.getstream.chat.android.models.VoiceTranscriptStatus
+import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.PaparazziViewTest
 import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.utils.extensions.transcriptPreview
@@ -89,6 +90,20 @@ internal class VoiceTranscriptViewTest : PaparazziViewTest() {
             view.findViewById<TextView>(R.id.transcriptText).text,
         )
         assertTrue(view.findViewById<View>(R.id.viewFullTranscript).isVisible)
+    }
+
+    @Test
+    fun `a transcript is cut at the character limit set in ChatUI`() {
+        val defaultLimit = ChatUI.voiceTranscriptCharacterLimit
+        ChatUI.voiceTranscriptCharacterLimit = 9
+        try {
+            val view = transcriptView(paparazzi.context, Completed("Running late again."))
+
+            assertEquals("Running\u2026", view.findViewById<TextView>(R.id.transcriptText).text)
+            assertTrue(view.findViewById<View>(R.id.viewFullTranscript).isVisible)
+        } finally {
+            ChatUI.voiceTranscriptCharacterLimit = defaultLimit
+        }
     }
 
     @Test

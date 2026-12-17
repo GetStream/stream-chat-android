@@ -30,8 +30,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.test.MockedChatClientTest
 import io.getstream.chat.android.compose.ui.theme.ChatComponentFactory
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.ChatUiConfig
 import io.getstream.chat.android.compose.ui.theme.DefaultChatComponentFactory
 import io.getstream.chat.android.compose.ui.theme.FullTranscriptSheetParams
+import io.getstream.chat.android.compose.ui.theme.MessageListConfig
 import io.getstream.chat.android.compose.ui.theme.VoiceTranscriptContentParams
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.AttachmentType
@@ -89,6 +91,19 @@ internal class VoiceTranscriptContentTest : MockedChatClientTest {
         composeTestRule.onNodeWithText(VIEW_FULL).performClick()
 
         composeTestRule.onNodeWithText(text).assertExists()
+    }
+
+    @Test
+    fun `a transcript is cut at the character limit set in the config`() {
+        val config = ChatUiConfig(messageList = MessageListConfig(voiceTranscriptCharacterLimit = 9))
+        composeTestRule.setContent {
+            ChatTheme(config = config) {
+                VoiceRecording(VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "Running late again."))
+            }
+        }
+
+        composeTestRule.onNodeWithText("Running\u2026").assertIsDisplayed()
+        composeTestRule.onNodeWithText(VIEW_FULL).assertIsDisplayed()
     }
 
     @Test

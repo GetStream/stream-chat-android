@@ -24,8 +24,9 @@ import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import java.text.BreakIterator
 
-/** Characters, as users see them, of a transcript shown in the bubble before it is cut. */
-private const val TRANSCRIPT_PREVIEW_LENGTH = 400
+/** The default number of characters, as users see them, of a transcript shown in the bubble before it is cut. */
+@InternalStreamChatApi
+public const val DEFAULT_TRANSCRIPT_CHARACTER_LIMIT: Int = 400
 
 /**
  * Whether the transcript has a result to show. A pending one has none, and one with a status this version doesn't know
@@ -60,15 +61,16 @@ public val Message.isTranscribable: Boolean
         (type == MessageType.REGULAR || type == MessageType.REPLY)
 
 /**
- * The start of a transcript too long to show in full in the bubble: cut after 400 characters as users see them, at the
- * last whole word, and ending with an ellipsis. Null when the transcript fits.
+ * The start of a transcript too long to show in full in the bubble: cut after [characterLimit] characters as users see
+ * them, at the last whole word, and ending with an ellipsis. Null when the transcript fits. A negative limit counts as
+ * 0.
  */
 @InternalStreamChatApi
-public fun String.transcriptPreview(): String? {
+public fun String.transcriptPreview(characterLimit: Int = DEFAULT_TRANSCRIPT_CHARACTER_LIMIT): String? {
     val characters = BreakIterator.getCharacterInstance().also { it.setText(this) }
     characters.first()
     // Counts characters as users see them, so an emoji or an accented letter made of several code points counts once.
-    val cut = characters.next(TRANSCRIPT_PREVIEW_LENGTH)
+    val cut = characters.next(characterLimit.coerceAtLeast(0))
     if (cut == BreakIterator.DONE || cut == length) return null
     val wordEnd = if (this[cut].isWhitespace()) cut else substring(0, cut).indexOfLast(Char::isWhitespace)
     // A single word longer than the preview is cut mid-word, at a character boundary.
