@@ -105,6 +105,20 @@ internal class MessageDaoSortOrderTest {
             listOf("ahead", "pending", "third", "own", "first")
     }
 
+    @Test
+    fun `local only messages are read in the order the message list shows them`(): Unit = runTest {
+        givenMessages(messages)
+
+        val localOnly = messageDao.selectBySyncStatusOrTypeForChannel(
+            cid = CID,
+            syncStatuses = emptyList(),
+            types = listOf(MessageType.REGULAR),
+        ).ids()
+
+        localOnly shouldBeEqualTo listOf("first", "own", "third", "pending", "ahead")
+        localOnly shouldBeEqualTo messages.sortedBy { it.getCreatedAtOrNull() }.map(Message::id)
+    }
+
     private suspend fun givenMessages(messages: List<Message>) {
         messages.forEach { messageDao.insert(it.toEntity()) }
     }

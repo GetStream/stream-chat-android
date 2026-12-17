@@ -362,7 +362,7 @@ internal interface MessageDao {
             "WHERE cid = :cid " +
             "AND (syncStatus IN (:syncStatuses) OR type IN (:types) OR createdAt IS NULL) " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "ORDER BY CASE WHEN createdAt IS NULL THEN createdLocallyAt ELSE createdAt END ASC",
+            "ORDER BY sortAt ASC",
     )
     @Transaction
     suspend fun selectBySyncStatusOrTypeForChannel(
