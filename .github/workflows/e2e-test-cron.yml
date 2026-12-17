@@ -47,7 +47,7 @@ jobs:
     permissions:
       contents: read
     name: Launch Allure TestOps
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     outputs:
       launch_ids: ${{ steps.launch.outputs.launch_ids }}
     steps:
@@ -139,7 +139,8 @@ jobs:
     name: Build E2E coverage map
     # Downloads the previous map through the GitHub API, and the org IP allow list only admits static-IP runners.
     runs-on:
-      group: github-public-amd64
+      group: stream-public-amd64
+      labels: public-amd64-2core
     needs: run-compose-tests-nightly
     # Failed tests still collect coverage, and keep their previous one in the map.
     if: ${{ !cancelled() && (inputs.mock_server_branch || 'main') == 'main' && needs.run-compose-tests-nightly.result != 'skipped' }}

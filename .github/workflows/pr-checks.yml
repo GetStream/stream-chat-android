@@ -76,7 +76,7 @@ jobs:
       pull-requests: read
     name: Rubocop
     if: github.event_name != 'push'
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-2core }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: GetStream/android-ci-actions/actions/setup-ruby@f5f62b6a5de465905ac3ca92e42116cba1fd908f # main

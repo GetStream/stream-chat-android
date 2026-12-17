@@ -69,7 +69,8 @@ jobs:
     needs: run_snapshot_tests
     if: ${{ github.event.inputs.record == 'true' }}
     runs-on:
-      group: github-public-amd64
+      group: stream-public-amd64
+      labels: public-amd64-2core
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
