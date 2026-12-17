@@ -23,5 +23,6 @@ jobs:
       # The submission job needs it; the other two jobs of the workflow keep read access.
       contents: write
     with:
+      self-hosted-runners: true
       # The sample apps, the test and benchmark modules and the metrics module are not published.
       exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'

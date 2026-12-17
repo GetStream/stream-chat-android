@@ -14,6 +14,7 @@ jobs:
       contents: read
     uses: GetStream/stream-build-conventions-android/.github/workflows/release.yml@bf4a6b3a1e47c030f29fe1ced9c1f971967c4964 # TODO: conventions release with self-hosted-runners
     with:
+      self-hosted-runners: true
       bump: patch
       snapshot: true
       publish-targets: streamRepo
