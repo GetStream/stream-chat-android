@@ -231,6 +231,7 @@ public class StreamStatePluginFactory(
             scope = scope,
             currentUserId = user.id,
             subscribeForEvents = { listener -> client.subscribeInternal(listener) },
+            holdSubscribeCallbacks = client::holdSubscribeCallbacks,
             logicRegistry = logicRegistry,
             stateRegistry = stateRegistry,
             clientState = clientState,

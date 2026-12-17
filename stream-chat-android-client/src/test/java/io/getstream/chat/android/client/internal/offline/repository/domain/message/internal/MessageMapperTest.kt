@@ -45,7 +45,9 @@ import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.Date
 
 @Suppress("LongMethod")
 internal class MessageMapperTest {
@@ -230,6 +232,7 @@ internal class MessageMapperTest {
                 },
                 member = message.member?.toEntity(),
                 deletedForMe = message.deletedForMe,
+                sortAt = message.createdLocallyAt ?: message.createdAt!!,
             ),
             attachments = message.attachments.mapIndexed { index, attachment ->
                 attachment.toEntity(
@@ -569,5 +572,35 @@ internal class MessageMapperTest {
         )
 
         assertEquals(expectedReminderInfo, reminderInfoEntity.toModel())
+    }
+
+    @Test
+    fun `a message with both dates is ordered by the local one`() {
+        val message = randomMessage(createdAt = Date(2_000), createdLocallyAt = Date(1_000))
+
+        assertEquals(Date(1_000), message.toEntity().messageInnerEntity.sortAt)
+    }
+
+    @Test
+    fun `a message with only a server date is ordered by it`() {
+        val message = randomMessage(createdAt = Date(2_000), createdLocallyAt = null)
+
+        assertEquals(Date(2_000), message.toEntity().messageInnerEntity.sortAt)
+    }
+
+    @Test
+    fun `a message with only a local date is ordered by it`() {
+        val message = randomMessage(createdAt = null, createdLocallyAt = Date(1_000))
+
+        assertEquals(Date(1_000), message.toEntity().messageInnerEntity.sortAt)
+    }
+
+    @Test
+    fun `a message with no date is ordered by when it is stored`() {
+        val before = Date()
+
+        val sortAt = randomMessage(createdAt = null, createdLocallyAt = null).toEntity().messageInnerEntity.sortAt
+
+        assertTrue(sortAt in before..Date())
     }
 }

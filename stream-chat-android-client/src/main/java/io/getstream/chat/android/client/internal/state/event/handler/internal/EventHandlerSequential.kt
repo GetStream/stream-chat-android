@@ -131,6 +131,7 @@ import io.getstream.chat.android.client.utils.channel.calculateNewLastMessageAt
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -146,6 +147,7 @@ import io.getstream.log.StreamLog
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -175,6 +177,7 @@ private const val TAG_SOCKET = "Chat:SocketEvent"
 internal class EventHandlerSequential(
     private val currentUserId: UserId,
     private val subscribeForEvents: (ChatEventListener<ChatEvent>) -> Disposable,
+    private val holdSubscribeCallbacks: ((ChatEvent) -> Boolean) -> PublicCallbackHold = { NO_HOLD },
     private val logicRegistry: LogicRegistry,
     private val stateRegistry: StateRegistry,
     private val clientState: ClientState,
@@ -217,6 +220,9 @@ internal class EventHandlerSequential(
     }
 
     private var eventsDisposable: Disposable = EMPTY_DISPOSABLE
+
+    @Volatile
+    private var callbackHold: PublicCallbackHold = NO_HOLD
 
     /**
      * Default listener — emits every event into the unbuffered [socketEvents] flow without
@@ -287,10 +293,13 @@ internal class EventHandlerSequential(
                 if (!event.isConnectionEvent()) sideEffect()
                 socketEventCollector.collect(event)
             }
-            scope.launch { socketEvents.collect(collectSocketEvent) }
+            // Undispatched, so the flows have their collector before the first event: they keep no event without one.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { socketEvents.collect(collectSocketEvent) }
             val isBufferingEnabled = bufferConfig.channelTypes.isNotEmpty()
             if (isBufferingEnabled) {
-                scope.launch { bufferedNewMessageEvents.collect(collectSocketEvent) }
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    bufferedNewMessageEvents.collect(collectSocketEvent)
+                }
             }
             val activeListener = if (isBufferingEnabled) {
                 bufferedSocketEventListener
@@ -298,8 +307,17 @@ internal class EventHandlerSequential(
                 defaultSocketEventListener
             }
             eventsDisposable = subscribeForEvents(activeListener)
+            // Opened last: an event parked before this handler is subscribed would never be released by a batch.
+            callbackHold = holdSubscribeCallbacks(::isBatched)
         }
     }
+
+    /**
+     * Whether the event goes through a batch. The others are handled as they arrive, and a buffered message can be
+     * dropped before it is handled.
+     */
+    private fun isBatched(event: ChatEvent): Boolean =
+        !event.isConnectionEvent() && !(event is NewMessageEvent && event.channelType in bufferConfig.channelTypes)
 
     /**
      * Stop listening for events.
@@ -308,6 +326,8 @@ internal class EventHandlerSequential(
         logger.i { "[stopListening] no args" }
         eventsDisposable.dispose()
         scope.coroutineContext.job.cancelChildren()
+        // The events that were not handled are not handled later, so their callbacks are released now.
+        callbackHold.close()
     }
 
     private fun handleUserMessagesDeletedEvent(event: UserMessagesDeletedEvent) {
@@ -395,6 +415,9 @@ internal class EventHandlerSequential(
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }
         } catch (e: Throwable) {
             logger.e(e) { "[handleBatchEvent] failed(${event.id}): ${e.message}" }
+        } finally {
+            // Also after a failure: the callbacks were called without the state before.
+            callbackHold.release(event.sortedEvents)
         }
     }
 
@@ -1196,6 +1219,11 @@ internal class EventHandlerSequential(
         val EMPTY_DISPOSABLE = object : Disposable {
             override val isDisposed: Boolean = true
             override fun dispose() = Unit
+        }
+
+        private val NO_HOLD = object : PublicCallbackHold {
+            override fun release(events: List<ChatEvent>) = Unit
+            override fun close() = Unit
         }
     }
 }
