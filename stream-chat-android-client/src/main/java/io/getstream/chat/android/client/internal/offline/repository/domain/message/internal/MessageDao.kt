@@ -293,6 +293,21 @@ internal interface MessageDao {
     )
     suspend fun deleteChannelMessagesBefore(cid: String, deleteMessagesBefore: Date)
 
+    /** Deletes the messages of [cid] the server has, except its [keep] latest ones. */
+    @Query(
+        "DELETE FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid " +
+            "AND syncStatus = :completed " +
+            "AND id NOT IN (" +
+            "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME WHERE cid = :cid ORDER BY sortAt DESC LIMIT :keep" +
+            ")",
+    )
+    suspend fun deleteChannelMessagesExceptLatest(
+        cid: String,
+        keep: Int,
+        completed: SyncStatus = SyncStatus.COMPLETED,
+    )
+
     @Query(
         "DELETE from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +

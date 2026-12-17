@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.internal.offline.plugin.factory
 
 import android.content.Context
 import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.api.ChatClientConfig
 import io.getstream.chat.android.client.internal.offline.plugin.OfflinePlugin
 import io.getstream.chat.android.client.internal.offline.plugin.listener.internal.CreateChannelListenerDatabase
 import io.getstream.chat.android.client.internal.offline.plugin.listener.internal.DeleteChannelListenerDatabase
@@ -79,13 +80,18 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
     // Whether the database is kept in memory only, where nothing is retried after a failure.
     private var inMemory: Boolean = false
 
+    // The most messages a channel of each type keeps stored, see [inMemoryMessageLimits].
+    private var inMemoryMessageLimits: Map<String, Int> = emptyMap()
+
     internal constructor(
         appContext: Context,
         ignoredChannelTypes: Set<String>,
         isLocalUnreadCountEnabled: Boolean,
         inMemory: Boolean,
+        inMemoryMessageLimits: Map<String, Int>,
     ) : this(appContext, ignoredChannelTypes, isLocalUnreadCountEnabled) {
         this.inMemory = inMemory
+        this.inMemoryMessageLimits = inMemoryMessageLimits
     }
 
     private val logger by taggedLogger("Chat:OfflinePluginFactory")
@@ -105,6 +111,7 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
             scope = ChatClient.instance().inheritScope { SupervisorJob(it) },
             ignoredChannelTypes = ignoredChannelTypes,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
+            messageLimits = inMemoryMessageLimits,
         )
     }
 
@@ -276,4 +283,17 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
             ChatDatabase.getDatabase(context, user.id)
         }
     }
+}
+
+/**
+ * The most messages a channel of each type keeps stored, by channel type. Only a database kept in memory is limited,
+ * so there are none with offline support enabled.
+ */
+internal fun ChatClientConfig.inMemoryMessageLimits(): Map<String, Int> = when {
+    offlineEnabled -> emptyMap()
+    // The first limit of a type wins, as it does for the messages kept in state.
+    else ->
+        messageLimitConfig.channelMessageLimits
+            .groupBy({ it.channelType }, { it.baseLimit })
+            .mapValues { (_, limits) -> limits.first() }
 }

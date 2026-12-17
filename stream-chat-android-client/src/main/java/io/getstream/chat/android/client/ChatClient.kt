@@ -117,6 +117,7 @@ import io.getstream.chat.android.client.helpers.CallPostponeHelper
 import io.getstream.chat.android.client.interceptor.SendMessageInterceptor
 import io.getstream.chat.android.client.internal.file.StreamFileManager
 import io.getstream.chat.android.client.internal.offline.plugin.factory.StreamOfflinePluginFactory
+import io.getstream.chat.android.client.internal.offline.plugin.factory.inMemoryMessageLimits
 import io.getstream.chat.android.client.internal.state.plugin.factory.StreamStatePluginFactory
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelUpdateResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
@@ -6338,6 +6339,7 @@ internal constructor(
                         ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
                         isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
                         inMemory = !chatClientConfig.offlineEnabled,
+                        inMemoryMessageLimits = chatClientConfig.inMemoryMessageLimits(),
                     ),
                 )
             }
