@@ -74,7 +74,6 @@ import kotlinx.coroutines.flow.updateAndGet
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 
 /**
@@ -174,7 +173,7 @@ internal class ChannelStateImpl(
     private val processedMessageIds = LruCache<String, Boolean>(maxSize = 100)
 
     /* The latest date the server's unread count for the current user already covers */
-    private val serverReadCoveredUntil = AtomicReference<Date?>(null)
+    private val serverReadCoveredUntil = MutableStateFlow<Date?>(null)
 
     /* The local-only messages fitting into the currently loaded range */
     private val localOnlyMessagesInRange: StateFlow<List<Message>> =
@@ -1197,7 +1196,7 @@ internal class ChannelStateImpl(
     }
 
     private fun coverUnreadUntil(date: Date) {
-        serverReadCoveredUntil.updateAndGet { current -> if (current == null || date.after(current)) date else current }
+        serverReadCoveredUntil.update { current -> if (current == null || date.after(current)) date else current }
     }
 
     /**
@@ -1279,7 +1278,7 @@ internal class ChannelStateImpl(
     }
 
     private fun isCoveredByServerRead(message: Message): Boolean {
-        val coveredUntil = serverReadCoveredUntil.get() ?: return false
+        val coveredUntil = serverReadCoveredUntil.value ?: return false
         val createdAt = message.createdAt ?: return false
         return !createdAt.after(coveredUntil)
     }
@@ -1341,7 +1340,7 @@ internal class ChannelStateImpl(
         // A server read counts every message up to the channel's last message, including ones a short
         // message limit left out of the state, so an event for one of them must not count again.
         isCoveredByServerRead(message) ->
-            "already counted by the server: createdAt(${message.createdAt}) <= ${serverReadCoveredUntil.get()}"
+            "already counted by the server: createdAt(${message.createdAt}) <= ${serverReadCoveredUntil.value}"
         else -> null
     }
 
@@ -1848,7 +1847,7 @@ internal class ChannelStateImpl(
         messagesWithPolls.clear()
         polls.clear()
         processedMessageIds.evictAll()
-        serverReadCoveredUntil.set(null)
+        serverReadCoveredUntil.value = null
     }
 
     // endregion
