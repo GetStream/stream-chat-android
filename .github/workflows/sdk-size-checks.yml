@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   compare-sdk-sizes:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-checks.yml@d341b38d51a8378e4e78533dc8fc27341c7dda19 # TODO: conventions release with self-hosted-runners
+    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-checks.yml@2752945e68a46df7848fa52972257d6bd63ccc33 # TODO: conventions release with self-hosted-runners
     with:
       self-hosted-runners: true
       modules: "stream-chat-android-client stream-chat-android-ui-components stream-chat-android-compose"
