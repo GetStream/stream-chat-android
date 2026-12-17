@@ -101,6 +101,7 @@ internal class ChatClientRepositoriesTests {
         val tokenUtils = mock<TokenUtils>()
         whenever(tokenUtils.getUserId(jwt)) doReturn userId
         whenever(config.notificationConfig) doReturn NotificationConfig()
+        whenever(config.offlineEnabled) doReturn true
         val lifecycleOwner = TestLifecycleOwner(coroutineDispatcher = testCoroutines.dispatcher)
         clientScope = ClientTestScope(testCoroutines.scope)
         val userScope = UserTestScope(clientScope)
@@ -205,6 +206,18 @@ internal class ChatClientRepositoriesTests {
             client.disconnect(flushPersistence = false).await()
 
             verify(userRepository, never()).clear()
+        }
+
+    @Test
+    fun `Given offline support disabled, disconnecting without flushPersistence should clear the repositories`() =
+        runClientTest {
+            whenever(config.offlineEnabled) doReturn false
+            connect { connectUser(user, jwt) }
+
+            client.disconnect(flushPersistence = false).await()
+
+            verify(userRepository).clear()
+            verify(userCredentialStorage, never()).clear()
         }
 
     @Test

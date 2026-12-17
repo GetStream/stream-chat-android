@@ -171,6 +171,7 @@ public class StreamStatePluginFactory(
             serverClockOffset = chatClient.serverClockOffset,
             now = { System.currentTimeMillis() },
             pendingMessagePins = pendingMessagePins,
+            retriesFailedEntities = config.offlineEnabled,
         )
 
         val eventHandler: EventHandler = createEventHandler(
@@ -194,6 +195,7 @@ public class StreamStatePluginFactory(
             logicRegistry = logic,
             clientState = clientState,
             repositoryFacade = repositoryFacade,
+            retriesFailedEntities = config.offlineEnabled,
         )
 
         return StatePlugin(

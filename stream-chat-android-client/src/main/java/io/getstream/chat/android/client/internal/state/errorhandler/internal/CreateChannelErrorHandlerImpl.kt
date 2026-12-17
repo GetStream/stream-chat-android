@@ -36,11 +36,13 @@ import kotlinx.coroutines.CoroutineScope
  * @param scope [CoroutineScope]
  * @param channelRepository [ChannelRepository]
  * @param clientState [ClientState]
+ * @param retriesFailedEntities Whether a channel created offline is created on the server later.
  */
 internal class CreateChannelErrorHandlerImpl(
     private val scope: CoroutineScope,
     private val channelRepository: ChannelRepository,
     private val clientState: ClientState,
+    private val retriesFailedEntities: Boolean = true,
 ) : CreateChannelErrorHandler {
 
     /**
@@ -65,7 +67,7 @@ internal class CreateChannelErrorHandlerImpl(
     ): ReturnOnErrorCall<Channel> {
         return originalCall.onErrorReturn(scope) { originalError ->
             // The socket can be down while HTTP works, so a server rejection must still reach the caller
-            if (clientState.isOnline || originalError.isPermanent()) {
+            if (clientState.isOnline || originalError.isPermanent() || !retriesFailedEntities) {
                 Result.Failure(originalError)
             } else {
                 val generatedCid =

@@ -154,6 +154,7 @@ internal abstract class ChatDatabase : RoomDatabase() {
 
     companion object {
         private val INSTANCES = mutableMapOf<String, ChatDatabase>()
+        private val IN_MEMORY_INSTANCES = mutableMapOf<String, ChatDatabase>()
 
         fun getDatabase(context: Context, userId: String): ChatDatabase = synchronized(this) {
             INSTANCES.getOrPut(userId) {
@@ -164,6 +165,17 @@ internal abstract class ChatDatabase : RoomDatabase() {
                     "stream_chat_database_$userId",
                 ).fallbackToDestructiveMigration()
                     .let { build(it, writeCheck) }
+            }
+        }
+
+        /**
+         * The database of [userId] that is kept in memory only. It stays open like the one on disk, so its user
+         * empties it when done.
+         */
+        fun getInMemoryDatabase(context: Context, userId: String): ChatDatabase = synchronized(this) {
+            IN_MEMORY_INSTANCES.getOrPut(userId) {
+                val writeCheck = if (BuildConfig.DEBUG) WriteOutsideStoreCheck() else null
+                build(Room.inMemoryDatabaseBuilder(context.applicationContext, ChatDatabase::class.java), writeCheck)
             }
         }
 

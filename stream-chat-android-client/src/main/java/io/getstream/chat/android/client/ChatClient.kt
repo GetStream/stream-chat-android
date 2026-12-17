@@ -1889,6 +1889,9 @@ internal constructor(
                 ?: getStoredUser()?.let { createRepositoryFacade(createRepositoryFactory(it)) }
             flushedRepositoryFacade?.clearAndClose()
             userCredentialStorage.clear()
+        } else if (!config.offlineEnabled) {
+            // A database kept in memory holds the data of one session only.
+            disconnectedRepositoryFacade?.clearAndClose()
         }
 
         repository.clear()
@@ -6328,16 +6331,15 @@ internal constructor(
                 add(MessageDeliveredPluginFactory)
                 // State plugin
                 add(StreamStatePluginFactory(chatClientConfig, appContext))
-                // Offline plugin (if enabled)
-                if (chatClientConfig.offlineEnabled) {
-                    add(
-                        StreamOfflinePluginFactory(
-                            appContext = appContext,
-                            ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
-                            isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
-                        ),
-                    )
-                }
+                // Always installed: with offline support disabled its database is kept in memory only.
+                add(
+                    StreamOfflinePluginFactory(
+                        appContext = appContext,
+                        ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
+                        isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
+                        inMemory = !chatClientConfig.offlineEnabled,
+                    ),
+                )
             }
         }
 

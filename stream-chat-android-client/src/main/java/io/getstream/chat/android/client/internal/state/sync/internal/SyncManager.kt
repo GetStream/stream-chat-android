@@ -153,6 +153,7 @@ internal class SyncManager(
     private val events: Tube<List<ChatEvent>> = Tube(),
     private val syncState: MutableStateFlow<SyncState?> = MutableStateFlow(null),
     private val pendingMessagePins: PendingMessagePins? = null,
+    private val retriesFailedEntities: Boolean = true,
 ) : SyncHistoryManager {
 
     private val logger by taggedLogger("Chat:SyncManager")
@@ -660,6 +661,8 @@ internal class SyncManager(
      */
     private suspend fun retryFailedEntities() = try {
         entitiesRetryMutex.withLock {
+            // Without offline support a failed request stays failed.
+            if (!retriesFailedEntities) return@withLock
             logger.d { "[retryFailedEntities] no args" }
             // retry channels, messages and reactions in that order..
             val channels = retryChannels()

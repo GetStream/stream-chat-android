@@ -76,6 +76,18 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
     @Suppress("UNUSED_PARAMETER") now: () -> Long = { System.currentTimeMillis() },
 ) : PluginFactory, RepositoryFactory.Provider {
 
+    // Whether the database is kept in memory only, where nothing is retried after a failure.
+    private var inMemory: Boolean = false
+
+    internal constructor(
+        appContext: Context,
+        ignoredChannelTypes: Set<String>,
+        isLocalUnreadCountEnabled: Boolean,
+        inMemory: Boolean,
+    ) : this(appContext, ignoredChannelTypes, isLocalUnreadCountEnabled) {
+        this.inMemory = inMemory
+    }
+
     private val logger by taggedLogger("Chat:OfflinePluginFactory")
 
     @InternalStreamChatApi
@@ -152,6 +164,7 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
             reactionsRepository = repositoryFacade,
             userRepository = repositoryFacade,
             ignoredChannelTypes = ignoredChannelTypes,
+            requiresStoredMessage = !inMemory,
         )
 
         val deleteMessageListener: DeleteMessageListener = DeleteMessageListenerDatabase(
@@ -257,6 +270,10 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
         context: Context,
         user: User,
     ): ChatDatabase {
-        return ChatDatabase.getDatabase(context, user.id)
+        return if (inMemory) {
+            ChatDatabase.getInMemoryDatabase(context, user.id)
+        } else {
+            ChatDatabase.getDatabase(context, user.id)
+        }
     }
 }

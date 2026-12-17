@@ -148,6 +148,41 @@ internal class SendReactionListenerDatabaseTest {
     }
 
     @Test
+    fun `a reaction to a message that is not stored is refused`() = runTest {
+        whenever(messageRepository.selectMessage(any())) doReturn null
+
+        val result = sendReactionListenerState.onSendReactionPrecondition(
+            cid = "messaging:123",
+            currentUser = currentUser,
+            reaction = randomReaction(user = randomUser()),
+        )
+
+        assert(result is Result.Failure)
+    }
+
+    @Test
+    fun `a reaction to a message that is not stored passes when stored messages are not required`() = runTest {
+        whenever(messageRepository.selectMessage(any())) doReturn null
+        val listener = SendReactionListenerDatabase(
+            store = testChatStore(),
+            clientState = clientState,
+            reactionsRepository = reactionsRepository,
+            messageRepository = messageRepository,
+            userRepository = userRepository,
+            ignoredChannelTypes = emptySet(),
+            requiresStoredMessage = false,
+        )
+
+        val result = listener.onSendReactionPrecondition(
+            cid = "messaging:123",
+            currentUser = currentUser,
+            reaction = randomReaction(user = randomUser()),
+        )
+
+        assert(result is Result.Success)
+    }
+
+    @Test
     fun `when checking precondition for livestream channel, should return success without calling selectMessage`() =
         runTest {
             val testReaction = randomReaction(user = randomUser())
