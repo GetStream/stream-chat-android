@@ -403,10 +403,15 @@ private_lane :install do |options|
   else
     UI.user_error!('Provide a correct tool name.')
   end
+  # A file cached by a run on an older version no longer matches; download it again.
+  File.delete(output) if File.exist?(output) && Digest::SHA256.file(output).hexdigest != sha256
   sh("wget -O #{output} '#{url}' 2>/dev/null") unless File.exist?(output)
   # A changed download fails here; bump the checksum together with the version.
   actual_sha256 = Digest::SHA256.file(output).hexdigest
-  UI.user_error!("#{output}: expected SHA-256 #{sha256}, got #{actual_sha256}.") unless actual_sha256 == sha256
+  unless actual_sha256 == sha256
+    File.delete(output)
+    UI.user_error!("#{output}: expected SHA-256 #{sha256}, got #{actual_sha256}.")
+  end
   sh("adb install #{options[:api_level] >= 30 ? '--force-queryable' : ''} -r #{output}") if options[:api_level]
   sh("chmod +x #{output}") if options[:chmod]
 end
