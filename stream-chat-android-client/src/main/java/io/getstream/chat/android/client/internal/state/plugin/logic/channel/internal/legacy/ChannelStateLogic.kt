@@ -22,7 +22,6 @@ import io.getstream.chat.android.client.channel.ChannelMessagesUpdateLogic
 import io.getstream.chat.android.client.channel.state.ChannelState
 import io.getstream.chat.android.client.errors.isPermanent
 import io.getstream.chat.android.client.events.HasChannel
-import io.getstream.chat.android.client.events.TypingStartEvent
 import io.getstream.chat.android.client.events.UserStartWatchingEvent
 import io.getstream.chat.android.client.events.UserStopWatchingEvent
 import io.getstream.chat.android.client.extensions.getCreatedAtOrDefault
@@ -30,7 +29,6 @@ import io.getstream.chat.android.client.extensions.internal.NEVER
 import io.getstream.chat.android.client.extensions.internal.keepingActiveMemberCountOf
 import io.getstream.chat.android.client.internal.state.message.attachments.internal.AttachmentUrlValidator
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.SearchLogic
-import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.TypingEventPruner
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.ChannelStateLegacyImpl
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
@@ -50,14 +48,12 @@ import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.SyncStatus
-import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.mergeFromEvent
 import io.getstream.chat.android.models.toChannelData
 import io.getstream.log.StreamLog
 import io.getstream.log.taggedLogger
 import io.getstream.result.Error
-import kotlinx.coroutines.CoroutineScope
 import java.util.Date
 
 @Suppress("TooManyFunctions", "LargeClass")
@@ -77,7 +73,6 @@ internal class ChannelStateLogic(
     private val searchLogic: SearchLogic,
     private val attachmentUrlValidator: AttachmentUrlValidator = AttachmentUrlValidator(),
     private val now: () -> Long = { System.currentTimeMillis() },
-    coroutineScope: CoroutineScope,
 ) : ChannelMessagesUpdateLogic {
 
     private val polls = mutableMapOf<String, Poll>()
@@ -88,16 +83,6 @@ internal class ChannelStateLogic(
 
     private val isReadTrackedLocally: Boolean
         get() = mutableState.isLocalUnreadCountEnabled && !mutableState.channelConfig.value.readEventsEnabled
-
-    /**
-     * Used to prune stale active typing events when the sender
-     * of these events was unable to send a stop typing event.
-     */
-    private val typingEventPruner = TypingEventPruner(
-        coroutineScope = coroutineScope,
-        channelId = mutableState.channelId,
-        onUpdated = ::updateTypingStates,
-    )
 
     init {
         // Mute state is kept in the globalState: Sync the mute state when creating the ChannelStateLogic to ensure
@@ -313,34 +298,6 @@ internal class ChannelStateLogic(
      */
     fun deleteRead(userId: String) {
         mutableState.deleteRead(userId)
-    }
-
-    /**
-     * Updates the list of typing users.
-     * The method is responsible for adding/removing typing users, sorting the list and updating both
-     * [ChannelState] and [MutableGlobalState].
-     *
-     * @param userId The id of the user that receives update.
-     * @param event The start typing event or null if user stops typing.
-     */
-    fun setTyping(userId: String, event: TypingStartEvent?) {
-        if (userId != clientState.user.value?.id) {
-            typingEventPruner.processEvent(userId, typingStartEvent = event)
-        }
-    }
-
-    /**
-     * Updates the typing events inside [ChannelStateLegacyImpl] and [MutableGlobalState].
-     *
-     * @param rawTypingEvents A map of typing events used to update [ChannelStateLegacyImpl].
-     * @param typingEvent A [TypingEvent] object used to update [MutableGlobalState].
-     */
-    private fun updateTypingStates(
-        rawTypingEvents: Map<String, TypingStartEvent>,
-        typingEvent: TypingEvent,
-    ) {
-        mutableState.updateTypingEvent(typingEvent = typingEvent)
-        globalMutableState.tryEmitTypingEvent(cid = mutableState.cid, typingEvent = typingEvent)
     }
 
     /**

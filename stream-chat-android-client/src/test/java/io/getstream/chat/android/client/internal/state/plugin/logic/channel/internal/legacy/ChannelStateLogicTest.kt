@@ -27,7 +27,6 @@ import io.getstream.chat.android.client.internal.state.plugin.state.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomChannelUserBannedEvent
-import io.getstream.chat.android.client.test.randomTypingStartEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.ChannelUserRead
@@ -94,7 +93,6 @@ internal class ChannelStateLogicTest {
             globalMutableState = spyMutableGlobalState,
             searchLogic = SearchLogic(mutableState),
             attachmentUrlValidator = attachmentUrlValidator,
-            coroutineScope = testCoroutines.scope,
         )
         _messages = emptyMap()
         _members.value = emptyList()
@@ -210,16 +208,6 @@ internal class ChannelStateLogicTest {
 
         // Only the new message is available
         _messages `should not be equal to` mapOf(recentMessage.id to recentMessage)
-    }
-
-    @Test
-    fun `Given TypingStartEvent contains the currently logged in userId Should not update typing events`() {
-        val typingStartEvent = randomTypingStartEvent(user = user)
-
-        channelStateLogic.setTyping(typingStartEvent.user.id, typingStartEvent)
-
-        verify(mutableState, times(0)).updateTypingEvent(any())
-        verify(spyMutableGlobalState, times(0)).tryEmitTypingEvent(any(), any())
     }
 
     @Test

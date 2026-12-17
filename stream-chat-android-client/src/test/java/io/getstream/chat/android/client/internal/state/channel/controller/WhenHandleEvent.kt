@@ -31,8 +31,6 @@ import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationMarkReadEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomReactionNewEvent
-import io.getstream.chat.android.client.test.randomTypingStartEvent
-import io.getstream.chat.android.client.test.randomTypingStopEvent
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomMember
@@ -211,24 +209,6 @@ internal class WhenHandleEvent : SynchronizedCoroutineTest {
         channelLogic.handleEvent(memberAddedEvent)
 
         verify(channelStateLogic).addMember(member)
-    }
-
-    // Typing events
-    @Test
-    fun `when events of start and stop tying arrive, it should be correctly propagated`() = runTest {
-        val user1 = randomUser()
-        val user2 = randomUser()
-
-        val typingStartEvent1 = randomTypingStartEvent(user = user1, channelId = channelId, parentId = null)
-        val typingStopEvent = randomTypingStopEvent(user = user2, channelId = channelId, parentId = null)
-
-        channelLogic.run {
-            handleEvent(typingStartEvent1)
-            verify(channelStateLogic).setTyping(user1.id, typingStartEvent1)
-
-            handleEvent(typingStopEvent)
-            verify(channelStateLogic).setTyping(user2.id, null)
-        }
     }
 
     // Read event
