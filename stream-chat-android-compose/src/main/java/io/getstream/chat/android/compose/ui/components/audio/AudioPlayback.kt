@@ -44,8 +44,12 @@ internal data class AudioPlayback(
  */
 internal fun AudioPlayerState.playbackOf(attachment: Attachment): AudioPlayback {
     val attachmentUri = getRecordingUri(attachment)?.takeIf { it.isNotBlank() }
-    // Matched by hash rather than URL, which changes when the backend signs it again.
-    val isCurrent = attachmentUri != null && current.playingId == attachment.audioHash
+    // Matched by hash rather than URL, which changes when the backend signs it again. A state built without a
+    // playing ID, as an app may pass to the public content items, still matches by URL.
+    val isCurrent = attachmentUri != null && when (current.playingId) {
+        NoPlayingId -> attachmentUri == current.audioUri
+        else -> current.playingId == attachment.audioHash
+    }
     // Voice recordings carry their duration as an extra, while regular audio files only expose it once the player
     // has loaded the track.
     val durationInMs = attachment.durationInMs?.takeIf { it > 0 }
@@ -64,3 +68,6 @@ internal fun AudioPlayerState.playbackOf(attachment: Attachment): AudioPlayback 
         durationInMs = durationInMs,
     )
 }
+
+// The default of CurrentAudioState.playingId, for a state that names no track.
+private const val NoPlayingId = -1

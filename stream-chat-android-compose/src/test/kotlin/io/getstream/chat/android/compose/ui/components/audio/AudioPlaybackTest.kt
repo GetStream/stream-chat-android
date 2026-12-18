@@ -103,6 +103,20 @@ internal class AudioPlaybackTest {
     }
 
     @Test
+    fun `a state without a playing id matches its track by url`() {
+        val state = playerState(
+            current = AudioPlayerState.CurrentAudioState(
+                audioUri = ASSET_URL,
+                isPlaying = true,
+                playingProgress = 0.25f,
+            ),
+        )
+
+        assertTrue(state.playbackOf(audio()).playing)
+        assertFalse(state.playbackOf(audio(assetUrl = "https://example.com/other.mp3")).playing)
+    }
+
+    @Test
     fun `a duration of zero is not a known duration`() {
         val attachment = audio(durationInSeconds = 0f)
 
