@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.attachment.worker.UploadAttachmentsWorke
 import io.getstream.chat.android.client.extensions.EXTRA_UPLOAD_ID
 import io.getstream.chat.android.client.extensions.uploadId
 import io.getstream.chat.android.client.persistance.repository.MessageRepository
+import io.getstream.chat.android.client.utils.ProgressCallback
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.SyncStatus
@@ -35,16 +36,19 @@ import io.getstream.result.Result
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.shouldBeEqualTo
 import org.amshove.kluent.shouldBeInstanceOf
+import org.amshove.kluent.shouldBeLessThan
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
@@ -496,6 +500,37 @@ internal class WhenUploadAttachmentsTests {
         verify(attachmentUploader).uploadAttachment(any(), any(), argThat { uploadId == "uploadId1" }, anyOrNull(), anyOrNull())
     }
 
+    @Test
+    fun `Given many progress reports in a burst Should throttle the channel state updates`() = runTest {
+        val totalBytes = 8_192_000L
+        val chunks = 1_000
+        val pending = randomAttachment().copy(
+            uploadState = Attachment.UploadState.Idle,
+            extraData = mapOf(EXTRA_UPLOAD_ID to "uploadId1"),
+        )
+        val attachmentUploader = mock<AttachmentUploader> {
+            on(it.uploadAttachment(any(), any(), any(), anyOrNull(), anyOrNull())) doAnswer { invocation ->
+                val callback = invocation.getArgument<ProgressCallback>(4)
+                (1..chunks).forEach { chunk -> callback.onProgress(totalBytes * chunk / chunks, totalBytes) }
+                Result.Success(pending.copy(uploadState = Attachment.UploadState.Success))
+            }
+        }
+        val message = randomMessage(id = "messageId123", attachments = mutableListOf(pending))
+        val fixture = Fixture().givenAttachmentUploader(attachmentUploader)
+            .givenMessage(message)
+            .givenMessageInChannelState(message)
+
+        fixture.get().uploadAttachmentsForMessage(message.id)
+
+        val upserted = argumentCaptor<Message>()
+        verify(fixture.channelStateLogic(), atLeastOnce()).upsertMessage(upserted.capture())
+        val progressStates = upserted.allValues
+            .map { it.attachments.single().uploadState }
+            .filterIsInstance<Attachment.UploadState.InProgress>()
+        progressStates.size shouldBeLessThan chunks / 10
+        progressStates.last().bytesUploaded shouldBeEqualTo totalBytes
+    }
+
     private class Fixture {
         private val channelType = "channelType"
         private val channelId = "channelId"
@@ -521,6 +556,7 @@ internal class WhenUploadAttachmentsTests {
 
         fun givenMessageInChannelState(message: Message) = apply {
             whenever(channelMutableState.getMessageById(message.id)) doReturn message
+            whenever(channelMutableState.messages) doReturn MutableStateFlow(listOf(message))
         }
 
         fun channelStateLogic(): ChannelStateLogic = channelStateLogic
