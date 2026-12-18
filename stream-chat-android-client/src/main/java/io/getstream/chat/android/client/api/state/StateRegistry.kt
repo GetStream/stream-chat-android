@@ -29,6 +29,7 @@ import io.getstream.chat.android.client.internal.state.plugin.state.internal.Tra
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.WatchedChannelStateFlow
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.internal.state.plugin.state.querythreads.internal.QueryThreadsMutableState
+import io.getstream.chat.android.client.internal.state.utils.internal.mapState
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Channel
@@ -37,6 +38,7 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.ScheduledMessage
 import io.getstream.chat.android.models.Thread
+import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.log.taggedLogger
@@ -65,6 +67,8 @@ import java.util.concurrent.atomic.AtomicLong
  * server-side read events disabled.
  * @param scheduledMessages The current user's scheduled messages known on the device, which fill
  * [Channel.scheduledMessages] in [ChannelState.toChannel].
+ * @param typingChannels Who is typing in each channel outside of a thread, by cid.
+ * @param typingThreads Who is typing in each thread, by the id of its parent message.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 public class StateRegistry @JvmOverloads constructor(
@@ -79,6 +83,8 @@ public class StateRegistry @JvmOverloads constructor(
     private val useLegacyChannelState: Boolean = true,
     private val isLocalUnreadCountEnabled: Boolean = false,
     private val scheduledMessages: StateFlow<List<ScheduledMessage>> = MutableStateFlow(emptyList()),
+    private val typingChannels: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
+    private val typingThreads: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
 ) {
 
     private val logger by taggedLogger("Chat:StateRegistry")
@@ -245,6 +251,7 @@ public class StateRegistry @JvmOverloads constructor(
             baseMessageLimit = baseMessageLimit,
             now = now,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
+            typing = typingIn(channelType, channelId),
         )
     }
 
@@ -262,7 +269,13 @@ public class StateRegistry @JvmOverloads constructor(
             scheduledMessages = scheduledMessages,
             messageLimit = baseMessageLimit,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
+            typing = typingIn(channelType, channelId),
         )
+    }
+
+    private fun typingIn(channelType: String, channelId: String): StateFlow<TypingEvent> {
+        val nobody = TypingEvent(channelId, emptyList())
+        return typingChannels.mapState { it["$channelType:$channelId"] ?: nobody }
     }
 
     /**
@@ -297,7 +310,7 @@ public class StateRegistry @JvmOverloads constructor(
      * @return [ThreadMutableState] object.
      */
     internal fun mutableThread(messageId: String): ThreadMutableState = threads.getOrPut(messageId) {
-        ThreadMutableState(messageId, scope)
+        ThreadMutableState(messageId, scope, typingThreads.mapState { it[messageId] ?: NOBODY_IN_THREAD })
     }
 
     internal fun getActiveChannelStates(): Map<ChannelId, ChannelState> =
@@ -402,3 +415,5 @@ public class StateRegistry @JvmOverloads constructor(
         logger.i { "[removeChannel] removed channel($channelType, $channelId): $removed" }
     }
 }
+
+private val NOBODY_IN_THREAD = TypingEvent(channelId = "", users = emptyList())

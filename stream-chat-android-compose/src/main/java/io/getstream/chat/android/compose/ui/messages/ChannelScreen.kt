@@ -407,6 +407,8 @@ private fun EventHandler(viewModel: MessageListViewModel, snackbarHostState: Sna
     val resources = LocalResources.current
 
     fun showSnackbar(@StringRes resId: Int) {
+        // A new snackbar replaces the one on screen instead of waiting for it.
+        snackbarHostState.currentSnackbarData?.dismiss()
         snackbarScope.launch {
             snackbarHostState.showSnackbar(
                 message = resources.getString(resId),
@@ -423,6 +425,9 @@ private fun EventHandler(viewModel: MessageListViewModel, snackbarHostState: Sna
 
                 is MessageListController.ErrorEvent.PollClosingError ->
                     showSnackbar(R.string.stream_compose_poll_ended_failure)
+
+                is MessageListController.ErrorEvent.MessageDeleteWindowExpiredError ->
+                    showSnackbar(R.string.stream_compose_message_delete_window_expired)
 
                 else -> {}
             }

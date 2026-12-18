@@ -201,4 +201,18 @@ public data class Config(
      * requested for a single message when this is off.
      */
     val voiceTranscription: Boolean = false,
+
+    /**
+     * How long, in seconds after it was sent, the author can edit a message in channels of this type. 0 means no
+     * limit, the default. Users who can edit any message are not limited. The server rejects a later edit by the
+     * author.
+     */
+    val messageEditWindow: Int = 0,
+
+    /**
+     * How long, in seconds after it was sent, the author can delete a message in channels of this type. 0 means no
+     * limit, the default. Users who can delete any message are not limited. The server rejects a later delete by the
+     * author.
+     */
+    val messageDeleteWindow: Int = 0,
 )

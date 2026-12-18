@@ -69,8 +69,6 @@ import io.getstream.chat.android.client.test.randomReactionNewEvent
 import io.getstream.chat.android.client.test.randomReminderCreatedEvent
 import io.getstream.chat.android.client.test.randomReminderDeletedEvent
 import io.getstream.chat.android.client.test.randomReminderUpdatedEvent
-import io.getstream.chat.android.client.test.randomTypingStartEvent
-import io.getstream.chat.android.client.test.randomTypingStopEvent
 import io.getstream.chat.android.client.test.randomUserMessagesDeletedEvent
 import io.getstream.chat.android.client.test.randomUserStartWatchingEvent
 import io.getstream.chat.android.client.test.randomVoteCastedEvent
@@ -83,8 +81,6 @@ import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageType
-import io.getstream.chat.android.models.TypingEvent
-import io.getstream.chat.android.models.TypingUser
 import io.getstream.chat.android.models.toChannelData
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.randomCID
@@ -147,7 +143,6 @@ internal class ChannelEventHandlerImplTest {
             cid = cid,
             state = state,
             globalState = globalState,
-            coroutineScope = testScope,
             getCurrentUserId = getCurrentUserId,
         )
     }
@@ -232,7 +227,6 @@ internal class ChannelEventHandlerImplTest {
             cid = cid,
             state = state,
             globalState = globalState,
-            coroutineScope = testScope,
             getCurrentUserId = getCurrentUserId,
             now = { now },
         )
@@ -337,7 +331,6 @@ internal class ChannelEventHandlerImplTest {
             cid = cid,
             state = state,
             globalState = globalState,
-            coroutineScope = testScope,
             getCurrentUserId = getCurrentUserId,
             now = { now },
         )
@@ -433,7 +426,6 @@ internal class ChannelEventHandlerImplTest {
             cid = cid,
             state = state,
             globalState = globalState,
-            coroutineScope = testScope,
             getCurrentUserId = getCurrentUserId,
             now = { now },
         )
@@ -1103,81 +1095,6 @@ internal class ChannelEventHandlerImplTest {
         handler.handle(event)
 
         verify(state).removeTruncatedMessages(event.createdAt, systemMessage = null)
-    }
-
-    // endregion
-
-    // region Typing events tests
-
-    @Test
-    fun `When TypingStartEvent from other user is handled, Then typing is set via pruner`() {
-        val otherUserId = randomString()
-        val user = randomUser(id = otherUserId)
-        val event = randomTypingStartEvent(cid = cid, user = user, parentId = null)
-
-        handler.handle(event)
-
-        val expected = TypingEvent(
-            cid.cidToTypeAndId().second,
-            listOf(user),
-            listOf(TypingUser(user, event.member)),
-        )
-        verify(state).setTyping(expected)
-    }
-
-    @Test
-    fun `When TypingStartEvent from current user is handled, Then typing is not set`() {
-        val user = randomUser(id = currentUserId)
-        val event = randomTypingStartEvent(cid = cid, user = user, parentId = null)
-
-        handler.handle(event)
-
-        verify(state, never()).setTyping(any())
-    }
-
-    @Test
-    fun `When TypingStopEvent from other user is handled, Then typing is cleared via pruner`() {
-        val otherUserId = randomString()
-        val user = randomUser(id = otherUserId)
-        // First send a start event to populate the typing state
-        val startEvent = randomTypingStartEvent(cid = cid, user = user, parentId = null)
-        handler.handle(startEvent)
-
-        // Then send a stop event
-        val stopEvent = randomTypingStopEvent(cid = cid, user = user)
-        handler.handle(stopEvent)
-
-        val expected = TypingEvent(cid.cidToTypeAndId().second, emptyList())
-        verify(state).setTyping(expected)
-    }
-
-    @Test
-    fun `When TypingStopEvent from current user is handled, Then typing is not cleared`() {
-        val user = randomUser(id = currentUserId)
-        val event = randomTypingStopEvent(cid = cid, user = user)
-
-        handler.handle(event)
-
-        verify(state, never()).setTyping(any())
-    }
-
-    @Test
-    fun `When TypingStartEvent from a thread is handled, Then channel typing is not set`() {
-        val event = randomTypingStartEvent(cid = cid, user = randomUser(), parentId = randomString())
-
-        handler.handle(event)
-
-        verify(state, never()).setTyping(any())
-    }
-
-    @Test
-    fun `When TypingStopEvent names a thread, Then channel typing is still cleared`() {
-        val user = randomUser()
-        handler.handle(randomTypingStartEvent(cid = cid, user = user, parentId = null))
-
-        handler.handle(randomTypingStopEvent(cid = cid, user = user, parentId = randomString()))
-
-        verify(state).setTyping(TypingEvent(cid.cidToTypeAndId().second, emptyList()))
     }
 
     // endregion

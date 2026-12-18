@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.Bottom
@@ -89,6 +90,7 @@ import io.getstream.chat.android.ui.common.state.messages.composer.MessageCompos
 import io.getstream.chat.android.ui.common.state.messages.composer.ValidationError
 import io.getstream.chat.android.ui.common.utils.MediaStringUtil
 import io.getstream.result.Result
+import kotlinx.coroutines.launch
 import java.util.Date
 
 /**
@@ -190,6 +192,7 @@ public fun MessageComposer(
 ) {
     val messageComposerState by viewModel.messageComposerState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
     val context = LocalContext.current
     val isEditingScheduledMessage = LocalScheduledMessageEditMode.current != null
 
@@ -201,13 +204,17 @@ public fun MessageComposer(
                 event.messageResOrNull()
             }
             val message = messageRes?.let(context::getString) ?: return@collect
-            snackbarHostState.showSnackbar(
-                visuals = StreamSnackbarVisuals(
-                    message = message,
-                    duration = SnackbarDuration.Short,
-                    variant = event.snackbarVariant(),
-                ),
-            )
+            // A new snackbar replaces the one on screen instead of waiting for it.
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarScope.launch {
+                snackbarHostState.showSnackbar(
+                    visuals = StreamSnackbarVisuals(
+                        message = message,
+                        duration = SnackbarDuration.Short,
+                        variant = event.snackbarVariant(),
+                    ),
+                )
+            }
         }
     }
 
@@ -525,6 +532,8 @@ private fun MessageComposerViewEvent.messageResOrNull(): Int? = when (this) {
         is Reply -> R.string.stream_compose_message_composer_cancel_command_to_reply
         else -> null
     }
+
+    is MessageComposerViewEvent.MessageEditWindowExpired -> R.string.stream_compose_message_edit_window_expired
 
     else -> null
 }

@@ -32,6 +32,7 @@ import io.getstream.chat.android.client.internal.state.plugin.logic.internal.Log
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.refreshChannelsOnScheduledMessages
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.sync.internal.PendingMessagePins
 import io.getstream.chat.android.client.internal.state.sync.internal.SyncManager
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
@@ -91,7 +92,9 @@ public class StreamStatePluginFactory(
         val scope = ChatClient.instance().inheritScope { parentJob ->
             SupervisorJob(parentJob) + DispatcherProvider.IO + exceptionHandler
         }
-        return createStatePlugin(user, scope, MutableGlobalState(user.id))
+        val typingStore = TypingStore(scope)
+        val globalState = MutableGlobalState(user.id, typingChannels = typingStore.channels)
+        return createStatePlugin(user, scope, globalState, typingStore)
     }
 
     @SuppressWarnings("LongMethod")
@@ -99,6 +102,7 @@ public class StreamStatePluginFactory(
         user: User,
         scope: CoroutineScope,
         mutableGlobalState: MutableGlobalState,
+        typingStore: TypingStore,
     ): StatePlugin {
         logger.v { "[createStatePlugin] user.id: ${user.id}" }
         val chatClient = ChatClient.instance()
@@ -117,6 +121,8 @@ public class StreamStatePluginFactory(
             useLegacyChannelState = config.useLegacyChannelLogic,
             isLocalUnreadCountEnabled = config.isLocalUnreadCountEnabled,
             scheduledMessages = chatClient.scheduledMessages,
+            typingChannels = typingStore.channels,
+            typingThreads = typingStore.threads,
         )
 
         val isQueryingFree = MutableStateFlow(true)
@@ -187,6 +193,7 @@ public class StreamStatePluginFactory(
             sideEffect = syncManager::awaitSyncing,
             bufferConfig = config.messageLimitConfig.messageBufferConfig,
             isLocalUnreadCountEnabled = config.isLocalUnreadCountEnabled,
+            typingStore = typingStore,
         )
 
         val stateErrorHandlerFactory = StateErrorHandlerFactory(
@@ -226,6 +233,7 @@ public class StreamStatePluginFactory(
         syncedEvents: Flow<List<ChatEvent>>,
         bufferConfig: MessageBufferConfig,
         isLocalUnreadCountEnabled: Boolean,
+        typingStore: TypingStore,
     ): EventHandler {
         return EventHandlerSequential(
             scope = scope,
@@ -242,6 +250,7 @@ public class StreamStatePluginFactory(
             sideEffect = sideEffect,
             bufferConfig = bufferConfig,
             isLocalUnreadCountEnabled = isLocalUnreadCountEnabled,
+            typingStore = typingStore,
         )
     }
 }

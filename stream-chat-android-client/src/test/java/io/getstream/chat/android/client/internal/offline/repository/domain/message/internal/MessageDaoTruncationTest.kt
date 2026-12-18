@@ -104,10 +104,10 @@ internal class MessageDaoTruncationTest {
 
     private fun channelQueries(): List<Pair<String, suspend () -> Set<String>>> = listOf(
         "messagesForChannel" to { messageDao.messagesForChannel(CID).ids() },
-        "newerThan" to { messageDao.messagesForChannelNewerThan(CID, dateFilter = Date(0)).ids() },
-        "equalOrNewerThan" to { messageDao.messagesForChannelEqualOrNewerThan(CID, dateFilter = Date(0)).ids() },
-        "olderThan" to { messageDao.messagesForChannelOlderThan(CID, dateFilter = Date(10_000)).ids() },
-        "equalOrOlderThan" to { messageDao.messagesForChannelEqualOrOlderThan(CID, dateFilter = Date(10_000)).ids() },
+        "newerThan" to { messageDao.messagesForChannelNewerThan(CID, sortAt = Date(0)).ids() },
+        "equalOrNewerThan" to { messageDao.messagesForChannelEqualOrNewerThan(CID, sortAt = Date(0)).ids() },
+        "olderThan" to { messageDao.messagesForChannelOlderThan(CID, sortAt = Date(10_000)).ids() },
+        "equalOrOlderThan" to { messageDao.messagesForChannelEqualOrOlderThan(CID, sortAt = Date(10_000)).ids() },
     )
 
     private suspend fun givenChannel(truncatedAt: Date?) {

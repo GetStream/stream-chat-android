@@ -38,6 +38,10 @@ public interface EditMessageListener {
      * Method called when a request for message edition return. Use it to update database, update messages or to present
      * an error to the user.
      *
+     * When the server refused the edit because the edit window of the message has passed, [result] is a success with
+     * the server copy of the message, so the local edit is replaced with it. The caller of the edit still gets the
+     * error.
+     *
      * @param result the result of the API call.
      */
     public suspend fun onMessageEditResult(originalMessage: Message, result: Result<Message>)

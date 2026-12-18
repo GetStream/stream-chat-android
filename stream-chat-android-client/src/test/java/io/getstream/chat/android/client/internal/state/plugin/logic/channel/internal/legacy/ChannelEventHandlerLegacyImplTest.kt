@@ -67,8 +67,6 @@ import io.getstream.chat.android.client.test.randomReactionNewEvent
 import io.getstream.chat.android.client.test.randomReminderCreatedEvent
 import io.getstream.chat.android.client.test.randomReminderDeletedEvent
 import io.getstream.chat.android.client.test.randomReminderUpdatedEvent
-import io.getstream.chat.android.client.test.randomTypingStartEvent
-import io.getstream.chat.android.client.test.randomTypingStopEvent
 import io.getstream.chat.android.client.test.randomUserMessagesDeletedEvent
 import io.getstream.chat.android.client.test.randomUserStartWatchingEvent
 import io.getstream.chat.android.client.test.randomVoteCastedEvent
@@ -101,7 +99,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
@@ -718,43 +715,6 @@ internal class ChannelEventHandlerLegacyImplTest {
         handler.handle(event)
 
         verify(stateLogic).removeTruncatedMessages(truncatedAt)
-    }
-
-    // Typing events tests
-    @Test
-    fun `When TypingStartEvent is handled, Then typing is set`() {
-        val user = randomUser()
-        val event = randomTypingStartEvent(cid = cid, user = user, parentId = null)
-
-        handler.handle(event)
-
-        verify(stateLogic).setTyping(user.id, event)
-    }
-
-    @Test
-    fun `When TypingStopEvent is handled, Then typing is cleared`() {
-        val user = randomUser()
-        val event = randomTypingStopEvent(cid = cid, user = user)
-
-        handler.handle(event)
-
-        verify(stateLogic).setTyping(user.id, null)
-    }
-
-    @Test
-    fun `When a thread TypingStartEvent is handled, Then channel typing is not set`() {
-        handler.handle(randomTypingStartEvent(cid = cid, user = randomUser(), parentId = randomString()))
-
-        verify(stateLogic, never()).setTyping(any(), anyOrNull())
-    }
-
-    @Test
-    fun `When TypingStopEvent names a thread, Then channel typing is still cleared`() {
-        val user = randomUser()
-
-        handler.handle(randomTypingStopEvent(cid = cid, user = user, parentId = randomString()))
-
-        verify(stateLogic).setTyping(user.id, null)
     }
 
     // Read/delivery receipt events tests

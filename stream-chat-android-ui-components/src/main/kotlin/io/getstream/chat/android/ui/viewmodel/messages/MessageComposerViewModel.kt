@@ -31,9 +31,11 @@ import io.getstream.chat.android.ui.common.state.messages.MessageInput
 import io.getstream.chat.android.ui.common.state.messages.MessageMode
 import io.getstream.chat.android.ui.common.state.messages.Reply
 import io.getstream.chat.android.ui.common.state.messages.composer.MessageComposerState
+import io.getstream.chat.android.ui.common.state.messages.composer.MessageComposerViewEvent
 import io.getstream.chat.android.ui.feature.messages.composer.internal.withoutSourceUri
 import io.getstream.result.Result
 import io.getstream.result.call.Call
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -59,6 +61,11 @@ public class MessageComposerViewModel(
      * UI state of the current composer input.
      */
     public val messageInput: StateFlow<MessageInput> = messageComposerController.messageInput
+
+    /**
+     * One-shot events of the composer, such as the edit window of a message having passed.
+     */
+    public val events: SharedFlow<MessageComposerViewEvent> = messageComposerController.events
 
     /**
      * Called when the input changes and the internal state needs to be updated.

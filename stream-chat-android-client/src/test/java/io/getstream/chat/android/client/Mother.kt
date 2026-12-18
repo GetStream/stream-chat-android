@@ -401,6 +401,8 @@ internal object Mother {
         replies = randomBoolean(),
         quotes = randomBoolean(),
         voiceTranscription = randomBoolean(),
+        messageEditWindow = randomInt(),
+        messageDeleteWindow = randomInt(),
         mutes = randomBoolean(),
         uploads = randomBoolean(),
         urlEnrichment = randomBoolean(),

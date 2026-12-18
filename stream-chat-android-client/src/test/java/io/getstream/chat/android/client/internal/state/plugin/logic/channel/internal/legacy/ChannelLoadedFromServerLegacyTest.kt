@@ -67,7 +67,6 @@ internal class ChannelLoadedFromServerLegacyTest {
             mutableState = state,
             globalMutableState = MutableGlobalState(CURRENT_USER_ID),
             searchLogic = SearchLogic(state),
-            coroutineScope = testCoroutines.scope,
         )
         channelLogic = ChannelLogicLegacyImpl(
             repos = mock(),

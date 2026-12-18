@@ -79,6 +79,7 @@ internal class ChannelStateLegacyImpl(
     private val scheduledMessages: StateFlow<List<ScheduledMessage>> = MutableStateFlow(emptyList()),
     val baseMessageLimit: Int?,
     val isLocalUnreadCountEnabled: Boolean = false,
+    override val typing: StateFlow<TypingEvent> = MutableStateFlow(TypingEvent(channelId, emptyList())),
     private val now: () -> Long,
 ) : ChannelState {
 
@@ -98,7 +99,6 @@ internal class ChannelStateLegacyImpl(
      */
     private val _lastSentThreadReplyDate = MutableStateFlow<Date?>(null)
     private var _pinnedMessages: MutableStateFlow<Map<String, Message>>? = MutableStateFlow(emptyMap())
-    private var _typing: MutableStateFlow<TypingEvent>? = MutableStateFlow(TypingEvent(channelId, emptyList()))
     private var _rawReads: MutableStateFlow<Map<String, ChannelUserRead>>? = MutableStateFlow(emptyMap())
     private val clearedUnread = AtomicInteger(0)
     private var rawReads: StateFlow<Map<String, ChannelUserRead>> = _rawReads!!
@@ -235,8 +235,6 @@ internal class ChannelStateLegacyImpl(
     override val watchers: StateFlow<List<User>> =
         combineStates(_watchers!!, latestUsers) { watcherMap, userMap -> watcherMap.values.updateUsers(userMap) }
             .mapState { it.sortedBy(User::createdAt) }
-
-    override val typing: StateFlow<TypingEvent> = _typing!!
 
     override val reads: StateFlow<List<ChannelUserRead>> = rawReads
         .mapState { it.values.sortedBy(ChannelUserRead::lastRead) }
@@ -457,13 +455,6 @@ internal class ChannelStateLegacyImpl(
             quotesMap[quotedMessageId] = quotesMap[quotedMessageId]?.plus(quotingMessageId) ?: listOf(quotingMessageId)
             value = quotesMap
         }
-    }
-
-    /**
-     * Updates StateFlows related to typing updates.
-     */
-    fun updateTypingEvent(typingEvent: TypingEvent) {
-        _typing?.value = typingEvent
     }
 
     /**
@@ -793,6 +784,16 @@ internal class ChannelStateLegacyImpl(
             }
     }
 
+    /**
+     * Replaces the loaded copy of [message], even a deleted one, which [upsertMessages] keeps. Does nothing when the
+     * message is not loaded.
+     */
+    fun restoreMessage(message: Message) {
+        _messages?.apply {
+            if (message.id in value) value = value + (message.id to message)
+        }
+    }
+
     fun setMessages(messages: List<Message>) {
         trackOwnThreadReply(messages)
         _messages?.value = applyMessageLimitIfNeeded(messages).associateBy(Message::id)
@@ -862,7 +863,6 @@ internal class ChannelStateLegacyImpl(
     internal fun destroy() {
         _messages = null
         _pinnedMessages = null
-        _typing = null
         _rawReads = null
         _members = null
         _watchers = null

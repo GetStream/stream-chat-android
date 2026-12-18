@@ -104,6 +104,7 @@ internal class ChannelStateImpl(
     val paginationManager: MessagesPaginationManager = MessagesPaginationManagerImpl(),
     private val attachmentUrlValidator: AttachmentUrlValidator = AttachmentUrlValidator(),
     private val isLocalUnreadCountEnabled: Boolean = false,
+    override val typing: StateFlow<TypingEvent> = MutableStateFlow(TypingEvent(channelId, emptyList())),
 ) : ChannelState {
 
     override val cid: String = "$channelType:$channelId"
@@ -132,9 +133,6 @@ internal class ChannelStateImpl(
     // Watchers
     private val _watcherCount = MutableStateFlow(0)
     private val _watchers = MutableStateFlow<List<User>>(emptyList())
-
-    // Typing events
-    private val _typing = MutableStateFlow(TypingEvent(channelId, emptyList()))
 
     // Read state
     private val _reads = MutableStateFlow<Map<UserId, ChannelUserRead>>(emptyMap())
@@ -231,8 +229,6 @@ internal class ChannelStateImpl(
     override val watchers: StateFlow<List<User>> = combineStates(_watchers, latestUsers) { watchers, users ->
         watchers.updateUsers(users)
     }
-
-    override val typing: StateFlow<TypingEvent> = _typing.asStateFlow()
 
     override val reads: StateFlow<List<ChannelUserRead>> = _reads.mapState { reads ->
         reads.values.sortedBy(ChannelUserRead::lastRead)
@@ -1614,15 +1610,6 @@ internal class ChannelStateImpl(
     // region Typing
 
     /**
-     * Sets the typing state for a user.
-     *
-     * @param typingEvent The [TypingEvent] to set.
-     */
-    fun setTyping(typingEvent: TypingEvent) {
-        _typing.value = typingEvent
-    }
-
-    /**
      * Retrieves the last start typing event date.
      *
      * @return The [Date] of the last start typing event, or null if not set.
@@ -1796,9 +1783,6 @@ internal class ChannelStateImpl(
         // Watchers
         _watcherCount.value = 0
         _watchers.value = emptyList()
-
-        // Typing events
-        _typing.value = TypingEvent(channelId, emptyList())
 
         // Read state
         _reads.value = emptyMap()

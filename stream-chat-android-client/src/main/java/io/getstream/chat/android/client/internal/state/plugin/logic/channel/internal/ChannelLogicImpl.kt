@@ -86,7 +86,6 @@ internal class ChannelLogicImpl(
         cid = cid,
         state = state,
         globalState = mutableGlobalState,
-        coroutineScope = coroutineScope,
         getCurrentUserId = getCurrentUserId,
         now = now,
     )
@@ -247,6 +246,10 @@ internal class ChannelLogicImpl(
     }
 
     override fun upsertMessage(message: Message) {
+        state.upsertMessage(message)
+    }
+
+    override fun restoreMessage(message: Message) {
         state.upsertMessage(message)
     }
 
