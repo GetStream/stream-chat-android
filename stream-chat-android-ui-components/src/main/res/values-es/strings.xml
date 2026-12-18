@@ -115,6 +115,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"El mensaje fue bloqueado por las políticas de moderación"</string>
   <string name="stream_ui_message_list_error_cast_vote">"Fallo al emitir el voto"</string>
   <string name="stream_ui_message_list_error_close_poll">"Fallo al cerrar la encuesta"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"Ya no puedes editar este mensaje"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"Ya no puedes eliminar este mensaje"</string>
   <string name="stream_ui_message_list_error_create_poll">"Fallo al crear la encuesta"</string>
   <string name="stream_ui_message_list_error_delete_message">"Fallo al eliminar el mensaje"</string>
   <string name="stream_ui_message_list_error_flag_message">"Fallo al marcar el mensaje"</string>

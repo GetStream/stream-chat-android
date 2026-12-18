@@ -212,6 +212,8 @@
   <string name="stream_compose_poll_end_confirmation_title">"Akhiri polling ini?"</string>
   <string name="stream_compose_poll_end_vote">"Akhiri Polling"</string>
   <string name="stream_compose_poll_ended_failure">"Gagal menutup polling"</string>
+  <string name="stream_compose_message_edit_window_expired">"Anda tidak bisa lagi mengedit pesan ini"</string>
+  <string name="stream_compose_message_delete_window_expired">"Anda tidak bisa lagi menghapus pesan ini"</string>
   <string name="stream_compose_poll_ended_success">"Polling berakhir"</string>
   <string name="stream_compose_poll_option_discard_dialog_cancel">"Lanjutkan Mengedit"</string>
   <string name="stream_compose_poll_option_discard_dialog_confirm">"Buang"</string>

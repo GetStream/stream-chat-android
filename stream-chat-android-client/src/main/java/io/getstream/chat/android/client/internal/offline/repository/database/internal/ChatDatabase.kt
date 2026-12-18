@@ -104,7 +104,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
         LiveLocationEntity::class,
         CurrentUserStateEntity::class,
     ],
-    version = 222,
+    version = 223,
     exportSchema = false,
 )
 @TypeConverters(

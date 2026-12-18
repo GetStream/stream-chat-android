@@ -22,6 +22,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomAttachment
@@ -32,6 +33,7 @@ import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomSyncStatus
 import org.amshove.kluent.`should be`
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -85,7 +87,12 @@ internal class MessageActionsOptionsVisibilityTest {
         ownCapabilities: Set<String>,
         expectedResult: Boolean,
     ) {
-        messageActionsOptionsVisibility.canEditMessage(currentUser, message, ownCapabilities) `should be` expectedResult
+        messageActionsOptionsVisibility.canEditMessage(
+            currentUser,
+            message,
+            ownCapabilities,
+            Config(),
+        ) `should be` expectedResult
     }
 
     @ParameterizedTest
@@ -97,7 +104,43 @@ internal class MessageActionsOptionsVisibilityTest {
         ownCapabilities: Set<String>,
         expectedResult: Boolean,
     ) {
-        messageActionsOptionsVisibility.canDeleteMessage(currentUser, message, ownCapabilities) `should be` expectedResult
+        messageActionsOptionsVisibility.canDeleteMessage(
+            currentUser,
+            message,
+            ownCapabilities,
+            Config(),
+        ) `should be` expectedResult
+    }
+
+    @Test
+    fun `Edit and Delete stay visible after their windows by default`() {
+        val visibility = MessageActionsOptionsVisibility()
+
+        visibility.canEditMessage(windowUser, expiredMessage(), windowCapabilities, windowConfig) `should be` true
+        visibility.canDeleteMessage(windowUser, expiredMessage(), windowCapabilities, windowConfig) `should be` true
+    }
+
+    @Test
+    fun `Edit and Delete are hidden after their windows when the app hides them`() {
+        val visibility = MessageActionsOptionsVisibility(
+            isEditMessageVisibleAfterWindow = false,
+            isDeleteMessageVisibleAfterWindow = false,
+        )
+
+        visibility.canEditMessage(windowUser, expiredMessage(), windowCapabilities, windowConfig) `should be` false
+        visibility.canDeleteMessage(windowUser, expiredMessage(), windowCapabilities, windowConfig) `should be` false
+    }
+
+    @Test
+    fun `Edit and Delete stay visible inside their windows when the app hides them after`() {
+        val visibility = MessageActionsOptionsVisibility(
+            isEditMessageVisibleAfterWindow = false,
+            isDeleteMessageVisibleAfterWindow = false,
+        )
+        val message = expiredMessage().copy(createdAt = Date())
+
+        visibility.canEditMessage(windowUser, message, windowCapabilities, windowConfig) `should be` true
+        visibility.canDeleteMessage(windowUser, message, windowCapabilities, windowConfig) `should be` true
     }
 
     @ParameterizedTest
@@ -168,6 +211,23 @@ internal class MessageActionsOptionsVisibilityTest {
     ) {
         messageActionsOptionsVisibility.canRetryMessage(currentUser, message) `should be` expectedResult
     }
+
+    private val windowUser = User(id = "window-user")
+    private val windowCapabilities =
+        setOf(ChannelCapabilities.UPDATE_OWN_MESSAGE, ChannelCapabilities.DELETE_OWN_MESSAGE)
+    private val windowConfig = Config(messageEditWindow = 60, messageDeleteWindow = 60)
+
+    private fun expiredMessage(): Message = randomMessage(
+        user = windowUser,
+        type = MessageType.REGULAR,
+        syncStatus = SyncStatus.COMPLETED,
+        createdAt = Date(System.currentTimeMillis() - 3_600_000L),
+        command = null,
+        poll = null,
+        sharedLocation = null,
+        moderation = null,
+        moderationDetails = null,
+    )
 
     companion object {
 

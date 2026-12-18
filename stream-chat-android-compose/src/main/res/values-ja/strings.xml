@@ -233,6 +233,8 @@
   <string name="stream_compose_poll_end_confirmation_title">"この投票を終了しますか？"</string>
   <string name="stream_compose_poll_end_vote">"投票を終了"</string>
   <string name="stream_compose_poll_ended_failure">"投票の終了に失敗しました"</string>
+  <string name="stream_compose_message_edit_window_expired">"このメッセージはもう編集できません"</string>
+  <string name="stream_compose_message_delete_window_expired">"このメッセージはもう削除できません"</string>
   <string name="stream_compose_poll_ended_success">"投票が終了しました"</string>
   <string name="stream_compose_poll_option_discard_dialog_cancel">"編集を続ける"</string>
   <string name="stream_compose_poll_option_discard_dialog_confirm">"破棄"</string>

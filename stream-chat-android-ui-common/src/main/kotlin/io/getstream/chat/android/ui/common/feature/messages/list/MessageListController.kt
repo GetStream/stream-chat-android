@@ -121,9 +121,11 @@ import io.getstream.chat.android.ui.common.state.messages.list.stringify
 import io.getstream.chat.android.ui.common.state.messages.poll.PollSelectionType
 import io.getstream.chat.android.ui.common.state.messages.poll.PollState
 import io.getstream.chat.android.ui.common.state.messages.poll.SelectedPoll
+import io.getstream.chat.android.ui.common.utils.extensions.isMessageWindowExpiredError
 import io.getstream.chat.android.ui.common.utils.extensions.isPlayableAudio
 import io.getstream.chat.android.ui.common.utils.extensions.onFirst
 import io.getstream.chat.android.ui.common.utils.extensions.shouldShowMessageFooter
+import io.getstream.chat.android.ui.common.utils.isMessageDeleteWindowExpired
 import io.getstream.log.TaggedLogger
 import io.getstream.log.taggedLogger
 import io.getstream.result.Error
@@ -1787,7 +1789,13 @@ public class MessageListController(
                 enterThreadMode(messageAction.message)
             }
 
-            is Delete, is FlagMessage -> {
+            is Delete -> if (isDeleteWindowExpired(messageAction.message)) {
+                emitEvent(ErrorEvent.MessageDeleteWindowExpiredError(DELETE_WINDOW_EXPIRED_ERROR))
+            } else {
+                _messageActions.value = _messageActions.value + messageAction
+            }
+
+            is FlagMessage -> {
                 _messageActions.value = _messageActions.value + messageAction
             }
 
@@ -1803,6 +1811,11 @@ public class MessageListController(
                 // no op, custom user action
             }
         }
+    }
+
+    private fun isDeleteWindowExpired(message: Message): Boolean {
+        val config = channelState.value?.channelConfig?.value ?: return false
+        return isMessageDeleteWindowExpired(clientState.user.value, message, ownCapabilities.value, config)
     }
 
     /**
@@ -1856,7 +1869,9 @@ public class MessageListController(
         chatClient.deleteMessage(message.id, hard)
             .enqueue(
                 onError = { error ->
-                    if (!deletedLocally) {
+                    if (error.isMessageWindowExpiredError()) {
+                        emitEvent(ErrorEvent.MessageDeleteWindowExpiredError(error))
+                    } else if (!deletedLocally) {
                         logger.e {
                             "Could not delete message: ${error.message}, Hard: $hard. " +
                                 "Cause: ${error.extractCause()}. If you're using OfflinePlugin, the message " +
@@ -2763,6 +2778,14 @@ public class MessageListController(
         public data class PollClosingError(override val streamError: Error) : ErrorEvent(streamError)
 
         /**
+         * When the user picks the delete option, or the server refuses a delete, after the delete window of the
+         * message has passed. A refused delete is undone.
+         *
+         * @param streamError The error of the server, or a local error when the delete was not sent.
+         */
+        public data class MessageDeleteWindowExpiredError(override val streamError: Error) : ErrorEvent(streamError)
+
+        /**
          * When an error occurs while blocking a user.
          *
          * @param streamError Contains the original [Throwable] along with a message.
@@ -2836,3 +2859,5 @@ public class MessageListController(
         internal const val MEMBERSHIP_AND_LAST_READ_THRESHOLD_MS = 100L
     }
 }
+
+private val DELETE_WINDOW_EXPIRED_ERROR = Error.GenericError("The delete window of the message has passed.")

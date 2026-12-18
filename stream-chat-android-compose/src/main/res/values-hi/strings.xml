@@ -274,6 +274,8 @@
   <string name="stream_compose_poll_end_confirmation_title">"क्या यह पोल समाप्त करें?"</string>
   <string name="stream_compose_poll_end_vote">"पोल समाप्त करें"</string>
   <string name="stream_compose_poll_ended_failure">"पोल बंद करने में विफल"</string>
+  <string name="stream_compose_message_edit_window_expired">"अब आप इस मैसेज को एडिट नहीं कर सकते"</string>
+  <string name="stream_compose_message_delete_window_expired">"अब आप इस मैसेज को मिटा नहीं सकते"</string>
   <string name="stream_compose_poll_ended_success">"पोल समाप्त हुआ"</string>
   <string name="stream_compose_poll_option_discard_dialog_cancel">"संपादन जारी रखें"</string>
   <string name="stream_compose_poll_option_discard_dialog_confirm">"छोड़ें"</string>

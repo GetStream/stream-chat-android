@@ -801,6 +801,60 @@ internal class ChatClientMessageApiTests : BaseChatClientTest() {
     }
 
     @Test
+    fun `an edit refused after the edit window gives the plugins the server copy and returns the error`() = runTest {
+        // given
+        val message = randomMessage()
+        val serverCopy = randomMessage(id = message.id)
+        val plugin = mock<Plugin>()
+        val sut = Fixture()
+            .givenPlugin(plugin)
+            .givenUpdateMessageResult(RetroError<Message>(statusCode = 403, streamCode = 142).toRetrofitCall())
+            .givenGetMessageResult(serverCopy.asCall())
+            .get()
+        // when
+        val result = sut.updateMessage(message).await()
+        // then
+        verifyNetworkError(result, 403)
+        val inOrder = Mockito.inOrder(plugin)
+        inOrder.verify(plugin).onMessageEditRequest(message)
+        inOrder.verify(plugin).onMessageEditResult(message, Result.Success(serverCopy))
+    }
+
+    @Test
+    fun `an edit refused after the edit window gives the plugins the error when the server copy can't load`() =
+        runTest {
+            // given
+            val message = randomMessage()
+            val plugin = mock<Plugin>()
+            val sut = Fixture()
+                .givenPlugin(plugin)
+                .givenUpdateMessageResult(RetroError<Message>(statusCode = 403, streamCode = 142).toRetrofitCall())
+                .givenGetMessageResult(RetroError<Message>(statusCode = 500).toRetrofitCall())
+                .get()
+            // when
+            val result = sut.updateMessage(message).await()
+            // then
+            verifyNetworkError(result, 403)
+            verify(plugin).onMessageEditResult(message, result)
+        }
+
+    @Test
+    fun `an edit refused for another reason does not load the server copy`() = runTest {
+        // given
+        val message = randomMessage()
+        val plugin = mock<Plugin>()
+        val sut = Fixture()
+            .givenPlugin(plugin)
+            .givenUpdateMessageResult(RetroError<Message>(statusCode = 403, streamCode = 17).toRetrofitCall())
+            .get()
+        // when
+        val result = sut.updateMessage(message).await()
+        // then
+        verify(plugin).onMessageEditResult(message, result)
+        verify(api, never()).getMessage(any())
+    }
+
+    @Test
     fun partialUpdateMessageSuccess() = runTest {
         // given
         val messageId = randomString()

@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.offline.plugin.listener.internal
 
 import io.getstream.chat.android.client.errors.deleteFailureSyncStatus
+import io.getstream.chat.android.client.errors.isMessageWindowExpiredError
 import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
@@ -106,7 +107,14 @@ internal class DeleteMessageListenerDatabase(
                         messageRepository.updateMessageSyncStatus(originalMessageId, SyncStatus.COMPLETED)
                     }
                 }
-                is Result.Failure -> {
+                is Result.Failure -> if (result.value.isMessageWindowExpiredError()) {
+                    // The local delete only set deletedAt, so without it the copy is the server's again. It is
+                    // written past the stored deleted copy, which blocks insertMessage.
+                    messageRepository.selectMessage(originalMessageId)?.let { message ->
+                        val restored = message.copy(deletedAt = null, syncStatus = SyncStatus.COMPLETED)
+                        messageRepository.insertDeletedMessage(restored, hard = false)
+                    }
+                } else {
                     messageRepository.updateMessageSyncStatus(
                         originalMessageId,
                         result.value.deleteFailureSyncStatus(),

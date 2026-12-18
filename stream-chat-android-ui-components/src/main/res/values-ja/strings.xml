@@ -103,6 +103,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"メッセージはモデレーションポリシーによりブロックされました"</string>
   <string name="stream_ui_message_list_error_cast_vote">"投票に失敗しました"</string>
   <string name="stream_ui_message_list_error_close_poll">"投票の終了に失敗しました"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"このメッセージはもう編集できません"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"このメッセージはもう削除できません"</string>
   <string name="stream_ui_message_list_error_create_poll">"投票の作成に失敗しました"</string>
   <string name="stream_ui_message_list_error_delete_message">"メッセージの削除に失敗しました"</string>
   <string name="stream_ui_message_list_error_flag_message">"メッセージのフラグ付けに失敗しました"</string>

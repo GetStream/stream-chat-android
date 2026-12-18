@@ -22,6 +22,7 @@ import io.getstream.chat.android.randomString
 import kotlinx.coroutines.test.TestScope
 import org.amshove.kluent.shouldBeEqualTo
 import org.junit.jupiter.api.Test
+import java.util.Date
 
 internal class ThreadMutableStateTest {
 
@@ -49,6 +50,26 @@ internal class ThreadMutableStateTest {
         state.setReplies { listOf(newReply) }
 
         state.rawMessage.value shouldBeEqualTo mapOf(pendingReply.id to pendingReply, newReply.id to newReply)
+    }
+
+    @Test
+    fun `Given a deleted reply When it is restored Should replace the deleted copy`() {
+        val reply = randomMessage(parentId = parentId, deletedAt = null, syncStatus = SyncStatus.COMPLETED)
+        val deleted = reply.copy(deletedAt = Date(), syncStatus = SyncStatus.IN_PROGRESS)
+        state.upsertMessages(listOf(deleted))
+        state.upsertMessages(listOf(reply))
+        state.rawMessage.value[reply.id] shouldBeEqualTo deleted
+
+        state.restoreMessage(reply)
+
+        state.rawMessage.value[reply.id] shouldBeEqualTo reply
+    }
+
+    @Test
+    fun `Given a reply that is not loaded When it is restored Should not add it`() {
+        state.restoreMessage(randomMessage(parentId = parentId))
+
+        state.rawMessage.value shouldBeEqualTo emptyMap()
     }
 
     @Test
