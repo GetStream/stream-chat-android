@@ -49,6 +49,9 @@ abstract class StreamTestCase {
     /** Makes the channel search also match channels by the name of a member. */
     open var useMemberNameSearch = false
 
+    /** Makes the channel list header open the unified search of people, channels and messages. */
+    open var useUnifiedSearch = false
+
     /** Turns on the sample's scheduled messages: a long press on send schedules a message. */
     open var useScheduledMessages = false
 
@@ -107,6 +110,7 @@ abstract class StreamTestCase {
             it.putExtra("InitTestActivity", initTestActivity())
             it.putExtra("CHANNEL_SEARCH", useChannelSearch)
             it.putExtra("MEMBER_NAME_SEARCH", useMemberNameSearch)
+            it.putExtra("UNIFIED_SEARCH", useUnifiedSearch)
             it.putExtra("SCHEDULED_MESSAGES", useScheduledMessages)
             it.putExtra("ADAPTIVE_LAYOUT", useAdaptiveLayout)
             if (useMockServer) {

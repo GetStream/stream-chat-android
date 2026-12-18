@@ -17,6 +17,7 @@
 package io.getstream.chat.android.e2e.test.robots
 
 import io.getstream.chat.android.e2e.test.mockserver.MockServer
+import io.getstream.chat.android.e2e.test.mockserver.SearchAllSection
 import junit.framework.TestCase.fail
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -167,6 +168,18 @@ public class BackendRobot(
     public fun failUploads(enabled: Boolean = true): BackendRobot {
         waitForMockServerToStart()
         mockServer.postRequest("fail_uploads?fail=$enabled")
+        return this
+    }
+
+    /**
+     * Makes the [sections] of the unified search fail with their own error, while the other sections load. Each call
+     * replaces the previous one, so a call without sections turns the failures off.
+     *
+     * @param sections The sections that fail.
+     */
+    public fun failSearchAll(vararg sections: SearchAllSection): BackendRobot {
+        waitForMockServerToStart()
+        mockServer.postRequest("fail_search_all?entities=${sections.joinToString(",") { it.entity }}")
         return this
     }
 

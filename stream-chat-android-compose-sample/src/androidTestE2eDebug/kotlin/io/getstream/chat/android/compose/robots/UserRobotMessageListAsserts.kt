@@ -78,6 +78,11 @@ fun UserRobot.assertMessage(
     return this
 }
 
+fun UserRobot.assertMessageListHeaderTitle(name: String): UserRobot {
+    assertTrue(MessageListPage.Header.channelName.text(name).waitDisplayed())
+    return this
+}
+
 fun UserRobot.assertMessageAuthor(isCurrentUser: Boolean): UserRobot {
     assertNotEquals(isCurrentUser, Message.authorName.isDisplayed())
     assertNotEquals(isCurrentUser, Message.avatar.isDisplayed())

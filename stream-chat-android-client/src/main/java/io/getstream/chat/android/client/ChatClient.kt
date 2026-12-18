@@ -2337,10 +2337,11 @@ internal constructor(
      * Searches messages, users and channels with one query and returns one section per requested entity.
      *
      * The server picks how each section matches and sorts: messages match the query as full text, newest first.
-     * Users match it as a prefix of their name or username. Channels match it as a prefix of their name, or also of a
-     * member's name with [channelsMatchMemberNames], and only channels the current user is a member of are searched.
+     * Users match it as a prefix of their name. Channels match it as a prefix of their name, or also of a member's name
+     * with [channelsMatchMemberNames], and only channels the current user is a member of are searched.
      * A section can fail on its own while the others return results, see
-     * [io.getstream.chat.android.models.SearchAllSection.error]. When every requested section fails, the call fails.
+     * [io.getstream.chat.android.models.SearchAllSection.error]. Each section that fails reports it there, even when
+     * every requested section fails.
      *
      * To load the next page of a section, call this again with the same [query], that section in [entities] and its
      * [io.getstream.chat.android.models.SearchAllSection.next] in [next]. Each requested section counts as one request
