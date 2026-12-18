@@ -39,6 +39,7 @@ import io.getstream.chat.android.models.ScheduledMessage
 import io.getstream.chat.android.models.ScheduledMessageStatus
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.MentionLookupHandler
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.UserLookupHandler
@@ -72,6 +73,7 @@ import io.getstream.chat.android.ui.common.utils.typing.TypingUpdatesBuffer
 import io.getstream.chat.android.ui.common.utils.typing.internal.DefaultTypingUpdatesBuffer
 import io.getstream.log.StreamLog
 import io.getstream.log.TaggedLogger
+import io.getstream.result.Error
 import io.getstream.result.Result
 import io.getstream.result.call.Call
 import io.getstream.result.call.doOnResult
@@ -84,6 +86,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -108,6 +111,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -133,6 +138,8 @@ import java.util.regex.Pattern
  * across process death (e.g. caused by opening the system file picker while editing a message).
  * @param initialParentMessageId The ID of the parent [Message] to open the composer directly in a
  * thread, starting it in thread mode. `null` opens the composer in the channel.
+ * @param channelStateSource The source of [channelState] when the channel may not be created yet, which the composer
+ * creates before sending the first message. `null` when the channel already exists or opening it creates it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @InternalStreamChatApi
@@ -148,6 +155,7 @@ public class MessageComposerController(
     private val globalState: Flow<GlobalState> = chatClient.globalStateFlow,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
     initialParentMessageId: String? = null,
+    private val channelStateSource: ChannelStateSource? = null,
 ) {
 
     private val channelType = channelCid.cidToTypeAndId().first
@@ -158,6 +166,18 @@ public class MessageComposerController(
     )
 
     private var currentDraftId: String? = null
+
+    /**
+     * Whether the channel exists. Until it does, the composer sends nothing that needs the channel on the server.
+     */
+    private val isChannelCreated: Boolean
+        get() = channelStateSource?.isChannelCreated?.value ?: true
+
+    /** Keeps messages sent while the channel is being created in the order they were sent. */
+    private val channelCreationQueue = Mutex()
+
+    /** Runs the sends that wait for the channel to be created, which must not stop when the screen is closed. */
+    private val channelCreationScope by lazy { chatClient.inheritScope { SupervisorJob(it) } }
 
     private val logger: TaggedLogger = StreamLog.getLogger("Chat:MessageComposerController")
 
@@ -196,12 +216,15 @@ public class MessageComposerController(
      * e.g. send messages, delete messages, etc...
      * For a full list @see [ChannelCapabilities].
      */
-    private val ownCapabilities: StateFlow<Set<String>> = channelState
-        .filterNotNull()
-        .flatMapLatest { it.channelData }
+    private val ownCapabilities: StateFlow<Set<String>> = combine(
+        channelState.filterNotNull().flatMapLatest { it.channelData },
+        channelStateSource?.isChannelCreated ?: MutableStateFlow(true),
+    ) { channelData, isCreated ->
+        channelStateSource?.ownCapabilities(isCreated, channelData.ownCapabilities) ?: channelData.ownCapabilities
+    }
         .map {
-            messageValidator.canSendLinks = it.ownCapabilities.contains(ChannelCapabilities.SEND_LINKS)
-            it.ownCapabilities
+            messageValidator.canSendLinks = it.contains(ChannelCapabilities.SEND_LINKS)
+            it
         }
         .stateIn(
             scope = scope,
@@ -639,7 +662,7 @@ public class MessageComposerController(
     }
 
     private suspend fun saveDraftMessage(messageMode: MessageMode) {
-        if (!config.draftMessageEnabled) return
+        if (!config.draftMessageEnabled || !isChannelCreated) return
         val isDraftShown = currentDraftId != null
         currentDraftId = null
         val inputText = _messageInput.value.text
@@ -923,11 +946,33 @@ public class MessageComposerController(
      * @param createPollParams Configuration for creating a poll.
      */
     public fun createPoll(createPollParams: CreatePollParams, onResult: (Result<Message>) -> Unit = {}) {
-        chatClient.sendPoll(
-            channelType = channelType,
-            channelId = channelId,
-            createPollParams = createPollParams,
-        ).enqueue { onResult(it) }
+        withChannelCreated(onError = { onResult(Result.Failure(it)) }) {
+            chatClient.sendPoll(
+                channelType = channelType,
+                channelId = channelId,
+                createPollParams = createPollParams,
+            ).enqueue { onResult(it) }
+        }
+    }
+
+    /**
+     * Runs [action] once the channel is created, creating it first if needed, or calls [onError] when creating it
+     * fails.
+     */
+    private fun withChannelCreated(onError: (Error) -> Unit, action: () -> Unit) {
+        val source = channelStateSource
+        if (source == null || (source.isChannelCreated.value && !channelCreationQueue.isLocked)) {
+            action()
+            return
+        }
+        channelCreationScope.launch(DispatcherProvider.Immediate) {
+            channelCreationQueue.withLock {
+                when (val result = source.createChannelIfNeeded()) {
+                    is Result.Success -> action()
+                    is Result.Failure -> onError(result.value)
+                }
+            }
+        }
     }
 
     /**
@@ -1054,7 +1099,10 @@ public class MessageComposerController(
                 val resolvedMessage = resolveAttachments?.let { resolve ->
                     preparedMessage.copy(attachments = resolve(preparedMessage.attachments))
                 } ?: preparedMessage
-                chatClient.scheduleMessage(channelType, channelId, resolvedMessage, scheduledAt).await()
+                when (val created = channelStateSource?.createChannelIfNeeded()) {
+                    is Result.Failure -> created
+                    else -> chatClient.scheduleMessage(channelType, channelId, resolvedMessage, scheduledAt).await()
+                }
             } finally {
                 isScheduling = false
             }
@@ -1082,6 +1130,30 @@ public class MessageComposerController(
     }
 
     private fun enqueueSendMessage(
+        message: Message,
+        callback: Call.Callback<Message>,
+    ) {
+        withChannelCreated(
+            onError = { error ->
+                restoreUnsentMessage(message)
+                callback.onResult(Result.Failure(error))
+            },
+        ) {
+            sendMessageToChannel(message, callback)
+        }
+    }
+
+    /**
+     * Puts the text and attachments of a message that could not be sent back in the composer, unless the user has
+     * started writing another one.
+     */
+    private fun restoreUnsentMessage(message: Message) {
+        if (_messageInput.value.text.isNotEmpty() || _selectedAttachments.value.isNotEmpty()) return
+        setMessageInput(message.text)
+        if (message.attachments.isNotEmpty()) addAttachments(message.attachments)
+    }
+
+    private fun sendMessageToChannel(
         message: Message,
         callback: Call.Callback<Message>,
     ) {
@@ -1211,6 +1283,7 @@ public class MessageComposerController(
      * Cancels any pending work when the parent ViewModel is about to be destroyed.
      */
     public fun onCleared() {
+        channelStateSource?.cancel()
         typingUpdatesBuffer.clear()
         audioRecordingController.onCleared()
         scope.launch {
@@ -1657,6 +1730,7 @@ public class MessageComposerController(
      * Makes an API call signaling that a typing event has occurred.
      */
     private fun sendKeystrokeEvent() {
+        if (!isChannelCreated) return
         chatClient.keystroke(channelType, channelId, parentMessageId).enqueue()
     }
 
@@ -1664,6 +1738,7 @@ public class MessageComposerController(
      * Makes an API call signaling that a stop typing event has occurred.
      */
     private fun sendStopTypingEvent() {
+        if (!isChannelCreated) return
         chatClient.stopTyping(channelType, channelId, parentMessageId).enqueue()
     }
 

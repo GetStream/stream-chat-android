@@ -71,6 +71,7 @@ import io.getstream.chat.android.models.PollOption
 import io.getstream.chat.android.models.Reaction
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.Vote
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.feature.messages.translations.MessageOriginalTranslationsStore
 import io.getstream.chat.android.ui.common.helper.ClipboardHandler
 import io.getstream.chat.android.ui.common.state.messages.BlockUser
@@ -187,6 +188,9 @@ import io.getstream.chat.android.ui.common.state.messages.Flag as FlagMessage
  * Adds the separator item when the value is `true`.
  * @param showThreadSeparatorInEmptyThread Configures if we show a thread separator when threads are empty or not.
  * Adds the separator item when the value is `true`.
+ * @param channelStateSource The source of [channelState] when the channel may not be created yet. Until it is, the
+ * list doesn't load or mark read anything on the server. `null` when the channel already exists or opening it creates
+ * it.
  */
 public class MessageListController(
     private val cid: String,
@@ -207,6 +211,7 @@ public class MessageListController(
     private val messagePositionHandler: MessagePositionHandler = MessagePositionHandler.defaultHandler(),
     private val showDateSeparatorInEmptyThread: Boolean = false,
     private val showThreadSeparatorInEmptyThread: Boolean = false,
+    private val channelStateSource: ChannelStateSource? = null,
 ) {
 
     /**
@@ -221,6 +226,12 @@ public class MessageListController(
      * dispatching events.
      */
     private val scope = CoroutineScope(DispatcherProvider.Immediate)
+
+    /**
+     * Whether the channel exists. Until it does, querying it would create it.
+     */
+    private val isChannelCreated: Boolean
+        get() = channelStateSource?.isChannelCreated?.value ?: true
 
     /**
      * Gives us information about the online state of the device.
@@ -1244,7 +1255,7 @@ public class MessageListController(
         val mode = _mode.value
         if (mode is MessageMode.MessageThread) {
             scrollToBottomOfThread(mode, messageLimit, scrollToBottom)
-        } else if (channelState.value?.endOfNewerMessages?.value == true) {
+        } else if (channelState.value?.endOfNewerMessages?.value == true || !isChannelCreated) {
             scrollToBottom()
         } else {
             chatClient.loadNewestMessages(cid, messageLimit).enqueue { result ->
@@ -1343,7 +1354,7 @@ public class MessageListController(
      */
     public fun loadOlderMessages(messageLimit: Int = this.messageLimit) {
         logger.d { "[loadOlderMessages] messageLimit: $messageLimit" }
-        if (clientState.isOffline) return
+        if (clientState.isOffline || !isChannelCreated) return
 
         when (val mode = _mode.value) {
             is MessageMode.Normal -> {
@@ -1974,6 +1985,7 @@ public class MessageListController(
 
     private fun markChannelAsRead() {
         isMarkUnreadPending = false
+        if (!isChannelCreated) return
         val (channelType, channelId) = cid.cidToTypeAndId()
         chatClient.markRead(channelType, channelId).enqueue(
             onError = { error ->
@@ -2637,6 +2649,7 @@ public class MessageListController(
     public fun onCleared() {
         // Clear any messages for which the original text was shown
         originalTranslationsStore.clear()
+        channelStateSource?.cancel()
         scope.cancel()
     }
 

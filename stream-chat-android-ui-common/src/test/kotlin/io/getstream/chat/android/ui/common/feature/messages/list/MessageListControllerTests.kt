@@ -69,6 +69,7 @@ import io.getstream.chat.android.test.TestCall
 import io.getstream.chat.android.test.TestCoroutineExtension
 import io.getstream.chat.android.test.asCall
 import io.getstream.chat.android.test.callFrom
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.state.messages.Delete
 import io.getstream.chat.android.ui.common.state.messages.list.DateSeparatorItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageFocused
@@ -118,6 +119,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.whenever
 import java.io.IOException
 import java.util.Date
@@ -461,6 +463,25 @@ internal class MessageListControllerTests {
         delay(1000)
 
         verify(chatClient, times(1)).markRead(any(), any())
+    }
+
+    @Test
+    fun `Given a channel not created yet When marking the last message read Should not invoke markRead`() = runTest {
+        val chatClient: ChatClient = mock()
+        val messagesState = MutableStateFlow(
+            listOf(gateMessage(id = "1", user = user1)),
+        )
+        val controller = Fixture(chatClient = chatClient)
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenMarkRead()
+            .givenChannelState(messagesState = messagesState)
+            .get(channelStateSource = uncreatedChannelStateSource())
+
+        controller.markLastMessageRead()
+        delay(1000)
+
+        verify(chatClient, never()).markRead(any(), any())
     }
 
     @Test
@@ -2520,6 +2541,23 @@ internal class MessageListControllerTests {
         }
 
     @Test
+    fun `Given a channel not created yet When loading older messages Should not query the channel`() = runTest {
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelQuery()
+            .givenChannelState()
+            .get(channelStateSource = uncreatedChannelStateSource())
+        val page: Call<Channel> = mock()
+
+        withOlderMessagesPage(page) {
+            controller.loadOlderMessages()
+        }
+
+        verifyBlocking(page, never()) { await() }
+        controller.messageListState.value.isLoadingOlderMessages.shouldBeFalse()
+    }
+
+    @Test
     fun `Given the older page fails When loading older messages Should report the failure as the loading ends`() =
         runTest {
             val controller = Fixture()
@@ -2960,6 +2998,7 @@ internal class MessageListControllerTests {
             threadLoadOrderOlderToNewer: Boolean = false,
             parentMessageId: String? = null,
             messageId: String? = null,
+            channelStateSource: ChannelStateSource? = null,
         ): MessageListController {
             return MessageListController(
                 cid = cid,
@@ -2971,6 +3010,7 @@ internal class MessageListControllerTests {
                 showSystemMessages = showSystemMessages,
                 threadLoadOrderOlderToNewer = threadLoadOrderOlderToNewer,
                 channelState = MutableStateFlow(channelState),
+                channelStateSource = channelStateSource,
             )
         }
     }
@@ -3000,6 +3040,10 @@ internal class MessageListControllerTests {
                     .thenReturn(page)
                 block()
             }
+        }
+
+        private fun uncreatedChannelStateSource(): ChannelStateSource = mock {
+            on { isChannelCreated } doReturn MutableStateFlow(false)
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
