@@ -41,7 +41,6 @@ internal class AudioPlaybackTest {
 
     @Test
     fun `a blank url is not a source, and does not match the idle player`() {
-        // CurrentAudioState.audioUri defaults to "", so a blank url must not read as the loaded track.
         val playback = playerState().playbackOf(audio(assetUrl = ""))
 
         assertFalse(playback.hasSource)
@@ -53,6 +52,7 @@ internal class AudioPlaybackTest {
         val attachment = audio()
         val state = playerState(
             current = AudioPlayerState.CurrentAudioState(
+                playingId = audio().audioHash,
                 audioUri = ASSET_URL,
                 isPlaying = true,
                 playingProgress = 0.25f,
@@ -65,6 +65,55 @@ internal class AudioPlaybackTest {
         assertTrue(playback.playing)
         assertEquals(0.25f, playback.progress)
         assertEquals(40_000, playback.durationInMs)
+    }
+
+    @Test
+    fun `the loaded track stays loaded when its url is signed again`() {
+        val signed = audio(assetUrl = "$ASSET_URL?Expires=1&Signature=old")
+        val state = playerState(
+            current = AudioPlayerState.CurrentAudioState(
+                playingId = signed.audioHash,
+                audioUri = signed.assetUrl!!,
+                isPlaying = true,
+                playingProgress = 0.25f,
+            ),
+        )
+
+        val playback = state.playbackOf(signed.copy(assetUrl = "$ASSET_URL?Expires=2&Signature=new"))
+
+        assertTrue(playback.playing)
+        assertEquals(0.25f, playback.progress)
+    }
+
+    @Test
+    fun `another track is not the loaded one`() {
+        val state = playerState(
+            current = AudioPlayerState.CurrentAudioState(
+                playingId = audio().audioHash,
+                audioUri = ASSET_URL,
+                isPlaying = true,
+                playingProgress = 0.25f,
+            ),
+        )
+
+        val playback = state.playbackOf(audio(assetUrl = "https://example.com/other.mp3"))
+
+        assertFalse(playback.playing)
+        assertEquals(0f, playback.progress)
+    }
+
+    @Test
+    fun `a state without a playing id matches its track by url`() {
+        val state = playerState(
+            current = AudioPlayerState.CurrentAudioState(
+                audioUri = ASSET_URL,
+                isPlaying = true,
+                playingProgress = 0.25f,
+            ),
+        )
+
+        assertTrue(state.playbackOf(audio()).playing)
+        assertFalse(state.playbackOf(audio(assetUrl = "https://example.com/other.mp3")).playing)
     }
 
     @Test
@@ -99,6 +148,7 @@ internal class AudioPlaybackTest {
         // The player divides by the duration it reports, so an unmeasurable track yields NaN.
         val state = playerState(
             current = AudioPlayerState.CurrentAudioState(
+                playingId = audio().audioHash,
                 audioUri = ASSET_URL,
                 isPlaying = true,
                 playingProgress = Float.NaN,
@@ -114,6 +164,7 @@ internal class AudioPlaybackTest {
     fun `an out of range progress is clamped`() {
         val state = playerState(
             current = AudioPlayerState.CurrentAudioState(
+                playingId = audio().audioHash,
                 audioUri = ASSET_URL,
                 isPlaying = true,
                 playingProgress = 1.5f,
