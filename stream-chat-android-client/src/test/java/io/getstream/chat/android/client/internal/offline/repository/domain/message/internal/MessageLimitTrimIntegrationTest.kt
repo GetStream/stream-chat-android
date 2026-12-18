@@ -128,6 +128,37 @@ internal class MessageLimitTrimIntegrationTest {
         storedIds(LIMITED_CID) shouldBeEqualTo listOf(messages.first().id) + messages.takeLast(LIMIT).map(Message::id)
     }
 
+    @Test
+    fun `thread replies do not count against the limit of their channel`() = runTrimTest {
+        val messages = (1..5).map { message(LIMITED_CID, it) }
+        val replies = (6..35).map { message(LIMITED_CID, it).copy(parentId = messages.last().id) }
+
+        (messages + replies).forEach { store(it) }
+
+        storedIds(LIMITED_CID) shouldBeEqualTo (messages + replies).map(Message::id)
+    }
+
+    @Test
+    fun `the thread replies to a trimmed message are trimmed with it`() = runTrimTest {
+        val messages = (1..26).map { message(LIMITED_CID, it) }
+        val trimmedReplies = (27..28).map { message(LIMITED_CID, it).copy(parentId = messages.first().id) }
+        val keptReplies = (29..30).map { message(LIMITED_CID, it).copy(parentId = messages.last().id) }
+
+        (messages + trimmedReplies + keptReplies).forEach { store(it) }
+
+        storedIds(LIMITED_CID) shouldBeEqualTo (messages.takeLast(LIMIT) + keptReplies).map(Message::id)
+    }
+
+    @Test
+    fun `a thread reply shown in the channel counts as one of its messages`() = runTrimTest {
+        val messages = (1..29).map { message(LIMITED_CID, it) }
+        val shownReply = message(LIMITED_CID, 30).copy(parentId = messages.first().id, showInChannel = true)
+
+        (messages + shownReply).forEach { store(it) }
+
+        storedIds(LIMITED_CID) shouldBeEqualTo (messages.takeLast(LIMIT - 1) + shownReply).map(Message::id)
+    }
+
     private fun message(cid: String, index: Int): Message = randomMessage(
         id = "$cid-$index",
         cid = cid,
@@ -137,6 +168,7 @@ internal class MessageLimitTrimIntegrationTest {
         deletedAt = null,
         deletedForMe = false,
         parentId = null,
+        showInChannel = false,
         replyTo = null,
         syncStatus = SyncStatus.COMPLETED,
     )

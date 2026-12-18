@@ -293,14 +293,21 @@ internal interface MessageDao {
     )
     suspend fun deleteChannelMessagesBefore(cid: String, deleteMessagesBefore: Date)
 
-    /** Deletes the messages of [cid] the server has, except its [keep] latest ones. */
+    /**
+     * Deletes the messages of [cid] the server has, except the [keep] latest ones shown in the channel and the
+     * thread replies to those.
+     */
     @Query(
-        "DELETE FROM $MESSAGE_ENTITY_TABLE_NAME " +
+        "WITH kept AS (" +
+            "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid AND (parentId IS NULL OR showInChannel = 1) " +
+            "ORDER BY sortAt DESC LIMIT :keep" +
+            ") " +
+            "DELETE FROM $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND syncStatus = :completed " +
-            "AND id NOT IN (" +
-            "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME WHERE cid = :cid ORDER BY sortAt DESC LIMIT :keep" +
-            ")",
+            "AND id NOT IN (SELECT id FROM kept) " +
+            "AND (parentId IS NULL OR parentId NOT IN (SELECT id FROM kept))",
     )
     suspend fun deleteChannelMessagesExceptLatest(
         cid: String,

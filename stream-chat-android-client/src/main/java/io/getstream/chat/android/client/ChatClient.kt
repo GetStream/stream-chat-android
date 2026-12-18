@@ -725,8 +725,11 @@ internal constructor(
                 // The receipts are stored for the whole app, so the ones the other user queued would be reported
                 // as this user.
                 if (isReplacingUser) repository.clear()
+                val replacedRepositoryFacade = userRepositoryFacade.get().takeIf { isReplacingUser }
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
+                // A database kept in memory holds the data of one session only, and no disconnect ends this one.
+                if (!config.offlineEnabled) replacedRepositoryFacade?.clearAndClose()
                 // After the repositories are the ones of this user, so a start of the other user still to run loads
                 // them, and before this user is set, so no scheduled message change goes to the other user.
                 if (isReplacingUser) scheduledMessageManager.stop()

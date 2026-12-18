@@ -86,12 +86,14 @@ internal class ChatClientRepositoriesTests {
     private val repository = mock<ChatClientRepository>()
     private val messageReceiptManager = mock<MessageReceiptManager>()
     private val userRepository = mock<UserRepository>()
+    private val otherUserRepository = mock<UserRepository>()
     private val usersWithRepositories = mutableListOf<String>()
     private val repositoryFactoryProvider = object : RepositoryFactory.Provider {
         override fun createRepositoryFactory(user: User): RepositoryFactory {
             usersWithRepositories += user.id
             return object : RepositoryFactory by NoOpRepositoryFactory {
-                override fun createUserRepository(): UserRepository = userRepository
+                override fun createUserRepository(): UserRepository =
+                    if (user.id == userId) userRepository else otherUserRepository
             }
         }
     }
@@ -177,6 +179,42 @@ internal class ChatClientRepositoriesTests {
         }
 
     @Test
+    fun `Given offline support disabled, connecting another user should clear the replaced user's repositories`() =
+        runClientTest {
+            whenever(config.offlineEnabled) doReturn false
+            givenStoredCredentials(randomString())
+            client.setUserWithoutConnectingIfNeeded()
+
+            connect { connectUser(user, jwt) }
+
+            verify(otherUserRepository).clear()
+            verify(userRepository, never()).clear()
+        }
+
+    @Test
+    fun `Given offline support disabled, connecting the user set without connecting should keep its repositories' data`() =
+        runClientTest {
+            whenever(config.offlineEnabled) doReturn false
+            givenStoredCredentials(userId)
+            client.setUserWithoutConnectingIfNeeded()
+
+            connect { connectUser(user, jwt) }
+
+            verify(userRepository, never()).clear()
+        }
+
+    @Test
+    fun `Given offline support enabled, connecting another user should keep the replaced user's repositories' data`() =
+        runClientTest {
+            givenStoredCredentials(randomString())
+            client.setUserWithoutConnectingIfNeeded()
+
+            connect { connectUser(user, jwt) }
+
+            verify(otherUserRepository, never()).clear()
+        }
+
+    @Test
     fun `Given a disconnected user with stored credentials, the repositories should be empty and not created again`() =
         runClientTest {
             connect { connectUser(user, jwt) }
@@ -229,7 +267,7 @@ internal class ChatClientRepositoriesTests {
             connect { switchUser(user, jwt) }
 
             usersWithRepositories `should be equal to` listOf(storedUserId, userId)
-            verify(userRepository).clear()
+            verify(otherUserRepository).clear()
         }
 
     @Test
@@ -243,7 +281,7 @@ internal class ChatClientRepositoriesTests {
         client.repositoryFacade.selectUser(otherUserId)
 
         usersWithRepositories `should be equal to` listOf(userId, otherUserId)
-        verify(userRepository).selectUser(otherUserId)
+        verify(otherUserRepository).selectUser(otherUserId)
     }
 
     @Test
