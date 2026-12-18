@@ -69,7 +69,7 @@ Newer features include:
 - **Location sharing**: share a static or a live location
 - **Delivery and read receipts**: show when a message was delivered and read
 - **Message translation**: translate messages automatically into each user's language
-- **AI components**: `stream-chat-android-ai-compose` for AI assistants (streaming responses, reasoning and tool call steps), with generative UI from A2UI and OpenUI and an on-device model fallback
+- **AI components**: streaming responses, reasoning and tool call steps, and generative UI with A2UI and OpenUI, in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android)
 
 ## 👩‍💻 Free for Makers 👨‍💻
 
