@@ -23,7 +23,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.push.
 import java.util.Date
 
 /**
- * What the server keeps only for the current user. One row. Not written yet.
+ * What the server keeps only for the current user. One row.
  */
 @Entity(tableName = CURRENT_USER_STATE_ENTITY_TABLE_NAME)
 internal data class CurrentUserStateEntity(

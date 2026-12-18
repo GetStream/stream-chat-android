@@ -77,6 +77,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.threa
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadOrderDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadOrderEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.USER_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDao
@@ -136,6 +137,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun queryChannelsDao(): QueryChannelsDao
     abstract fun userDao(): UserDao
+    abstract fun currentUserStateDao(): CurrentUserStateDao
     abstract fun reactionDao(): ReactionDao
     abstract fun messageDao(): MessageDao
     abstract fun replyMessageDao(): ReplyMessageDao

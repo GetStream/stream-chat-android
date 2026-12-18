@@ -21,6 +21,7 @@ import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.UserUpdatedEvent
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
@@ -28,6 +29,8 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomNotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.models.PushPreference
+import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomPrivacySettings
@@ -55,12 +58,13 @@ import java.util.Date
 internal class EventHandlerSequentialUserUpdatedTest {
 
     private val mutes = List(3) { randomMute() }
+    private val pushPreference = PushPreference(PushPreferenceLevel.mentions, disabledUntil = null)
     private val currentUser = randomUser(
         name = "Old",
         updatedAt = Date(1_000),
         mutes = mutes,
         privacySettings = randomPrivacySettings(),
-    )
+    ).copy(pushPreference = pushPreference)
 
     @Test
     fun `When the current user is updated, should keep their mutes in global state and storage`() = runTest {
@@ -115,6 +119,31 @@ internal class EventHandlerSequentialUserUpdatedTest {
         val storedUser = argumentCaptor<User>().apply { verify(repos, times(2)).insertCurrentUser(capture()) }.lastValue
         assertEquals("New", storedUser.name)
         assertEquals(newMutes, storedUser.mutes)
+    }
+
+    @Test
+    fun `When a batch is handled, should store the values the global state holds after it`() = runTest {
+        // Given
+        val newMutes = mutes + randomMute()
+        val event = randomNotificationMutesUpdatedEvent(
+            me = currentUser.copy(mutes = newMutes, totalUnreadCount = 7, blockedUserIds = listOf("john")),
+        )
+        val repos = mockRepos()
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val handler = createEventHandler(scope = this, repos = repos, mutableGlobalState = mutableGlobalState)
+
+        // When
+        handler.handleEvents(event)
+
+        // Then
+        val stored = argumentCaptor<() -> CurrentUserState>()
+            .apply { verify(repos).storeCurrentUserState(capture()) }
+            .firstValue()
+        assertEquals(newMutes, stored.mutes)
+        assertEquals(7, stored.totalUnreadCount)
+        assertEquals(listOf("john"), stored.blockedUserIds)
+        assertEquals(pushPreference, stored.pushPreference)
+        assertEquals(mutableGlobalState.currentUserState(currentUser.pushPreference), stored)
     }
 
     @Test

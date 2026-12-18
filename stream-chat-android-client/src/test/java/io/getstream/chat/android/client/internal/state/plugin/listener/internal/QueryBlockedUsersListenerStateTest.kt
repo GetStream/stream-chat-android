@@ -46,6 +46,7 @@ internal class QueryBlockedUsersListenerStateTest {
         listener.onQueryBlockedUsersResult(result)
         // then
         verify(globalState, times(1)).setBlockedUserIds(listOf("user2"))
+        verify(globalState).storeCurrentUserState()
     }
 
     @Test
@@ -56,5 +57,6 @@ internal class QueryBlockedUsersListenerStateTest {
         listener.onQueryBlockedUsersResult(result)
         // then
         verify(globalState, times(0)).setBlockedUserIds(any())
+        verify(globalState, times(0)).storeCurrentUserState()
     }
 }

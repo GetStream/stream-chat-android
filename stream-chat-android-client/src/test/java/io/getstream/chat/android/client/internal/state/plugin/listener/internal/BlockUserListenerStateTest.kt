@@ -54,6 +54,7 @@ internal class BlockUserListenerStateTest {
         listener.onBlockUserResult(result)
         // then
         verify(globalState, times(1)).setBlockedUserIds(listOf("user1", "user2"))
+        verify(globalState).storeCurrentUserState()
     }
 
     @Test
@@ -73,6 +74,7 @@ internal class BlockUserListenerStateTest {
         listener.onBlockUserResult(result)
         // then
         verify(globalState, never()).setBlockedUserIds(any())
+        verify(globalState, never()).storeCurrentUserState()
     }
 
     @Test

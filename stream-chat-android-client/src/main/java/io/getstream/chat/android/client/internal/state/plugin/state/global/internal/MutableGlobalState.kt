@@ -17,18 +17,23 @@
 package io.getstream.chat.android.client.internal.state.plugin.state.global.internal
 
 import io.getstream.chat.android.client.api.state.GlobalState
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.utils.internal.mapState
+import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
+import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.UserId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
@@ -75,6 +80,32 @@ internal class MutableGlobalState(
     /**
      * Destroys the state.
      */
+    @Volatile
+    private var currentUserStateStorer: () -> Unit = {}
+
+    /** Sets what [storeCurrentUserState] runs. */
+    fun setCurrentUserStateStorer(storer: () -> Unit) {
+        currentUserStateStorer = storer
+    }
+
+    /** Stores [currentUserState] after a change that no event batch stores. */
+    fun storeCurrentUserState() {
+        currentUserStateStorer()
+    }
+
+    /** What the server keeps only for the current user, as held here. [pushPreference] is not held here. */
+    fun currentUserState(pushPreference: PushPreference?): CurrentUserState = CurrentUserState(
+        totalUnreadCount = totalUnreadCount.value,
+        unreadChannels = channelUnreadCount.value,
+        unreadThreads = unreadThreadsCount.value,
+        groupedUnreadChannels = rawGroupedUnreadChannels,
+        mutes = muted.value,
+        channelMutes = channelMutes.value,
+        blockedUserIds = blockedUserIds.value,
+        banned = banned.value,
+        pushPreference = pushPreference,
+    )
+
     fun destroy() {
         _totalUnreadCount = null
         _channelUnreadCount = null
@@ -218,4 +249,18 @@ internal class MutableGlobalState(
 
     private fun nonExpiredPredicate(): (location: Location) -> Boolean =
         { location -> location.endAt?.after(Date(now())) ?: false }
+}
+
+/**
+ * Makes [MutableGlobalState.storeCurrentUserState] store the values in [repos], in a coroutine of [scope].
+ * [pushPreference] returns the current user's push preference, which the global state does not hold.
+ */
+internal fun MutableGlobalState.storeCurrentUserStateIn(
+    repos: RepositoryFacade,
+    scope: CoroutineScope,
+    pushPreference: () -> PushPreference?,
+) {
+    setCurrentUserStateStorer {
+        scope.launch { repos.storeCurrentUserState { currentUserState(pushPreference()) } }
+    }
 }
