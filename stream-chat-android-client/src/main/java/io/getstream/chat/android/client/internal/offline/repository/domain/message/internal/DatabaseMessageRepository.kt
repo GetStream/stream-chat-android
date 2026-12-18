@@ -42,7 +42,11 @@ internal class DatabaseMessageRepository(
     private val getUser: suspend (userId: String) -> User,
     private val currentUser: User,
     private val ignoredChannelTypes: Set<String>,
+    private val messageLimits: Map<String, Int> = emptyMap(),
 ) : MessageRepository {
+
+    // The messages stored in each limited channel since its rows were last trimmed.
+    private val storedSinceTrim = ConcurrentHashMap<String, Int>()
 
     // The messages whose row was removed. Later inserts of them are skipped, as no stored row tells they are deleted.
     private val removedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
@@ -160,6 +164,24 @@ internal class DatabaseMessageRepository(
             changedMessages.map { (_, entity) -> entity }
                 .takeUnless { it.isEmpty() }
                 ?.let { messageDao.insert(it) }
+            if (messageLimits.isNotEmpty()) trimLimitedChannels(changedMessages.map { (message, _) -> message.cid })
+        }
+    }
+
+    /**
+     * Keeps the stored messages of a channel type in [messageLimits] near its limit, [insertedCids] being the channel
+     * of each message just stored. A channel is trimmed once per [TRIM_INTERVAL] messages, not on every one.
+     */
+    private suspend fun trimLimitedChannels(insertedCids: List<String>) {
+        insertedCids.groupingBy { it }.eachCount().forEach { (cid, count) ->
+            val limit = messageLimits[cid.substringBefore(":")] ?: return@forEach
+            val stored = (storedSinceTrim[cid] ?: 0) + count
+            if (stored < TRIM_INTERVAL) {
+                storedSinceTrim[cid] = stored
+            } else {
+                storedSinceTrim.remove(cid)
+                messageDao.deleteChannelMessagesExceptLatest(cid, keep = limit)
+            }
         }
     }
 
@@ -443,5 +465,6 @@ internal class DatabaseMessageRepository(
         // The cids are bound twice in the query.
         private const val LAST_MESSAGES_CHUNK_SIZE = 499
         private const val DEFAULT_MESSAGE_LIMIT = 100
+        private const val TRIM_INTERVAL = 30
     }
 }

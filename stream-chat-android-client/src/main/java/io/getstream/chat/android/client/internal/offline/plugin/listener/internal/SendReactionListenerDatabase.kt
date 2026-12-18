@@ -43,6 +43,7 @@ import java.util.Date
  * @param messageRepository [MessageRepository] to cache intermediate data and final result related to messages.
  * @param userRepository [UserRepository] to cache intermediate data and final result related to User.
  * @param ignoredChannelTypes Set of channel types for which the messages are not stored in the DB.
+ * @param requiresStoredMessage Whether a reaction is refused when its message is not stored.
  */
 internal class SendReactionListenerDatabase(
     private val store: ChatStore?,
@@ -51,6 +52,7 @@ internal class SendReactionListenerDatabase(
     private val messageRepository: MessageRepository,
     private val userRepository: UserRepository,
     private val ignoredChannelTypes: Set<String>,
+    private val requiresStoredMessage: Boolean = true,
 ) : SendReactionListener {
 
     override suspend fun onSendReactionRequest(
@@ -108,6 +110,7 @@ internal class SendReactionListenerDatabase(
             }
             // Don't look in the DB for messages in channels that don't store messages (ex. "livestream" - by default)
             channelType == null || channelType in ignoredChannelTypes -> Result.Success(Unit)
+            !requiresStoredMessage -> Result.Success(Unit)
             messageRepository.selectMessage(reaction.messageId) == null -> {
                 Result.Failure(Error.GenericError("Reaction::messageId cannot be found in DB!"))
             }
