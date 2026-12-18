@@ -49,6 +49,24 @@ The Android SDK supports both Kotlin and Java, but *we strongly recommend using 
 * [Compose UI Components Documentation](https://getstream.io/chat/docs/sdk/android/compose/overview/)
 * [API docs](https://getstream.github.io/stream-chat-android/): Full generated docs from Dokka
 
+## Current Version
+
+**v7** is the current major version, for both the Compose and the XML UI components. Read the [v7 documentation](https://getstream.io/chat/docs/sdk/android/), find the latest release on the [releases page](https://github.com/GetStream/stream-chat-android/releases), and follow the [migration guide](https://getstream.io/chat/docs/sdk/android/migration-guides/migrating-from-v6-to-v7/) to upgrade from v6.
+
+Newer features include:
+
+- **Polls**: create polls, vote and show the results in the message list
+- **Pinned messages**: pin messages and list a channel's pinned messages
+- **Voice messages**: record, send and play back voice recordings
+- **Threads**: reply in threads and browse them in a thread list
+- **Drafts**: keep unsent messages and replies as drafts
+- **Message reminders**: get reminded about a message, or save it for later
+- **Scheduled messages**: schedule a message to be sent later
+- **Location sharing**: share a static or a live location
+- **Delivery and read receipts**: show when a message was delivered and read
+- **Message translation**: translate messages automatically into each user's language
+- **AI components**: streaming responses, reasoning and tool call steps, and generative UI with A2UI and OpenUI, in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android)
+
 ## 👩‍💻 Free for Makers 👨‍💻
 
 Stream is free for most side and hobby projects. To qualify, your project/company needs to have < 5 team members and < $10k in monthly revenue.
