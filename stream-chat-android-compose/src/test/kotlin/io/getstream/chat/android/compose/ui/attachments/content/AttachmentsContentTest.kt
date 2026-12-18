@@ -200,6 +200,21 @@ internal class AttachmentsContentTest : PaparazziComposeTest {
     }
 
     @Test
+    fun `audio record short transcript in a right to left layout`() {
+        snapshotWithDarkMode {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                AudioRecordAttachmentContentItem(
+                    attachment = PreviewAttachmentData.attachmentAudioRecording1.copy(
+                        assetUrl = "https://example.com/recording.aac",
+                        voiceTranscript = VoiceTranscript(status = VoiceTranscriptStatus.COMPLETED, text = "See you at 3pm"),
+                    ),
+                    playerState = AudioPlayerState(getRecordingUri = Attachment::assetUrl),
+                )
+            }
+        }
+    }
+
+    @Test
     fun `audio record upload content`() {
         snapshotWithDarkMode {
             AudioRecordAttachmentContentItemUploading()

@@ -194,6 +194,8 @@ private fun TranscriptText(text: String, color: Color, onViewFullTranscript: (St
         emphasized = true,
     )
     Text(
+        // Full width, so a short transcript starts on the side its own direction reads from.
+        modifier = Modifier.fillMaxWidth(),
         text = preview ?: text,
         // Set in the direction of the spoken language, like message text, whatever the layout direction.
         style = ChatTheme.typography.metadataDefault.copy(textDirection = TextDirection.Content),
@@ -232,6 +234,7 @@ internal fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
         SelectionContainer {
             Text(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(StreamTokens.spacingMd),
                 text = text,
