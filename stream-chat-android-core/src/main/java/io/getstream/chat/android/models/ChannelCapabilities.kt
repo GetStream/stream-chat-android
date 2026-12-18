@@ -75,6 +75,12 @@ public object ChannelCapabilities {
     /** Ability to receive delivery events. */
     public const val DELIVERY_EVENTS: String = "delivery-events"
 
+    /**
+     * Ability to mark messages in the channel delivered. The server stores the user's delivery receipts here: the
+     * channel type has delivery events on and the user has a membership in the channel.
+     */
+    public const val MARK_DELIVERED: String = "mark-delivered"
+
     /** Ability to schedule messages, sent by the server at a later date. */
     public const val SCHEDULE_MESSAGE: String = "schedule-message"
 

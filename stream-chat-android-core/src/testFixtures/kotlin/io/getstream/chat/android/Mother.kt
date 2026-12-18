@@ -956,6 +956,7 @@ public fun allChannelCapabilities(): Set<String> = setOf(
     ChannelCapabilities.QUOTE_MESSAGE,
     ChannelCapabilities.READ_EVENTS,
     ChannelCapabilities.MARK_READ,
+    ChannelCapabilities.MARK_DELIVERED,
     ChannelCapabilities.SEARCH_MESSAGES,
     ChannelCapabilities.SEND_CUSTOM_EVENTS,
     ChannelCapabilities.SEND_LINKS,

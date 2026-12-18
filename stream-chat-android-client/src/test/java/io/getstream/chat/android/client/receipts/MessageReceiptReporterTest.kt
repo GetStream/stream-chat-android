@@ -22,9 +22,11 @@ import io.getstream.chat.android.client.api.ChatApi
 import io.getstream.chat.android.client.extensions.internal.NEVER
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistence.repository.MessageReceiptRepository
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomChannel
+import io.getstream.chat.android.randomChannelCapabilities
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomUser
@@ -484,6 +486,7 @@ private class Fixture(
             shadowed = false,
         )
         val channel = randomChannel(
+            ownCapabilities = randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_DELIVERED)),
             read = listOf(
                 randomChannelUserRead(
                     user = currentUser,

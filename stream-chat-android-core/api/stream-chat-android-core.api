@@ -526,6 +526,7 @@ public final class io/getstream/chat/android/models/ChannelCapabilities {
 	public static final field JOIN_CALL Ljava/lang/String;
 	public static final field JOIN_CHANNEL Ljava/lang/String;
 	public static final field LEAVE_CHANNEL Ljava/lang/String;
+	public static final field MARK_DELIVERED Ljava/lang/String;
 	public static final field MARK_READ Ljava/lang/String;
 	public static final field MUTE_CHANNEL Ljava/lang/String;
 	public static final field NOTIFY_CHANNEL Ljava/lang/String;
