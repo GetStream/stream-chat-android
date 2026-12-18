@@ -236,12 +236,10 @@ internal class ChannelEventHandler(
             is ChannelTruncatedEvent -> {
                 stateLogic.removeMessagesBefore(event.createdAt, event.message)
                 stateLogic.updateChannelData(event)
-                stateLogic.clearSoftUnread()
             }
             is NotificationChannelTruncatedEvent -> {
                 stateLogic.removeMessagesBefore(event.createdAt)
                 stateLogic.updateChannelData(event)
-                stateLogic.clearSoftUnread()
             }
             // Typing events
             is TypingStartEvent -> stateLogic.setTyping(event.user.id, event)

@@ -957,8 +957,8 @@ internal class ChannelStateLogic(
     }
 
     /**
-     * Clears the current user's whole-channel unread mark, as the server does when the user acts in the channel or
-     * the channel is truncated.
+     * Clears the current user's whole-channel unread mark, as the server does when the user acts in the channel, or
+     * when the server reports that it cleared the mark.
      */
     fun clearSoftUnread() {
         val read = mutableState.read.value
