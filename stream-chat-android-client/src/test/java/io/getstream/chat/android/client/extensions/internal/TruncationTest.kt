@@ -166,11 +166,13 @@ internal class TruncationTest {
     }
 
     @Test
-    fun `afterTruncationAt clears the whole-channel unread mark`() {
-        val read = randomChannelUserRead(unreadMessages = 0, lastRead = Date(3_000), softUnread = true)
+    fun `afterTruncationAt keeps the whole-channel unread mark`() {
+        listOf(Date(1_000), Date(3_000)).forEach { lastRead ->
+            val read = randomChannelUserRead(unreadMessages = 0, lastRead = lastRead, softUnread = true)
 
-        assertEquals(false, read.afterTruncationAt(truncatedAt, remainingMessageIds = setOf("kept")).softUnread)
-        assertEquals(false, read.afterTruncationAt(truncatedAt, remainingMessageIds = null).softUnread)
+            assertEquals(true, read.afterTruncationAt(truncatedAt, remainingMessageIds = setOf("kept")).softUnread)
+            assertEquals(true, read.afterTruncationAt(truncatedAt, remainingMessageIds = null).softUnread)
+        }
     }
 
     @Test
