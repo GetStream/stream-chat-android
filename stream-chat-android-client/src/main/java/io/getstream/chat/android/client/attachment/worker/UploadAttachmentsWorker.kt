@@ -42,9 +42,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 private const val TAG = "Chat:UploadWorker"
-private const val PROGRESS_THROTTLE_MS = 200L
+private val PROGRESS_THROTTLE = 200.milliseconds
 
 @InternalStreamChatApi
 public class UploadAttachmentsWorker(
@@ -230,7 +233,7 @@ public class UploadAttachmentsWorker(
     ) :
         ProgressCallback {
 
-        private var lastProgressUpdateTime = 0L
+        private var lastProgressUpdate: TimeMark? = null
 
         override fun onSuccess(url: String?) {
             StreamLog.i(TAG) { "[Progress.onSuccess] #uploader; url: $url" }
@@ -243,9 +246,9 @@ public class UploadAttachmentsWorker(
         }
 
         override fun onProgress(bytesUploaded: Long, totalBytes: Long) {
-            val now = System.currentTimeMillis()
-            if (now - lastProgressUpdateTime < PROGRESS_THROTTLE_MS && bytesUploaded < totalBytes) return
-            lastProgressUpdateTime = now
+            val sinceLastUpdate = lastProgressUpdate?.elapsedNow()
+            if (sinceLastUpdate != null && sinceLastUpdate < PROGRESS_THROTTLE && bytesUploaded < totalBytes) return
+            lastProgressUpdate = TimeSource.Monotonic.markNow()
 
             updateAttachmentUploadState(
                 messageId,
