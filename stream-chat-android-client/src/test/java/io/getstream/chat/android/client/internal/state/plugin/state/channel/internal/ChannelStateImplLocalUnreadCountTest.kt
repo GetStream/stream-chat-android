@@ -88,6 +88,21 @@ internal class ChannelStateImplLocalUnreadCountTest : ChannelStateImplTestBase()
         }
 
     @Test
+    fun `updateCurrentUserRead counts a message a server read covers on a local tracking channel`() = runTest {
+        val state = localTrackingState()
+        state.updateRead(createRead(currentUser, unreadMessages = 1, lastRead = Date(500), lastReceivedEventDate = Date(1000)))
+        state.updateReads(
+            listOf(createRead(currentUser, unreadMessages = 0, lastRead = Date(500), lastReceivedEventDate = Date(3000))),
+            fromServer = true,
+        )
+        val message = createMessage(1, timestamp = 2000, user = randomUser(id = "other_user"))
+        // when
+        state.updateCurrentUserRead(Date(5000), message)
+        // then: the locally tracked count ignores server reads
+        assertEquals(2, state.read.value?.unreadMessages)
+    }
+
+    @Test
     fun `updateCurrentUserRead does not create a read state for own messages on a local tracking channel`() = runTest {
         val state = localTrackingState()
         val message = createMessage(1, user = currentUser)

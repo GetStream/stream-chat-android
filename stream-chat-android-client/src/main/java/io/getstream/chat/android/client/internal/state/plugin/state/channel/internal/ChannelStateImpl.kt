@@ -170,6 +170,9 @@ internal class ChannelStateImpl(
     /* Keeps track of messages processed when updating the current user read state */
     private val processedMessageIds = LruCache<String, Boolean>(maxSize = 100)
 
+    /* The latest date the server's unread count for the current user already covers */
+    private val serverReadCoveredUntil = MutableStateFlow<Date?>(null)
+
     /* The local-only messages fitting into the currently loaded range */
     private val localOnlyMessagesInRange: StateFlow<List<Message>> =
         combineStates(localOnlyMessages, paginationManager.state) { localOnly, pagination ->
@@ -1157,10 +1160,16 @@ internal class ChannelStateImpl(
      * with the local one by [mergeCurrentUserRead] (a locally tracked read is preserved).
      *
      * @param reads The list of [ChannelUserRead] states to update.
+     * @param fromServer True when [reads] come with the channel data of a server response, whose current user count
+     * covers every message up to the read's [ChannelUserRead.lastReceivedEventDate].
      */
-    fun updateReads(reads: List<ChannelUserRead>) {
+    fun updateReads(reads: List<ChannelUserRead>, fromServer: Boolean = false) {
         val currentUserId = currentUser.value?.id
-        if (reads.any { it.getUserId() == currentUserId }) clearedUnread.set(0)
+        val incomingCurrentUserRead = reads.firstOrNull { it.getUserId() == currentUserId }
+        if (incomingCurrentUserRead != null) {
+            clearedUnread.set(0)
+            if (fromServer && !isReadTrackedLocally) coverUnreadUntil(incomingCurrentUserRead.lastReceivedEventDate)
+        }
         val before = read.value?.unreadMessages
         // Merge inside the update, against the live map, so a concurrent increment is not lost to a
         // pre-increment snapshot.
@@ -1177,9 +1186,13 @@ internal class ChannelStateImpl(
         }
         val after = read.value?.unreadMessages
         if (before != after) {
-            val incoming = reads.firstOrNull { it.getUserId() == currentUserId }?.unreadMessages
+            val incoming = incomingCurrentUserRead?.unreadMessages
             logger.d { "[updateReads] cid: $cid; unreadMessages: $before -> $after; incoming: $incoming" }
         }
+    }
+
+    private fun coverUnreadUntil(date: Date) {
+        serverReadCoveredUntil.update { current -> if (current == null || date.after(current)) date else current }
     }
 
     /**
@@ -1260,6 +1273,12 @@ internal class ChannelStateImpl(
         processedMessageIds.put(message.id, true)
     }
 
+    private fun isCoveredByServerRead(message: Message): Boolean {
+        val coveredUntil = serverReadCoveredUntil.value ?: return false
+        val createdAt = message.createdAt ?: return false
+        return !createdAt.after(coveredUntil)
+    }
+
     private fun logUnreadCountSkip(message: Message, reason: String) {
         logger.v { "[updateCurrentUserRead] cid: $cid, skipping ${message.id}: $reason" }
     }
@@ -1314,6 +1333,10 @@ internal class ChannelStateImpl(
         // message older than the last read must not count again.
         currentRead != null && !message.getCreatedAtOrDefault(Date()).after(currentRead.lastRead) ->
             "already read: createdAt(${message.createdAt}) <= lastRead(${currentRead.lastRead})"
+        // A server read counts every message up to the channel's last message, including ones a short
+        // message limit left out of the state, so an event for one of them must not count again.
+        isCoveredByServerRead(message) ->
+            "already counted by the server: createdAt(${message.createdAt}) <= ${serverReadCoveredUntil.value}"
         else -> null
     }
 
@@ -1808,6 +1831,7 @@ internal class ChannelStateImpl(
         messagesWithPolls.clear()
         polls.clear()
         processedMessageIds.evictAll()
+        serverReadCoveredUntil.value = null
     }
 
     // endregion

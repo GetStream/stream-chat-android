@@ -367,7 +367,7 @@ internal class ChannelLogicImplTest {
             // When
             sut.onQueryChannelResult(query, Result.Success(channel))
             // Then
-            verify(stateImpl).updateReads(reads)
+            verify(stateImpl).updateReads(reads, fromServer = true)
         }
 
         @Test
@@ -1301,6 +1301,26 @@ internal class ChannelLogicImplTest {
             sut.updateDataForChannel(channel = channel, messageLimit = 30)
             // Then
             verify(stateImpl).updateReads(reads)
+        }
+
+        @Test
+        fun `should mark reads from a server response as such`() = runTest {
+            // Given
+            val reads = listOf(randomChannelUserRead())
+            val channel = randomChannel(
+                id = "123",
+                type = "messaging",
+                messages = emptyList(),
+                members = emptyList(),
+                watchers = emptyList(),
+                read = reads,
+                memberCount = 0,
+                watcherCount = 0,
+            )
+            // When
+            sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = true)
+            // Then
+            verify(stateImpl).updateReads(reads, fromServer = true)
         }
 
         @Test
