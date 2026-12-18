@@ -38,7 +38,7 @@
             </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
         </button>
         <div class="navigation-controls--break ui-kit_mobile-only"></div>
-        <div class="library-version" id="library-version">7.24.0
+        <div class="library-version" id="library-version">7.25.0
         </div>
         <div class="navigation-controls">
         <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
@@ -508,6 +508,36 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-ui-common/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-attachment/index.html">Attachment</a><span class="token punctuation">.</span><a href="giphy-info.html"><span class="token function">giphyInfo</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">field<span class="token operator">: </span><a href="-giphy-info-type/index.html">GiphyInfoType</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-giphy-info/index.html">GiphyInfo</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns an object containing extra information about the Giphy image based on its type.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1847958010%2FFunctions%2F-109015011" anchor-label="isMessageDeleteWindowExpired" id="-1847958010%2FFunctions%2F-109015011" data-filterable-set=":stream-chat-android-ui-common/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-ui-common/main" data-filterable-set=":stream-chat-android-ui-common/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-message-delete-window-expired.html"><span>is</span><wbr><span>Message</span><wbr><span>Delete</span><wbr><span>Window</span><wbr><span><span>Expired</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1847958010%2FFunctions%2F-109015011"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-ui-common/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-message-delete-window-expired.html"><span class="token function">isMessageDeleteWindowExpired</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">currentUser<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-user/index.html">User</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">message<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-message/index.html">Message</a><span class="token punctuation">, </span></span><span class="parameter ">ownCapabilities<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-config/index.html">Config</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Checks whether the delete window of the given message has passed for the current user, so the server refuses their delete. The window is <a href="../../stream-chat-android-core/io.getstream.chat.android.models/-config/message-delete-window.html">Config.messageDeleteWindow</a>, counted from the time the message was sent. The current time is the device clock, corrected by the offset to the server clock that the client measures when the WebSocket connects and on its health checks. Before the first connection, the device clock is used as it is. An offset larger than one hour is not used, so a device clock that is wrong by more than one hour can change the result.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1396864313%2FFunctions%2F-109015011" anchor-label="isMessageEditWindowExpired" id="-1396864313%2FFunctions%2F-109015011" data-filterable-set=":stream-chat-android-ui-common/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":stream-chat-android-ui-common/main" data-filterable-set=":stream-chat-android-ui-common/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="is-message-edit-window-expired.html"><span>is</span><wbr><span>Message</span><wbr><span>Edit</span><wbr><span>Window</span><wbr><span><span>Expired</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1396864313%2FFunctions%2F-109015011"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":stream-chat-android-ui-common/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="is-message-edit-window-expired.html"><span class="token function">isMessageEditWindowExpired</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">currentUser<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-user/index.html">User</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">message<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-message/index.html">Message</a><span class="token punctuation">, </span></span><span class="parameter ">ownCapabilities<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html">Set</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="../../stream-chat-android-core/io.getstream.chat.android.models/-config/index.html">Config</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Checks whether the edit window of the given message has passed for the current user, so the server refuses their edit. The window is <a href="../../stream-chat-android-core/io.getstream.chat.android.models/-config/message-edit-window.html">Config.messageEditWindow</a>, counted from the time the message was sent. The current time is the device clock, corrected by the offset to the server clock that the client measures when the WebSocket connects and on its health checks. Before the first connection, the device clock is used as it is. An offset larger than one hour is not used, so a device clock that is wrong by more than one hour can change the result.</p></div></div></div>
                 </div>
               </div>
             </div>
