@@ -831,7 +831,6 @@ internal class EventHandlerSequential(
                     val channel = batch.getCurrentChannel(event.cid)
                         ?.mergeSharedEventChannel(event.channel) ?: event.channel
                     batch.addChannel(channel)
-                    batch.clearSoftUnread(event.cid)
                 }
                 is NotificationChannelDeletedEvent -> {
                     val channel = batch.getCurrentChannel(event.cid)
@@ -842,7 +841,6 @@ internal class EventHandlerSequential(
                     val channel = batch.getCurrentChannel(event.cid)
                         ?.mergeSharedEventChannel(event.channel) ?: event.channel
                     batch.addChannel(channel)
-                    batch.clearSoftUnread(event.cid)
                 }
 
                 // get the channel, update reads, write the channel
