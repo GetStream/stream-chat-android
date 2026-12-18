@@ -44,7 +44,8 @@ internal data class AudioPlayback(
  */
 internal fun AudioPlayerState.playbackOf(attachment: Attachment): AudioPlayback {
     val attachmentUri = getRecordingUri(attachment)?.takeIf { it.isNotBlank() }
-    val isCurrent = attachmentUri != null && attachmentUri == current.audioUri
+    // Matched by hash rather than URL, which changes when the backend signs it again.
+    val isCurrent = attachmentUri != null && current.playingId == attachment.audioHash
     // Voice recordings carry their duration as an extra, while regular audio files only expose it once the player
     // has loaded the track.
     val durationInMs = attachment.durationInMs?.takeIf { it > 0 }
