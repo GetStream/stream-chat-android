@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.shouldBeEqualTo
 import org.amshove.kluent.shouldBeInstanceOf
+import org.amshove.kluent.shouldBeLessThan
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -526,7 +527,7 @@ internal class WhenUploadAttachmentsTests {
         val progressStates = upserted.allValues
             .map { it.attachments.single().uploadState }
             .filterIsInstance<Attachment.UploadState.InProgress>()
-        (progressStates.size < chunks / 10) shouldBeEqualTo true
+        progressStates.size shouldBeLessThan chunks / 10
         progressStates.last().bytesUploaded shouldBeEqualTo totalBytes
     }
 
