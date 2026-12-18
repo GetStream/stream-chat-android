@@ -72,7 +72,7 @@ internal class TotalUnreadCountTest {
 
     @Test
     fun `When new message event is received for channel with read capability Should properly update total unread counts`() = runTest {
-        val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+        val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.MARK_READ))
         val mutableGlobalState = MutableGlobalState(data.user1.id)
         val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
             .givenMockedRepositories()
@@ -92,9 +92,9 @@ internal class TotalUnreadCountTest {
     }
 
     @Test
-    fun `a new message in a stored channel without the read events capability does not update the unread counts`() =
+    fun `a new message in a stored channel without the mark-read capability does not update the unread counts`() =
         runTest {
-            val channelWithoutReadCapability = data.channel1.copy(ownCapabilities = emptySet())
+            val channelWithoutReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
             val mutableGlobalState = MutableGlobalState(data.user1.id)
             val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
                 .givenMockedRepositories()
@@ -114,9 +114,9 @@ internal class TotalUnreadCountTest {
         }
 
     @Test
-    fun `a new thread message in a channel with the read events capability updates the unread threads count`() =
+    fun `a new thread message in a channel with the mark-read capability updates the unread threads count`() =
         runTest {
-            val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+            val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.MARK_READ))
             val mutableGlobalState = MutableGlobalState(data.user1.id)
             val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
                 .givenMockedRepositories()
@@ -143,7 +143,7 @@ internal class TotalUnreadCountTest {
 
     @Test
     fun `When mark read event is received for channel with read capability Should properly update total unread counts`() = runTest {
-        val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
+        val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.MARK_READ))
         val mutableGlobalState = MutableGlobalState(data.user1.id).apply {
             setTotalUnreadCount(5)
             setChannelUnreadCount(2)

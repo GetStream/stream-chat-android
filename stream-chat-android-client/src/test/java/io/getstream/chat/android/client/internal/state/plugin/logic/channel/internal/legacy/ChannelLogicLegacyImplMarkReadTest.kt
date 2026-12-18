@@ -18,9 +18,12 @@ package io.getstream.chat.android.client.internal.state.plugin.logic.channel.int
 
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.SearchLogic
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.ChannelStateLegacyImpl
+import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
@@ -122,6 +125,33 @@ internal class ChannelLogicLegacyImplMarkReadTest {
 
         assertEquals(3, state.read.value?.unreadMessages)
     }
+
+    @Test
+    fun `a channel without the mark-read capability is not marked read`() {
+        state.setChannelData(channelData(ChannelCapabilities.READ_EVENTS))
+
+        assertEquals(MarkReadResult.NotNeeded, sut.markRead(restoreOnFailure = true))
+        assertEquals(3, state.read.value?.unreadMessages)
+    }
+
+    @Test
+    fun `a channel without the mark-read capability and no read of the current user is not marked read`() {
+        state.setChannelData(channelData(ChannelCapabilities.READ_EVENTS))
+        state.deleteRead(CURRENT_USER_ID)
+
+        assertEquals(MarkReadResult.NotNeeded, sut.markRead())
+    }
+
+    @Test
+    fun `a channel with the mark-read capability is marked read`() {
+        state.setChannelData(channelData(ChannelCapabilities.READ_EVENTS, ChannelCapabilities.MARK_READ))
+
+        assertEquals(MarkReadResult.RemoteRequired, sut.markRead(restoreOnFailure = true))
+        assertEquals(0, state.read.value?.unreadMessages)
+    }
+
+    private fun channelData(vararg capabilities: String) =
+        ChannelData(type = CHANNEL_TYPE, id = CHANNEL_ID, ownCapabilities = capabilities.toSet())
 
     private fun read(unreadMessages: Int, lastRead: Date, lastReceivedEventDate: Date = lastRead) = ChannelUserRead(
         user = currentUser,

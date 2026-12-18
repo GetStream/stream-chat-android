@@ -440,24 +440,24 @@ internal class EventHandlerSequential(
 
         // Read at once: a batch can carry new messages of many channels.
         val storedCapabilities = sortedEvents
-            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfReadEventsCheck() }
+            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfMarkReadCheck() }
             .takeUnless { it.isEmpty() }
             ?.let { cids -> repos.selectChannelsWithoutMessages(cids.toList()) }
             .orEmpty()
             .associate { it.cid to it.ownCapabilities }
-        val hasReadEventsCapability = parameterizedLazy<String, Boolean> { cid ->
-            checkReadEventsCapability(cid, storedCapabilities[cid])
+        val hasMarkReadCapability = parameterizedLazy<String, Boolean> { cid ->
+            checkMarkReadCapability(cid, storedCapabilities[cid])
         }
 
         val modifyValuesFromEvent: suspend (HasUnreadCounts) -> Unit = {
             when (it) {
                 is MarkAllReadEvent -> it
-                is NewMessageEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
+                is NewMessageEvent -> it.takeIf { hasMarkReadCapability(it.cid) }
                 is NotificationAddedToChannelEvent -> it.takeUnless { it.unreadChannels == 0 }
                 is NotificationChannelDeletedEvent -> it.takeUnless {
-                    it.unreadChannels == 0 && hasReadEventsCapability(it.cid)
+                    it.unreadChannels == 0 && hasMarkReadCapability(it.cid)
                 }
-                is NotificationChannelTruncatedEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
+                is NotificationChannelTruncatedEvent -> it.takeIf { hasMarkReadCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
                 is NotificationSoftUnreadClearedEvent -> it
@@ -481,7 +481,7 @@ internal class EventHandlerSequential(
 
         val modifyUnreadThreadsCount: suspend (HasUnreadThreadCounts) -> Unit = {
             when (it) {
-                is NotificationThreadMessageNewEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
+                is NotificationThreadMessageNewEvent -> it.takeIf { hasMarkReadCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
                 is NotificationSoftUnreadClearedEvent -> it
@@ -1084,27 +1084,27 @@ internal class EventHandlerSequential(
      * If the channel is not found (not stored in the DB, or there is no offline support), it checks the local state,
      * without creating one: a channel with no state has no capability.
      * The unread counts should not be updated if the channel in the DB/state does not contain
-     * the [ChannelCapabilities.READ_EVENTS] capability.
+     * the [ChannelCapabilities.MARK_READ] capability: without it the current user has no read state there.
      *
      * @param cid CID of the channel.
      *
      * @return True if unread counts should be updated
      */
-    private fun checkReadEventsCapability(cid: String, storedCapabilities: Set<String>?): Boolean {
+    private fun checkMarkReadCapability(cid: String, storedCapabilities: Set<String>?): Boolean {
         return if (storedCapabilities != null) {
-            storedCapabilities.contains(ChannelCapabilities.READ_EVENTS)
+            storedCapabilities.contains(ChannelCapabilities.MARK_READ)
         } else {
             // Check local state if channel is not found in offline storage, without creating one: channel lists would
             // copy an empty state as a channel with no members.
             ChannelId.fromCid(cid)
                 ?.let(stateRegistry::activeChannel)
                 ?.channelData?.value?.ownCapabilities
-                ?.contains(ChannelCapabilities.READ_EVENTS) == true
+                ?.contains(ChannelCapabilities.MARK_READ) == true
         }
     }
 
-    /** The cid of the channel whose read events capability can decide how the event changes the unread counts. */
-    private fun ChatEvent.cidOfReadEventsCheck(): String? =
+    /** The cid of the channel whose mark-read capability can decide how the event changes the unread counts. */
+    private fun ChatEvent.cidOfMarkReadCheck(): String? =
         (this as? CidEvent)?.takeIf { it is HasUnreadCounts || it is HasUnreadThreadCounts }?.cid
 
     /**

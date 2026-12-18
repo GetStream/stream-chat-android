@@ -863,7 +863,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val first = newMessageEventOnBufferedType()
@@ -904,7 +904,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_LATEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val first = newMessageEventOnBufferedType()
@@ -945,7 +945,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val events = List(4) { newMessageEventOnBufferedType() }
@@ -980,7 +980,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
         val handler = fixture.get(this)
 
         handler.startListening()
@@ -1134,7 +1134,7 @@ internal class EventHandlerSequentialTest {
     @Test
     fun `While a sync is running, connection events are handled and the events after them wait`() = runTest {
         val fixture = Fixture()
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val disconnected = DisconnectedEvent(EventType.CONNECTION_DISCONNECTED, Date(), null)
@@ -1201,22 +1201,22 @@ internal class EventHandlerSequentialTest {
             isLocalUnreadCountEnabled = true
         }
 
-        fun withReadEventsCapability(cid: String) = apply {
-            withReadEventsCapabilityFor { it == cid }
+        fun withMarkReadCapability(cid: String) = apply {
+            withMarkReadCapabilityFor { it == cid }
         }
 
-        fun withReadEventsCapabilityForAny() = apply {
-            withReadEventsCapabilityFor { true }
+        fun withMarkReadCapabilityForAny() = apply {
+            withMarkReadCapabilityFor { true }
         }
 
-        private fun withReadEventsCapabilityFor(isCapable: (cid: String) -> Boolean) {
+        private fun withMarkReadCapabilityFor(isCapable: (cid: String) -> Boolean) {
             repos.stub {
                 onBlocking { selectChannelsWithoutMessages(any()) } doSuspendableAnswer { invocation ->
                     invocation.getArgument<List<String>>(0).filter(isCapable).map { cid ->
                         randomChannel(
                             type = cid.substringBefore(':'),
                             id = cid.substringAfter(':'),
-                            ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS),
+                            ownCapabilities = setOf(ChannelCapabilities.MARK_READ),
                         )
                     }
                 }
@@ -1332,7 +1332,7 @@ internal class EventHandlerSequentialTest {
         private val unreadChannelCount = positiveRandomInt()
         private val randomCid = randomCID()
         private val prepareFixtureWithReadCapability: Fixture.() -> Unit = {
-            withReadEventsCapability(randomCid)
+            withMarkReadCapability(randomCid)
         }
         private val neutralPrepareFixture: Fixture.() -> Unit = { }
         private val currentUser = randomUser()
@@ -1606,7 +1606,7 @@ internal class EventHandlerSequentialTest {
                 initialTotalunreadCount,
                 initialChannelUnreadCount,
             ),
-            // A channel with no stored copy and no state has no read events capability, so the event's counts apply.
+            // A channel with no stored copy and no state has no mark-read capability, so the event's counts apply.
             Arguments.of(
                 listOf(
                     randomNotificationChannelDeletedEvent(

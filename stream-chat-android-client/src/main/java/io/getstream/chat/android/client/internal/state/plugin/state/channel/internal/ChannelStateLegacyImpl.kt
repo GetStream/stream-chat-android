@@ -678,6 +678,8 @@ internal class ChannelStateLegacyImpl(
             markReadLocally()
             return MarkReadResult.HandledLocally
         }
+        // The server stores no read state for this user, such as an anonymous user or a non-member.
+        if (!channelData.value.ownCapabilities.allowsMarkRead()) return MarkReadResult.NotNeeded
         val currentUserRead = read.value
         val lastMessage = messages.value.lastOrNull()
         if (lastMessage == null) {

@@ -77,12 +77,12 @@ internal class EventHandlerSequentialUnknownChannelTest {
 
     @ParameterizedTest(name = "legacy channel state: {0}")
     @ValueSource(booleans = [false, true])
-    fun `a new message applies the unread counts when a loaded state has the read events capability`(
+    fun `a new message applies the unread counts when a loaded state has the mark-read capability`(
         legacy: Boolean,
     ) = runTest {
         val fixture = Fixture(legacy)
         fixture.withLoadedChannel(
-            ChannelData(type = CHANNEL_TYPE, id = CHANNEL_ID, ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS)),
+            ChannelData(type = CHANNEL_TYPE, id = CHANNEL_ID, ownCapabilities = setOf(ChannelCapabilities.MARK_READ)),
         )
 
         fixture.handleNewMessage(totalUnreadCount = 7, unreadChannels = 3)

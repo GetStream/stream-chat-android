@@ -137,7 +137,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         snapshotWithDarkMode {
             DefaultChannelOptions(
                 channel = DmChannel,
-                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.MARK_READ),
                 viewModel = viewModel,
                 isMarkUnreadChannelVisible = true,
             )
@@ -150,7 +150,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         snapshotWithDarkMode {
             DefaultChannelOptions(
                 channel = DmChannel.copy(read = listOf(currentUserRead(softUnread = true))),
-                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.MARK_READ),
                 viewModel = viewModel,
                 isMarkUnreadChannelVisible = true,
             )
@@ -165,7 +165,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
                 channel = PreviewChannelData.channelWithFewMembers.copy(
                     read = listOf(currentUserRead(unreadMessages = 3)),
                 ),
-                ownCapabilities = setOf(ChannelCapabilities.LEAVE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                ownCapabilities = setOf(ChannelCapabilities.LEAVE_CHANNEL, ChannelCapabilities.MARK_READ),
                 viewModel = viewModel,
                 isMarkUnreadChannelVisible = true,
             )
@@ -178,7 +178,7 @@ internal class ChannelOptionsTest : PaparazziComposeTest {
         snapshotWithDarkMode {
             DefaultChannelOptions(
                 channel = DmChannel.copy(read = listOf(currentUserRead(softUnread = true))),
-                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.READ_EVENTS),
+                ownCapabilities = setOf(ChannelCapabilities.DELETE_CHANNEL, ChannelCapabilities.MARK_READ),
                 viewModel = viewModel,
                 isMarkUnreadChannelVisible = true,
             )

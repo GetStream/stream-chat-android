@@ -1334,6 +1334,8 @@ internal class ChannelStateImpl(
             markReadLocally()
             return MarkReadResult.HandledLocally
         }
+        // The server stores no read state for this user, such as an anonymous user or a non-member.
+        if (!channelData.value.ownCapabilities.allowsMarkRead()) return MarkReadResult.NotNeeded
         val lastMessage = _messages.value.lastOrNull()
         if (lastMessage == null) {
             // No messages in the channel, nothing to mark as read

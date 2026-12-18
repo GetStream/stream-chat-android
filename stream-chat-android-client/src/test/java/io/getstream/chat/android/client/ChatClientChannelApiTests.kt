@@ -71,6 +71,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -1243,6 +1244,30 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
         val result = sut.markUnread(channelType, channelId, timestamp).await()
         // then
         verifyNetworkError(result, errorCode)
+    }
+
+    @Test
+    fun markUnreadPreconditionFailed() = runTest {
+        // given
+        val channelType = randomString()
+        val channelId = randomString()
+        val plugin = mock<Plugin>().apply {
+            whenever(onChannelMarkUnreadPrecondition(channelType, channelId))
+                .thenReturn(Result.Failure(Error.GenericError("")))
+        }
+        val sut = Fixture()
+            .givenPlugin(plugin)
+            .givenMarkUnreadResult(RetroSuccess(Unit).toRetrofitCall())
+            .get()
+        // when
+        val results = listOf(
+            sut.markUnread(channelType, channelId).await(),
+            sut.markUnread(channelType, channelId, randomString()).await(),
+            sut.markUnread(channelType, channelId, randomDate()).await(),
+        )
+        // then
+        results.forEach { verifyGenericError(it, "") }
+        verify(plugin, times(3)).onChannelMarkUnreadPrecondition(channelType, channelId)
     }
 
     @Test
