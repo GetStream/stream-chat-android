@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.client.ChatClient
@@ -194,7 +195,8 @@ private fun TranscriptText(text: String, color: Color, onViewFullTranscript: (St
     )
     Text(
         text = preview ?: text,
-        style = ChatTheme.typography.metadataDefault,
+        // Set in the direction of the spoken language, like message text, whatever the layout direction.
+        style = ChatTheme.typography.metadataDefault.copy(textDirection = TextDirection.Content),
         color = color,
     )
     if (preview != null) {
@@ -233,7 +235,7 @@ internal fun FullTranscriptSheet(text: String, onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .padding(StreamTokens.spacingMd),
                 text = text,
-                style = ChatTheme.typography.bodyDefault,
+                style = ChatTheme.typography.bodyDefault.copy(textDirection = TextDirection.Content),
                 color = ChatTheme.colors.textPrimary,
             )
         }

@@ -18,6 +18,9 @@ package io.getstream.chat.android.compose.ui.attachments.content
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
 import com.android.ide.common.rendering.api.SessionParams
 import io.getstream.chat.android.compose.ui.PIXEL_2_HDPI
@@ -184,6 +187,15 @@ internal class AttachmentsContentTest : PaparazziComposeTest {
     fun `audio record long transcript`() {
         snapshotWithDarkMode {
             AudioRecordAttachmentContentItemLongTranscript()
+        }
+    }
+
+    @Test
+    fun `audio record long transcript in a right to left layout`() {
+        snapshotWithDarkMode {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                AudioRecordAttachmentContentItemLongTranscript()
+            }
         }
     }
 
