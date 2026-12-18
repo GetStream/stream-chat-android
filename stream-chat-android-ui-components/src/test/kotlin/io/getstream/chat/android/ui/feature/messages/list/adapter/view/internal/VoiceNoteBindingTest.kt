@@ -16,9 +16,13 @@
 
 package io.getstream.chat.android.ui.feature.messages.list.adapter.view.internal
 
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.isVisible
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -29,7 +33,9 @@ import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
 import io.getstream.chat.android.ui.PaparazziViewTest
 import io.getstream.chat.android.ui.R
+import io.getstream.chat.android.ui.feature.messages.common.AudioRecordPlayerViewStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -121,6 +127,22 @@ internal class VoiceNoteBindingTest : PaparazziViewTest() {
     }
 
     @Test
+    fun `restyling a playing recording keeps its pause icon`() {
+        val style = AudioRecordPlayerViewStyle(paparazzi.context, null)
+        val view = AudioRecordingAttachmentsGroupView(paparazzi.context)
+        view.showAudioAttachments(listOf(Recording), onTranscribe = {})
+        val player = view.getChildAt(0) as AudioRecordPlayerView
+        player.setPlaying()
+
+        view.showAudioAttachments(listOf(Recording.copy(voiceTranscript = Pending)), onTranscribe = {})
+        view.setStyle(style)
+
+        val icon = player.findViewById<ImageView>(R.id.playButton).drawable.render()
+        assertTrue(icon.sameAs(style.tintedPauseIconDrawable!!.render()))
+        assertFalse(icon.sameAs(style.tintedPlayIconDrawable!!.render()))
+    }
+
+    @Test
     fun `another recording replaces the player`() {
         val view = AudioRecordingAttachmentsGroupView(paparazzi.context)
         view.showAudioAttachments(listOf(Recording))
@@ -132,6 +154,8 @@ internal class VoiceNoteBindingTest : PaparazziViewTest() {
         verify(audioPlayer).resetAudio(any())
     }
 
+    private fun Drawable.render(): Bitmap = toBitmap(ICON_SIZE, ICON_SIZE)
+
     private fun ViewGroup.layOut() {
         measure(
             View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
@@ -142,6 +166,7 @@ internal class VoiceNoteBindingTest : PaparazziViewTest() {
 
     private companion object {
         const val WIDTH = 1080
+        const val ICON_SIZE = 48
 
         val Recording = Attachment(
             type = AttachmentType.AUDIO_RECORDING,
