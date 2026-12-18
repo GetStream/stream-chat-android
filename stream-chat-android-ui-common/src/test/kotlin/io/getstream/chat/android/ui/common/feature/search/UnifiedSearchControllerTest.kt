@@ -18,11 +18,14 @@ package io.getstream.chat.android.ui.common.feature.search
 
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.QueryChannelsRequest
+import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.models.DistinctFilterObject
+import io.getstream.chat.android.models.InitializationState
 import io.getstream.chat.android.models.SearchAllEntity
 import io.getstream.chat.android.models.SearchAllResult
 import io.getstream.chat.android.models.SearchAllSection
 import io.getstream.chat.android.models.SearchAllSectionError
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomGenericError
 import io.getstream.chat.android.randomMessage
@@ -35,6 +38,7 @@ import io.getstream.result.Result
 import io.getstream.result.call.Call
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -200,6 +204,33 @@ internal class UnifiedSearchControllerTest {
         runCurrent()
         assertEquals(2, fixture.requests.size)
         assertEquals(UnifiedSearchState(query = "mateo", isLoading = true), sut.state.value)
+    }
+
+    @Test
+    fun `a search waits until the user is connected`() = runTest {
+        val fixture = Fixture()
+        fixture.initializationState.value = InitializationState.INITIALIZING
+        val sut = fixture.get(backgroundScope)
+
+        search(sut, "mateo")
+        assertEquals(0, fixture.requests.size)
+        assertEquals(UnifiedSearchState(query = "mateo", isLoading = true), sut.state.value)
+
+        fixture.initializationState.value = InitializationState.COMPLETE
+        runCurrent()
+        assertEquals(listOf("mateo"), fixture.requests.map(Request::query))
+    }
+
+    @Test
+    fun `a search fails without a connected user`() = runTest {
+        val fixture = Fixture()
+        fixture.user.value = null
+        val sut = fixture.get(backgroundScope)
+
+        search(sut, "mateo")
+
+        assertEquals(0, fixture.requests.size)
+        assertEquals(UnifiedSearchState(query = "mateo", isFailed = true), sut.state.value)
     }
 
     @Test
@@ -564,10 +595,16 @@ internal class UnifiedSearchControllerTest {
 
     private class Fixture {
         val chatClient: ChatClient = mock()
+        val initializationState = MutableStateFlow(InitializationState.COMPLETE)
+        val user = MutableStateFlow<User?>(randomUser())
         val requests = mutableListOf<Request>()
         val calls = mutableListOf<PendingCall>()
 
         init {
+            val clientState: ClientState = mock()
+            whenever(clientState.initializationState) doReturn initializationState
+            whenever(clientState.user) doReturn user
+            whenever(chatClient.clientState) doReturn clientState
             whenever(chatClient.searchAll(any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())) doAnswer {
                 requests += Request(
                     query = it.getArgument(0),

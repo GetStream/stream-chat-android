@@ -31,6 +31,7 @@ import io.getstream.chat.android.models.querysort.QuerySortByField
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchSection
 import io.getstream.chat.android.ui.common.state.search.UnifiedSearchState
 import io.getstream.chat.android.ui.common.utils.SearchDebounce
+import io.getstream.chat.android.ui.common.utils.extensions.awaitConnectedUser
 import io.getstream.result.Error
 import io.getstream.result.Result
 import io.getstream.result.call.Call
@@ -97,8 +98,9 @@ public class UnifiedSearchController(
     public val entities: List<SearchAllEntity> = searchedSections.map(Section<*>::entity)
 
     /**
-     * Searches for [query], once typing pauses. A query that only differs in leading or trailing whitespace from the
-     * last one is not searched again. A blank query clears the results right away.
+     * Searches for [query], once typing pauses and a user is connected. The search fails when the client finishes
+     * connecting without a user. A query that only differs in leading or trailing whitespace from the last one is not
+     * searched again. A blank query clears the results right away.
      *
      * @param query The text to search for, 1 to 80 characters after removing leading and trailing whitespace.
      */
@@ -170,6 +172,11 @@ public class UnifiedSearchController(
             // A section request started while typing paused is for the previous query.
             cancelSectionRequests()
             _state.value = UnifiedSearchState(query = query, isLoading = true)
+            // A user who is still connecting, e.g. when the screen comes back after process death, can't search yet.
+            if (chatClient.clientState.awaitConnectedUser() == null) {
+                _state.value = UnifiedSearchState(query = query, isFailed = true)
+                return@launch
+            }
             val result = chatClient.searchAll(
                 query = query,
                 entities = entities.toSet(),
