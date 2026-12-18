@@ -12,8 +12,9 @@ jobs:
   release:
     permissions:
       contents: read
-    uses: GetStream/stream-build-conventions-android/.github/workflows/release.yml@6336450ec63feca7f2f6ff3e4d26a35844832387 # v1.10.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/release.yml@0ec3c7f371be8976331f2f9563331771d1275d8f # TODO: conventions release with self-hosted-runners
     with:
+      self-hosted-runners: true
       bump: patch
       snapshot: true
       publish-targets: streamRepo
