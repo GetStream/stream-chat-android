@@ -285,7 +285,7 @@ private fun GroupChannelEditTopBar(
                 }
             }
         },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = colors.backgroundCoreApp,
             scrolledContainerColor = colors.backgroundCoreApp,
             titleContentColor = colors.textPrimary,

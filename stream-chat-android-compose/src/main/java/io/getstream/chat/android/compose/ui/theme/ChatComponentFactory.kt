@@ -3504,7 +3504,7 @@ public interface ChatComponentFactory {
                 navigationIcon = { params.leadingContent() },
                 actions = { params.trailingContent() },
                 windowInsets = BottomAppBarDefaults.windowInsets,
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = ChatTheme.colors.backgroundCoreElevation1,
                     titleContentColor = ChatTheme.colors.textPrimary,
                     navigationIconContentColor = ChatTheme.colors.textPrimary,
