@@ -26,6 +26,7 @@ import io.getstream.chat.android.client.extensions.userRead
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistence.repository.MessageReceiptRepository
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
@@ -64,6 +65,7 @@ internal class MessageReceiptManager(
      *
      * A channel can have a message marked as delivered only if:
      * - Delivery events are enabled in the channel config
+     * - The current user has the mark-delivered capability, or the channel has no capabilities yet
      *
      * A delivery message candidate is the last non-deleted message in the channel that:
      * - It was not sent by the current user
@@ -177,6 +179,13 @@ internal class MessageReceiptManager(
         // Check if delivery events are enabled for the channel
         if (!channel.config.deliveryEventsEnabled) {
             logger.w { "[canMarkMessageAsDelivered] Delivery events disabled for channel ${channel.cid}" }
+            return false
+        }
+
+        // No capabilities means the channel was not loaded from the server yet, so the server decides
+        val capabilities = channel.ownCapabilities
+        if (capabilities.isNotEmpty() && ChannelCapabilities.MARK_DELIVERED !in capabilities) {
+            logger.w { "[canMarkMessageAsDelivered] No mark-delivered capability for channel ${channel.cid}" }
             return false
         }
 
