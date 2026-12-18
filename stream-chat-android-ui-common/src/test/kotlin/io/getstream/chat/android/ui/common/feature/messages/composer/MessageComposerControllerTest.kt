@@ -54,6 +54,7 @@ import io.getstream.chat.android.randomUser
 import io.getstream.chat.android.test.MockRetrofitCall
 import io.getstream.chat.android.test.TestCoroutineExtension
 import io.getstream.chat.android.test.asCall
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.MentionType
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.UserLookupHandler
@@ -93,10 +94,14 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.util.Date
@@ -4107,6 +4112,193 @@ internal class MessageComposerControllerTest {
         }
     }
 
+    @Test
+    fun `Given a channel not created yet When sendMessage called Then the channel is created before the message is sent`() =
+        runTest {
+            val sentMessage = randomMessage(cid = CID, text = "Hello")
+            val fixture = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(User("uid1"))
+                .givenGlobalState()
+                .givenChannelState()
+                .givenSendMessage(sentMessage)
+                .givenChannelStateSource(isChannelCreated = false, creation = Result.Success(Unit))
+            val controller = fixture.get()
+
+            controller.sendMessage(Message(cid = CID, text = "Hello"), mock())
+            advanceUntilIdle()
+
+            val inOrder = inOrder(fixture.channelStateSource!!, fixture.chatClient)
+            inOrder.verifyBlocking(fixture.channelStateSource!!) { createChannelIfNeeded() }
+            inOrder.verify(fixture.chatClient).sendMessage(eq(CHANNEL_TYPE), eq(CHANNEL_ID), any(), eq(false))
+        }
+
+    @Test
+    fun `Given a channel not created yet When creating it fails Then the message is not sent and the error is returned`() =
+        runTest {
+            val error = Error.GenericError("rejected")
+            val fixture = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(User("uid1"))
+                .givenGlobalState()
+                .givenChannelState()
+                .givenChannelStateSource(isChannelCreated = false, creation = Result.Failure(error))
+            val controller = fixture.get()
+            val callback: Call.Callback<Message> = mock()
+
+            controller.sendMessage(Message(cid = CID, text = "Hello"), callback)
+            advanceUntilIdle()
+
+            verify(callback).onResult(Result.Failure(error))
+            verify(fixture.chatClient, never()).sendMessage(any(), any(), any(), any())
+        }
+
+    @Test
+    fun `Given a channel already created When sendMessage called Then the message is sent without creating the channel`() =
+        runTest {
+            val sentMessage = randomMessage(cid = CID, text = "Hello")
+            val fixture = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(User("uid1"))
+                .givenGlobalState()
+                .givenChannelState()
+                .givenSendMessage(sentMessage)
+                .givenChannelStateSource(isChannelCreated = true, creation = Result.Success(Unit))
+            val controller = fixture.get()
+
+            controller.sendMessage(Message(cid = CID, text = "Hello"), mock())
+            advanceUntilIdle()
+
+            verifyBlocking(fixture.channelStateSource!!, never()) { createChannelIfNeeded() }
+            verify(fixture.chatClient).sendMessage(eq(CHANNEL_TYPE), eq(CHANNEL_ID), any(), eq(false))
+        }
+
+    @Test
+    fun `Given a channel not created yet Then the user can write and send the first message`() = runTest {
+        val fixture = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(User("uid1"))
+            .givenGlobalState()
+            .givenChannelState()
+            .givenChannelStateSource(isChannelCreated = false, creation = Result.Success(Unit))
+        val controller = fixture.get()
+
+        assertTrue(ChannelCapabilities.SEND_MESSAGE in controller.state.value.ownCapabilities)
+        assertTrue(ChannelCapabilities.UPLOAD_FILE in controller.state.value.ownCapabilities)
+    }
+
+    @Test
+    fun `Given a channel not created yet When creating it fails Then the message is put back in the composer`() =
+        runTest {
+            val fixture = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(User("uid1"))
+                .givenGlobalState()
+                .givenChannelState()
+                .givenChannelStateSource(
+                    isChannelCreated = false,
+                    creation = Result.Failure(Error.GenericError("rejected")),
+                )
+            val controller = fixture.get()
+
+            controller.sendMessage(Message(cid = CID, text = "Hello"), mock())
+            advanceUntilIdle()
+
+            assertEquals("Hello", controller.messageInput.value.text)
+        }
+
+    @Test
+    fun `Given a channel being created When two messages are sent Then they are sent in order`() = runTest {
+        val created = CompletableDeferred<Unit>()
+        val fixture = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(User("uid1"))
+            .givenGlobalState()
+            .givenChannelState()
+            .givenSendMessage(randomMessage(cid = CID))
+            .givenChannelStateSource(isChannelCreated = false, creation = Result.Success(Unit), awaitCreation = created)
+        val controller = fixture.get()
+
+        controller.sendMessage(Message(cid = CID, text = "first"), mock())
+        controller.sendMessage(Message(cid = CID, text = "second"), mock())
+        advanceUntilIdle()
+        created.complete(Unit)
+        advanceUntilIdle()
+
+        val captor = argumentCaptor<Message>()
+        verify(fixture.chatClient, times(2)).sendMessage(any(), any(), captor.capture(), any())
+        assertEquals(listOf("first", "second"), captor.allValues.map { it.text })
+    }
+
+    @Test
+    fun `Given a send waiting for the channel When the composer is cleared Then the message is still sent`() =
+        runTest {
+            val created = CompletableDeferred<Unit>()
+            val fixture = Fixture()
+                .givenAppSettings()
+                .givenAudioPlayer(mock())
+                .givenClientState(User("uid1"))
+                .givenGlobalState()
+                .givenChannelState()
+                .givenSendMessage(randomMessage(cid = CID))
+                .givenChannelStateSource(
+                    isChannelCreated = false,
+                    creation = Result.Success(Unit),
+                    awaitCreation = created,
+                )
+            val controller = fixture.get()
+
+            controller.sendMessage(Message(cid = CID, text = "Hello"), mock())
+            advanceUntilIdle()
+            controller.onCleared()
+            created.complete(Unit)
+            advanceUntilIdle()
+
+            verify(fixture.chatClient).sendMessage(eq(CHANNEL_TYPE), eq(CHANNEL_ID), any(), eq(false))
+        }
+
+    @Test
+    fun `Given a channel not created yet When the user types Then no typing event is sent`() = runTest {
+        val fixture = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(User("uid1"))
+            .givenGlobalState()
+            .givenChannelState()
+            .givenKeystroke()
+            .givenChannelStateSource(isChannelCreated = false, creation = Result.Success(Unit))
+        val controller = fixture.get()
+
+        controller.typingUpdatesBuffer.onKeystroke("Hello")
+        advanceUntilIdle()
+
+        verify(fixture.chatClient, never()).keystroke(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `Given a channel already created When the user types Then a typing event is sent`() = runTest {
+        val fixture = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(User("uid1"))
+            .givenGlobalState()
+            .givenChannelState()
+            .givenKeystroke()
+            .givenChannelStateSource(isChannelCreated = true, creation = Result.Success(Unit))
+        val controller = fixture.get()
+
+        controller.typingUpdatesBuffer.onKeystroke("Hello")
+        advanceUntilIdle()
+
+        verify(fixture.chatClient).keystroke(eq(CHANNEL_TYPE), eq(CHANNEL_ID), anyOrNull())
+    }
+
     private class Fixture(
         val chatClient: ChatClient = mock(),
         private val cid: String = CID,
@@ -4119,6 +4311,8 @@ internal class MessageComposerControllerTest {
         private var inheritedScope: CoroutineScope = TestScope()
         val mediaRecorder: StreamMediaRecorder = mock()
         private var config = MessageComposerController.Config()
+        var channelStateSource: ChannelStateSource? = null
+            private set
         private var userLookupHandler: UserLookupHandler = mock {
             onBlocking { handleUserLookup(any()) } doReturn emptyList()
         }
@@ -4240,6 +4434,30 @@ internal class MessageComposerControllerTest {
             whenever(globalState.threadDraftMessages) doReturn threadDrafts
         }
 
+        fun givenKeystroke() = apply {
+            whenever(chatClient.keystroke(any(), any(), anyOrNull())) doReturn mock<ChatEvent>().asCall()
+            whenever(chatClient.stopTyping(any(), any(), anyOrNull())) doReturn mock<ChatEvent>().asCall()
+        }
+
+        fun givenChannelStateSource(
+            isChannelCreated: Boolean,
+            creation: Result<Unit>,
+            awaitCreation: CompletableDeferred<Unit>? = null,
+        ) = apply {
+            channelStateSource = mock {
+                on { this.isChannelCreated } doReturn MutableStateFlow(isChannelCreated)
+                on { ownCapabilities(any(), any()) } doAnswer { invocation ->
+                    val created = invocation.getArgument<Boolean>(0)
+                    val server = invocation.getArgument<Set<String>>(1)
+                    if (created) server else ChannelStateSource.UNCREATED_CHANNEL_CAPABILITIES
+                }
+                onBlocking { createChannelIfNeeded() } doSuspendableAnswer {
+                    awaitCreation?.await()
+                    creation
+                }
+            }
+        }
+
         fun givenStopTyping() = apply {
             whenever(chatClient.stopTyping(any(), any(), anyOrNull())) doReturn mock<ChatEvent>().asCall()
         }
@@ -4276,6 +4494,7 @@ internal class MessageComposerControllerTest {
                 globalState = MutableStateFlow(globalState),
                 savedStateHandle = savedStateHandle,
                 initialParentMessageId = parentMessageId,
+                channelStateSource = channelStateSource,
             )
         }
     }

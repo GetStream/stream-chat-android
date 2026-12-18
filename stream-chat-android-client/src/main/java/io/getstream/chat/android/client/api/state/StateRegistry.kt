@@ -193,6 +193,18 @@ public class StateRegistry @JvmOverloads constructor(
     public fun activeChannel(channelType: String, channelId: String): ChannelState? =
         ChannelId.fromTypeAndId(channelType, channelId)?.let(::activeChannel)
 
+    /**
+     * Returns a new [ChannelState] for the given channel that the registry doesn't hold: it receives no updates, and
+     * the sync doesn't query it again after a reconnect. For showing a channel that doesn't exist yet, which querying
+     * would create.
+     *
+     * @param channelType The channel type. ie messaging.
+     * @param channelId The channel id. ie 123.
+     */
+    @InternalStreamChatApi
+    public fun untrackedChannel(channelType: String, channelId: String): ChannelState =
+        newChannelState(channelType, channelId)
+
     /** Returns the channel's state if it has one, without creating it. */
     internal fun activeChannel(channelId: ChannelId): ChannelState? =
         if (useLegacyChannelState) legacyChannels[channelId] else channels[channelId]

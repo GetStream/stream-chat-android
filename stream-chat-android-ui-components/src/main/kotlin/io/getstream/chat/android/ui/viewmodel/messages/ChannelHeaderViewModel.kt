@@ -49,20 +49,37 @@ import kotlinx.coroutines.flow.map
  * such as the current user, connection state...
  * @param messageId The id of a message we wish to scroll to in messages list. Used to control the number of channel
  * queries executed on screen initialization.
+ * @param screenChannelState The state of the channel shown by the rest of the screen, or null to watch the channel
+ * here.
  */
-public class ChannelHeaderViewModel(
+public class ChannelHeaderViewModel internal constructor(
     private val cid: String,
-    private val chatClient: ChatClient = ChatClient.instance(),
-    clientState: ClientState = chatClient.clientState,
-    private val messageId: String? = null,
+    private val chatClient: ChatClient,
+    clientState: ClientState,
+    private val messageId: String?,
+    screenChannelState: Flow<ChannelState?>?,
 ) : ViewModel() {
+
+    /**
+     * @param cid The CID of the current channel.
+     * @param chatClient An instance of the low level chat client.
+     * @param clientState Client state of SDK that contains information such as the current user and connection state.
+     * @param messageId The id of a message we wish to scroll to in messages list. Used to control the number of
+     * channel queries executed on screen initialization.
+     */
+    public constructor(
+        cid: String,
+        chatClient: ChatClient = ChatClient.instance(),
+        clientState: ClientState = chatClient.clientState,
+        messageId: String? = null,
+    ) : this(cid, chatClient, clientState, messageId, screenChannelState = null)
 
     private val logger by taggedLogger("Chat:MessagesHeaderVM")
 
     /**
      * Holds information about the current channel and is actively updated.
      */
-    private val channelState: Flow<ChannelState> = observeChannelState()
+    private val channelState: Flow<ChannelState> = screenChannelState?.filterNotNull() ?: observeChannelState()
 
     /**
      * The current [Channel] created from [ChannelState]. It emits new data either when

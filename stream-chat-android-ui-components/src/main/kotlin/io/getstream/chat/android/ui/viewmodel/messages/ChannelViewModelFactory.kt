@@ -24,11 +24,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.getstream.chat.android.client.ChatClient
-import io.getstream.chat.android.client.api.state.watchChannelAsState
 import io.getstream.chat.android.client.channel.state.ChannelState
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.ui.ChatUI
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.feature.messages.composer.MessageComposerController
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.CompatUserLookupHandler
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.DefaultUserLookupHandler
@@ -37,6 +37,7 @@ import io.getstream.chat.android.ui.common.feature.messages.composer.mention.toU
 import io.getstream.chat.android.ui.common.feature.messages.list.DateSeparatorHandler
 import io.getstream.chat.android.ui.common.feature.messages.list.MessageListController
 import io.getstream.chat.android.ui.common.feature.messages.list.MessagePositionHandler
+import io.getstream.chat.android.ui.common.state.messages.ChannelCreation
 import io.getstream.chat.android.ui.common.state.messages.list.MessageFooterVisibility
 import io.getstream.chat.android.ui.common.utils.AttachmentConstants
 import io.getstream.sdk.chat.audio.recording.DefaultStreamMediaRecorder
@@ -69,6 +70,8 @@ import java.io.File
  * Adds the separator item when the value is `true`.
  * @param threadLoadOlderToNewer Configures if the thread should be loaded from older to newer messages.
  * @param isComposerDraftMessagesEnabled Configures if the composer should support draft messages.
+ * @param channelCreation When the channel is created if it doesn't exist: when the screen opens, or when the first
+ * message is sent.
  *
  * @see ChannelHeaderViewModel
  * @see MessageListViewModel
@@ -97,17 +100,21 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
     private val showThreadSeparatorInEmptyThread: Boolean = false,
     private val threadLoadOlderToNewer: Boolean = false,
     private val isComposerDraftMessagesEnabled: Boolean = ChatUI.draftMessagesEnabled,
+    private val channelCreation: ChannelCreation = ChannelCreation.OnOpen,
 ) : ViewModelProvider.Factory {
 
-    private val channelStateFlow: StateFlow<ChannelState?> by lazy {
-        val scope = chatClient.inheritScope { SupervisorJob(it) }
-        when {
-            messageId != null && parentMessageId == null ->
-                chatClient.watchChannelAsState(cid, messageLimit, messageId, scope)
-            else ->
-                chatClient.watchChannelAsState(cid, messageLimit, scope)
-        }
+    private val channelStateSource: ChannelStateSource by lazy {
+        ChannelStateSource(
+            cid = cid,
+            channelCreation = channelCreation,
+            messageLimit = messageLimit,
+            aroundMessageId = messageId.takeIf { parentMessageId == null },
+            chatClient = chatClient,
+            scope = chatClient.inheritScope { SupervisorJob(it) },
+        )
     }
+
+    private val channelStateFlow: StateFlow<ChannelState?> get() = channelStateSource.channelState
 
     override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
         createInternal(modelClass, savedStateHandle = extras.createSavedStateHandle())
@@ -117,7 +124,14 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
 
     private fun <T : ViewModel> createInternal(modelClass: Class<T>, savedStateHandle: SavedStateHandle): T {
         val viewModel: ViewModel = when (modelClass) {
-            ChannelHeaderViewModel::class.java -> ChannelHeaderViewModel(cid, messageId = messageId)
+            ChannelHeaderViewModel::class.java -> ChannelHeaderViewModel(
+                cid = cid,
+                chatClient = chatClient,
+                clientState = clientState,
+                messageId = messageId,
+                // Watching the channel on its own would create it on open.
+                screenChannelState = channelStateFlow.takeIf { channelCreation is ChannelCreation.OnFirstMessage },
+            )
             MessageListViewModel::class.java -> MessageListViewModel(
                 messageListController = MessageListController(
                     cid = cid,
@@ -137,6 +151,7 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
                     messagePositionHandler = messagePositionHandler,
                     showDateSeparatorInEmptyThread = showDateSeparatorInEmptyThread,
                     showThreadSeparatorInEmptyThread = showThreadSeparatorInEmptyThread,
+                    channelStateSource = channelStateSource,
                 ),
                 chatClient = chatClient,
             )
@@ -153,6 +168,7 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
                         draftMessageEnabled = isComposerDraftMessagesEnabled,
                     ),
                     savedStateHandle = savedStateHandle,
+                    channelStateSource = channelStateSource,
                 ),
             )
             else -> throw IllegalArgumentException(
@@ -188,6 +204,7 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
         private var userLookupHandler: UserLookupHandler? = null
         private var userLookupHandlerCompat: CompatUserLookupHandler? = null
         private var threadLoadOlderToNewer: Boolean = false
+        private var channelCreation: ChannelCreation = ChannelCreation.OnOpen
 
         /**
          * Sets the channel id in the format messaging:123.
@@ -248,6 +265,14 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
         }
 
         /**
+         * Sets when the channel is created if it doesn't exist: when the screen opens, or when the first message is
+         * sent.
+         */
+        public fun channelCreation(channelCreation: ChannelCreation): Builder = apply {
+            this.channelCreation = channelCreation
+        }
+
+        /**
          * Builds [ChannelViewModelFactory] instance.
          */
         public fun build(): ViewModelProvider.Factory {
@@ -269,6 +294,7 @@ public class ChannelViewModelFactory @JvmOverloads constructor(
                 threadDateSeparatorHandler = threadDateSeparatorHandler,
                 messagePositionHandler = messagePositionHandler,
                 threadLoadOlderToNewer = threadLoadOlderToNewer,
+                channelCreation = channelCreation,
             )
         }
     }
