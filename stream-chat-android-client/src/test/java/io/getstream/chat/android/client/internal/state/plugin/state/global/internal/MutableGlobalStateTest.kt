@@ -16,8 +16,13 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.state.global.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
+import io.getstream.chat.android.models.PushPreference
+import io.getstream.chat.android.models.PushPreferenceLevel
+import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomLong
+import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -240,5 +245,53 @@ internal class MutableGlobalStateTest {
 
         sut.setFilteredGroupedUnreadChannels("expired", null)
         assertEquals(mapOf("expired" to 9, "new" to 4), sut.groupedUnreadChannels.value)
+    }
+
+    @Test
+    fun `currentUserState holds the values kept for the current user`() {
+        val mutes = listOf(randomMute())
+        val channelMutes = listOf(randomChannelMute())
+        val pushPreference = PushPreference(PushPreferenceLevel.mentions, disabledUntil = null)
+        sut.setTotalUnreadCount(7)
+        sut.setChannelUnreadCount(3)
+        sut.setUnreadThreadsCount(2)
+        sut.setGroupedUnreadChannels(mapOf("work" to 4))
+        sut.setMutedUsers(mutes)
+        sut.setChannelMutes(channelMutes)
+        sut.setBlockedUserIds(listOf("john"))
+        sut.setBanned(true)
+
+        assertEquals(
+            CurrentUserState(
+                totalUnreadCount = 7,
+                unreadChannels = 3,
+                unreadThreads = 2,
+                groupedUnreadChannels = mapOf("work" to 4),
+                mutes = mutes,
+                channelMutes = channelMutes,
+                blockedUserIds = listOf("john"),
+                banned = true,
+                pushPreference = pushPreference,
+            ),
+            sut.currentUserState(pushPreference),
+        )
+    }
+
+    @Test
+    fun `currentUserState holds the grouped unread counts of the server, without the filtered ones`() {
+        sut.setGroupedUnreadChannels(mapOf("work" to 4))
+        sut.setFilteredGroupedUnreadChannels("filtered", 9)
+
+        assertEquals(mapOf("work" to 4), sut.currentUserState(pushPreference = null).groupedUnreadChannels)
+    }
+
+    @Test
+    fun `storeCurrentUserState runs the storer that was set`() {
+        var stored = 0
+        sut.setCurrentUserStateStorer { stored++ }
+
+        sut.storeCurrentUserState()
+
+        assertEquals(1, stored)
     }
 }
