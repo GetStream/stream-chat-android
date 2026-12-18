@@ -40,6 +40,19 @@ The Android SDK supports both Kotlin and Java, but *we strongly recommend using 
 
 > **Note**: The Compose SDK supports only Kotlin, since Compose uses Kotlin compiler plugins to process the UI.
 
+### 🔗 Quick Links
+
+* [Register](https://getstream.io/chat/trial/): Create an account and get an API key for Stream Chat
+* [Chat Tutorial](https://getstream.io/tutorials/android-chat/#kotlin): Learn the basics of the SDK by building a simple messaging app (Kotlin or Java)
+* [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-android/) for Claude Code, Cursor, and Codex
+* [MCP Server](https://mcp.getstream.io/mcp)
+* [UI Components sample app](/stream-chat-android-ui-components-sample): Full messaging app with threads, reactions, optimistic UI updates and offline storage
+* [Compose UI Components sample app](/stream-chat-android-compose-sample): Messaging sample app built with Jetpack Compose!
+* [Client Documentation](https://getstream.io/chat/docs/android/?language=kotlin)
+* [UI Components Documentation](https://getstream.io/chat/docs/sdk/android/)
+* [Compose UI Components Documentation](https://getstream.io/chat/docs/sdk/android/compose/overview/)
+* [API docs](https://getstream.github.io/stream-chat-android/): Full generated docs from Dokka
+
 ## Current Version
 
 **v7** is the current major version, for both the Compose and the XML UI components. Read the [v7 documentation](https://getstream.io/chat/docs/sdk/android/), find the latest release on the [releases page](https://github.com/GetStream/stream-chat-android/releases), and follow the [migration guide](https://getstream.io/chat/docs/sdk/android/migration-guides/migrating-from-v6-to-v7/) to upgrade from v6.
@@ -57,19 +70,6 @@ Newer features include:
 - **Delivery and read receipts**: show when a message was delivered and read
 - **Message translation**: translate messages automatically into each user's language
 - **AI components**: `stream-chat-android-ai-compose` for AI assistants (streaming responses, reasoning and tool call steps), with generative UI from A2UI and OpenUI and an on-device model fallback
-
-### 🔗 Quick Links
-
-* [Register](https://getstream.io/chat/trial/): Create an account and get an API key for Stream Chat
-* [Chat Tutorial](https://getstream.io/tutorials/android-chat/#kotlin): Learn the basics of the SDK by building a simple messaging app (Kotlin or Java)
-* [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-android/) for Claude Code, Cursor, and Codex
-* [MCP Server](https://mcp.getstream.io/mcp)
-* [UI Components sample app](/stream-chat-android-ui-components-sample): Full messaging app with threads, reactions, optimistic UI updates and offline storage
-* [Compose UI Components sample app](/stream-chat-android-compose-sample): Messaging sample app built with Jetpack Compose!
-* [Client Documentation](https://getstream.io/chat/docs/android/?language=kotlin)
-* [UI Components Documentation](https://getstream.io/chat/docs/sdk/android/)
-* [Compose UI Components Documentation](https://getstream.io/chat/docs/sdk/android/compose/overview/)
-* [API docs](https://getstream.github.io/stream-chat-android/): Full generated docs from Dokka
 
 ## 👩‍💻 Free for Makers 👨‍💻
 
