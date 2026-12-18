@@ -107,7 +107,7 @@ internal fun DefaultUnifiedSearchUserItem(user: User, onClick: ((User) -> Unit)?
 }
 
 /**
- * The username the search matched, from the custom data of the user, or the ID when there is none.
+ * The username of the user, from its custom data, or the ID when there is none.
  */
 private val User.handle: String
     get() = (extraData[UsernameKey] as? String)?.takeIf(String::isNotBlank) ?: id

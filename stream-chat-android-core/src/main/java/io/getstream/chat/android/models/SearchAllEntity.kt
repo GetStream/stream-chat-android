@@ -30,7 +30,7 @@ public data class SearchAllEntity(val value: String) {
         @JvmField
         public val MESSAGES: SearchAllEntity = SearchAllEntity("messages")
 
-        /** Users whose name or username starts with the query. */
+        /** Users whose name starts with the query. */
         @JvmField
         public val USERS: SearchAllEntity = SearchAllEntity("users")
 
