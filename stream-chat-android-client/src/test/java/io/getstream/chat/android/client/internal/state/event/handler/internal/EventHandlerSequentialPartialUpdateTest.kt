@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.state.event.handler.internal
 
+import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -74,7 +74,7 @@ internal class EventHandlerSequentialPartialUpdateTest {
                 disabled = false,
                 read = listOf(randomChannelUserRead(user = currentUser, unreadMessages = 1)),
             )
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn listOf(stored)
             whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -103,7 +103,7 @@ internal class EventHandlerSequentialPartialUpdateTest {
                 type = storedChannel.type,
                 extraData = mapOf("group" to "b"),
             )
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn listOf(storedChannel)
             whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -126,7 +126,7 @@ internal class EventHandlerSequentialPartialUpdateTest {
     fun `When handling NotificationChannelPartialUpdatedEvent, A channel that is not stored should not be inserted`() =
         runTest {
             val event = randomNotificationChannelPartialUpdatedEvent()
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn emptyList()
             whenever(repos.selectThreads(any())) doReturn emptyList()

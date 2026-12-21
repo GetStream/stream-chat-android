@@ -1579,6 +1579,14 @@ internal fun randomMessageReceiptEntity(
     createdAt = createdAt,
 )
 
+/** A mocked [RepositoryFacade] with nothing stored for what an event batch reads. */
+internal fun emptyRepositoryFacade(): RepositoryFacade = mock {
+    onBlocking { selectMessages(any()) } doReturn emptyList()
+    onBlocking { selectMessagesWithPoll(any()) } doReturn emptyList()
+    onBlocking { selectChannels(any()) } doReturn emptyList()
+    onBlocking { selectThreads(any()) } doReturn emptyList()
+}
+
 /**
  * Makes this mocked [RepositoryFacade] keep what the server keeps for the current user in [globalState], as
  * repositories without a database do.

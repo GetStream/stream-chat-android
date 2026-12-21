@@ -116,6 +116,22 @@ internal class MutableGlobalState(
         currentUserStateUpdater?.invoke(change) ?: showCurrentUserState(change(currentUserState))
     }
 
+    @Volatile
+    private var currentUserStateOrder: CurrentUserStateOrder? = null
+
+    /** Sets what orders [inCurrentUserStateOrder] with the changes of [updateCurrentUserState]. */
+    fun setCurrentUserStateOrder(order: CurrentUserStateOrder) {
+        currentUserStateOrder = order
+    }
+
+    /**
+     * Runs [block] once the changes made before this call are stored. Changes made after it wait for [block] to end,
+     * so [currentUserState] is what is stored for as long as [block] runs.
+     */
+    suspend fun inCurrentUserStateOrder(block: suspend () -> Unit) {
+        currentUserStateOrder?.run(block) ?: block()
+    }
+
     /**
      * Destroys the state.
      */
@@ -230,13 +246,11 @@ internal fun MutableGlobalState.followCurrentUserState(
     user: StateFlow<User?>,
 ) {
     repos.onCurrentUserStateChanged(::showCurrentUserState)
-    // Each change waits for the one before it, so they are stored in the order they were made.
-    val lock = Any()
-    var last: Job = scope.launch { repos.updateCurrentUserState() }
+    val order = CurrentUserStateOrder(first = scope.launch { repos.updateCurrentUserState() })
+    setCurrentUserStateOrder(order)
     setCurrentUserStateUpdater { change ->
-        synchronized(lock) {
-            val previous = last
-            last = scope.launch {
+        order.then { previous ->
+            scope.launch {
                 previous.join()
                 repos.updateCurrentUserState { change(it) }
             }
@@ -253,5 +267,29 @@ internal fun MutableGlobalState.followCurrentUserState(
             .collect { (preference, banned) ->
                 updateCurrentUserState { it.copy(pushPreference = preference, banned = banned) }
             }
+    }
+}
+
+/** Runs the changes of what is kept for the current user one after the other, in the order they were made. */
+internal class CurrentUserStateOrder(first: Job) {
+
+    private var last: Job = first
+
+    /** Makes the job [start] returns the next one. [start] gets the job to wait for. */
+    @Synchronized
+    fun then(start: (previous: Job) -> Job) {
+        last = start(last)
+    }
+
+    /** Runs [block] as the next one, in the caller's coroutine. */
+    suspend fun run(block: suspend () -> Unit) {
+        val mine = Job()
+        val previous = synchronized(this) { last.also { last = mine } }
+        try {
+            previous.join()
+            block()
+        } finally {
+            mine.complete()
+        }
     }
 }

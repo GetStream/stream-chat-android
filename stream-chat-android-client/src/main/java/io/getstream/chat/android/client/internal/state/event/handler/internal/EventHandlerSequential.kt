@@ -409,16 +409,9 @@ internal class EventHandlerSequential(
             }
             // First: who is typing depends on nothing the rest of the batch reads or writes.
             typingStore.handle(event.sortedEvents, currentUserId)
-            // Before the channels change: the unread counts are worked out from the channels as they are now.
-            val currentUserStateChange = updateGlobalState(event)
-            updateChannelsState(event)
-            // The write is not cancelled once it starts, so a stopped handler must not start it.
-            currentCoroutineContext().ensureActive()
-            // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
-            repos.write {
-                repos.updateCurrentUserState(currentUserStateChange)
-                updateOfflineStorage(event)
-            }
+            // The batch works out the current user's values from the stored ones, so nothing else may change them
+            // until it has stored its own.
+            mutableGlobalState.inCurrentUserStateOrder { updateStateAndStorage(event) }
             updateQueryThreadsState(event)
             updateThreadState(event)
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }
@@ -427,6 +420,28 @@ internal class EventHandlerSequential(
         } finally {
             // Also after a failure: the callbacks were called without the state before.
             callbackHold.release(event.sortedEvents)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun updateStateAndStorage(event: BatchEvent) {
+        val stored = mutableGlobalState.currentUserState
+        // Before the channels change: the unread counts are worked out from the channels as they are now.
+        val currentUserStateChange = updateGlobalState(event)
+        // Shown before the write: the channels of the batch read the current user's mutes and blocked users.
+        mutableGlobalState.showCurrentUserState(currentUserStateChange(stored))
+        try {
+            updateChannelsState(event)
+            // The write is not cancelled once it starts, so a stopped handler must not start it.
+            currentCoroutineContext().ensureActive()
+            // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
+            repos.write {
+                repos.updateCurrentUserState(currentUserStateChange)
+                updateOfflineStorage(event)
+            }
+        } catch (e: Throwable) {
+            mutableGlobalState.showCurrentUserState(stored)
+            throw e
         }
     }
 

@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.state.event
 
 import io.getstream.chat.android.client.api.MessageBufferConfig
+import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
@@ -188,7 +189,7 @@ internal class TotalUnreadCountTest {
         sideEffect: suspend () -> Unit = {},
         syncedEvents: Flow<List<ChatEvent>> = MutableStateFlow(emptyList()),
     ) {
-        private val repos: RepositoryFacade = mock()
+        private val repos: RepositoryFacade = emptyRepositoryFacade()
         private val eventHandler: EventHandler = EventHandlerSequential(
             currentUserId = currentUser.id,
             scope = testCoroutines.scope,

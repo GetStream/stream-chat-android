@@ -285,25 +285,19 @@ public class RepositoryFacade private constructor(
      * only reads what is stored.
      */
     internal suspend fun updateCurrentUserState(change: suspend (CurrentUserState) -> CurrentUserState = { it }) {
-        currentUserStateRepository.update(::withStoredUsersAndChannels, change)
+        currentUserStateRepository.update(::withStoredUsers, change)
     }
 
-    /** Replaces the users and channels of the mutes of [state] with the stored ones, where they are stored. */
-    private suspend fun withStoredUsersAndChannels(state: CurrentUserState): CurrentUserState {
+    /** Replaces the users of the mutes of [state] with the stored ones, where they are stored. */
+    private suspend fun withStoredUsers(state: CurrentUserState): CurrentUserState {
         val userIds = state.mutes.flatMap { listOfNotNull(it.user?.id, it.target?.id) }.distinct()
         val users = userIds.takeUnless { it.isEmpty() }?.let { selectUsers(it) }.orEmpty().associateBy(User::id)
-        val cids = state.channelMutes.mapNotNull { it.channel?.cid }
-        val channels = cids.takeUnless { it.isEmpty() }?.let { selectChannelsWithoutMessages(it) }.orEmpty()
-            .associateBy(Channel::cid)
         return state.copy(
             mutes = state.mutes.map { mute ->
                 mute.copy(
                     user = mute.user?.let { users[it.id] ?: it },
                     target = mute.target?.let { users[it.id] ?: it },
                 )
-            },
-            channelMutes = state.channelMutes.map { mute ->
-                mute.copy(channel = mute.channel?.let { channels[it.cid] ?: it })
             },
         )
     }

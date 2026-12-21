@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.api.MessageBufferOverflow
 import io.getstream.chat.android.client.api.event.EventHandlingResult
 import io.getstream.chat.android.client.api.state.StateRegistry
+import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
@@ -418,7 +419,7 @@ internal class EventHandlerSequentialTest {
                 createdAt = Date(1_020),
                 channel = randomChannel(truncatedAt = truncatedAt),
             )
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn emptyList()
             whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -440,7 +441,7 @@ internal class EventHandlerSequentialTest {
                 createdAt = Date(1_020),
                 channel = randomChannel(truncatedAt = truncatedAt),
             )
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn emptyList()
             whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -509,7 +510,7 @@ internal class EventHandlerSequentialTest {
         val storedDraft = randomDraftMessage(parentId = null)
         // The backend sends an empty message id on draft.deleted, so only the cid identifies the draft.
         val event = randomDraftMessageDeletedEvent(draftMessage = storedDraft.copy(id = "", text = ""))
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -534,7 +535,7 @@ internal class EventHandlerSequentialTest {
             val parentId = randomString()
             val storedDraft = randomDraftMessage(parentId = parentId)
             val event = randomDraftMessageDeletedEvent(draftMessage = storedDraft.copy(id = "", text = ""))
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             whenever(repos.selectMessages(any())) doReturn emptyList()
             whenever(repos.selectChannels(any())) doReturn emptyList()
             whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -562,7 +563,7 @@ internal class EventHandlerSequentialTest {
             openWrites--
         }
         val storedInsideWrite = mutableListOf<Boolean>()
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.store) doReturn store
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
@@ -585,7 +586,7 @@ internal class EventHandlerSequentialTest {
         // given
         val event = randomDraftMessageUpdatedEvent(draftMessage = randomDraftMessage(parentId = null))
         var writes = 0
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.store) doReturn ChatStore { block ->
             writes++
             block()
@@ -607,7 +608,7 @@ internal class EventHandlerSequentialTest {
         // given
         val draftMessage = randomDraftMessage(parentId = null)
         val event = randomDraftMessageUpdatedEvent(draftMessage = draftMessage)
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -629,7 +630,7 @@ internal class EventHandlerSequentialTest {
         val message = randomMessage(user = currentUser, markGroups = emptyMap())
         val mark = randomMessageMark(type = MessageMark.TYPE_PLAYED, messageId = message.id)
         val event = randomMessageMarkAddedEvent(cid = message.cid, mark = mark)
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectMessage(message.id)) doReturn message
         whenever(repos.selectChannels(any())) doReturn emptyList()
@@ -654,7 +655,7 @@ internal class EventHandlerSequentialTest {
         val parentId = randomString()
         val event = randomMessageMarkAddedEvent(parentId = parentId)
         val threadLogic: ThreadLogic = mock()
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -678,7 +679,7 @@ internal class EventHandlerSequentialTest {
             cid = storedMessage.cid,
             message = storedMessage.copy(text = randomString(), markGroups = emptyMap()),
         )
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn listOf(storedMessage)
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -700,7 +701,7 @@ internal class EventHandlerSequentialTest {
         val deletedPoll = randomPoll()
         val event = randomPollDeletedEvent(poll = deletedPoll)
         val message = randomMessage(poll = deletedPoll)
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn listOf(message)
         whenever(repos.selectMessagesWithPoll(deletedPoll.id)) doReturn listOf(message)
         whenever(repos.selectChannels(any())) doReturn emptyList()
@@ -730,7 +731,7 @@ internal class EventHandlerSequentialTest {
             title = "Updated Title",
         )
         val event = randomThreadUpdatedEvent(cid = cid, thread = updatedThreadInfo)
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -755,7 +756,7 @@ internal class EventHandlerSequentialTest {
         val cid = randomCID()
         val threadInfo = randomThreadInfo(cid = cid, title = "Updated Title")
         val event = randomThreadUpdatedEvent(cid = cid, thread = threadInfo)
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -794,7 +795,7 @@ internal class EventHandlerSequentialTest {
         val channelType = "livestream"
         val channelId = "local-unread"
         val cid = "$channelType:$channelId"
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         repos.stub {
             onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
                 listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
@@ -821,7 +822,7 @@ internal class EventHandlerSequentialTest {
         val channelType = "livestream"
         val channelId = "local-unread"
         val cid = "$channelType:$channelId"
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         repos.stub {
             onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
                 listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
@@ -845,7 +846,7 @@ internal class EventHandlerSequentialTest {
             val channelType = "livestream"
             val channelId = "local-unread"
             val cid = "$channelType:$channelId"
-            val repos: RepositoryFacade = mock()
+            val repos: RepositoryFacade = emptyRepositoryFacade()
             repos.stub {
                 onBlocking { selectChannelsWithoutMessages(listOf(cid)) } doReturn
                     listOf(randomChannel(id = channelId, type = channelType, ownCapabilities = emptySet()))
@@ -1127,7 +1128,7 @@ internal class EventHandlerSequentialTest {
 
     /** Handles [event] for [storedChannel] and returns the channel as it is stored again. */
     private suspend fun TestScope.storedChannelAfter(storedChannel: Channel, event: ChatEvent): Channel {
-        val repos: RepositoryFacade = mock()
+        val repos: RepositoryFacade = emptyRepositoryFacade()
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn listOf(storedChannel)
         whenever(repos.selectThreads(any())) doReturn emptyList()
@@ -1215,7 +1216,7 @@ internal class EventHandlerSequentialTest {
             on(it.user) doReturn MutableStateFlow(currentUser)
         }
         private var mutableGlobalState: MutableGlobalState? = null
-        private var repos: RepositoryFacade = mock()
+        private var repos: RepositoryFacade = emptyRepositoryFacade()
         private var sideEffectGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
         private val sideEffect: suspend () -> Unit = { sideEffectGate.await() }
         private val syncedEvents: Flow<List<ChatEvent>> = emptyFlow()

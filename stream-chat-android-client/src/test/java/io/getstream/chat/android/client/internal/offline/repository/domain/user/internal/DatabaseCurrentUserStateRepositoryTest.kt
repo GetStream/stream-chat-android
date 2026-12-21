@@ -17,7 +17,6 @@
 package io.getstream.chat.android.client.internal.offline.repository.domain.user.internal
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.getstream.chat.android.client.MockChatClientBuilder
 import io.getstream.chat.android.client.internal.offline.createRoomDB
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatDatabase
 import io.getstream.chat.android.client.internal.offline.repository.domain.push.internal.PushPreferenceEntity
@@ -263,30 +262,23 @@ internal class DatabaseCurrentUserStateRepositoryTest {
     }
 
     @Test
-    fun `the repositories of a database fill in the stored users and channels of a state read back`(): Unit =
-        runBlocking {
-            // Reading a stored channel asks the client for the current user.
-            MockChatClientBuilder().build()
-            val jane = User(id = "jane", name = "Jane")
-            val muted = channel("messaging:a").copy(name = "Muted")
-            RepositoryFacade.create(factory).run {
-                write {
-                    insertUsers(listOf(jane))
-                    insertChannels(listOf(muted))
-                }
-                updateCurrentUserState { state }
-            }
-            val reopened = newFactory()
-            val repos = RepositoryFacade.create(reopened)
-            repos.onCurrentUserStateChanged { reported += it }
-
-            repos.updateCurrentUserState()
-
-            val read = reported.single()
-            read.mutes.single().target?.name shouldBeEqualTo "Jane"
-            read.mutes.single().user shouldBeEqualTo User("me")
-            read.channelMutes.single().channel?.name shouldBeEqualTo "Muted"
+    fun `the repositories of a database fill in the stored users of a state read back`(): Unit = runBlocking {
+        val jane = User(id = "jane", name = "Jane")
+        RepositoryFacade.create(factory).run {
+            write { insertUsers(listOf(jane)) }
+            updateCurrentUserState { state }
         }
+        val reopened = newFactory()
+        val repos = RepositoryFacade.create(reopened)
+        repos.onCurrentUserStateChanged { reported += it }
+
+        repos.updateCurrentUserState()
+
+        val read = reported.single()
+        read.mutes.single().target?.name shouldBeEqualTo "Jane"
+        read.mutes.single().user shouldBeEqualTo User("me")
+        read.channelMutes.single().channel shouldBeEqualTo Channel(type = "messaging", id = "a")
+    }
 
     @Test
     fun `the repositories of a database clear the state with the rest`(): Unit = runBlocking {
@@ -323,6 +315,38 @@ internal class DatabaseCurrentUserStateRepositoryTest {
 
         await { globalState.blockedUserIds.value.size == 200 }
         globalState.blockedUserIds.value shouldBeEqualTo List(200) { "$it" }
+    }
+
+    @Test
+    fun `a block run in the order of the changes sees the ones before it and holds back the ones after`(): Unit =
+        runBlocking {
+            val globalState = MutableGlobalState(ME)
+            globalState.followCurrentUserState(RepositoryFacade.create(factory), scope, user)
+            repeat(50) { i -> globalState.updateCurrentUserState { it.copy(totalUnreadCount = i + 1) } }
+            var seen = -1
+            var seenAtEnd = -1
+
+            globalState.inCurrentUserStateOrder {
+                seen = globalState.totalUnreadCount.value
+                globalState.updateCurrentUserState { it.copy(totalUnreadCount = 99) }
+                delay(50)
+                seenAtEnd = globalState.totalUnreadCount.value
+            }
+
+            seen shouldBeEqualTo 50
+            seenAtEnd shouldBeEqualTo 50
+            await { globalState.totalUnreadCount.value == 99 }
+        }
+
+    @Test
+    fun `a block that fails in the order of the changes does not stop the ones made after it`(): Unit = runBlocking {
+        val globalState = MutableGlobalState(ME)
+        globalState.followCurrentUserState(RepositoryFacade.create(factory), scope, user)
+
+        runCatching { globalState.inCurrentUserStateOrder { error("The block failed") } }
+        globalState.updateCurrentUserState { it.copy(totalUnreadCount = 5) }
+
+        await { globalState.totalUnreadCount.value == 5 }
     }
 
     @Test
