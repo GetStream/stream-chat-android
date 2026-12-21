@@ -32,10 +32,11 @@ internal class BlockUserListenerState(private val globalState: MutableGlobalStat
     override fun onBlockUserResult(result: Result<UserBlock>) {
         if (result is Result.Success) {
             val userId = result.value.userId
-            val blockedUserIds = globalState.blockedUserIds.value
-            if (!blockedUserIds.contains(userId)) {
-                globalState.setBlockedUserIds(blockedUserIds + userId)
-                globalState.storeCurrentUserState()
+            globalState.updateCurrentUserState { state ->
+                when (userId) {
+                    in state.blockedUserIds -> state
+                    else -> state.copy(blockedUserIds = state.blockedUserIds + userId)
+                }
             }
         }
     }

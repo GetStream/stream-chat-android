@@ -108,12 +108,13 @@ internal class QueryGroupedChannelsListenerState(
         // Only the first page carries initial unread counts.
         val isFirstPageRequest = groups.orEmpty().values.all { it.isFirstPage() }
         if (isFirstPageRequest) {
-            val next = groupedUnreadChannelsUpdater.calculateUpdatedCounts(
-                current = globalState.rawGroupedUnreadChannels,
-                result = result.value,
-            )
-            globalState.setGroupedUnreadChannels(next)
-            globalState.storeCurrentUserState()
+            globalState.updateCurrentUserState { state ->
+                val counts = groupedUnreadChannelsUpdater.calculateUpdatedCounts(
+                    current = state.groupedUnreadChannels,
+                    result = result.value,
+                )
+                state.copy(groupedUnreadChannels = counts)
+            }
         }
 
         // Defensive: today the server answers every requested group, with an empty channel list

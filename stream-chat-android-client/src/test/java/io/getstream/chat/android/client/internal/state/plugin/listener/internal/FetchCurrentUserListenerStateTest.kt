@@ -16,8 +16,11 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.models.PushPreference
+import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomUser
 import io.getstream.result.Error
@@ -34,25 +37,40 @@ internal class FetchCurrentUserListenerStateTest {
     private val me = randomUser(id = "me")
     private val clientState: ClientState = mock { on { user } doReturn MutableStateFlow<User?>(me) }
     private val globalState = MutableGlobalState(me.id)
-    private var stored: List<String>? = null
     private val listener = FetchCurrentUserListenerState(clientState, globalState)
 
     @Test
-    fun `a fetched current user sets the global state and stores it`() = runTest {
-        globalState.setCurrentUserStateStorer { stored = globalState.blockedUserIds.value }
+    fun `a fetched current user changes what is kept for the current user`() = runTest {
+        val fetched = me.copy(
+            pushPreference = PushPreference(PushPreferenceLevel.mentions, disabledUntil = null),
+            blockedUserIds = listOf("john"),
+            totalUnreadCount = 7,
+            unreadChannels = 3,
+            unreadThreads = 2,
+            banned = true,
+        )
 
-        listener.onFetchCurrentUserResult(Result.Success(me.copy(blockedUserIds = listOf("john"))))
+        listener.onFetchCurrentUserResult(Result.Success(fetched))
 
-        assertEquals(listOf("john"), globalState.blockedUserIds.value)
-        assertEquals(listOf("john"), stored)
+        assertEquals(
+            CurrentUserState(
+                totalUnreadCount = 7,
+                unreadChannels = 3,
+                unreadThreads = 2,
+                mutes = fetched.mutes,
+                channelMutes = fetched.channelMutes,
+                blockedUserIds = listOf("john"),
+                banned = true,
+                pushPreference = fetched.pushPreference,
+            ),
+            globalState.currentUserState,
+        )
     }
 
     @Test
-    fun `a failed fetch stores nothing`() = runTest {
-        globalState.setCurrentUserStateStorer { stored = globalState.blockedUserIds.value }
-
+    fun `a failed fetch changes nothing`() = runTest {
         listener.onFetchCurrentUserResult(Result.Failure(Error.GenericError("failed")))
 
-        assertEquals(null, stored)
+        assertEquals(CurrentUserState(), globalState.currentUserState)
     }
 }

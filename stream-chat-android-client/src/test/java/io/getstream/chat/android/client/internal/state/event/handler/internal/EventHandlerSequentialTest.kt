@@ -27,12 +27,14 @@ import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.thread.internal.ThreadLogic
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.QueryChannelsLogic
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
+import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomChannelTruncatedEvent
@@ -133,8 +135,12 @@ internal class EventHandlerSequentialTest {
         expectedChannelUnreadCount: Int,
     ) = runTest {
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setTotalUnreadCount(initialTotalUnreadCount)
-            setChannelUnreadCount(initialChannelUnreadCount)
+            showCurrentUserState(
+                CurrentUserState(
+                    totalUnreadCount = initialTotalUnreadCount,
+                    unreadChannels = initialChannelUnreadCount,
+                ),
+            )
         }
         val handler = Fixture()
             .withMutableGlobalState(mutableGlobalState)
@@ -156,7 +162,7 @@ internal class EventHandlerSequentialTest {
         expectedGroupedUnreadChannels: Map<String, Int>,
     ) = runTest {
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(initialGroupedUnreadChannels)
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = initialGroupedUnreadChannels))
         }
         val handler = Fixture()
             .withMutableGlobalState(mutableGlobalState)
@@ -172,7 +178,7 @@ internal class EventHandlerSequentialTest {
     fun `ChannelUpdatedEvent migrates grouped unread count when group field changes`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
         }
         val newChannel = randomChannel(
             id = "channel-id",
@@ -199,7 +205,7 @@ internal class EventHandlerSequentialTest {
     fun `Two ChannelUpdatedEvents for same cid in one batch apply the migration only once`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 2, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 2, "b" to 0)))
         }
         val newChannel = randomChannel(
             id = "channel-id",
@@ -230,7 +236,7 @@ internal class EventHandlerSequentialTest {
     fun `NotificationRemovedFromChannelEvent before ChannelUpdatedEvent same cid suppresses migration`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
         }
         val newChannel = randomChannel(
             id = "channel-id",
@@ -262,7 +268,7 @@ internal class EventHandlerSequentialTest {
     fun `NotificationMarkReadEvent before ChannelUpdatedEvent same cid does not double-apply delta`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
         }
         val newChannel = randomChannel(
             id = "channel-id",
@@ -298,7 +304,7 @@ internal class EventHandlerSequentialTest {
     fun `MarkAllReadEvent before ChannelUpdatedEvent suppresses migration`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
         }
         val newChannel = randomChannel(
             id = "channel-id",
@@ -388,12 +394,7 @@ internal class EventHandlerSequentialTest {
         expectedChannelMutes: List<ChannelMute>,
         expectedBlockedUserIds: List<String>,
     ) = runTest {
-        val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setBanned(false)
-            setMutedUsers(emptyList())
-            setChannelMutes(emptyList())
-            setBlockedUserIds(emptyList())
-        }
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
 
         val handler = Fixture()
             .withMutableGlobalState(mutableGlobalState)
@@ -1344,13 +1345,19 @@ internal class EventHandlerSequentialTest {
             whenever(stateRegistry.activeChannel(cid)) doReturn channelState
         }
 
-        fun get(scope: CoroutineScope) = EventHandlerSequential(
+        fun get(scope: CoroutineScope): EventHandlerSequential {
+            val globalState = mutableGlobalState ?: MutableGlobalState(currentUser.id)
+            repos.keepCurrentUserStateIn(globalState)
+            return create(scope, globalState)
+        }
+
+        private fun create(scope: CoroutineScope, globalState: MutableGlobalState) = EventHandlerSequential(
             currentUserId = currentUser.id,
             subscribeForEvents = subscribeForEvents,
             logicRegistry = logicRegistry,
             stateRegistry = stateRegistry,
             clientState = clientState,
-            mutableGlobalState = mutableGlobalState ?: MutableGlobalState(currentUser.id),
+            mutableGlobalState = globalState,
             repos = repos,
             sideEffect = sideEffect,
             syncedEvents = syncedEvents,

@@ -25,17 +25,18 @@ import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
-import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -83,31 +84,37 @@ internal class MutableGlobalState(
         it.filter { location -> location.userId == userId }
     }
 
+    /** What the flows of the current user's values show. */
     @Volatile
-    private var currentUserStateStorer: () -> Unit = {}
+    var currentUserState = CurrentUserState()
+        private set
 
-    /** Sets what [storeCurrentUserState] runs. */
-    fun setCurrentUserStateStorer(storer: () -> Unit) {
-        currentUserStateStorer = storer
+    @Volatile
+    private var currentUserStateUpdater: (((CurrentUserState) -> CurrentUserState) -> Unit)? = null
+
+    /** Shows [state] in the flows of the current user's values. */
+    @Synchronized
+    fun showCurrentUserState(state: CurrentUserState) {
+        currentUserState = state
+        _totalUnreadCount?.value = state.totalUnreadCount
+        _channelUnreadCount?.value = state.unreadChannels
+        _unreadThreadsCount?.value = state.unreadThreads
+        _groupedUnreadChannels?.value = state.groupedUnreadChannels + filteredGroupedUnreadChannels
+        _mutedUsers?.value = state.mutes
+        _channelMutes?.value = state.channelMutes
+        _blockedUsersIds?.value = state.blockedUserIds
+        _banned?.value = state.banned
     }
 
-    /** Stores [currentUserState] after a change that no event batch stores. */
-    fun storeCurrentUserState() {
-        currentUserStateStorer()
+    /** Sets what [updateCurrentUserState] runs. Until it is set, a change is shown at once. */
+    fun setCurrentUserStateUpdater(updater: ((CurrentUserState) -> CurrentUserState) -> Unit) {
+        currentUserStateUpdater = updater
     }
 
-    /** What the server keeps only for the current user, as held here. [pushPreference] is not held here. */
-    fun currentUserState(pushPreference: PushPreference?): CurrentUserState = CurrentUserState(
-        totalUnreadCount = totalUnreadCount.value,
-        unreadChannels = channelUnreadCount.value,
-        unreadThreads = unreadThreadsCount.value,
-        groupedUnreadChannels = rawGroupedUnreadChannels,
-        mutes = muted.value,
-        channelMutes = channelMutes.value,
-        blockedUserIds = blockedUserIds.value,
-        banned = banned.value,
-        pushPreference = pushPreference,
-    )
+    /** Applies [change] to what is kept for the current user. The flows follow when the change is stored. */
+    fun updateCurrentUserState(change: (CurrentUserState) -> CurrentUserState) {
+        currentUserStateUpdater?.invoke(change) ?: showCurrentUserState(change(currentUserState))
+    }
 
     /**
      * Destroys the state.
@@ -127,27 +134,7 @@ internal class MutableGlobalState(
         locallyEndedLiveLocations.clear()
     }
 
-    fun setTotalUnreadCount(totalUnreadCount: Int) {
-        _totalUnreadCount?.value = totalUnreadCount
-    }
-
-    fun setChannelUnreadCount(channelUnreadCount: Int) {
-        _channelUnreadCount?.value = channelUnreadCount
-    }
-
-    /**
-     * The per-group counts the server sends with grouped queries and events, before the counts of filtered groups
-     * replace them. Code that updates the counts from the server reads and writes this map.
-     */
-    var rawGroupedUnreadChannels: Map<String, Int> = emptyMap()
-        private set
     private var filteredGroupedUnreadChannels: Map<String, Int> = emptyMap()
-
-    @Synchronized
-    fun setGroupedUnreadChannels(groupedUnreadChannels: Map<String, Int>) {
-        rawGroupedUnreadChannels = groupedUnreadChannels
-        _groupedUnreadChannels?.value = rawGroupedUnreadChannels + filteredGroupedUnreadChannels
-    }
 
     /** Sets the badge count of a filtered group, which replaces the server's count for it. `null` removes it. */
     @Synchronized
@@ -156,32 +143,7 @@ internal class MutableGlobalState(
             null -> filteredGroupedUnreadChannels - groupKey
             else -> filteredGroupedUnreadChannels + (groupKey to count)
         }
-        _groupedUnreadChannels?.value = rawGroupedUnreadChannels + filteredGroupedUnreadChannels
-    }
-
-    fun setUnreadThreadsCount(unreadThreadsCount: Int) {
-        _unreadThreadsCount?.value = unreadThreadsCount
-    }
-
-    fun setBanned(banned: Boolean) {
-        _banned?.value = banned
-    }
-
-    fun setChannelMutes(channelMutes: List<ChannelMute>) {
-        _channelMutes?.value = channelMutes
-    }
-
-    /**
-     * Updates the current list of blocked users.
-     *
-     * @param blockedUserIds The new list of block user ids.
-     */
-    fun setBlockedUserIds(blockedUserIds: List<String>) {
-        _blockedUsersIds?.value = blockedUserIds
-    }
-
-    fun setMutedUsers(mutedUsers: List<Mute>) {
-        _mutedUsers?.value = mutedUsers
+        _groupedUnreadChannels?.value = currentUserState.groupedUnreadChannels + filteredGroupedUnreadChannels
     }
 
     fun updateDraftMessage(draftMessage: DraftMessage) {
@@ -258,25 +220,38 @@ internal class MutableGlobalState(
 }
 
 /**
- * Makes [MutableGlobalState.storeCurrentUserState] store the values in [repos], in a coroutine of [scope].
- * The push preference, which the global state does not hold, is the one of [user], and is stored again when it
- * changes.
+ * Makes this state show what [repos] keeps for the current user, starting with what is stored, and makes
+ * [MutableGlobalState.updateCurrentUserState] change it there, in a coroutine of [scope]. The push preference and
+ * the banned flag kept there follow the ones of [user].
  */
-internal fun MutableGlobalState.storeCurrentUserStateIn(
+internal fun MutableGlobalState.followCurrentUserState(
     repos: RepositoryFacade,
     scope: CoroutineScope,
     user: StateFlow<User?>,
 ) {
-    setCurrentUserStateStorer {
-        scope.launch { repos.storeCurrentUserState { currentUserState(user.value?.pushPreference) } }
+    repos.onCurrentUserStateChanged(::showCurrentUserState)
+    // Each change waits for the one before it, so they are stored in the order they were made.
+    val lock = Any()
+    var last: Job = scope.launch { repos.updateCurrentUserState() }
+    setCurrentUserStateUpdater { change ->
+        synchronized(lock) {
+            val previous = last
+            last = scope.launch {
+                previous.join()
+                repos.updateCurrentUserState { change(it) }
+            }
+        }
     }
-    // A request changes the push preference without an event, and an event's user can reach [user] after its batch.
+    // A request changes the push preference, and a ban the banned flag, without an event that carries the current user.
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
-        // The next user is set while the state of the one before still runs.
-        user.filter { it?.id == userId }
-            .map { it?.pushPreference }
+        user.filterNotNull()
+            // The next user is set while the state of the one before still runs.
+            .filter { it.id == userId }
+            .map { it.pushPreference to it.isBanned }
             .distinctUntilChanged()
             .drop(1)
-            .collect { storeCurrentUserState() }
+            .collect { (preference, banned) ->
+                updateCurrentUserState { it.copy(pushPreference = preference, banned = banned) }
+            }
     }
 }

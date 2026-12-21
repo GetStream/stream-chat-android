@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.client.internal.state.event.handler.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.test.randomNotificationChannelPartialUpdatedEvent
@@ -43,7 +44,7 @@ internal class EventHandlerSequentialPartialUpdateTest {
     fun `NotificationChannelPartialUpdatedEvent migrates grouped unread count when group field changes`() = runTest {
         val cid = "messaging:channel-id"
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+            showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
         }
         val partialChannel = Channel(id = "channel-id", type = "messaging", extraData = mapOf("group" to "b"))
         val handler = EventHandlerSequentialTest.Fixture()
@@ -79,7 +80,7 @@ internal class EventHandlerSequentialPartialUpdateTest {
             whenever(repos.selectThreads(any())) doReturn emptyList()
             whenever(repos.selectChannel(stored.cid)) doReturn stored
             val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-                setGroupedUnreadChannels(mapOf("a" to 1, "b" to 0))
+                showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("a" to 1, "b" to 0)))
             }
             val partialChannel = Channel(id = "channel-id", type = "messaging", extraData = mapOf("group" to "b"))
             val handler = EventHandlerSequentialTest.Fixture()

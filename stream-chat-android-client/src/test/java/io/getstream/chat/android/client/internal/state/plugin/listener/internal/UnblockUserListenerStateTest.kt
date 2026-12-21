@@ -16,62 +16,38 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.result.Error
 import io.getstream.result.Result
-import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.verify
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doNothing
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.never
-import org.mockito.kotlin.times
-import org.mockito.kotlin.whenever
 
 internal class UnblockUserListenerStateTest {
 
-    private val globalState: MutableGlobalState = mock()
+    private val globalState = MutableGlobalState("me").apply {
+        showCurrentUserState(CurrentUserState(blockedUserIds = listOf("user1", "user2")))
+    }
     private val listener = UnblockUserListenerState(globalState)
 
     @Test
     fun `when unblockUser is successful and user is blocked, the blocked user should be removed from the global state`() {
-        // given
-        val blockedUsers = listOf("user1", "user2")
-        whenever(globalState.blockedUserIds) doReturn MutableStateFlow(blockedUsers)
-        doNothing().whenever(globalState).setBlockedUserIds(any())
-        val result = Result.Success(value = Unit)
-        // when
-        listener.onUnblockUserResult("user2", result)
-        // then
-        verify(globalState, times(1)).setBlockedUserIds(listOf("user1"))
-        verify(globalState).storeCurrentUserState()
+        listener.onUnblockUserResult("user2", Result.Success(Unit))
+
+        assertEquals(listOf("user1"), globalState.blockedUserIds.value)
     }
 
     @Test
-    fun `when unblockUser is successful and user is not blocked, the blocked user should not be removed from the global state`() {
-        // given
-        val blockedUsers = listOf("user1")
-        whenever(globalState.blockedUserIds) doReturn MutableStateFlow(blockedUsers)
-        doNothing().whenever(globalState).setBlockedUserIds(any())
-        val result = Result.Success(Unit)
-        // when
-        listener.onUnblockUserResult("user2", result)
-        // then
-        verify(globalState, never()).setBlockedUserIds(any())
+    fun `when unblockUser is successful and user is not blocked, the blocked users should stay as they are`() {
+        listener.onUnblockUserResult("user3", Result.Success(Unit))
+
+        assertEquals(listOf("user1", "user2"), globalState.blockedUserIds.value)
     }
 
     @Test
     fun `when unblockUser fails, the blocked user should not be removed from the global state`() {
-        // given
-        val blockedUsers = listOf("user1", "user2")
-        whenever(globalState.blockedUserIds) doReturn MutableStateFlow(blockedUsers)
-        doNothing().whenever(globalState).setBlockedUserIds(any())
-        val result = Result.Failure(Error.GenericError("Generic error"))
-        // when
-        listener.onUnblockUserResult("user2", result)
-        // then
-        verify(globalState, never()).setBlockedUserIds(any())
+        listener.onUnblockUserResult("user2", Result.Failure(Error.GenericError("Generic error")))
+
+        assertEquals(listOf("user1", "user2"), globalState.blockedUserIds.value)
     }
 }

@@ -29,11 +29,14 @@ import io.getstream.chat.android.client.api2.model.dto.ErrorDto
 import io.getstream.chat.android.client.api2.model.response.SocketErrorResponse
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
+import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.logger.ChatLogLevel
 import io.getstream.chat.android.client.logger.ChatLoggerConfig
 import io.getstream.chat.android.client.logger.ChatLoggerHandler
 import io.getstream.chat.android.client.network.NetworkStateProvider
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
+import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistence.db.entity.MessageReceiptEntity
 import io.getstream.chat.android.client.receipts.MessageReceipt
 import io.getstream.chat.android.client.setup.state.internal.MutableClientState
@@ -130,8 +133,11 @@ import io.getstream.chat.android.randomStringOrNull
 import io.getstream.chat.android.randomUser
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 import java.util.Date
 import io.getstream.chat.android.network.models.Command as CommandDto
@@ -1572,3 +1578,16 @@ internal fun randomMessageReceiptEntity(
     cid = cid,
     createdAt = createdAt,
 )
+
+/**
+ * Makes this mocked [RepositoryFacade] keep what the server keeps for the current user in [globalState], as
+ * repositories without a database do.
+ */
+internal fun RepositoryFacade.keepCurrentUserStateIn(globalState: MutableGlobalState) {
+    stub {
+        onBlocking { updateCurrentUserState(any()) } doSuspendableAnswer { invocation ->
+            val change = invocation.getArgument<suspend (CurrentUserState) -> CurrentUserState>(0)
+            globalState.showCurrentUserState(change(globalState.currentUserState))
+        }
+    }
+}

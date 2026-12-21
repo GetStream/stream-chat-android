@@ -21,10 +21,12 @@ import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.UserUpdatedEvent
+import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
+import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomNotificationMutesUpdatedEvent
@@ -32,6 +34,7 @@ import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomPrivacySettings
 import io.getstream.chat.android.randomUser
@@ -45,10 +48,12 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import java.util.Date
 
 /**
@@ -82,7 +87,7 @@ internal class EventHandlerSequentialUserUpdatedTest {
             user = eventUser,
         )
         val repos = mockRepos()
-        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { setMutedUsers(mutes) }
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(CurrentUserState(mutes = mutes)) }
         val handler = createEventHandler(scope = this, repos = repos, mutableGlobalState = mutableGlobalState)
 
         // When
@@ -122,7 +127,7 @@ internal class EventHandlerSequentialUserUpdatedTest {
     }
 
     @Test
-    fun `When a batch is handled, should store the values the global state holds after it`() = runTest {
+    fun `When a batch carries the current user, should store their values and show them`() = runTest {
         // Given
         val newMutes = mutes + randomMute()
         val event = randomNotificationMutesUpdatedEvent(
@@ -136,14 +141,105 @@ internal class EventHandlerSequentialUserUpdatedTest {
         handler.handleEvents(event)
 
         // Then
-        val stored = argumentCaptor<() -> CurrentUserState>()
-            .apply { verify(repos).storeCurrentUserState(capture()) }
-            .firstValue()
+        val stored = mutableGlobalState.currentUserState
         assertEquals(newMutes, stored.mutes)
         assertEquals(7, stored.totalUnreadCount)
         assertEquals(listOf("john"), stored.blockedUserIds)
         assertEquals(pushPreference, stored.pushPreference)
-        assertEquals(mutableGlobalState.currentUserState(currentUser.pushPreference), stored)
+        assertEquals(newMutes, mutableGlobalState.muted.value)
+        assertEquals(7, mutableGlobalState.totalUnreadCount.value)
+        assertEquals(listOf("john"), mutableGlobalState.blockedUserIds.value)
+    }
+
+    @Test
+    fun `When a batch carries nothing of the current user, should keep every stored value`() = runTest {
+        // Given
+        val stored = CurrentUserState(
+            totalUnreadCount = 9,
+            unreadChannels = 4,
+            unreadThreads = 2,
+            groupedUnreadChannels = mapOf("work" to 3),
+            mutes = mutes,
+            channelMutes = listOf(randomChannelMute()),
+            blockedUserIds = listOf("john"),
+            banned = true,
+            pushPreference = pushPreference,
+        )
+        val event = UserUpdatedEvent(type = "user.updated", createdAt = Date(), rawCreatedAt = "", user = randomUser())
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(stored) }
+        val handler = createEventHandler(scope = this, repos = mockRepos(), mutableGlobalState = mutableGlobalState)
+
+        // When
+        handler.handleEvents(event)
+
+        // Then
+        assertEquals(stored, mutableGlobalState.currentUserState)
+    }
+
+    @Test
+    fun `When a batch carries the current user, should replace what was stored for them`() = runTest {
+        // Given
+        val stored = CurrentUserState(
+            totalUnreadCount = 9,
+            unreadChannels = 4,
+            unreadThreads = 2,
+            groupedUnreadChannels = mapOf("work" to 3),
+            mutes = listOf(randomMute()),
+            channelMutes = listOf(randomChannelMute()),
+            blockedUserIds = listOf("john"),
+            banned = true,
+            pushPreference = PushPreference(PushPreferenceLevel.none, disabledUntil = null),
+        )
+        val channelMutes = listOf(randomChannelMute())
+        val me = currentUser.copy(
+            totalUnreadCount = 1,
+            unreadChannels = 1,
+            unreadThreads = 5,
+            channelMutes = channelMutes,
+            blockedUserIds = listOf("paul"),
+            banned = false,
+        )
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(stored) }
+        val handler = createEventHandler(scope = this, repos = mockRepos(), mutableGlobalState = mutableGlobalState)
+
+        // When
+        handler.handleEvents(randomNotificationMutesUpdatedEvent(me = me))
+
+        // Then
+        assertEquals(
+            stored.copy(
+                totalUnreadCount = 1,
+                unreadChannels = 1,
+                unreadThreads = 5,
+                mutes = mutes,
+                channelMutes = channelMutes,
+                blockedUserIds = listOf("paul"),
+                banned = false,
+                pushPreference = pushPreference,
+            ),
+            mutableGlobalState.currentUserState,
+        )
+    }
+
+    @Test
+    fun `When a batch is handled, should change the stored values inside its write`() = runTest {
+        // Given
+        var openWrites = 0
+        val changedInsideWrite = mutableListOf<Boolean>()
+        val repos = mockRepos()
+        whenever(repos.store) doReturn ChatStore { block ->
+            openWrites++
+            block()
+            openWrites--
+        }
+        val handler = createEventHandler(scope = this, repos, MutableGlobalState(currentUser.id))
+        whenever(repos.updateCurrentUserState(any())) doSuspendableAnswer { changedInsideWrite += openWrites == 1 }
+
+        // When
+        handler.handleEvents(randomNotificationMutesUpdatedEvent(me = currentUser))
+
+        // Then
+        assertEquals(listOf(true), changedInsideWrite)
     }
 
     @Test
@@ -188,6 +284,7 @@ internal class EventHandlerSequentialUserUpdatedTest {
         val sideEffect: suspend () -> Unit = {}
         val syncedEvents: Flow<List<ChatEvent>> = emptyFlow()
 
+        repos.keepCurrentUserStateIn(mutableGlobalState)
         return EventHandlerSequential(
             currentUserId = currentUser.id,
             subscribeForEvents = subscribeForEvents,

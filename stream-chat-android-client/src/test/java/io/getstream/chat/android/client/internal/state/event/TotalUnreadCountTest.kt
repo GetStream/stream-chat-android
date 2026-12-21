@@ -19,10 +19,12 @@ package io.getstream.chat.android.client.internal.state.event
 import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandler
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandlerSequential
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
+import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.utils.TestDataHelper
@@ -145,8 +147,7 @@ internal class TotalUnreadCountTest {
     fun `When mark read event is received for channel with read capability Should properly update total unread counts`() = runTest {
         val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.MARK_READ))
         val mutableGlobalState = MutableGlobalState(data.user1.id).apply {
-            setTotalUnreadCount(5)
-            setChannelUnreadCount(2)
+            showCurrentUserState(CurrentUserState(totalUnreadCount = 5, unreadChannels = 2))
         }
         val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
             .givenMockedRepositories()
@@ -183,7 +184,7 @@ internal class TotalUnreadCountTest {
     private class Fixture(
         currentUser: User,
         clientState: ClientState,
-        mutableGlobalState: MutableGlobalState,
+        private val mutableGlobalState: MutableGlobalState,
         sideEffect: suspend () -> Unit = {},
         syncedEvents: Flow<List<ChatEvent>> = MutableStateFlow(emptyList()),
     ) {
@@ -205,6 +206,7 @@ internal class TotalUnreadCountTest {
         )
 
         fun givenMockedRepositories(): Fixture {
+            repos.keepCurrentUserStateIn(mutableGlobalState)
             runTest {
                 whenever(repos.selectMessages(any())) doReturn emptyList()
                 whenever(repos.selectChannels(any())) doReturn emptyList()

@@ -18,6 +18,7 @@ package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
 import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.api.state.querychannels.GroupedQueryConfig
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.event.handler.grouped.internal.GroupedUnreadChannelsUpdater
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
@@ -34,17 +35,16 @@ import io.getstream.chat.android.randomDraftMessage
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.doNothing
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 
 internal class QueryGroupedChannelsListenerStateTest {
 
@@ -57,7 +57,7 @@ internal class QueryGroupedChannelsListenerStateTest {
             logicFor((invocation.arguments[0] as QueryChannelsIdentifier.Grouped).groupKey)
         }
     }
-    private val globalState: MutableGlobalState = mock()
+    private val globalState: MutableGlobalState = spy(MutableGlobalState("me"))
     private val stateRegistry: StateRegistry = mock()
     private val groupedUnreadChannelsUpdater = GroupedUnreadChannelsUpdater(
         stateRegistry = stateRegistry,
@@ -120,8 +120,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `successful result ends the load for a requested group the response left out`() = runTest {
         // given — two groups requested, only one echoed back.
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val result = Result.Success(
             GroupedChannels(
                 groups = mapOf(
@@ -167,8 +166,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `successful first-page result merges returned unread counts into existing global state`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn mapOf("direct" to 4, "support" to 1)
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("direct" to 4, "support" to 1)))
         val result = Result.Success(
             value = GroupedChannels(
                 groups = mapOf(
@@ -192,16 +190,13 @@ internal class QueryGroupedChannelsListenerStateTest {
             sort = null,
         )
         // then - merged: direct stays at 4, support updated to 7
-        verify(globalState, times(1)).setGroupedUnreadChannels(
-            mapOf("direct" to 4, "support" to 7),
-        )
-        verify(globalState).storeCurrentUserState()
+        assertEquals(mapOf("direct" to 4, "support" to 7), globalState.currentUserState.groupedUnreadChannels)
     }
 
     @Test
     fun `successful pagination result with next cursor does not update grouped unread counts`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn mapOf("direct" to 4, "support" to 1)
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("direct" to 4, "support" to 1)))
         val result = Result.Success(
             value = GroupedChannels(
                 groups = mapOf(
@@ -225,7 +220,7 @@ internal class QueryGroupedChannelsListenerStateTest {
             sort = null,
         )
         // then - pagination payload does not carry unread counts
-        verify(globalState, never()).setGroupedUnreadChannels(any())
+        verify(globalState, never()).updateCurrentUserState(any())
     }
 
     @Test
@@ -260,7 +255,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `successful pagination result with prev cursor does not update grouped unread counts`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn mapOf("direct" to 4, "support" to 1)
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("direct" to 4, "support" to 1)))
         val result = Result.Success(
             value = GroupedChannels(
                 groups = mapOf(
@@ -284,14 +279,13 @@ internal class QueryGroupedChannelsListenerStateTest {
             sort = null,
         )
         // then - pagination payload does not carry unread counts
-        verify(globalState, never()).setGroupedUnreadChannels(any())
+        verify(globalState, never()).updateCurrentUserState(any())
     }
 
     @Test
     fun `successful result with groups null merges into existing state`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn mapOf("direct" to 4)
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("direct" to 4)))
         val result = Result.Success(
             value = GroupedChannels(
                 groups = mapOf(
@@ -322,9 +316,7 @@ internal class QueryGroupedChannelsListenerStateTest {
             sort = null,
         )
         // then - direct updated to 2, support added with 0; merging preserves any pre-existing keys
-        verify(globalState, times(1)).setGroupedUnreadChannels(
-            mapOf("direct" to 2, "support" to 0),
-        )
+        assertEquals(mapOf("direct" to 2, "support" to 0), globalState.currentUserState.groupedUnreadChannels)
     }
 
     @Test
@@ -341,15 +333,14 @@ internal class QueryGroupedChannelsListenerStateTest {
             sort = null,
         )
         // then
-        verify(globalState, never()).setGroupedUnreadChannels(any())
+        verify(globalState, never()).updateCurrentUserState(any())
     }
 
     @Test
     fun `success routes each returned group to the matching Grouped identifier as first page when no cursor was requested`() =
         runTest {
             // given
-            whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-            doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+            globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
             val groupDirect = GroupedChannelsGroup(
                 groupKey = "direct",
                 channels = emptyList(),
@@ -432,8 +423,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     fun `success writes captured config with per-group override to matching group and general limit to others`() =
         runTest {
             // given
-            whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-            doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+            globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
             val groupA = GroupedChannelsGroup(groupKey = "a", channels = emptyList())
             val groupB = GroupedChannelsGroup(groupKey = "b", channels = emptyList())
             val result = Result.Success(
@@ -469,8 +459,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `success with all-null request still captures watch and presence flags`() = runTest {
         // given - recovery-shaped call where the SDK relies solely on server defaults
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val group = GroupedChannelsGroup(groupKey = "direct", channels = emptyList())
         val result = Result.Success(GroupedChannels(groups = mapOf("direct" to group)))
         // when
@@ -491,8 +480,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `success treats keys with requested next cursor as paginated`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val groupSupport = GroupedChannelsGroup(
             groupKey = "support",
             channels = emptyList(),
@@ -519,8 +507,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `success treats keys with requested prev cursor as paginated`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val groupSupport = GroupedChannelsGroup(
             groupKey = "support",
             channels = emptyList(),
@@ -547,8 +534,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `a reconnect refresh keeps the loaded pages only of the groups it names`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val groupSupport = GroupedChannelsGroup(groupKey = "support", channels = emptyList(), next = "cursor")
         val groupDirect = GroupedChannelsGroup(groupKey = "direct", channels = emptyList(), next = "cursor")
         val result = Result.Success(GroupedChannels(groups = mapOf("support" to groupSupport, "direct" to groupDirect)))
@@ -570,8 +556,7 @@ internal class QueryGroupedChannelsListenerStateTest {
     @Test
     fun `an explicit query does not keep the loaded pages`() = runTest {
         // given
-        whenever(globalState.rawGroupedUnreadChannels) doReturn emptyMap()
-        doNothing().`when`(globalState).setGroupedUnreadChannels(any())
+        globalState.showCurrentUserState(CurrentUserState(groupedUnreadChannels = emptyMap()))
         val groupSupport = GroupedChannelsGroup(groupKey = "support", channels = emptyList(), next = "cursor")
         val result = Result.Success(GroupedChannels(groups = mapOf("support" to groupSupport)))
         // when

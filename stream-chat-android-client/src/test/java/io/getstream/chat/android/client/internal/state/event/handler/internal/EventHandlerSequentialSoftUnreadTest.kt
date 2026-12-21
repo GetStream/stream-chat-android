@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.state.event.handler.internal
 
 import io.getstream.chat.android.client.events.ChatEvent
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
@@ -84,7 +85,7 @@ internal class EventHandlerSequentialSoftUnreadTest {
     @Test
     fun `When the server clears the mark, should apply the unread thread count it carries`() = runTest {
         val event = randomNotificationSoftUnreadClearedEvent(cid = storedChannel.cid, unreadThreads = 3)
-        val globalState = MutableGlobalState(currentUser.id).apply { setUnreadThreadsCount(7) }
+        val globalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(CurrentUserState(unreadThreads = 7)) }
 
         handle(event, globalState)
 
@@ -94,7 +95,7 @@ internal class EventHandlerSequentialSoftUnreadTest {
     @Test
     fun `When the server clears the mark without an unread thread count, should keep the current one`() = runTest {
         val event = randomNotificationSoftUnreadClearedEvent(cid = storedChannel.cid, unreadThreads = null)
-        val globalState = MutableGlobalState(currentUser.id).apply { setUnreadThreadsCount(7) }
+        val globalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(CurrentUserState(unreadThreads = 7)) }
 
         handle(event, globalState)
 

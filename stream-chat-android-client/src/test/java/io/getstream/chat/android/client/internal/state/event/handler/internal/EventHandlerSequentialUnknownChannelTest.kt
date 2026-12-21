@@ -26,6 +26,7 @@ import io.getstream.chat.android.client.internal.state.plugin.state.global.inter
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.toMutableState
+import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomNewMessageEvent
@@ -100,7 +101,7 @@ internal class EventHandlerSequentialUnknownChannelTest {
         private val repos: RepositoryFacade = mock<RepositoryFacade>().apply {
             stub { onBlocking { selectChannels(any()) } doReturn emptyList() }
         }
-        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val mutableGlobalState = MutableGlobalState(currentUser.id).also(repos::keepCurrentUserStateIn)
         val stateRegistry = StateRegistry(
             userStateFlow = userFlow,
             latestUsers = MutableStateFlow(mapOf(currentUser.id to currentUser)),
