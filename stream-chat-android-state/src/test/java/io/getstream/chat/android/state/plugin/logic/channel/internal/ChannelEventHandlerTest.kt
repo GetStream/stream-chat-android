@@ -388,17 +388,17 @@ internal class ChannelEventHandlerTest {
     }
 
     @Test
-    fun `When ChannelTruncatedEvent is handled, Then the whole-channel unread mark is cleared`() {
+    fun `When ChannelTruncatedEvent is handled, Then the whole-channel unread mark is kept`() {
         handler.handle(randomChannelTruncatedEvent(cid = cid))
 
-        verify(stateLogic).clearSoftUnread()
+        verify(stateLogic, never()).clearSoftUnread()
     }
 
     @Test
-    fun `When NotificationChannelTruncatedEvent is handled, Then the whole-channel unread mark is cleared`() {
+    fun `When NotificationChannelTruncatedEvent is handled, Then the whole-channel unread mark is kept`() {
         handler.handle(randomNotificationChannelTruncatedEvent(cid = cid))
 
-        verify(stateLogic).clearSoftUnread()
+        verify(stateLogic, never()).clearSoftUnread()
     }
 
     @Test

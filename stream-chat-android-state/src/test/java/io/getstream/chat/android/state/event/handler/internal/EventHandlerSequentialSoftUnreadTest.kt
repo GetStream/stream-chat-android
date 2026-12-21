@@ -89,10 +89,10 @@ internal class EventHandlerSequentialSoftUnreadTest {
     }
 
     @Test
-    fun `When the channel is truncated, should clear the stored mark`() = runTest {
-        val event = randomChannelTruncatedEvent(cid = storedChannel.cid, channel = storedChannel)
+    fun `When the channel is truncated, should keep the stored mark`() = runTest {
+        val event = randomChannelTruncatedEvent(cid = storedChannel.cid, channel = storedChannel.copy(read = emptyList()))
 
-        storedMarkAfter(event) `should be equal to` false
+        storedMarkAfter(event) `should be equal to` true
     }
 
     @Test
@@ -113,10 +113,13 @@ internal class EventHandlerSequentialSoftUnreadTest {
     }
 
     @Test
-    fun `When the channel is truncated through a notification, should clear the stored mark`() = runTest {
-        val event = randomNotificationChannelTruncatedEvent(cid = storedChannel.cid, channel = storedChannel)
+    fun `When the channel is truncated through a notification, should keep the stored mark`() = runTest {
+        val event = randomNotificationChannelTruncatedEvent(
+            cid = storedChannel.cid,
+            channel = storedChannel.copy(read = emptyList()),
+        )
 
-        storedMarkAfter(event) `should be equal to` false
+        storedMarkAfter(event) `should be equal to` true
     }
 
     @Test
