@@ -24,6 +24,7 @@ import io.getstream.chat.android.client.PayloadValidator
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.client.notifications.parser.StreamPayloadParser
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.PushMessage
 
 private typealias DevicePushProvider = io.getstream.chat.android.models.PushProvider
@@ -94,6 +95,7 @@ internal fun PushDevice.toDevice(): Device =
         token = token,
         pushProvider = pushProvider.toDevicePushProvider(),
         providerName = providerName,
+        idType = idType?.let { DeviceIdType(it.value) },
     )
 
 private fun PushProvider.toDevicePushProvider(): DevicePushProvider = when (this) {

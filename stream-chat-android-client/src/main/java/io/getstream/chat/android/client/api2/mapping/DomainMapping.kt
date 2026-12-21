@@ -41,6 +41,7 @@ import io.getstream.chat.android.models.ChatPreferences
 import io.getstream.chat.android.models.Command
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.FileUploadConfig
 import io.getstream.chat.android.models.Flag
@@ -1677,6 +1678,8 @@ internal class DomainMapping(
         token = id,
         pushProvider = PushProvider.fromKey(pushProvider.value),
         providerName = pushProviderName,
+        // A null id type already means a registration token.
+        idType = idType?.takeUnless { it == "token" }?.let(::DeviceIdType),
     )
 
     /**

@@ -19,6 +19,8 @@ package io.getstream.chat.android.client.notifications
 import androidx.annotation.VisibleForTesting
 import io.getstream.chat.android.client.api.ChatApi
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
+import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.sync.Mutex
@@ -40,6 +42,7 @@ import kotlinx.coroutines.sync.withLock
  * 1. Checks if a device is already registered for the current user (either remotely or in-session)
  * 2. Skips registration if the device is already known
  * 3. Otherwise, registers the device with the backend
+ * 4. For a Firebase Installation ID device, deletes the token device of the same app instance
  *
  * ## Thread Safety
  *
@@ -99,6 +102,8 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
      * 4. Skips registration if the device is already known
      * 5. Otherwise, calls the backend API to register the device
      * 6. Tracks the device in the session map upon successful registration
+     * 7. For a Firebase Installation ID device that is registered or already known, deletes the token device of the
+     *    same app instance listed in [User.devices]
      *
      * ## Duplicate Prevention
      * The method prevents duplicate registrations by checking:
@@ -134,10 +139,11 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
                 // Device is already registered for the user, skip adding it again
                 registeredDeviceInSession[user.id] = device
                 logger.d { "[addDevice] Device ${device.token} is already registered for ${user.id}, skipping." }
+                deleteReplacedTokenDevices(user, device)
                 return
             }
             // Proceed to add the device
-            api.addDevice(device).await()
+            val result = api.addDevice(device).await()
                 .onSuccess {
                     registeredDeviceInSession[user.id] = device
                     logger.d { "[addDevice] Successfully added device ${device.token} for ${user.id}" }
@@ -145,7 +151,31 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
                 .onError { error ->
                     logger.e { "[addDevice] Failed to add device ${device.token} for ${user.id}, $error" }
                 }
+            if (result.isSuccess) {
+                deleteReplacedTokenDevices(user, device)
+            }
         }
+    }
+
+    /**
+     * Deletes the token devices that a Firebase Installation ID [device] replaces.
+     *
+     * A Firebase registration token starts with the installation ID of its app instance, followed by `:`. This tells
+     * the old token of this app instance apart from the tokens of the user's other devices.
+     */
+    private suspend fun deleteReplacedTokenDevices(user: User, device: Device) {
+        if (device.idType != DeviceIdType.FID) return
+        user.devices
+            .filter { it.pushProvider == PushProvider.FIREBASE && it.token.startsWith("${device.token}:") }
+            .forEach { replaced ->
+                api.deleteDevice(replaced.token).await()
+                    .onSuccess {
+                        logger.d { "[deleteReplacedTokenDevices] Deleted device ${replaced.token} for ${user.id}" }
+                    }
+                    .onError { error ->
+                        logger.e { "[deleteReplacedTokenDevices] Failed to delete device ${replaced.token}, $error" }
+                    }
+            }
     }
 
     /**

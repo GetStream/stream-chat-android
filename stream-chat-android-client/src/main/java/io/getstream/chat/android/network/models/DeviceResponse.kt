@@ -51,6 +51,9 @@ internal data class DeviceResponse(
     @Json(name = "hardware_id")
     internal val hardwareId: String? = null,
 
+    @Json(name = "id_type")
+    internal val idType: String? = null,
+
     @Json(name = "push_provider_name")
     internal val pushProviderName: String? = null,
 

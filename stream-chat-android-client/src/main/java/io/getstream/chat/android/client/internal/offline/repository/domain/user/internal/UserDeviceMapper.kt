@@ -17,16 +17,19 @@
 package io.getstream.chat.android.client.internal.offline.repository.domain.user.internal
 
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.PushProvider
 
 internal fun Device.toEntity() = UserDeviceEntity(
     token = token,
     pushProvider = pushProvider.key,
     providerName = providerName,
+    idType = idType?.value,
 )
 
 internal fun UserDeviceEntity.toModel() = Device(
     token = token,
     pushProvider = PushProvider.fromKey(pushProvider),
     providerName = providerName,
+    idType = idType?.let(::DeviceIdType),
 )

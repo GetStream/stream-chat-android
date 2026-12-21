@@ -33,6 +33,7 @@ import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.ConnectionState
 import io.getstream.chat.android.models.CreatePollParams
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.FileUploadConfig
 import io.getstream.chat.android.models.Flag
@@ -906,11 +907,13 @@ public fun randomDevice(
     token: String = randomString(),
     pushProvider: PushProvider = PushProvider.entries.random(),
     providerName: String? = randomString().takeIf { randomBoolean() },
+    idType: DeviceIdType? = null,
 ): Device =
     Device(
         token = token,
         pushProvider = pushProvider,
         providerName = providerName,
+        idType = idType,
     )
 
 public fun randomChatNetworkError(

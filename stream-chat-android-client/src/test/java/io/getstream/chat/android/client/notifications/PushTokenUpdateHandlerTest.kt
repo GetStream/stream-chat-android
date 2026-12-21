@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.notifications
 import io.getstream.chat.android.client.api.ChatApi
 import io.getstream.chat.android.client.utils.RetroError
 import io.getstream.chat.android.client.utils.RetroSuccess
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.randomDevice
 import io.getstream.chat.android.randomUser
@@ -159,6 +160,74 @@ internal class PushTokenUpdateHandlerTest {
         // Then - API should only be called once due to mutex lock
         verify(chatApiMock, times(1)).addDevice(device)
         assertEquals(device, handler.registeredDeviceInSession[user.id])
+    }
+
+    @Test
+    fun `addDevice should delete the token device of the same app instance after adding an FID device`() = runTest {
+        // Given
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val replacedToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val otherInstanceToken = randomDevice(token = "fid2:APA91b-other", pushProvider = PushProvider.FIREBASE)
+        val otherProviderToken = randomDevice(token = "fid1:huawei", pushProvider = PushProvider.HUAWEI)
+        val user = randomUser(id = "user1", devices = listOf(replacedToken, otherInstanceToken, otherProviderToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        whenever(chatApiMock.deleteDevice(replacedToken.token)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+
+        // When
+        handler.addDevice(user, fidDevice)
+
+        // Then
+        verify(chatApiMock, times(1)).deleteDevice(replacedToken.token)
+        verify(chatApiMock, never()).deleteDevice(otherInstanceToken.token)
+        verify(chatApiMock, never()).deleteDevice(otherProviderToken.token)
+        assertEquals(fidDevice, handler.registeredDeviceInSession[user.id])
+    }
+
+    @Test
+    fun `addDevice should delete the replaced token device when the FID device is already registered`() = runTest {
+        // Given: the FID was added while the current user had no devices yet
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val replacedToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        whenever(chatApiMock.deleteDevice(replacedToken.token)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        handler.addDevice(randomUser(id = "user1", devices = emptyList()), fidDevice)
+
+        // When: the connected user lists the old token device
+        handler.addDevice(randomUser(id = "user1", devices = listOf(replacedToken)), fidDevice)
+
+        // Then
+        verify(chatApiMock, times(1)).addDevice(fidDevice)
+        verify(chatApiMock, times(1)).deleteDevice(replacedToken.token)
+    }
+
+    @Test
+    fun `addDevice should not delete token devices when the FID device fails to register`() = runTest {
+        // Given
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val oldToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val user = randomUser(id = "user1", devices = listOf(oldToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroError<Unit>(500).toRetrofitCall())
+
+        // When
+        handler.addDevice(user, fidDevice)
+
+        // Then
+        verify(chatApiMock, never()).deleteDevice(any())
+    }
+
+    @Test
+    fun `addDevice should not delete devices after adding a token device`() = runTest {
+        // Given
+        val tokenDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE)
+        val otherToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val user = randomUser(id = "user1", devices = listOf(otherToken))
+        whenever(chatApiMock.addDevice(tokenDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+
+        // When
+        handler.addDevice(user, tokenDevice)
+
+        // Then
+        verify(chatApiMock, never()).deleteDevice(any())
     }
 
     // ===== deleteDevice Tests =====

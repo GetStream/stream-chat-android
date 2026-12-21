@@ -77,6 +77,7 @@ import io.getstream.chat.android.models.ChatPreferences
 import io.getstream.chat.android.models.Command
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.Location
@@ -478,7 +479,14 @@ private val otherUser = User(
 
 private val currentUser = otherUser.copy(
     privacySettings = privacySettings,
-    devices = listOf(Device(token = "token", pushProvider = PushProvider.FIREBASE, providerName = "provider")),
+    devices = listOf(
+        Device(
+            token = "token",
+            pushProvider = PushProvider.FIREBASE,
+            providerName = "provider",
+            idType = DeviceIdType.FID,
+        ),
+    ),
     totalUnreadCount = 1,
     unreadChannels = 2,
     unreadThreads = 3,
