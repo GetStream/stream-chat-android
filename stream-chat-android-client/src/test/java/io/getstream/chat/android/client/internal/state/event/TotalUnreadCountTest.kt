@@ -113,9 +113,9 @@ internal class TotalUnreadCountTest {
         }
 
     @Test
-    fun `a new thread message in a channel with the mark-read capability updates the unread threads count`() =
+    fun `a new thread message in a channel with the read events capability updates the unread threads count`() =
         runTest {
-            val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.MARK_READ))
+            val channelWithReadCapability = data.channel1.copy(ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS))
             val mutableGlobalState = MutableGlobalState(data.user1.id)
             val sut = Fixture(data.user1, clientMutableState, mutableGlobalState)
                 .givenMockedRepositories()

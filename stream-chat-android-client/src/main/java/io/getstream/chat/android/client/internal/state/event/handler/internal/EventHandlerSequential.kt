@@ -413,13 +413,17 @@ internal class EventHandlerSequential(
 
         // Read at once: a batch can carry new messages of many channels.
         val storedCapabilities = sortedEvents
-            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfMarkReadCheck() }
+            .mapNotNullTo(mutableSetOf()) { event -> event.cidOfCapabilityCheck() }
             .takeUnless { it.isEmpty() }
             ?.let { cids -> repos.selectChannelsWithoutMessages(cids.toList()) }
             .orEmpty()
             .associate { it.cid to it.ownCapabilities }
         val hasMarkReadCapability = parameterizedLazy<String, Boolean> { cid ->
-            checkMarkReadCapability(cid, storedCapabilities[cid])
+            checkCapability(cid, storedCapabilities[cid], ChannelCapabilities.MARK_READ)
+        }
+        // Thread read state does not depend on channel membership, so thread counts don't need mark-read
+        val hasReadEventsCapability = parameterizedLazy<String, Boolean> { cid ->
+            checkCapability(cid, storedCapabilities[cid], ChannelCapabilities.READ_EVENTS)
         }
 
         val modifyValuesFromEvent: suspend (HasUnreadCounts) -> Unit = {
@@ -454,7 +458,7 @@ internal class EventHandlerSequential(
 
         val modifyUnreadThreadsCount: suspend (HasUnreadThreadCounts) -> Unit = {
             when (it) {
-                is NotificationThreadMessageNewEvent -> it.takeIf { hasMarkReadCapability(it.cid) }
+                is NotificationThreadMessageNewEvent -> it.takeIf { hasReadEventsCapability(it.cid) }
                 is NotificationMarkReadEvent -> it
                 is NotificationMarkUnreadEvent -> it
                 is NotificationSoftUnreadClearedEvent -> it
@@ -1061,32 +1065,32 @@ internal class EventHandlerSequential(
     }
 
     /**
-     * Checks if unread counts should be updated for particular channel.
-     * It initially checks the offline storage for the channel's capabilities.
-     * If the channel is not found (not stored in the DB, or there is no offline support), it checks the local state,
+     * Checks if the channel has the [capability], deciding whether an event updates the unread counts.
+     * It uses the [storedCapabilities] of the channel in offline storage, if found.
+     * Otherwise (not stored in the DB, or there is no offline support), it checks the local state,
      * without creating one: a channel with no state has no capability.
-     * The unread counts should not be updated if the channel in the DB/state does not contain
-     * the [ChannelCapabilities.MARK_READ] capability: without it the current user has no read state there.
      *
      * @param cid CID of the channel.
+     * @param storedCapabilities The capabilities of the channel in offline storage, or null if it is not stored.
+     * @param capability The capability to check.
      *
-     * @return True if unread counts should be updated
+     * @return True if the channel has the capability.
      */
-    private fun checkMarkReadCapability(cid: String, storedCapabilities: Set<String>?): Boolean {
+    private fun checkCapability(cid: String, storedCapabilities: Set<String>?, capability: String): Boolean {
         return if (storedCapabilities != null) {
-            storedCapabilities.contains(ChannelCapabilities.MARK_READ)
+            storedCapabilities.contains(capability)
         } else {
             // Check local state if channel is not found in offline storage, without creating one: channel lists would
             // copy an empty state as a channel with no members.
             ChannelId.fromCid(cid)
                 ?.let(stateRegistry::activeChannel)
                 ?.channelData?.value?.ownCapabilities
-                ?.contains(ChannelCapabilities.MARK_READ) == true
+                ?.contains(capability) == true
         }
     }
 
-    /** The cid of the channel whose mark-read capability can decide how the event changes the unread counts. */
-    private fun ChatEvent.cidOfMarkReadCheck(): String? =
+    /** The cid of the channel whose capabilities can decide how the event changes the unread counts. */
+    private fun ChatEvent.cidOfCapabilityCheck(): String? =
         (this as? CidEvent)?.takeIf { it is HasUnreadCounts || it is HasUnreadThreadCounts }?.cid
 
     /**
