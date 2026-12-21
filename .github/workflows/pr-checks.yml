@@ -10,11 +10,6 @@ jobs:
   base-android-ci:
     uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@a582fc03fa9a51e4447e3dfd53c598addfdf545a # v1.11.0
     # No SONAR_TOKEN: SonarCloud can't read pull requests from GitHub, so the shared workflow skips Sonar.
-    secrets:
-      BUILD_CACHE_AWS_REGION: ${{ secrets.BUILD_CACHE_AWS_REGION }}
-      BUILD_CACHE_AWS_BUCKET: ${{ secrets.BUILD_CACHE_AWS_BUCKET }}
-      BUILD_CACHE_AWS_ACCESS_KEY_ID: ${{ secrets.BUILD_CACHE_AWS_ACCESS_KEY_ID }}
-      BUILD_CACHE_AWS_SECRET_KEY: ${{ secrets.BUILD_CACHE_AWS_SECRET_KEY }}
 
   detekt:
     name: Detekt
