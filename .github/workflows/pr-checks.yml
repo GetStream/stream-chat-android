@@ -8,7 +8,7 @@ concurrency:
 
 jobs:
   base-android-ci:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@6336450ec63feca7f2f6ff3e4d26a35844832387 # v1.10.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/android-ci.yml@a582fc03fa9a51e4447e3dfd53c598addfdf545a # v1.11.0
     # No SONAR_TOKEN: SonarCloud can't read pull requests from GitHub, so the shared workflow skips Sonar.
     secrets:
       BUILD_CACHE_AWS_REGION: ${{ secrets.BUILD_CACHE_AWS_REGION }}
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@6336450ec63feca7f2f6ff3e4d26a35844832387 # v1.10.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@a582fc03fa9a51e4447e3dfd53c598addfdf545a # v1.11.0
       - name: Detekt
         run: ./gradlew detekt
 
