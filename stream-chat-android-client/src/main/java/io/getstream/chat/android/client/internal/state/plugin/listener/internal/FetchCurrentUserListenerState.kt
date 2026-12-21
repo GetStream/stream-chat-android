@@ -39,6 +39,7 @@ internal class FetchCurrentUserListenerState(
                 currentUser = clientState.user.value,
                 receivedUser = SelfUserFull(result.getOrThrow()),
             )
+            globalMutableState.storeCurrentUserState()
         }
     }
 }

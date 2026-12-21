@@ -129,6 +129,7 @@ internal class ChannelUpdateResponseHandler(
         channelMutes: List<ChannelMute>,
     ) = safely("onChannelMuteChanged") {
         mutableGlobalState.setChannelMutes(channelMutes)
+        mutableGlobalState.storeCurrentUserState()
         if (logic.isActiveChannel(channelType, channelId)) {
             logic.channel(channelType, channelId).setMuted(muted)
             refreshChannelLists("$channelType:$channelId")

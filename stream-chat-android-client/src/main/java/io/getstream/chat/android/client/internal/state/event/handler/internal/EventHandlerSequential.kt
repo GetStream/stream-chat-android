@@ -413,7 +413,12 @@ internal class EventHandlerSequential(
             // The write is not cancelled once it starts, so a stopped handler must not start it.
             currentCoroutineContext().ensureActive()
             // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
-            repos.write { updateOfflineStorage(event) }
+            repos.write {
+                updateOfflineStorage(event)
+                repos.storeCurrentUserState {
+                    mutableGlobalState.currentUserState(clientState.user.value?.pushPreference)
+                }
+            }
             updateQueryThreadsState(event)
             updateThreadState(event)
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }

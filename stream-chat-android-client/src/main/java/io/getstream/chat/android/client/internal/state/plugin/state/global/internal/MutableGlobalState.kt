@@ -17,18 +17,29 @@
 package io.getstream.chat.android.client.internal.state.plugin.state.global.internal
 
 import io.getstream.chat.android.client.api.state.GlobalState
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.utils.internal.mapState
+import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
+import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.TypingEvent
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
@@ -37,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @Suppress("TooManyFunctions")
 internal class MutableGlobalState(
-    private val userId: UserId,
+    val userId: UserId,
     private val now: () -> Long = System::currentTimeMillis,
     override val typingChannels: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
 ) : GlobalState {
@@ -71,6 +82,32 @@ internal class MutableGlobalState(
     override val currentUserActiveLiveLocations: StateFlow<List<Location>> = activeLiveLocations.mapState {
         it.filter { location -> location.userId == userId }
     }
+
+    @Volatile
+    private var currentUserStateStorer: () -> Unit = {}
+
+    /** Sets what [storeCurrentUserState] runs. */
+    fun setCurrentUserStateStorer(storer: () -> Unit) {
+        currentUserStateStorer = storer
+    }
+
+    /** Stores [currentUserState] after a change that no event batch stores. */
+    fun storeCurrentUserState() {
+        currentUserStateStorer()
+    }
+
+    /** What the server keeps only for the current user, as held here. [pushPreference] is not held here. */
+    fun currentUserState(pushPreference: PushPreference?): CurrentUserState = CurrentUserState(
+        totalUnreadCount = totalUnreadCount.value,
+        unreadChannels = channelUnreadCount.value,
+        unreadThreads = unreadThreadsCount.value,
+        groupedUnreadChannels = rawGroupedUnreadChannels,
+        mutes = muted.value,
+        channelMutes = channelMutes.value,
+        blockedUserIds = blockedUserIds.value,
+        banned = banned.value,
+        pushPreference = pushPreference,
+    )
 
     /**
      * Destroys the state.
@@ -218,4 +255,28 @@ internal class MutableGlobalState(
 
     private fun nonExpiredPredicate(): (location: Location) -> Boolean =
         { location -> location.endAt?.after(Date(now())) ?: false }
+}
+
+/**
+ * Makes [MutableGlobalState.storeCurrentUserState] store the values in [repos], in a coroutine of [scope].
+ * The push preference, which the global state does not hold, is the one of [user], and is stored again when it
+ * changes.
+ */
+internal fun MutableGlobalState.storeCurrentUserStateIn(
+    repos: RepositoryFacade,
+    scope: CoroutineScope,
+    user: StateFlow<User?>,
+) {
+    setCurrentUserStateStorer {
+        scope.launch { repos.storeCurrentUserState { currentUserState(user.value?.pushPreference) } }
+    }
+    // A request changes the push preference without an event, and an event's user can reach [user] after its batch.
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        // The next user is set while the state of the one before still runs.
+        user.filter { it?.id == userId }
+            .map { it?.pushPreference }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect { storeCurrentUserState() }
+    }
 }
