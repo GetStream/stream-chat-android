@@ -212,6 +212,20 @@ internal class SyncManagerTest {
             verify(repositoryFacade).selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)
         }
 
+    @Test
+    fun `when the connection is established, nothing is retried without offline support`() =
+        runTest(testDispatcher) {
+            val syncManager = buildSyncManager(retriesFailedEntities = false)
+
+            syncManager.onEvent(randomConnectedEvent())
+
+            // Read once, to record the stored placeholders
+            verify(repositoryFacade, times(1)).selectChannelCidsBySyncNeeded()
+            verify(repositoryFacade, never()).selectMessageIdsBySyncState(any())
+            verify(repositoryFacade, never()).selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)
+            verify(repositoryFacade, never()).selectPendingDraftMessages()
+        }
+
     @ParameterizedTest
     @CsvSource(
         "2026-10-14T11:13:25.61465Z, 2026-10-14T11:13:25.614650000Z, true",
@@ -4424,6 +4438,7 @@ internal class SyncManagerTest {
         pendingMessagePins: PendingMessagePins? = null,
         scope: CoroutineScope = backgroundScope,
         userPresence: Boolean = true,
+        retriesFailedEntities: Boolean = true,
     ): SyncManager {
         return SyncManager(
             eventReplayMaxCount = eventReplayMaxCount,
@@ -4443,6 +4458,7 @@ internal class SyncManagerTest {
             now = { currentTime },
             serverClockOffset = ServerClockOffset(localTimeMs = { currentTime }),
             pendingMessagePins = pendingMessagePins,
+            retriesFailedEntities = retriesFailedEntities,
         )
     }
 }

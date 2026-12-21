@@ -118,6 +118,7 @@ import io.getstream.chat.android.client.helpers.CallPostponeHelper
 import io.getstream.chat.android.client.interceptor.SendMessageInterceptor
 import io.getstream.chat.android.client.internal.file.StreamFileManager
 import io.getstream.chat.android.client.internal.offline.plugin.factory.StreamOfflinePluginFactory
+import io.getstream.chat.android.client.internal.offline.plugin.factory.inMemoryMessageLimits
 import io.getstream.chat.android.client.internal.state.plugin.factory.StreamStatePluginFactory
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelUpdateResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
@@ -725,8 +726,11 @@ internal constructor(
                 // The receipts are stored for the whole app, so the ones the other user queued would be reported
                 // as this user.
                 if (isReplacingUser) repository.clear()
+                val replacedRepositoryFacade = userRepositoryFacade.get().takeIf { isReplacingUser }
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
+                // A database kept in memory holds the data of one session only, and no disconnect ends this one.
+                if (!config.offlineEnabled) replacedRepositoryFacade?.clearAndClose()
                 // After the repositories are the ones of this user, so a start of the other user still to run loads
                 // them, and before this user is set, so no scheduled message change goes to the other user.
                 if (isReplacingUser) scheduledMessageManager.stop()
@@ -1890,6 +1894,9 @@ internal constructor(
                 ?: getStoredUser()?.let { createRepositoryFacade(createRepositoryFactory(it)) }
             flushedRepositoryFacade?.clearAndClose()
             userCredentialStorage.clear()
+        } else if (!config.offlineEnabled) {
+            // A database kept in memory holds the data of one session only.
+            disconnectedRepositoryFacade?.clearAndClose()
         }
 
         repository.clear()
@@ -6348,16 +6355,16 @@ internal constructor(
                 add(MessageDeliveredPluginFactory)
                 // State plugin
                 add(StreamStatePluginFactory(chatClientConfig, appContext))
-                // Offline plugin (if enabled)
-                if (chatClientConfig.offlineEnabled) {
-                    add(
-                        StreamOfflinePluginFactory(
-                            appContext = appContext,
-                            ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
-                            isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
-                        ),
-                    )
-                }
+                // Always installed: with offline support disabled its database is kept in memory only.
+                add(
+                    StreamOfflinePluginFactory(
+                        appContext = appContext,
+                        ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
+                        isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
+                        inMemory = !chatClientConfig.offlineEnabled,
+                        inMemoryMessageLimits = chatClientConfig.inMemoryMessageLimits(),
+                    ),
+                )
             }
         }
 
