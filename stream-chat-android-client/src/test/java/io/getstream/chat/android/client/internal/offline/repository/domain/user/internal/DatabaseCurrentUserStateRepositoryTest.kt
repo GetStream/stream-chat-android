@@ -33,15 +33,18 @@ import io.getstream.chat.android.models.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.amshove.kluent.shouldBeEqualTo
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -186,19 +189,59 @@ internal class DatabaseCurrentUserStateRepositoryTest {
 
     @Test
     fun `a change of the global state outside a batch is stored in the row`(): Unit = runBlocking {
-        val repos = RepositoryFacade.create(factory)
         val scope = CoroutineScope(Dispatchers.IO + Job())
         val globalState = MutableGlobalState(ME)
-        globalState.storeCurrentUserStateIn(repos, scope) { state.pushPreference }
+        val user = MutableStateFlow<User?>(User(ME).copy(pushPreference = state.pushPreference))
+        globalState.storeCurrentUserStateIn(RepositoryFacade.create(factory), scope, user)
         globalState.setBlockedUserIds(listOf("john"))
 
         globalState.storeCurrentUserState()
-        scope.coroutineContext.job.children.toList().joinAll()
 
-        val row = database.currentUserStateDao().select(ME)
-        row?.blockedUserIds shouldBeEqualTo listOf("john")
-        row?.pushPreference shouldBeEqualTo PushPreferenceEntity("mentions", Date(6_000))
+        val row = awaitRow { it.blockedUserIds == listOf("john") }
+        row.pushPreference shouldBeEqualTo PushPreferenceEntity("mentions", Date(6_000))
+        scope.cancel()
     }
+
+    @Test
+    fun `a push preference of the user that changes is stored in the row`(): Unit = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + Job())
+        val globalState = MutableGlobalState(ME)
+        val user = MutableStateFlow<User?>(User(ME))
+        globalState.storeCurrentUserStateIn(RepositoryFacade.create(factory), scope, user)
+        globalState.setBlockedUserIds(listOf("john"))
+
+        user.value = User(ME).copy(pushPreference = state.pushPreference)
+
+        val row = awaitRow { it.pushPreference != null }
+        row.pushPreference shouldBeEqualTo PushPreferenceEntity("mentions", Date(6_000))
+        row.blockedUserIds shouldBeEqualTo listOf("john")
+        scope.cancel()
+    }
+
+    @Test
+    fun `a user with the same push preference, no user or another user stores nothing`(): Unit = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Unconfined + Job())
+        val globalState = spy(MutableGlobalState(ME))
+        val user = MutableStateFlow<User?>(User(ME).copy(pushPreference = state.pushPreference))
+        globalState.storeCurrentUserStateIn(RepositoryFacade.create(factory), scope, user)
+
+        user.value = User(ME, name = "New").copy(pushPreference = state.pushPreference)
+        user.value = null
+        user.value = User("other").copy(pushPreference = PushPreference(PushPreferenceLevel.none, null))
+
+        verify(globalState, never()).storeCurrentUserState()
+        scope.cancel()
+    }
+
+    private suspend fun awaitRow(matches: (CurrentUserStateEntity) -> Boolean): CurrentUserStateEntity =
+        withTimeout(5_000) {
+            var row = database.currentUserStateDao().select(ME)
+            while (row == null || !matches(row)) {
+                delay(10)
+                row = database.currentUserStateDao().select(ME)
+            }
+            row
+        }
 
     private fun channel(cid: String): Channel =
         Channel(type = cid.substringBefore(":"), id = cid.substringAfter(":"))

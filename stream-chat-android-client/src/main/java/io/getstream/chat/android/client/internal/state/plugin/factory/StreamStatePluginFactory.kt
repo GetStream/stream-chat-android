@@ -109,7 +109,7 @@ public class StreamStatePluginFactory(
         val chatClient = ChatClient.instance()
         val repositoryFacade = chatClient.repositoryFacade
         val clientState = chatClient.clientState
-        mutableGlobalState.storeCurrentUserStateIn(repositoryFacade, scope) { clientState.user.value?.pushPreference }
+        mutableGlobalState.storeCurrentUserStateIn(repositoryFacade, scope, clientState.user)
 
         val stateRegistry = StateRegistry(
             userStateFlow = clientState.user,

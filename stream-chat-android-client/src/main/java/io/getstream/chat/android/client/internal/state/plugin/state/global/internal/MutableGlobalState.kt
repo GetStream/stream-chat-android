@@ -27,11 +27,17 @@ import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.TypingEvent
+import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserId
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Date
@@ -42,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @Suppress("TooManyFunctions")
 internal class MutableGlobalState(
-    private val userId: UserId,
+    val userId: UserId,
     private val now: () -> Long = System::currentTimeMillis,
     override val typingChannels: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
 ) : GlobalState {
@@ -253,14 +259,24 @@ internal class MutableGlobalState(
 
 /**
  * Makes [MutableGlobalState.storeCurrentUserState] store the values in [repos], in a coroutine of [scope].
- * [pushPreference] returns the current user's push preference, which the global state does not hold.
+ * The push preference, which the global state does not hold, is the one of [user], and is stored again when it
+ * changes.
  */
 internal fun MutableGlobalState.storeCurrentUserStateIn(
     repos: RepositoryFacade,
     scope: CoroutineScope,
-    pushPreference: () -> PushPreference?,
+    user: StateFlow<User?>,
 ) {
     setCurrentUserStateStorer {
-        scope.launch { repos.storeCurrentUserState { currentUserState(pushPreference()) } }
+        scope.launch { repos.storeCurrentUserState { currentUserState(user.value?.pushPreference) } }
+    }
+    // A request changes the push preference without an event, and an event's user can reach [user] after its batch.
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        // The next user is set while the state of the one before still runs.
+        user.filter { it?.id == userId }
+            .map { it?.pushPreference }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect { storeCurrentUserState() }
     }
 }
