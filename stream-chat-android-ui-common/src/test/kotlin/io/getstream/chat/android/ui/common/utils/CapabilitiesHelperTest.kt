@@ -145,12 +145,13 @@ internal class CapabilitiesHelperTest {
     @MethodSource("canMarkAsUnreadArguments")
     fun `Verify canMarkAsUnread() extension function return proper value`(
         localFlag: Boolean,
+        isInThread: Boolean,
         currentUser: User?,
         message: Message,
         ownCapabilities: Set<String>,
         expectedResult: Boolean,
     ) {
-        canMarkAsUnread(localFlag, currentUser, message, ownCapabilities) `should be` expectedResult
+        canMarkAsUnread(localFlag, currentUser, message, ownCapabilities, isInThread) `should be` expectedResult
     }
 
     @ParameterizedTest
@@ -212,6 +213,7 @@ internal class CapabilitiesHelperTest {
             // case: UI flag disabled
             Arguments.of(
                 false,
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
@@ -220,6 +222,7 @@ internal class CapabilitiesHelperTest {
             // case: no MARK_READ capability
             Arguments.of(
                 true,
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_READ)),
@@ -228,6 +231,7 @@ internal class CapabilitiesHelperTest {
             // case: own message
             Arguments.of(
                 true,
+                false,
                 currentUser,
                 randomMessage(user = currentUser),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
@@ -236,10 +240,29 @@ internal class CapabilitiesHelperTest {
             // case: all conditions met
             Arguments.of(
                 true,
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 true,
+            ),
+            // case: thread with read events but no MARK_READ capability
+            Arguments.of(
+                true,
+                true,
+                currentUser,
+                randomMessage(),
+                setOf(ChannelCapabilities.READ_EVENTS),
+                true,
+            ),
+            // case: thread without READ_EVENTS capability
+            Arguments.of(
+                true,
+                true,
+                currentUser,
+                randomMessage(),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                false,
             ),
         )
 

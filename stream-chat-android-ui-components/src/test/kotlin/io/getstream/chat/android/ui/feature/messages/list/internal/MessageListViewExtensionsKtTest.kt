@@ -133,12 +133,13 @@ internal class MessageListViewExtensionsKtTest {
     @MethodSource("canMarkAsUnreadArguments")
     fun `Verify canMarkAsUnread() extension function return proper value`(
         messageListViewStyle: MessageListViewStyle,
+        isInThread: Boolean,
         currentUser: User?,
         message: Message,
         ownCapabilities: Set<String>,
         expectedResult: Boolean,
     ) {
-        messageListViewStyle.canMarkAsUnread(currentUser, message, ownCapabilities) `should be` expectedResult
+        messageListViewStyle.canMarkAsUnread(isInThread, currentUser, message, ownCapabilities) `should be` expectedResult
     }
 
     @ParameterizedTest
@@ -204,6 +205,7 @@ internal class MessageListViewExtensionsKtTest {
             // case: disabled
             Arguments.of(
                 randomMessageListViewStyle(markAsUnreadEnabled = false),
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
@@ -212,6 +214,7 @@ internal class MessageListViewExtensionsKtTest {
             // case: no MARK_READ capability
             Arguments.of(
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_READ)),
@@ -220,6 +223,7 @@ internal class MessageListViewExtensionsKtTest {
             // case: own message
             Arguments.of(
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
+                false,
                 currentUser,
                 randomMessage(user = currentUser),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
@@ -228,10 +232,29 @@ internal class MessageListViewExtensionsKtTest {
             // case: all conditions met
             Arguments.of(
                 randomMessageListViewStyle(markAsUnreadEnabled = true),
+                false,
                 currentUser,
                 randomMessage(),
                 randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 true,
+            ),
+            // case: thread with read events but no MARK_READ capability
+            Arguments.of(
+                randomMessageListViewStyle(markAsUnreadEnabled = true),
+                true,
+                currentUser,
+                randomMessage(),
+                setOf(ChannelCapabilities.READ_EVENTS),
+                true,
+            ),
+            // case: thread without READ_EVENTS capability
+            Arguments.of(
+                randomMessageListViewStyle(markAsUnreadEnabled = true),
+                true,
+                currentUser,
+                randomMessage(),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                false,
             ),
         )
 

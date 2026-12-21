@@ -43,7 +43,6 @@ private fun Set<String>.canDeleteOwnMessage(): Boolean = contains(ChannelCapabil
 private fun Set<String>.canDeleteAnyMessage(): Boolean = contains(ChannelCapabilities.DELETE_ANY_MESSAGE)
 private fun Set<String>.canFlagMessage(): Boolean = contains(ChannelCapabilities.FLAG_MESSAGE)
 private fun Set<String>.canPinMessage(): Boolean = contains(ChannelCapabilities.PIN_MESSAGE)
-private fun Set<String>.canMarkAsUnread(): Boolean = contains(ChannelCapabilities.MARK_READ)
 
 /**
  * Determines whether a reply (quote) can be made to the given message.
@@ -240,13 +239,16 @@ public fun canBlockUser(
  *
  * Messages can be marked as unread when:
  * - Mark as unread functionality is enabled in the UI configuration
- * - The user has their own read state in the channel ([ChannelCapabilities.MARK_READ])
+ * - In a channel, the user has their own read state there ([ChannelCapabilities.MARK_READ])
+ * - In a thread, the channel has read events on ([ChannelCapabilities.READ_EVENTS]): thread read state does not
+ *   depend on channel membership
  * - The message was not sent by the current user (users cannot mark their own messages as unread)
  *
  * @param markAsUnreadEnabled Whether the mark as unread feature is enabled in the UI.
  * @param currentUser The currently authenticated user.
  * @param message The message to check for mark as unread eligibility.
  * @param ownCapabilities The set of capabilities the current user has in the channel.
+ * @param isInThread Whether the user is currently viewing messages within a thread.
  * @return `true` if the message can be marked as unread, `false` otherwise.
  */
 public fun canMarkAsUnread(
@@ -254,7 +256,11 @@ public fun canMarkAsUnread(
     currentUser: User?,
     message: Message,
     ownCapabilities: Set<String>,
-): Boolean = markAsUnreadEnabled && ownCapabilities.canMarkAsUnread() && !message.isOwnMessage(currentUser)
+    isInThread: Boolean = false,
+): Boolean {
+    val readCapability = if (isInThread) ChannelCapabilities.READ_EVENTS else ChannelCapabilities.MARK_READ
+    return markAsUnreadEnabled && readCapability in ownCapabilities && !message.isOwnMessage(currentUser)
+}
 
 /**
  * Determines whether the given message can be retried.
