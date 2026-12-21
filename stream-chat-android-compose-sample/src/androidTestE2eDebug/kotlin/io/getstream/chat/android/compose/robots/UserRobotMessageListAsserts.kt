@@ -49,9 +49,8 @@ fun UserRobot.assertMessage(
     isClickable: Boolean = false,
 ): UserRobot {
     if (isDisplayed) {
-        val textLocator = if (isClickable) Message.clickableText else Message.text
-        assertEquals(text, textLocator.waitToAppear().waitForText(text).text)
-        assertTrue(textLocator.isDisplayed())
+        val textLocator = (if (isClickable) Message.clickableText else Message.text).text(text)
+        assertTrue(textLocator.wait().isDisplayed())
         assertTrue(Message.timestamp.isDisplayed())
     } else {
         MessageListPage.MessageList.messages.findObjects().forEach {
@@ -141,7 +140,8 @@ fun UserRobot.assertDeletedMessage(text: String? = null, hard: Boolean = false):
 
 fun UserRobot.assertQuotedMessage(text: String, quote: String = "", isDisplayed: Boolean = true): UserRobot {
     if (isDisplayed) {
-        assertEquals(quote, Message.quotedMessage.waitToAppear().text)
+        val quotedMessageInList = Message.quotedMessage.text(quote).hasAncestor(MessageListPage.MessageList.messages)
+        assertTrue(quotedMessageInList.wait().isDisplayed())
         assertTrue(Message.quotedMessageAvatar.isDisplayed())
     } else {
         assertFalse(Message.quotedMessage.waitToDisappear().isDisplayed())
