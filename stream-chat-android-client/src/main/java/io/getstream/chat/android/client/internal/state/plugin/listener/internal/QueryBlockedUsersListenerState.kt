@@ -33,6 +33,7 @@ internal class QueryBlockedUsersListenerState(private val globalState: MutableGl
         if (result is Result.Success) {
             val blockedUserIds = result.value.map { it.userId }
             globalState.setBlockedUserIds(blockedUserIds)
+            globalState.storeCurrentUserState()
         }
     }
 }

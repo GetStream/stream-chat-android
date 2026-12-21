@@ -34,6 +34,7 @@ private const val TOKEN_NOT_VALID_ERROR_CODE = 41
 private const val TOKEN_DATE_INCORRECT_ERROR_CODE = 42
 private const val TOKEN_SIGNATURE_INCORRECT_ERROR_CODE = 43
 private const val API_KEY_NOT_FOUND_ERROR_CODE = 2
+private const val MESSAGE_WINDOW_EXPIRED_ERROR_CODE = 142
 
 /**
  * Enumerable that associates code returned by the Stream backend with description.
@@ -67,6 +68,10 @@ public enum class ChatErrorCode(public val code: Int, public val description: St
     TOKEN_DATE_INCORRECT(TOKEN_DATE_INCORRECT_ERROR_CODE, "Unauthenticated, token date incorrect"),
     TOKEN_SIGNATURE_INCORRECT(TOKEN_SIGNATURE_INCORRECT_ERROR_CODE, "Unauthenticated, token signature invalid"),
     API_KEY_NOT_FOUND(API_KEY_NOT_FOUND_ERROR_CODE, "Api key is not found, verify it if it's correct or was created."),
+    MESSAGE_WINDOW_EXPIRED(
+        MESSAGE_WINDOW_EXPIRED_ERROR_CODE,
+        "The edit or delete window of the message has passed, so its author can no longer change it.",
+    ),
     ;
 
     public companion object {

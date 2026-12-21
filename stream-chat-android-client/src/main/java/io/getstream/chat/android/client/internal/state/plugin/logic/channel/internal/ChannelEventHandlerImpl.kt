@@ -59,8 +59,6 @@ import io.getstream.chat.android.client.events.ReactionUpdateEvent
 import io.getstream.chat.android.client.events.ReminderCreatedEvent
 import io.getstream.chat.android.client.events.ReminderDeletedEvent
 import io.getstream.chat.android.client.events.ReminderUpdatedEvent
-import io.getstream.chat.android.client.events.TypingStartEvent
-import io.getstream.chat.android.client.events.TypingStopEvent
 import io.getstream.chat.android.client.events.UserMessagesDeletedEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
 import io.getstream.chat.android.client.events.UserStartWatchingEvent
@@ -69,7 +67,6 @@ import io.getstream.chat.android.client.events.UserUpdatedEvent
 import io.getstream.chat.android.client.events.VoteCastedEvent
 import io.getstream.chat.android.client.events.VoteChangedEvent
 import io.getstream.chat.android.client.events.VoteRemovedEvent
-import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.client.extensions.internal.addMark
 import io.getstream.chat.android.client.extensions.internal.processPoll
 import io.getstream.chat.android.client.extensions.internal.toMessageReminderInfo
@@ -83,7 +80,6 @@ import io.getstream.chat.android.client.internal.state.utils.internal.unhidesCha
 import io.getstream.chat.android.client.utils.message.isPinned
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageReminder
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * Implementation of [ChannelEventHandler] responsible for processing channel-related events
@@ -91,8 +87,7 @@ import kotlinx.coroutines.CoroutineScope
  *
  * @param cid The channel identifier in the format "type:id".
  * @param state The [ChannelStateImpl] instance to update based on incoming events.
- * @param globalState The [MutableGlobalState] for emitting global state changes (e.g., typing events).
- * @param coroutineScope The [CoroutineScope] used for managing typing event pruning coroutines.
+ * @param globalState The [MutableGlobalState] with the users the current user blocked.
  * @param getCurrentUserId A function that returns the currently logged-in user's ID, or null if not logged in.
  * @param now A function that returns the current time in milliseconds. Defaults to [System.currentTimeMillis].
  *            Used for determining pinned message validity.
@@ -101,18 +96,9 @@ internal class ChannelEventHandlerImpl(
     private val cid: String,
     private val state: ChannelStateImpl,
     private val globalState: MutableGlobalState,
-    private val coroutineScope: CoroutineScope,
     private val getCurrentUserId: () -> String?,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : ChannelEventHandler {
-
-    private val typingEventPruner = TypingEventPruner(
-        channelId = cid.cidToTypeAndId().second,
-        coroutineScope = coroutineScope,
-    ) { _, typingEvent ->
-        state.setTyping(typingEvent)
-        globalState.tryEmitTypingEvent(cid, typingEvent)
-    }
 
     /**
      * Handles the given [event] and updates the channel state accordingly.
@@ -326,19 +312,6 @@ internal class ChannelEventHandlerImpl(
             is NotificationChannelTruncatedEvent -> {
                 state.removeTruncatedMessages(event.truncatedBefore, systemMessage = null)
                 state.updateChannelData(event)
-            }
-            // Typing events. Typing in a thread only shows in that thread.
-            is TypingStartEvent -> {
-                if (event.parentId == null && event.user.id != getCurrentUserId()) {
-                    typingEventPruner.processEvent(event.user.id, event)
-                }
-            }
-
-            // A user types in one place at a time, so a stop clears them whichever thread it names
-            is TypingStopEvent -> {
-                if (event.user.id != getCurrentUserId()) {
-                    typingEventPruner.processEvent(event.user.id, null)
-                }
             }
             // Read/delivery receipt events
             is MessageReadEvent -> {

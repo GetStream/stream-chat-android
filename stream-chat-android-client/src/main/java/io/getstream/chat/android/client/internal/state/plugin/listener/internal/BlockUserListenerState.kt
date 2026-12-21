@@ -35,6 +35,7 @@ internal class BlockUserListenerState(private val globalState: MutableGlobalStat
             val blockedUserIds = globalState.blockedUserIds.value
             if (!blockedUserIds.contains(userId)) {
                 globalState.setBlockedUserIds(blockedUserIds + userId)
+                globalState.storeCurrentUserState()
             }
         }
     }

@@ -419,6 +419,7 @@
         <attr name="streamUiMarkAsUnreadOptionIcon" format="reference" />
         <attr name="streamUiEditOptionIcon" format="reference" />
         <attr name="streamUiEditMessageEnabled" format="boolean" />
+        <attr name="streamUiEditMessageAfterWindowEnabled" format="boolean" />
         <attr name="streamUiFlagOptionIcon" format="reference" />
         <attr name="streamUiFlagMessageEnabled" format="boolean" />
         <attr name="streamUiFlagMessageConfirmationEnabled" format="boolean" />
@@ -428,6 +429,7 @@
         <attr name="streamUiDeleteOptionIcon" format="reference" />
         <attr name="streamUiDeleteConfirmationEnabled" format="boolean" />
         <attr name="streamUiDeleteMessageEnabled" format="boolean" />
+        <attr name="streamUiDeleteMessageAfterWindowEnabled" format="boolean" />
         <attr name="streamUiThreadsEnabled" format="boolean" />
         <attr name="streamUiThreadReplyOptionIcon" format="reference" />
         <attr name="streamUiMessageOptionBackgroundColor" format="color" />

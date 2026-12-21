@@ -59,8 +59,6 @@ import io.getstream.chat.android.client.events.ReactionUpdateEvent
 import io.getstream.chat.android.client.events.ReminderCreatedEvent
 import io.getstream.chat.android.client.events.ReminderDeletedEvent
 import io.getstream.chat.android.client.events.ReminderUpdatedEvent
-import io.getstream.chat.android.client.events.TypingStartEvent
-import io.getstream.chat.android.client.events.TypingStopEvent
 import io.getstream.chat.android.client.events.UserMessagesDeletedEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
 import io.getstream.chat.android.client.events.UserStartWatchingEvent
@@ -245,10 +243,6 @@ internal class ChannelEventHandlerLegacyImpl(
                 stateLogic.removeTruncatedMessages(event.truncatedBefore)
                 stateLogic.updateChannelData(event)
             }
-            // Typing events. Typing in a thread only shows in that thread.
-            is TypingStartEvent -> if (event.parentId == null) stateLogic.setTyping(event.user.id, event)
-            // A user types in one place at a time, so a stop clears them whichever thread it names
-            is TypingStopEvent -> stateLogic.setTyping(event.user.id, null)
             // Read/delivery receipt events
             is MessageReadEvent -> {
                 if (event.thread == null) {

@@ -69,7 +69,8 @@ jobs:
     needs: run_snapshot_tests
     if: ${{ github.event.inputs.record == 'true' }}
     runs-on:
-      group: github-public-amd64
+      group: stream-public-amd64
+      labels: public-amd64-2core
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,7 +83,7 @@ jobs:
           if [ -s "$RUNNER_TEMP/snapshots.patch" ]; then git apply "$RUNNER_TEMP/snapshots.patch"; fi
       - name: Create Pull Request
         if: ${{ github.event.inputs.record == 'true' }}
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           commit-message: "Update screenshots"
           title: "Update screenshots"

@@ -102,7 +102,8 @@ public fun SearchInput(
         null
     }
 
-    var textState by remember { mutableStateOf(TextFieldValue(text = query)) }
+    // The caret starts at the end, so a field shown again with a query, as after navigating back, continues typing.
+    var textState by remember { mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length))) }
     if (textState.text != query) {
         LaunchedEffect(query) {
             if (textState.text != query) {

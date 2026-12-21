@@ -34,6 +34,7 @@ import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.createDate
 import io.getstream.chat.android.models.AttachmentType
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.Config
@@ -68,6 +69,7 @@ import io.getstream.chat.android.test.TestCall
 import io.getstream.chat.android.test.TestCoroutineExtension
 import io.getstream.chat.android.test.asCall
 import io.getstream.chat.android.test.callFrom
+import io.getstream.chat.android.ui.common.state.messages.Delete
 import io.getstream.chat.android.ui.common.state.messages.list.DateSeparatorItemState
 import io.getstream.chat.android.ui.common.state.messages.list.MessageFocused
 import io.getstream.chat.android.ui.common.state.messages.list.MessageItemState
@@ -119,6 +121,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
 import java.util.Date
+import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
 
 @Suppress("LargeClass")
@@ -1822,6 +1825,76 @@ internal class MessageListControllerTests {
             .get()
         controller.deleteMessage(messages.first())
         verify(audioPlayer, times(0)).pause()
+    }
+
+    @Test
+    fun `When Delete is picked after the delete window, the event is emitted and no confirmation is shown`() =
+        runTest {
+            val message = randomMessage(
+                user = user1,
+                type = MessageType.REGULAR,
+                syncStatus = SyncStatus.COMPLETED,
+                createdAt = Date(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)),
+                moderation = null,
+                moderationDetails = null,
+            )
+            val controller = Fixture()
+                .givenCurrentUser()
+                .givenChannelState(
+                    channelDataState = MutableStateFlow(
+                        ChannelData(
+                            type = CHANNEL_TYPE,
+                            id = CHANNEL_ID,
+                            ownCapabilities = setOf(ChannelCapabilities.DELETE_OWN_MESSAGE),
+                        ),
+                    ),
+                    config = Config(messageDeleteWindow = 60),
+                )
+                .get()
+
+            controller.performMessageAction(Delete(message))
+
+            controller.messageActions.value.none { it is Delete } `should be equal to` true
+            (controller.errorEvents.value is MessageListController.ErrorEvent.MessageDeleteWindowExpiredError) `should be equal to`
+                true
+        }
+
+    @Test
+    fun `When Delete is picked inside the delete window, the confirmation is shown`() = runTest {
+        val message = randomMessage(
+            user = user1,
+            type = MessageType.REGULAR,
+            syncStatus = SyncStatus.COMPLETED,
+            createdAt = Date(),
+            moderation = null,
+            moderationDetails = null,
+        )
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelState(config = Config(messageDeleteWindow = 60))
+            .get()
+
+        controller.performMessageAction(Delete(message))
+
+        controller.messageActions.value `should be equal to` setOf(Delete(message))
+        controller.errorEvents.value.shouldBeNull()
+    }
+
+    @Test
+    fun `When the server refuses a delete after the delete window, the event is emitted`() = runTest {
+        val message = randomMessage(syncStatus = SyncStatus.COMPLETED, createdAt = Date())
+        val windowExpired = Error.NetworkError(message = "expired", serverErrorCode = 142, statusCode = 403)
+        val controller = Fixture()
+            .givenCurrentUser()
+            .givenChannelState()
+            .givenAudioPlayer(mock())
+            .givenDeleteMessage(windowExpired.asCall())
+            .get()
+
+        controller.deleteMessage(message)
+
+        controller.errorEvents.value `should be equal to`
+            MessageListController.ErrorEvent.MessageDeleteWindowExpiredError(windowExpired)
     }
 
     @Test

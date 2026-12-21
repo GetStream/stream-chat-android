@@ -54,6 +54,7 @@ import io.getstream.chat.android.compose.sample.data.customSettings
 import io.getstream.chat.android.compose.sample.feature.channel.add.AddChannelActivity
 import io.getstream.chat.android.compose.sample.feature.channel.isGroupChannel
 import io.getstream.chat.android.compose.sample.feature.channel.list.sampleChannelListViewModelFactory
+import io.getstream.chat.android.compose.sample.feature.search.UnifiedSearchActivity
 import io.getstream.chat.android.compose.sample.ui.SampleChatTheme
 import io.getstream.chat.android.compose.sample.ui.channel.MemberRolesTrailingContent
 import io.getstream.chat.android.compose.sample.ui.component.AppBottomBar
@@ -189,6 +190,7 @@ class ChatsActivity : ComponentActivity() {
             },
             title = stringResource(id = R.string.app_name),
             searchMode = if (settings.isChannelSearchEnabled) SearchMode.Channels else SearchMode.Messages,
+            onUnifiedSearchClick = ::openUnifiedSearch.takeIf { settings.isUnifiedSearchEnabled },
             listContentMode = listContentMode,
             onBackPress = ::finish,
             onListTopBarAvatarClick = {
@@ -629,6 +631,10 @@ class ChatsActivity : ComponentActivity() {
         messageId = messageId,
         parentMessageId = parentMessageId,
     )
+
+    private fun openUnifiedSearch() {
+        startActivity(UnifiedSearchActivity.createIntent(applicationContext))
+    }
 
     private fun openAddChannel() {
         startActivity(Intent(applicationContext, AddChannelActivity::class.java))

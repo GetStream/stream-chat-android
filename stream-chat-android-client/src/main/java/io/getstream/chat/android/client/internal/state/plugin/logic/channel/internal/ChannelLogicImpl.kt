@@ -86,7 +86,6 @@ internal class ChannelLogicImpl(
         cid = cid,
         state = state,
         globalState = mutableGlobalState,
-        coroutineScope = coroutineScope,
         getCurrentUserId = getCurrentUserId,
         now = now,
     )
@@ -156,7 +155,7 @@ internal class ChannelLogicImpl(
                 // locally tracked reads.
                 state.setChannelConfig(channel.config)
                 // Update reads
-                state.updateReads(channel.read)
+                state.updateReads(channel.read, fromServer = true)
                 // Update messages
                 if (limit > 0) {
                     updateMessages(query, channel)
@@ -247,6 +246,10 @@ internal class ChannelLogicImpl(
     }
 
     override fun upsertMessage(message: Message) {
+        state.upsertMessage(message)
+    }
+
+    override fun restoreMessage(message: Message) {
         state.upsertMessage(message)
     }
 
@@ -371,7 +374,7 @@ internal class ChannelLogicImpl(
         // locally tracked reads.
         state.setChannelConfig(channel.config)
         // Update reads
-        state.updateReads(channel.read)
+        state.updateReads(channel.read, fromServer = fromServer)
         // Set pending messages
         state.setPendingMessages(channel.pendingMessages.map(PendingMessage::message))
         // The channel state reads its live locations from the global state

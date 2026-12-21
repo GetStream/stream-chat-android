@@ -187,20 +187,20 @@ internal class EntityRoundTripTest {
                 model = currentUser,
                 // No column yet.
                 changed = setOf(
-                    "language", "devices", "online", "totalUnreadCount", "unreadChannels", "unreadThreads",
-                    "channelMutes", "blockedUserIds", "deactivatedAt",
+                    "totalUnreadCount",
+                    "unreadChannels",
+                    "unreadThreads",
+                    "channelMutes",
+                    "blockedUserIds",
                 ),
             ) { restoredUser(it, current = true) },
             RoundTrip(
                 name = "other user",
                 model = otherUser,
-                changed = setOf("language", "online", "deactivatedAt"),
             ) { restoredUser(it, current = false) },
             RoundTrip(
                 name = "user with defaults",
                 model = User(),
-                // Stored as false.
-                changed = setOf("invisible", "banned"),
             ) { restoredUser(it, current = false) },
             RoundTrip(
                 name = "mute",
@@ -557,6 +557,8 @@ private val config = Config(
     scheduledMessagesMinLeadTimeSeconds = 4,
     markTypes = listOf("played"),
     voiceTranscription = true,
+    messageEditWindow = 600,
+    messageDeleteWindow = 3600,
 )
 
 private val attachment = Attachment(

@@ -24,6 +24,7 @@ import io.getstream.chat.android.client.events.UserMessagesDeletedEvent
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelLogic
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomUserMessagesDeletedEvent
@@ -347,6 +348,7 @@ internal class EventHandlerSequentialUserMessagesDeletedTest {
             bufferConfig = MessageBufferConfig(),
             isLocalUnreadCountEnabled = false,
             scope = scope,
+            typingStore = TypingStore(scope),
         )
     }
 }

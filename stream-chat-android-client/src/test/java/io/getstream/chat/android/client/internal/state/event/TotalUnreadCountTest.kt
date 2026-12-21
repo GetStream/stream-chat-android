@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandler
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandlerSequential
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.utils.TestDataHelper
@@ -190,6 +191,7 @@ internal class TotalUnreadCountTest {
         private val eventHandler: EventHandler = EventHandlerSequential(
             currentUserId = currentUser.id,
             scope = testCoroutines.scope,
+            typingStore = TypingStore(testCoroutines.scope),
             subscribeForEvents = { mock() },
             logicRegistry = mock(),
             stateRegistry = mock(),

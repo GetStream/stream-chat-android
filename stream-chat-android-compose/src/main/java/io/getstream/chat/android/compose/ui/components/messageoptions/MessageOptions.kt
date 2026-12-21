@@ -158,7 +158,7 @@ public fun defaultMessageOptionsState(
         } else {
             null
         },
-        if (visibility.canEditMessage(currentUser, selectedMessage, ownCapabilities)) {
+        if (visibility.canEditMessage(currentUser, selectedMessage, ownCapabilities, channel.config)) {
             MessageOptionItemState(
                 title = R.string.stream_compose_edit_message,
                 iconPainter = painterResource(R.drawable.stream_design_ic_edit),
@@ -226,7 +226,7 @@ public fun defaultMessageOptionsState(
         } else {
             null
         },
-        if (visibility.canDeleteMessage(currentUser, selectedMessage, ownCapabilities)) {
+        if (visibility.canDeleteMessage(currentUser, selectedMessage, ownCapabilities, channel.config)) {
             MessageOptionItemState(
                 title = R.string.stream_compose_delete_message,
                 iconPainter = painterResource(R.drawable.stream_design_ic_delete),

@@ -18,9 +18,9 @@
 
 <div align="center">
 
-![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.58%20MB-lightgreen)
-![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-11.96%20MB-lightgreen)
-![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-13.92%20MB-lightgreen)
+![stream-chat-android-client](https://img.shields.io/badge/stream--chat--android--client-6.61%20MB-lightgreen)
+![stream-chat-android-ui-components](https://img.shields.io/badge/stream--chat--android--ui--components-12.01%20MB-lightgreen)
+![stream-chat-android-compose](https://img.shields.io/badge/stream--chat--android--compose-14.35%20MB-lightgreen)
 
 </div>
 
@@ -48,6 +48,24 @@ The Android SDK supports both Kotlin and Java, but *we strongly recommend using 
 * [UI Components Documentation](https://getstream.io/chat/docs/sdk/android/)
 * [Compose UI Components Documentation](https://getstream.io/chat/docs/sdk/android/compose/overview/)
 * [API docs](https://getstream.github.io/stream-chat-android/): Full generated docs from Dokka
+
+## Current Version
+
+**v7** is the current major version, for both the Compose and the XML UI components. Read the [v7 documentation](https://getstream.io/chat/docs/sdk/android/), find the latest release on the [releases page](https://github.com/GetStream/stream-chat-android/releases), and follow the [migration guide](https://getstream.io/chat/docs/sdk/android/migration-guides/migrating-from-v6-to-v7/) to upgrade from v6.
+
+Newer features include:
+
+- **Polls**: create polls, vote and show the results in the message list
+- **Pinned messages**: pin messages and list a channel's pinned messages
+- **Voice messages**: record, send and play back voice recordings
+- **Threads**: reply in threads and browse them in a thread list
+- **Drafts**: keep unsent messages and replies as drafts
+- **Message reminders**: get reminded about a message, or save it for later
+- **Scheduled messages**: schedule a message to be sent later
+- **Location sharing**: share a static or a live location
+- **Delivery and read receipts**: show when a message was delivered and read
+- **Message translation**: translate messages automatically into each user's language
+- **AI components**: streaming responses, reasoning and tool call steps, and generative UI with A2UI and OpenUI, in the [Stream Agents SDK for Android](https://github.com/GetStream/stream-agents-android)
 
 ## 👩‍💻 Free for Makers 👨‍💻
 

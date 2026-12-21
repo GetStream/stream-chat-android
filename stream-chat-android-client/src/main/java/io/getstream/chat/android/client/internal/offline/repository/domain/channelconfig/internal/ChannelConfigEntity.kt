@@ -63,6 +63,8 @@ internal data class ChannelConfigInnerEntity(
     val scheduledMessagesMinLeadTimeSeconds: Int?,
     val markTypes: List<String> = emptyList(),
     val voiceTranscription: Boolean,
+    val messageEditWindow: Int = 0,
+    val messageDeleteWindow: Int = 0,
 )
 
 @JsonClass(generateAdapter = true)

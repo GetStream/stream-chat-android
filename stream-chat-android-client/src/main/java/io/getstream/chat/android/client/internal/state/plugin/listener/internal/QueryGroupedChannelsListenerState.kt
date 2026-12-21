@@ -113,6 +113,7 @@ internal class QueryGroupedChannelsListenerState(
                 result = result.value,
             )
             globalState.setGroupedUnreadChannels(next)
+            globalState.storeCurrentUserState()
         }
 
         // Defensive: today the server answers every requested group, with an empty channel list

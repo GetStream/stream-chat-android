@@ -48,7 +48,8 @@ jobs:
     needs: clean_detekt_baseline_files
     if: ${{ needs.clean_detekt_baseline_files.outputs.changed == 'true' }}
     runs-on:
-      group: github-public-amd64
+      group: stream-public-amd64
+      labels: public-amd64-2core
     steps:
       # The commit the patch was made on, so a merge to develop in between can't break it.
       - name: Check out code
@@ -71,7 +72,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           commit-message: "AUTOMATION: Clean Detekt Baseline Files"
           title: "AUTOMATION: Clean Detekt Baseline Files"

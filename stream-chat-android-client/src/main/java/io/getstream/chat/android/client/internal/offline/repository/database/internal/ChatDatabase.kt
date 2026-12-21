@@ -53,6 +53,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigInnerEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.CommandInnerEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.LiveLocationEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.ReplyAttachmentEntity
@@ -63,6 +64,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.messa
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.PollEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.ReplyMessageDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.ReplyMessageInnerEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.QueryChannelLinkEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.QueryChannelsDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.QueryChannelsEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionDao
@@ -75,6 +77,9 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.threa
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadOrderDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.ThreadOrderEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateDao
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.USER_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.UserEntity
 
@@ -96,8 +101,11 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
         ThreadOrderEntity::class,
         DraftMessageEntity::class,
         ScheduledMessageEntity::class,
+        QueryChannelLinkEntity::class,
+        LiveLocationEntity::class,
+        CurrentUserStateEntity::class,
     ],
-    version = 221,
+    version = 223,
     exportSchema = false,
 )
 @TypeConverters(
@@ -129,6 +137,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.user.
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun queryChannelsDao(): QueryChannelsDao
     abstract fun userDao(): UserDao
+    abstract fun currentUserStateDao(): CurrentUserStateDao
     abstract fun reactionDao(): ReactionDao
     abstract fun messageDao(): MessageDao
     abstract fun replyMessageDao(): ReplyMessageDao
@@ -147,6 +156,7 @@ internal abstract class ChatDatabase : RoomDatabase() {
 
     companion object {
         private val INSTANCES = mutableMapOf<String, ChatDatabase>()
+        private val IN_MEMORY_INSTANCES = mutableMapOf<String, ChatDatabase>()
 
         fun getDatabase(context: Context, userId: String): ChatDatabase = synchronized(this) {
             INSTANCES.getOrPut(userId) {
@@ -156,20 +166,33 @@ internal abstract class ChatDatabase : RoomDatabase() {
                     ChatDatabase::class.java,
                     "stream_chat_database_$userId",
                 ).fallbackToDestructiveMigration()
-                    .addCallback(
-                        object : Callback() {
-                            override fun onOpen(db: SupportSQLiteDatabase) {
-                                db.execSQL("PRAGMA synchronous = 1")
-                            }
-                        },
-                    )
                     .let { build(it, writeCheck) }
+            }
+        }
+
+        /**
+         * The database of [userId] that is kept in memory only. It stays open like the one on disk, so its user
+         * empties it when done.
+         */
+        fun getInMemoryDatabase(context: Context, userId: String): ChatDatabase = synchronized(this) {
+            IN_MEMORY_INSTANCES.getOrPut(userId) {
+                val writeCheck = if (BuildConfig.DEBUG) WriteOutsideStoreCheck() else null
+                build(Room.inMemoryDatabaseBuilder(context.applicationContext, ChatDatabase::class.java), writeCheck)
             }
         }
 
         /** Builds the database with [writeCheck] over its statements, or with no check when it is null. */
         fun build(builder: Builder<ChatDatabase>, writeCheck: WriteOutsideStoreCheck?): ChatDatabase =
             builder
+                .addCallback(
+                    object : Callback() {
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            db.execSQL("PRAGMA synchronous = 1")
+                            // Nobody is known to be online before the first payload of this process.
+                            db.execSQL("UPDATE $USER_ENTITY_TABLE_NAME SET online = 0 WHERE online != 0")
+                        }
+                    },
+                )
                 .apply { writeCheck?.let { openHelperFactory(it.wrap(FrameworkSQLiteOpenHelperFactory())) } }
                 .build()
                 .also { it.writeCheck = writeCheck }

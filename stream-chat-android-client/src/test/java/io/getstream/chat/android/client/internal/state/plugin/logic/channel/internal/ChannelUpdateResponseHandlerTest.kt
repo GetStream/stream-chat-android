@@ -26,6 +26,7 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.ChannelData
+import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomChannelMute
@@ -339,10 +340,13 @@ internal class ChannelUpdateResponseHandlerTest {
     fun `onChannelMuteChanged sets the channel mutes and the channel's muted state`() = runTest {
         givenActiveChannel()
         val mutes = listOf(randomChannelMute(channel = channel()))
+        var storedMutes: List<ChannelMute>? = null
+        globalState.setCurrentUserStateStorer { storedMutes = globalState.channelMutes.value }
 
         handler.onChannelMuteChanged(CHANNEL_TYPE, CHANNEL_ID, muted = true, channelMutes = mutes)
 
         globalState.channelMutes.value shouldBeEqualTo mutes
+        storedMutes shouldBeEqualTo mutes
         verify(channelLogic).setMuted(true)
         verify(queryChannelsLogic).refreshChannelState(CID)
     }

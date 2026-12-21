@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.react
 import io.getstream.chat.android.client.internal.offline.repository.domain.scheduled.internal.DatabaseScheduledMessageRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.syncState.internal.DatabaseSyncStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.threads.internal.DatabaseThreadsRepository
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.DatabaseCurrentUserStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.DatabaseUserRepository
 import io.getstream.chat.android.client.persistance.repository.ChannelConfigRepository
 import io.getstream.chat.android.client.persistance.repository.ChannelRepository
@@ -51,6 +52,7 @@ internal class DatabaseRepositoryFactory(
     private val scope: CoroutineScope,
     private val ignoredChannelTypes: Set<String>,
     private val isLocalUnreadCountEnabled: Boolean = false,
+    private val messageLimits: Map<String, Int> = emptyMap(),
 ) : RepositoryFactory {
 
     /** Runs the writes of every repository of this factory, so the ones made inside a write share its transaction. */
@@ -64,6 +66,11 @@ internal class DatabaseRepositoryFactory(
     }
 
     private var repositoriesCache: MutableMap<Class<out Any>, Any> = mutableMapOf()
+
+    /** Created once: it remembers what the row holds. */
+    val currentUserStateRepository: DatabaseCurrentUserStateRepository by lazy {
+        DatabaseCurrentUserStateRepository(store, database.currentUserStateDao(), currentUser.id)
+    }
 
     override fun createUserRepository(): UserRepository {
         val databaseUserRepository = repositoriesCache[UserRepository::class.java] as? DatabaseUserRepository?
@@ -157,6 +164,7 @@ internal class DatabaseRepositoryFactory(
                 getUser,
                 currentUser,
                 ignoredChannelTypes,
+                messageLimits,
             ).also { repository ->
                 repositoriesCache[MessageRepository::class.java] = repository
             }

@@ -92,6 +92,7 @@ import io.getstream.chat.android.client.errorhandler.onQueryMembersError
 import io.getstream.chat.android.client.errorhandler.onReactionError
 import io.getstream.chat.android.client.errors.ChatErrorCode
 import io.getstream.chat.android.client.errors.cause.StreamChannelNotFoundException
+import io.getstream.chat.android.client.errors.isMessageWindowExpiredError
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
@@ -117,6 +118,7 @@ import io.getstream.chat.android.client.helpers.CallPostponeHelper
 import io.getstream.chat.android.client.interceptor.SendMessageInterceptor
 import io.getstream.chat.android.client.internal.file.StreamFileManager
 import io.getstream.chat.android.client.internal.offline.plugin.factory.StreamOfflinePluginFactory
+import io.getstream.chat.android.client.internal.offline.plugin.factory.inMemoryMessageLimits
 import io.getstream.chat.android.client.internal.state.plugin.factory.StreamStatePluginFactory
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelUpdateResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
@@ -178,6 +180,7 @@ import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.message.ensureId
 import io.getstream.chat.android.client.utils.observable.ChatEventsObservable
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.client.utils.retry.NoRetryPolicy
 import io.getstream.chat.android.client.utils.stringify
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
@@ -723,8 +726,11 @@ internal constructor(
                 // The receipts are stored for the whole app, so the ones the other user queued would be reported
                 // as this user.
                 if (isReplacingUser) repository.clear()
+                val replacedRepositoryFacade = userRepositoryFacade.get().takeIf { isReplacingUser }
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
+                // A database kept in memory holds the data of one session only, and no disconnect ends this one.
+                if (!config.offlineEnabled) replacedRepositoryFacade?.clearAndClose()
                 // After the repositories are the ones of this user, so a start of the other user still to run loads
                 // them, and before this user is set, so no scheduled message change goes to the other user.
                 if (isReplacingUser) scheduledMessageManager.stop()
@@ -1604,6 +1610,19 @@ internal constructor(
         chatSocket.removeListener(listener)
     }
 
+    /**
+     * Subscribes to the events of the client.
+     *
+     * With the state plugin installed, the [listener] is called for an event after the SDK has applied it to the
+     * state and the offline storage, or failed to. A running sync delays it. [ConnectingEvent], [ConnectedEvent]
+     * and [DisconnectedEvent], and new messages of the channel types of
+     * [io.getstream.chat.android.client.api.MessageBufferConfig], are delivered as they arrive instead, and can
+     * come before earlier events.
+     * When the user disconnects, the events that were not applied yet are dropped by the SDK, and the [listener]
+     * can still be called for them.
+     * An exception thrown by the [listener] is logged, not rethrown, and the other listeners still get the event.
+     * The same holds for every other `subscribe` method of the client and of [ChannelClient].
+     */
     public fun subscribe(
         listener: ChatEventListener<ChatEvent>,
     ): Disposable {
@@ -1616,6 +1635,13 @@ internal constructor(
      */
     internal fun subscribeInternal(listener: ChatEventListener<ChatEvent>): Disposable {
         return eventsObservable.subscribeInternal(listener)
+    }
+
+    /**
+     * Parks the callbacks of [subscribe] for the events [isHeld] accepts until the returned hold releases them.
+     */
+    internal fun holdSubscribeCallbacks(isHeld: (ChatEvent) -> Boolean): PublicCallbackHold {
+        return eventsObservable.holdPublicCallbacks(isHeld)
     }
 
     /**
@@ -1868,6 +1894,9 @@ internal constructor(
                 ?: getStoredUser()?.let { createRepositoryFacade(createRepositoryFactory(it)) }
             flushedRepositoryFacade?.clearAndClose()
             userCredentialStorage.clear()
+        } else if (!config.offlineEnabled) {
+            // A database kept in memory holds the data of one session only.
+            disconnectedRepositoryFacade?.clearAndClose()
         }
 
         repository.clear()
@@ -2315,10 +2344,11 @@ internal constructor(
      * Searches messages, users and channels with one query and returns one section per requested entity.
      *
      * The server picks how each section matches and sorts: messages match the query as full text, newest first.
-     * Users match it as a prefix of their name or username. Channels match it as a prefix of their name, or also of a
-     * member's name with [channelsMatchMemberNames], and only channels the current user is a member of are searched.
+     * Users match it as a prefix of their name. Channels match it as a prefix of their name, or also of a member's name
+     * with [channelsMatchMemberNames], and only channels the current user is a member of are searched.
      * A section can fail on its own while the others return results, see
-     * [io.getstream.chat.android.models.SearchAllSection.error]. When every requested section fails, the call fails.
+     * [io.getstream.chat.android.models.SearchAllSection.error]. Each section that fails reports it there, even when
+     * every requested section fails.
      *
      * To load the next page of a section, call this again with the same [query], that section in [entities] and its
      * [io.getstream.chat.android.models.SearchAllSection.next] in [next]. Each requested section counts as one request
@@ -3371,12 +3401,30 @@ internal constructor(
                 }
             }
             .doOnResult(userScope) { result ->
+                val editResult = result.serverCopyIfWindowExpired(message.id)
                 plugins.forEach { plugin ->
                     logger.v { "[updateMessage] #doOnResult; plugin: ${plugin::class.qualifiedName}" }
-                    plugin.onMessageEditResult(message, result)
+                    plugin.onMessageEditResult(message, editResult)
                 }
             }
             .share(userScope) { UpdateMessageIdentifier(message) }
+    }
+
+    /**
+     * When the server refused the edit because the edit window of the message has passed, it still has the message
+     * as it was before the edit. Returns that copy, so the plugins replace the local edit with it and do not send the
+     * edit again. Returns this result for any other outcome, or when the copy cannot be loaded.
+     */
+    private suspend fun Result<Message>.serverCopyIfWindowExpired(messageId: String): Result<Message> {
+        val error = (this as? Result.Failure)?.value ?: return this
+        if (!error.isMessageWindowExpiredError()) return this
+        return when (val serverCopy = api.getMessage(messageId).await()) {
+            is Result.Success -> serverCopy
+            is Result.Failure -> {
+                logger.w { "[updateMessage] Could not load the server copy of $messageId: ${serverCopy.value.message}" }
+                this
+            }
+        }
     }
 
     /**
@@ -6310,16 +6358,16 @@ internal constructor(
                 add(MessageDeliveredPluginFactory)
                 // State plugin
                 add(StreamStatePluginFactory(chatClientConfig, appContext))
-                // Offline plugin (if enabled)
-                if (chatClientConfig.offlineEnabled) {
-                    add(
-                        StreamOfflinePluginFactory(
-                            appContext = appContext,
-                            ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
-                            isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
-                        ),
-                    )
-                }
+                // Always installed: with offline support disabled its database is kept in memory only.
+                add(
+                    StreamOfflinePluginFactory(
+                        appContext = appContext,
+                        ignoredChannelTypes = chatClientConfig.ignoredOfflineChannelTypes,
+                        isLocalUnreadCountEnabled = chatClientConfig.isLocalUnreadCountEnabled,
+                        inMemory = !chatClientConfig.offlineEnabled,
+                        inMemoryMessageLimits = chatClientConfig.inMemoryMessageLimits(),
+                    ),
+                )
             }
         }
 

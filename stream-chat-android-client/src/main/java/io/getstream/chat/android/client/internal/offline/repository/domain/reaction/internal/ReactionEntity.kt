@@ -20,7 +20,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
-import androidx.room.PrimaryKey
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.MessageInnerEntity
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
@@ -39,12 +38,8 @@ import java.util.Date
  */
 @Entity(
     tableName = REACTION_ENTITY_TABLE_NAME,
-    indices = [
-        Index(
-            value = ["messageId", "userId", "type"],
-            unique = true,
-        ), Index(value = ["syncStatus"]),
-    ],
+    primaryKeys = ["messageId", "userId", "type"],
+    indices = [Index(value = ["syncStatus"]), Index(value = ["id"])],
     foreignKeys = [
         ForeignKey(
             entity = MessageInnerEntity::class,
@@ -89,8 +84,11 @@ internal data class ReactionEntity(
     /** if the reaction has been synced to the servers */
     val syncStatus: SyncStatus,
 ) {
-    @PrimaryKey
+    /** Not unique: two reactions can share it. Kept for the reads by id. */
     var id = messageId.hashCode() + userId.hashCode() + type.hashCode()
 }
+
+/** What identifies a reaction. */
+internal data class ReactionKey(val messageId: String, val userId: String, val type: String)
 
 internal const val REACTION_ENTITY_TABLE_NAME = "stream_chat_reaction"

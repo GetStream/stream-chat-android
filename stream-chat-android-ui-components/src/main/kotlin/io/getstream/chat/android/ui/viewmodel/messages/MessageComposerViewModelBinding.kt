@@ -20,12 +20,15 @@ package io.getstream.chat.android.ui.viewmodel.messages
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Command
 import io.getstream.chat.android.models.CreatePollParams
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
+import io.getstream.chat.android.ui.common.state.messages.composer.MessageComposerViewEvent
 import io.getstream.chat.android.ui.feature.messages.composer.MessageComposerView
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.alsoSendToChannelSelectionListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.attachmentRemovalListener
@@ -138,6 +141,14 @@ public fun MessageComposerViewModel.bindView(
 
     lifecycleOwner.lifecycleScope.launch {
         messageComposerState.collect(view::renderState)
+    }
+    lifecycleOwner.lifecycleScope.launch {
+        events.collect { event ->
+            if (event is MessageComposerViewEvent.MessageEditWindowExpired) {
+                Snackbar.make(view, R.string.stream_ui_message_composer_edit_window_expired, Snackbar.LENGTH_SHORT)
+                    .show()
+            }
+        }
     }
 }
 

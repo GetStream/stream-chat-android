@@ -48,7 +48,6 @@ import io.getstream.chat.android.randomReaction
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.TestScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -74,7 +73,7 @@ internal class ThreadLogicTest {
         threadStateLogic = mock()
         whenever(threadStateLogic.writeThreadState()).doReturn(threadMutableState)
         whenever(threadMutableState.heldReplies).doReturn(emptyMap())
-        threadLogic = ThreadLogic(threadStateLogic, TestScope())
+        threadLogic = ThreadLogic(threadStateLogic)
     }
 
     @Test

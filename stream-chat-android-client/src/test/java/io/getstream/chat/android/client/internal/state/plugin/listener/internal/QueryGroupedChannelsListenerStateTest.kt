@@ -195,6 +195,7 @@ internal class QueryGroupedChannelsListenerStateTest {
         verify(globalState, times(1)).setGroupedUnreadChannels(
             mapOf("direct" to 4, "support" to 7),
         )
+        verify(globalState).storeCurrentUserState()
     }
 
     @Test

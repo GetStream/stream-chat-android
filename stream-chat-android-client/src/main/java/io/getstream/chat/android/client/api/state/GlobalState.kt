@@ -73,8 +73,7 @@ public interface GlobalState {
     public val banned: StateFlow<Boolean>
 
     /**
-     * Map of typing users in all active channel.
-     * Use [Channel.cid] to access events for a particular channel.
+     * Who is typing in each watched channel, outside of threads, by cid.
      *
      * @see [TypingEvent]
      */

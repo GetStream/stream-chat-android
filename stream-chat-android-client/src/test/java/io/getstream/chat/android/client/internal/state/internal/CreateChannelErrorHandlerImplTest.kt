@@ -64,8 +64,15 @@ internal class CreateChannelErrorHandlerImplTest {
         createChannel(error) shouldBeEqualTo Result.Failure(error)
     }
 
-    private suspend fun createChannel(error: Error): Result<Channel> =
-        CreateChannelErrorHandlerImpl(testCoroutines.scope, channelRepository, clientState)
+    @Test
+    fun `offline with a connection failure returns the failure when nothing retries the channel`() = runTest {
+        val error = Error.NetworkError(message = "", serverErrorCode = 1000, statusCode = -1, cause = IOException())
+
+        createChannel(error, retriesFailedEntities = false) shouldBeEqualTo Result.Failure(error)
+    }
+
+    private suspend fun createChannel(error: Error, retriesFailedEntities: Boolean = true): Result<Channel> =
+        CreateChannelErrorHandlerImpl(testCoroutines.scope, channelRepository, clientState, retriesFailedEntities)
             .onCreateChannelError(TestCall(Result.Failure(error)), "messaging", "", listOf("a", "b"), emptyMap())
             .await()
 }

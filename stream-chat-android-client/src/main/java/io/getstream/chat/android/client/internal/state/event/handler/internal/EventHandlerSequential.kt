@@ -78,8 +78,6 @@ import io.getstream.chat.android.client.events.ReminderCreatedEvent
 import io.getstream.chat.android.client.events.ReminderDeletedEvent
 import io.getstream.chat.android.client.events.ReminderUpdatedEvent
 import io.getstream.chat.android.client.events.ThreadUpdatedEvent
-import io.getstream.chat.android.client.events.TypingStartEvent
-import io.getstream.chat.android.client.events.TypingStopEvent
 import io.getstream.chat.android.client.events.UserEvent
 import io.getstream.chat.android.client.events.UserMessagesDeletedEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
@@ -122,6 +120,7 @@ import io.getstream.chat.android.client.internal.state.plugin.logic.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.QueryChannelsLogic
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
+import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.utils.internal.mergePartialUpdate
 import io.getstream.chat.android.client.internal.state.utils.internal.unhidesChannel
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
@@ -131,6 +130,7 @@ import io.getstream.chat.android.client.utils.channel.calculateNewLastMessageAt
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -146,6 +146,7 @@ import io.getstream.log.StreamLog
 import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -175,6 +176,7 @@ private const val TAG_SOCKET = "Chat:SocketEvent"
 internal class EventHandlerSequential(
     private val currentUserId: UserId,
     private val subscribeForEvents: (ChatEventListener<ChatEvent>) -> Disposable,
+    private val holdSubscribeCallbacks: ((ChatEvent) -> Boolean) -> PublicCallbackHold = { NO_HOLD },
     private val logicRegistry: LogicRegistry,
     private val stateRegistry: StateRegistry,
     private val clientState: ClientState,
@@ -185,6 +187,7 @@ internal class EventHandlerSequential(
     private val bufferConfig: MessageBufferConfig,
     private val isLocalUnreadCountEnabled: Boolean,
     scope: CoroutineScope,
+    private val typingStore: TypingStore,
     private val groupedUnreadChannelsUpdater: GroupedUnreadChannelsUpdater = GroupedUnreadChannelsUpdater(
         stateRegistry = stateRegistry,
         currentUserId = currentUserId,
@@ -217,6 +220,9 @@ internal class EventHandlerSequential(
     }
 
     private var eventsDisposable: Disposable = EMPTY_DISPOSABLE
+
+    @Volatile
+    private var callbackHold: PublicCallbackHold = NO_HOLD
 
     /**
      * Default listener — emits every event into the unbuffered [socketEvents] flow without
@@ -287,10 +293,13 @@ internal class EventHandlerSequential(
                 if (!event.isConnectionEvent()) sideEffect()
                 socketEventCollector.collect(event)
             }
-            scope.launch { socketEvents.collect(collectSocketEvent) }
+            // Undispatched, so the flows have their collector before the first event: they keep no event without one.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { socketEvents.collect(collectSocketEvent) }
             val isBufferingEnabled = bufferConfig.channelTypes.isNotEmpty()
             if (isBufferingEnabled) {
-                scope.launch { bufferedNewMessageEvents.collect(collectSocketEvent) }
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    bufferedNewMessageEvents.collect(collectSocketEvent)
+                }
             }
             val activeListener = if (isBufferingEnabled) {
                 bufferedSocketEventListener
@@ -298,8 +307,17 @@ internal class EventHandlerSequential(
                 defaultSocketEventListener
             }
             eventsDisposable = subscribeForEvents(activeListener)
+            // Opened last: an event parked before this handler is subscribed would never be released by a batch.
+            callbackHold = holdSubscribeCallbacks(::isBatched)
         }
     }
+
+    /**
+     * Whether the event goes through a batch. The others are handled as they arrive, and a buffered message can be
+     * dropped before it is handled.
+     */
+    private fun isBatched(event: ChatEvent): Boolean =
+        !event.isConnectionEvent() && !(event is NewMessageEvent && event.channelType in bufferConfig.channelTypes)
 
     /**
      * Stop listening for events.
@@ -308,6 +326,10 @@ internal class EventHandlerSequential(
         logger.i { "[stopListening] no args" }
         eventsDisposable.dispose()
         scope.coroutineContext.job.cancelChildren()
+        // Nobody is known to be typing once the events stop.
+        typingStore.clear()
+        // The events that were not handled are not handled later, so their callbacks are released now.
+        callbackHold.close()
     }
 
     private fun handleUserMessagesDeletedEvent(event: UserMessagesDeletedEvent) {
@@ -384,17 +406,27 @@ internal class EventHandlerSequential(
                 "[handleBatchEvent] >>> id: ${event.id}, fromSocket: ${event.isFromSocketConnection}" +
                     ", size: ${event.size}, event.types: '${event.sortedEvents.joinToString { it.realType }}'"
             }
+            // First: who is typing depends on nothing the rest of the batch reads or writes.
+            typingStore.handle(event.sortedEvents, currentUserId)
             updateGlobalState(event)
             updateChannelsState(event)
             // The write is not cancelled once it starts, so a stopped handler must not start it.
             currentCoroutineContext().ensureActive()
             // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
-            repos.write { updateOfflineStorage(event) }
+            repos.write {
+                updateOfflineStorage(event)
+                repos.storeCurrentUserState {
+                    mutableGlobalState.currentUserState(clientState.user.value?.pushPreference)
+                }
+            }
             updateQueryThreadsState(event)
             updateThreadState(event)
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }
         } catch (e: Throwable) {
             logger.e(e) { "[handleBatchEvent] failed(${event.id}): ${e.message}" }
+        } finally {
+            // Also after a failure: the callbacks were called without the state before.
+            callbackHold.release(event.sortedEvents)
         }
     }
 
@@ -550,6 +582,7 @@ internal class EventHandlerSequential(
         // back to back to keep the window where they disagree as short as possible.
         deletedChannels.forEach { (channelType, channelId) ->
             logicRegistry.removeChannel(channelType, channelId)
+            typingStore.removeChannel("$channelType:$channelId")
         }
         stateRegistry.handleBatchEvent(batchEvent)
 
@@ -621,10 +654,6 @@ internal class EventHandlerSequential(
             .forEach { (messageId, events) ->
                 logicRegistry.thread(messageId).handleReminderEvents(events)
             }
-        // A typing stop can name another thread than its start, so every active thread sees the typing events
-        sortedEvents.filter { it.isTypingFromOtherUser() }.takeIf { it.isNotEmpty() }?.let { events ->
-            logicRegistry.getActiveThreadsLogic().forEach { thread -> thread.handleTypingEvents(events) }
-        }
         sortedEvents.filterIsInstance<HasPoll>()
             .groupBy { it.messageId }
             .filterKeys { it != null && logicRegistry.isActiveThread(it) }
@@ -644,12 +673,6 @@ internal class EventHandlerSequential(
         }
 
         logger.v { "[updateThreadState] completed batchId: ${batchEvent.id}" }
-    }
-
-    private fun ChatEvent.isTypingFromOtherUser(): Boolean = when (this) {
-        is TypingStartEvent -> user.id != currentUserId
-        is TypingStopEvent -> user.id != currentUserId
-        else -> false
     }
 
     @Suppress("LongMethod", "LoopWithTooManyJumpStatements")
@@ -1200,6 +1223,11 @@ internal class EventHandlerSequential(
         val EMPTY_DISPOSABLE = object : Disposable {
             override val isDisposed: Boolean = true
             override fun dispose() = Unit
+        }
+
+        private val NO_HOLD = object : PublicCallbackHold {
+            override fun release(events: List<ChatEvent>) = Unit
+            override fun close() = Unit
         }
     }
 }

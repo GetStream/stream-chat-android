@@ -32,6 +32,7 @@ internal class StateErrorHandlerFactory(
     private val logicRegistry: LogicRegistry,
     private val clientState: ClientState,
     private val repositoryFacade: RepositoryFacade,
+    private val retriesFailedEntities: Boolean = true,
 ) : ErrorHandlerFactory {
 
     override fun create(): ErrorHandler {
@@ -47,6 +48,7 @@ internal class StateErrorHandlerFactory(
                 scope = scope,
                 clientState = clientState,
                 channelRepository = repositoryFacade,
+                retriesFailedEntities = retriesFailedEntities,
             )
 
         val queryMembersErrorHandler =

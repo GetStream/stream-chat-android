@@ -258,6 +258,7 @@ internal fun AudioAttachmentContentItemPlayback() {
         attachment = previewAudioAttachment,
         playerState = AudioPlayerState(
             current = AudioPlayerState.CurrentAudioState(
+                playingId = previewAudioAttachment.audioHash,
                 isPlaying = true,
                 audioUri = PreviewAudioAssetUrl,
                 playingProgress = 0.35f,

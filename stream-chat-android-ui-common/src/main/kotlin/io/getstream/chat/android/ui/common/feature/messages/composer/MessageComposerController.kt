@@ -36,6 +36,7 @@ import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.LinkPreview
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.ScheduledMessage
+import io.getstream.chat.android.models.ScheduledMessageStatus
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserGroup
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.Mention
@@ -65,6 +66,8 @@ import io.getstream.chat.android.ui.common.state.messages.composer.scheduledMess
 import io.getstream.chat.android.ui.common.state.messages.composer.sortedByAvailability
 import io.getstream.chat.android.ui.common.utils.AttachmentConstants
 import io.getstream.chat.android.ui.common.utils.extensions.addSchemeToUrlIfNeeded
+import io.getstream.chat.android.ui.common.utils.extensions.isMessageWindowExpiredError
+import io.getstream.chat.android.ui.common.utils.isMessageEditWindowExpired
 import io.getstream.chat.android.ui.common.utils.typing.TypingUpdatesBuffer
 import io.getstream.chat.android.ui.common.utils.typing.internal.DefaultTypingUpdatesBuffer
 import io.getstream.log.StreamLog
@@ -801,6 +804,10 @@ public class MessageComposerController(
                     (_messageActions.value.filterNot { it is Reply } + messageAction).toSet()
 
             is Edit -> {
+                if (isEditWindowExpired(messageAction.message)) {
+                    _events.tryEmit(MessageComposerViewEvent.MessageEditWindowExpired(messageAction.message))
+                    return
+                }
                 setMessageInputInternal(messageAction.message.text, MessageInput.Source.Edit)
                 _editModeMessage.value = messageAction.message
                 _editModeAttachments.value = messageAction.message.attachments
@@ -812,6 +819,16 @@ public class MessageComposerController(
             else -> Unit
         }
     }
+
+    private fun isEditWindowExpired(message: Message): Boolean {
+        val config = channelState.value?.channelConfig?.value ?: return false
+        return isMessageEditWindowExpired(chatClient.getCurrentUser(), message, ownCapabilities.value, config) &&
+            !message.isUnsentScheduledMessage()
+    }
+
+    // A scheduled message that is not sent yet is edited as a new schedule, which no edit window limits.
+    private fun Message.isUnsentScheduledMessage(): Boolean =
+        chatClient.scheduledMessages.value.any { it.id == id && it.status != ScheduledMessageStatus.Sent }
 
     /**
      * Dismisses all message actions from the UI and clears the input if [isInEditMode] is true.
@@ -1055,7 +1072,12 @@ public class MessageComposerController(
             val resolvedMessage = resolveAttachments?.let { resolve ->
                 message.copy(attachments = resolve(message.attachments))
             } ?: message
-            chatClient.editMessage(channelType, channelId, resolvedMessage).enqueue(callback)
+            chatClient.editMessage(channelType, channelId, resolvedMessage).enqueue { result ->
+                if (result is Result.Failure && result.value.isMessageWindowExpiredError()) {
+                    _events.tryEmit(MessageComposerViewEvent.MessageEditWindowExpired(message))
+                }
+                callback.onResult(result)
+            }
         }
     }
 

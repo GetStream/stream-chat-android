@@ -41,6 +41,8 @@ internal data class ThreadEntity(
     val read: List<ChannelUserReadEntity>,
     val latestReplyIds: List<String>,
     val extraData: Map<String, Any>,
+    /** The store write that last changed the row. */
+    val version: Long = 0,
 )
 
 internal const val THREAD_ENTITY_TABLE_NAME = "stream_chat_thread"

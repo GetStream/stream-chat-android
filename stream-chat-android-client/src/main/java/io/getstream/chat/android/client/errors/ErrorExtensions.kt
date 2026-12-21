@@ -49,6 +49,14 @@ internal fun Error.isMessageGoneError(): Boolean =
     this is Error.NetworkError && isStatusNotFound() && serverErrorCode == DOES_NOT_EXIST_ERROR_CODE
 
 /**
+ * Checks whether this error is the server rejection of an edit or a delete by the author of the message after the edit
+ * or delete window of the channel type has passed. Nothing changed on the server, so the request must not be sent
+ * again.
+ */
+internal fun Error.isMessageWindowExpiredError(): Boolean =
+    this is Error.NetworkError && serverErrorCode == ChatErrorCode.MESSAGE_WINDOW_EXPIRED.code
+
+/**
  * The [SyncStatus] of a delete that failed with this error: [SyncStatus.COMPLETED] when the message is already gone,
  * else [SyncStatus.SYNC_NEEDED] so the delete is retried.
  */

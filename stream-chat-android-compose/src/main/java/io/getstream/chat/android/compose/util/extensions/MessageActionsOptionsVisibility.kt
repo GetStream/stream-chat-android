@@ -18,6 +18,7 @@ package io.getstream.chat.android.compose.util.extensions
 
 import io.getstream.chat.android.compose.ui.components.messageoptions.MessageActionsOptionsVisibility
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.ui.common.utils.canBlockUser
@@ -31,6 +32,8 @@ import io.getstream.chat.android.ui.common.utils.canPinMessage
 import io.getstream.chat.android.ui.common.utils.canReplyToMessage
 import io.getstream.chat.android.ui.common.utils.canRetryMessage
 import io.getstream.chat.android.ui.common.utils.canThreadReplyToMessage
+import io.getstream.chat.android.ui.common.utils.isMessageDeleteWindowExpired
+import io.getstream.chat.android.ui.common.utils.isMessageEditWindowExpired
 
 internal fun MessageActionsOptionsVisibility.canReplyToMessage(
     message: Message,
@@ -63,23 +66,25 @@ internal fun MessageActionsOptionsVisibility.canEditMessage(
     currentUser: User?,
     message: Message,
     ownCapabilities: Set<String>,
+    config: Config,
 ): Boolean = canEditMessage(
     editMessageEnabled = isEditMessageVisible,
     currentUser = currentUser,
     message = message,
     ownCapabilities = ownCapabilities,
-)
+) && (isEditMessageVisibleAfterWindow || !isMessageEditWindowExpired(currentUser, message, ownCapabilities, config))
 
 internal fun MessageActionsOptionsVisibility.canDeleteMessage(
     currentUser: User?,
     message: Message,
     ownCapabilities: Set<String>,
+    config: Config,
 ): Boolean = canDeleteMessage(
     deleteMessageEnabled = isDeleteMessageVisible,
     currentUser = currentUser,
     message = message,
     ownCapabilities = ownCapabilities,
-)
+) && (isDeleteMessageVisibleAfterWindow || !isMessageDeleteWindowExpired(currentUser, message, ownCapabilities, config))
 
 internal fun MessageActionsOptionsVisibility.canFlagMessage(
     currentUser: User?,

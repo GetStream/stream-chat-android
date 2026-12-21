@@ -112,6 +112,8 @@
   <string name="stream_ui_message_list_error_blocked_by_moderation">"Pesan diblokir oleh kebijakan moderasi"</string>
   <string name="stream_ui_message_list_error_cast_vote">"Gagal memberikan suara"</string>
   <string name="stream_ui_message_list_error_close_poll">"Gagal menutup jajak pendapat"</string>
+  <string name="stream_ui_message_composer_edit_window_expired">"Anda tidak bisa lagi menyunting pesan ini"</string>
+  <string name="stream_ui_message_list_delete_window_expired">"Anda tidak bisa lagi menghapus pesan ini"</string>
   <string name="stream_ui_message_list_error_create_poll">"Gagal membuat jajak pendapat"</string>
   <string name="stream_ui_message_list_error_delete_message">"Gagal menghapus pesan"</string>
   <string name="stream_ui_message_list_error_flag_message">"Gagal menandai pesan"</string>

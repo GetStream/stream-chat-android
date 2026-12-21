@@ -82,7 +82,7 @@ internal class MessageDaoLocalOnlyTest {
     private fun localMessage(
         syncStatus: SyncStatus,
         createdAt: Date?,
-        createdLocallyAt: Date? = Date(0),
+        createdLocallyAt: Date? = null,
     ): Message = randomMessage(
         cid = cid,
         syncStatus = syncStatus,

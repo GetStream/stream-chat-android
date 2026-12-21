@@ -28,6 +28,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.REACTION_ENTITY_TABLE_NAME
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.ReactionKey
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import java.util.Date
@@ -94,15 +95,18 @@ internal interface MessageDao {
     @Transaction
     suspend fun withoutPendingReactions(reactions: List<ReactionEntity>): List<ReactionEntity> {
         if (reactions.isEmpty()) return reactions
-        val pendingIds = reactions.map(ReactionEntity::id).distinct()
+        val pendingKeys = reactions.map(ReactionEntity::messageId).distinct()
             .chunked(SQLITE_MAX_VARIABLE_NUMBER - 1)
-            .flatMap { ids -> selectReactionIdsWithSyncStatus(ids, SyncStatus.SYNC_NEEDED.status) }
+            .flatMap { messageIds -> selectReactionKeysWithSyncStatus(messageIds, SyncStatus.SYNC_NEEDED.status) }
             .toSet()
-        return reactions.filterNot { it.id in pendingIds }
+        return reactions.filterNot { ReactionKey(it.messageId, it.userId, it.type) in pendingKeys }
     }
 
-    @Query("SELECT id FROM $REACTION_ENTITY_TABLE_NAME WHERE id IN (:ids) AND syncStatus = :syncStatus")
-    suspend fun selectReactionIdsWithSyncStatus(ids: List<Int>, syncStatus: Int): List<Int>
+    @Query(
+        "SELECT messageId, userId, type FROM $REACTION_ENTITY_TABLE_NAME " +
+            "WHERE messageId IN (:messageIds) AND syncStatus = :syncStatus",
+    )
+    suspend fun selectReactionKeysWithSyncStatus(messageIds: List<String>, syncStatus: Int): List<ReactionKey>
 
     @Transaction
     fun deleteAttachments(messageIds: List<String>) {
@@ -194,78 +198,63 @@ internal interface MessageDao {
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt > :dateFilter OR createdLocallyAt > :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END ASC LIMIT :limit",
+            "AND sortAt > :sortAt " +
+            "ORDER BY sortAt ASC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelNewerThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt >= :dateFilter OR createdLocallyAt >= :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END ASC LIMIT :limit",
+            "AND sortAt >= :sortAt " +
+            "ORDER BY sortAt ASC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelEqualOrNewerThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt < :dateFilter OR createdLocallyAt < :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "AND sortAt < :sortAt " +
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelOlderThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "AND (createdAt <= :dateFilter OR createdLocallyAt <= :dateFilter) " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "AND sortAt <= :sortAt " +
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannelEqualOrOlderThan(
         cid: String,
         limit: Int = 100,
-        dateFilter: Date,
+        sortAt: Date,
     ): List<MessageEntity>
 
     @Query(
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE cid = :cid " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForChannel(cid: String, limit: Int = 100): List<MessageEntity>
@@ -274,10 +263,7 @@ internal interface MessageDao {
         "SELECT * from $MESSAGE_ENTITY_TABLE_NAME " +
             "WHERE (parentId = :messageId OR id = :messageId) " +
             "AND $NOT_TRUNCATED " +
-            "ORDER BY CASE WHEN createdAt " +
-            "IS NULL THEN createdLocallyAt " +
-            "ELSE createdAt " +
-            "END DESC LIMIT :limit",
+            "ORDER BY sortAt DESC LIMIT :limit",
     )
     @Transaction
     suspend fun messagesForThread(messageId: String, limit: Int = 100): List<MessageEntity>
@@ -288,6 +274,28 @@ internal interface MessageDao {
             "AND createdAt < :deleteMessagesBefore",
     )
     suspend fun deleteChannelMessagesBefore(cid: String, deleteMessagesBefore: Date)
+
+    /**
+     * Deletes the messages of [cid] the server has, except the [keep] latest ones shown in the channel and the
+     * thread replies to those.
+     */
+    @Query(
+        "WITH kept AS (" +
+            "SELECT id FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid AND (parentId IS NULL OR showInChannel = 1) " +
+            "ORDER BY sortAt DESC LIMIT :keep" +
+            ") " +
+            "DELETE FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid " +
+            "AND syncStatus = :completed " +
+            "AND id NOT IN (SELECT id FROM kept) " +
+            "AND (parentId IS NULL OR parentId NOT IN (SELECT id FROM kept))",
+    )
+    suspend fun deleteChannelMessagesExceptLatest(
+        cid: String,
+        keep: Int,
+        completed: SyncStatus = SyncStatus.COMPLETED,
+    )
 
     @Query(
         "DELETE from $MESSAGE_ENTITY_TABLE_NAME " +
@@ -376,7 +384,7 @@ internal interface MessageDao {
             "WHERE cid = :cid " +
             "AND (syncStatus IN (:syncStatuses) OR type IN (:types) OR createdAt IS NULL) " +
             "AND $NOT_TRUNCATED_IN_CHANNEL " +
-            "ORDER BY CASE WHEN createdAt IS NULL THEN createdLocallyAt ELSE createdAt END ASC",
+            "ORDER BY sortAt ASC",
     )
     @Transaction
     suspend fun selectBySyncStatusOrTypeForChannel(

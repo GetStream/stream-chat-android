@@ -185,25 +185,33 @@ internal fun rememberStreamSheetState(
         return rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
     }
     val density = LocalDensity.current
+    val positionalThreshold = { with(density) { SheetPositionalThreshold.toPx() } }
+    val velocityThreshold = { with(density) { SheetVelocityThreshold.toPx() } }
     val confirmValueChange: (SheetValue) -> Boolean = { true }
     return rememberSaveable(
         skipPartiallyExpanded,
         saver = SheetState.Saver(
             skipPartiallyExpanded = skipPartiallyExpanded,
+            positionalThreshold = positionalThreshold,
+            velocityThreshold = velocityThreshold,
             confirmValueChange = confirmValueChange,
-            density = density,
             skipHiddenState = true,
         ),
     ) {
         SheetState(
             skipPartiallyExpanded = skipPartiallyExpanded,
-            density = density,
+            positionalThreshold = positionalThreshold,
+            velocityThreshold = velocityThreshold,
             initialValue = initialValueInInspection,
             confirmValueChange = confirmValueChange,
             skipHiddenState = true,
         )
     }
 }
+
+// Material 3's own sheet thresholds, which it keeps internal.
+private val SheetPositionalThreshold = 56.dp
+private val SheetVelocityThreshold = 125.dp
 
 private val StreamCardSheetShape = RoundedCornerShape(
     topStart = StreamTokens.radius4xl,

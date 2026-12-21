@@ -99,6 +99,37 @@ internal class MessageDaoPendingReactionTest {
         reactionDao.selectReactionById(other.id) shouldBeEqualTo other
     }
 
+    @Test
+    fun `two reactions with the same id are both stored`() = runTest {
+        val message = randomMessage()
+        messageDao.insert(message.toEntity())
+        val one = reaction(message, userId = "a", type = "b").toEntity()
+        val other = reaction(message, userId = "b", type = "a").toEntity()
+        one.id shouldBeEqualTo other.id
+
+        reactionDao.insert(one)
+        reactionDao.insert(other)
+
+        reactionDao.selectUserReactionToMessage("b", message.id, "a") shouldBeEqualTo one
+        reactionDao.selectUserReactionToMessage("a", message.id, "b") shouldBeEqualTo other
+    }
+
+    @Test
+    fun `a pending reaction does not hold back a server reaction with the same id`() = runTest {
+        val message = randomMessage()
+        messageDao.insert(message.toEntity())
+        val pending = reaction(message, userId = "a", type = "b", syncStatus = SyncStatus.SYNC_NEEDED).toEntity()
+        reactionDao.insert(pending)
+        val serverReaction = reaction(message, userId = "b", type = "a")
+
+        messageDao.insert(
+            message.copy(ownReactions = listOf(serverReaction), latestReactions = listOf(serverReaction)).toEntity(),
+        )
+
+        reactionDao.selectUserReactionToMessage("b", message.id, "a") shouldBeEqualTo pending
+        reactionDao.selectUserReactionToMessage("a", message.id, "b") shouldBeEqualTo serverReaction.toEntity()
+    }
+
     private suspend fun assertStoredReactionAfterServerCopy(storedSyncStatus: SyncStatus, keepsStored: Boolean) {
         val message = randomMessage()
         messageDao.insert(message.toEntity())
@@ -114,7 +145,13 @@ internal class MessageDaoPendingReactionTest {
         reactionDao.selectReactionById(stored.id) shouldBeEqualTo expected
     }
 
-    private fun reaction(message: Message, deletedAt: Date?, syncStatus: SyncStatus): Reaction = randomReaction(
+    private fun reaction(
+        message: Message,
+        deletedAt: Date? = null,
+        syncStatus: SyncStatus = SyncStatus.COMPLETED,
+        userId: String = this.userId,
+        type: String = this.type,
+    ): Reaction = randomReaction(
         messageId = message.id,
         type = type,
         user = null,

@@ -184,7 +184,7 @@ internal fun DirectChannelInfoTopBar(
                 onClick = onNavigationIconClick,
             )
         },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = ChatTheme.colors.backgroundCoreApp,
             scrolledContainerColor = ChatTheme.colors.backgroundCoreApp,
             titleContentColor = ChatTheme.colors.textPrimary,

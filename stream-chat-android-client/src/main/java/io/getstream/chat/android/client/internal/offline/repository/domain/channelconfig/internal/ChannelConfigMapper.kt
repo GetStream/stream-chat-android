@@ -57,6 +57,8 @@ internal fun ChannelConfig.toEntity(): ChannelConfigEntity = ChannelConfigEntity
             scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
             markTypes = markTypes,
             voiceTranscription = voiceTranscription,
+            messageEditWindow = messageEditWindow,
+            messageDeleteWindow = messageDeleteWindow,
         )
     },
     commands = config.commands.map { it.toEntity(type) },
@@ -100,6 +102,8 @@ internal fun ChannelConfigEntity.toModel(): ChannelConfig = ChannelConfig(
             scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
             markTypes = markTypes,
             voiceTranscription = voiceTranscription,
+            messageEditWindow = messageEditWindow,
+            messageDeleteWindow = messageDeleteWindow,
         )
     },
 )

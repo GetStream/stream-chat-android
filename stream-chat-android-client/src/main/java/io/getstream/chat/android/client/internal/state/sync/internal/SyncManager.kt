@@ -153,6 +153,7 @@ internal class SyncManager(
     private val events: Tube<List<ChatEvent>> = Tube(),
     private val syncState: MutableStateFlow<SyncState?> = MutableStateFlow(null),
     private val pendingMessagePins: PendingMessagePins? = null,
+    private val retriesFailedEntities: Boolean = true,
 ) : SyncHistoryManager {
 
     private val logger by taggedLogger("Chat:SyncManager")
@@ -660,6 +661,8 @@ internal class SyncManager(
      */
     private suspend fun retryFailedEntities() = try {
         entitiesRetryMutex.withLock {
+            // Without offline support a failed request stays failed.
+            if (!retriesFailedEntities) return@withLock
             logger.d { "[retryFailedEntities] no args" }
             // retry channels, messages and reactions in that order..
             val channels = retryChannels()
@@ -700,11 +703,12 @@ internal class SyncManager(
             }
         }
         rescueStuckInProgress("reactions") {
-            val reactionIds = repos.selectReactionIdsBySyncStatus(SyncStatus.IN_PROGRESS)
-            logger.d { "[rescueEntitiesStuckInProgress] reactionIds.size: ${reactionIds.size}" }
-            reactionIds.forEach { id ->
+            val reactions = repos.selectReactionsBySyncStatus(SyncStatus.IN_PROGRESS)
+            logger.d { "[rescueEntitiesStuckInProgress] reactions.size: ${reactions.size}" }
+            reactions.forEach { stuck ->
                 repos.write {
-                    repos.selectReactionById(id)
+                    repos.selectStored(stuck)
+                        ?.takeIf { it.syncStatus == SyncStatus.IN_PROGRESS }
                         ?.let { repos.insertReaction(it.copy(syncStatus = SyncStatus.SYNC_NEEDED)) }
                 }
             }
@@ -1237,19 +1241,25 @@ internal class SyncManager(
         cid in uncreatedCids && !createdLocallyAt.exceedsSyncThresholdServerTime()
 
     private suspend fun retryReactions() {
-        val ids = repos.selectReactionIdsBySyncStatus(SyncStatus.SYNC_NEEDED)
-        logger.d { "[retryReactions] ids.size: ${ids.size}" }
-        ids.forEach { id ->
-            logger.d { "[retryReactions] process reaction($id)" }
-            val reaction = repos.selectReactionById(id) ?: return@forEach
+        val pending = repos.selectReactionsBySyncStatus(SyncStatus.SYNC_NEEDED)
+        logger.d { "[retryReactions] pending.size: ${pending.size}" }
+        pending.forEach { listed ->
+            logger.d { "[retryReactions] process reaction(${listed.id})" }
+            // Read again, since an earlier retry of this loop can have changed it.
+            val reaction = repos.selectStored(listed)?.takeIf { it.syncStatus == SyncStatus.SYNC_NEEDED }
+                ?: return@forEach
             val result = if (reaction.deletedAt != null) {
-                retryReactionDeletion(id, reaction)
+                retryReactionDeletion(reaction)
             } else {
-                retryReactionSending(reaction, id)
+                retryReactionSending(reaction)
             }.await()
             logger.v { "[retryReactions] result(${reaction.id}).isSuccess: ${result is Result.Success}" }
         }
     }
+
+    /** The stored row of [reaction], read by what identifies it: its message, user and type. */
+    private suspend fun RepositoryFacade.selectStored(reaction: Reaction): Reaction? =
+        selectUserReactionToMessage(reaction.type, reaction.messageId, reaction.userId.ifEmpty(reaction::fetchUserId))
 
     /** Sends the drafts saved or deleted while the request could not reach the server. */
     private suspend fun retryDrafts() {
@@ -1356,26 +1366,20 @@ internal class SyncManager(
         Result.Failure(Error.ThrowableError(e.message.orEmpty(), e))
     }
 
-    private suspend fun retryReactionDeletion(
-        id: Int,
-        reaction: Reaction,
-    ): Call<out Any> {
-        logger.v { "[retryReactionDeletion] reaction($id) for messageId: ${reaction.messageId}" }
+    private suspend fun retryReactionDeletion(reaction: Reaction): Call<out Any> {
+        logger.v { "[retryReactionDeletion] reaction(${reaction.id}) for messageId: ${reaction.messageId}" }
         return if (reaction.deletedAt.exceedsSyncThreshold()) {
-            logger.w { "[retryReactionDeletion] outdated deletion($id)" }
+            logger.w { "[retryReactionDeletion] outdated deletion(${reaction.id})" }
             removeReaction(reaction)
         } else {
             chatClient.deleteReaction(reaction.messageId, reaction.type)
         }
     }
 
-    private suspend fun retryReactionSending(
-        reaction: Reaction,
-        id: Int,
-    ): Call<out Any> {
+    private suspend fun retryReactionSending(reaction: Reaction): Call<out Any> {
         logger.v { "[retryReactionSending] reaction(${reaction.id}) for messageId: ${reaction.messageId}" }
         return if (reaction.createdLocallyAt.exceedsSyncThreshold()) {
-            logger.w { "[retryReactionSending] outdated sending($id)" }
+            logger.w { "[retryReactionSending] outdated sending(${reaction.id})" }
             removeReaction(reaction)
         } else {
             chatClient.sendReaction(reaction, reaction.enforceUnique, null, reaction.skipPush)

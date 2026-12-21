@@ -30,6 +30,7 @@ import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.VoiceTranscript
 import io.getstream.chat.android.models.VoiceTranscriptStatus
+import io.getstream.chat.android.ui.ChatUI
 import io.getstream.chat.android.ui.R
 import io.getstream.chat.android.ui.common.utils.extensions.isPending
 import io.getstream.chat.android.ui.common.utils.extensions.isShown
@@ -145,7 +146,7 @@ internal class VoiceTranscriptView : LinearLayoutCompat {
     }
 
     private fun showText(text: String?) {
-        val preview = text?.transcriptPreview()
+        val preview = text?.transcriptPreview(ChatUI.voiceTranscriptCharacterLimit)
         with(binding.transcriptText) {
             isVisible = text != null
             this.text = preview ?: text

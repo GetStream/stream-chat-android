@@ -49,6 +49,7 @@ import org.mockito.kotlin.whenever
 import java.util.Date
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
 /**
@@ -92,7 +93,7 @@ internal class ChatSocketListenerOrderTest {
         connect(listener)
         val events = List(COUNT) { UnknownEvent("$it", Date(), "", null, emptyMap<Any, Any>()) }
 
-        chatSocket.mockEventsReceived(events)
+        chatSocket.mockEventsReceived(events, beforeEach = listener::awaitRoom)
 
         listener.awaitEvents() shouldBeEqualTo events
     }
@@ -112,6 +113,7 @@ internal class ChatSocketListenerOrderTest {
         val connected = CountDownLatch(1)
         private val events = CopyOnWriteArrayList<ChatEvent>()
         private val remaining = CountDownLatch(COUNT)
+        private val room = Semaphore(IN_FLIGHT)
 
         override val deliverOnMainThread: Boolean = false
 
@@ -123,7 +125,16 @@ internal class ChatSocketListenerOrderTest {
             if (event is UnknownEvent) {
                 events += event
                 remaining.countDown()
+                room.release()
             }
+        }
+
+        /**
+         * Waits until fewer than [IN_FLIGHT] events are on their way: the websocket drops what its buffer cannot
+         * hold.
+         */
+        fun awaitRoom() {
+            check(room.tryAcquire(TIMEOUT, TimeUnit.MILLISECONDS)) { "Got ${events.size} of $COUNT events" }
         }
 
         fun awaitEvents(): List<ChatEvent> {
@@ -134,6 +145,7 @@ internal class ChatSocketListenerOrderTest {
 
     private companion object {
         private const val COUNT = 2_000
+        private const val IN_FLIGHT = 50
         private const val TIMEOUT = 10_000L
         private const val RETRY_DELAY = 50L
     }

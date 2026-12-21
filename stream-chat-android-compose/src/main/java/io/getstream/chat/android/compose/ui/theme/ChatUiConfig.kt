@@ -27,6 +27,7 @@ import io.getstream.chat.android.compose.ui.components.channels.ChannelOptionsVi
 import io.getstream.chat.android.compose.ui.components.messageoptions.MessageActionsOptionsVisibility
 import io.getstream.chat.android.models.ReactionSorting
 import io.getstream.chat.android.models.ReactionSortingByFirstReactionAt
+import io.getstream.chat.android.ui.common.utils.extensions.DEFAULT_TRANSCRIPT_CHARACTER_LIMIT
 import kotlinx.parcelize.Parcelize
 
 /**
@@ -140,10 +141,14 @@ public data class TranslationConfig(
  *
  * @param videoThumbnailsEnabled Whether video thumbnails are displayed inside video previews.
  * @param reactionSorting The sorting applied to message reactions.
+ * @param voiceTranscriptCharacterLimit The number of characters of a voice recording transcript shown in a message, 400
+ * by default. A longer transcript is cut at the last whole word, with a link that opens the full transcript. A negative
+ * value counts as 0.
  */
 public data class MessageListConfig(
     val videoThumbnailsEnabled: Boolean = true,
     val reactionSorting: ReactionSorting = ReactionSortingByFirstReactionAt,
+    val voiceTranscriptCharacterLimit: Int = DEFAULT_TRANSCRIPT_CHARACTER_LIMIT,
 )
 
 /**

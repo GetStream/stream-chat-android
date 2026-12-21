@@ -131,7 +131,8 @@ public data class ChatClientConfig @JvmOverloads constructor(
  * - Only applies when not loading older messages (to avoid interfering with pagination)
  * - Sorts messages by creation time and keeps the most recent ones
  * - Sets `endOfOlderMessages` to `false` when trimming occurs (indicating more messages exist)
- * - Messages are only removed from in-memory state, not from the local database
+ * - Messages are removed from in-memory state. The local database keeps them, unless offline support is disabled
+ *   and the database is itself kept in memory
  *
  * Use cases:
  * - Limit memory usage in channels with extensive message history

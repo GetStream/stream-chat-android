@@ -206,6 +206,7 @@ internal fun randomMessageEntity(
         sharedLocation = sharedLocation,
         member = member,
         deletedForMe = deletedForMe,
+        sortAt = createdLocallyAt ?: createdAt ?: Date(0),
     ),
     attachments = attachments,
     latestReactions = latestReactions,

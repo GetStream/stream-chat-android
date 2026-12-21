@@ -58,6 +58,9 @@ class StartupActivity : AppCompatActivity() {
             if (intent.hasExtra("MEMBER_NAME_SEARCH")) {
                 customSettings().isMemberNameSearchEnabled = intent.getBooleanExtra("MEMBER_NAME_SEARCH", false)
             }
+            if (intent.hasExtra("UNIFIED_SEARCH")) {
+                customSettings().isUnifiedSearchEnabled = intent.getBooleanExtra("UNIFIED_SEARCH", false)
+            }
             if (intent.hasExtra("SCHEDULED_MESSAGES")) {
                 customSettings().isScheduledMessagesEnabled = intent.getBooleanExtra("SCHEDULED_MESSAGES", false)
             }

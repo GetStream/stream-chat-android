@@ -1666,6 +1666,8 @@ internal class DomainMapping(
         scheduledMessagesMinLeadTimeSeconds = scheduledMessagesMinLeadTimeSeconds,
         markTypes = markTypes.orEmpty(),
         voiceTranscription = voiceTranscription,
+        messageEditWindow = messageEditWindow,
+        messageDeleteWindow = messageDeleteWindow,
     )
 
     /**

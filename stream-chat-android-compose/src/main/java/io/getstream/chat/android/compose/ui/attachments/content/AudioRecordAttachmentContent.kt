@@ -413,10 +413,12 @@ private const val PreviewAudioAssetUrl = "preview://audio"
 @Composable
 internal fun AudioRecordAttachmentContentItemPlayback() {
     val previewUri = PreviewAudioAssetUrl
+    val attachment = PreviewAttachmentData.attachmentAudioRecording1.copy(assetUrl = previewUri)
     AudioRecordAttachmentContentItem(
-        attachment = PreviewAttachmentData.attachmentAudioRecording1.copy(assetUrl = previewUri),
+        attachment = attachment,
         playerState = AudioPlayerState(
             current = AudioPlayerState.CurrentAudioState(
+                playingId = attachment.audioHash,
                 isPlaying = true,
                 audioUri = previewUri,
                 waveform = PreviewAttachmentData.attachmentAudioRecording1.waveformData!!,

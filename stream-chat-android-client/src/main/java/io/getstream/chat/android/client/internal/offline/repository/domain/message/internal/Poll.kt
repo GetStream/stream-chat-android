@@ -47,6 +47,8 @@ internal class PollEntity(
     val extraData: Map<String, Any>,
     val nameI18n: Map<String, String> = emptyMap(),
     val descriptionI18n: Map<String, String> = emptyMap(),
+    /** The store write that last changed the row. */
+    val version: Long = 0,
 )
 
 @JsonClass(generateAdapter = true)

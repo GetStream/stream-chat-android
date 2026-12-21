@@ -16,8 +16,6 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.state.channel.internal
 
-import io.getstream.chat.android.models.TypingEvent
-import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,42 +26,7 @@ import java.util.Date
 internal class ChannelStateImplTypingTest : ChannelStateImplTestBase() {
 
     @Nested
-    inner class SetTyping {
-
-        @Test
-        fun `setTyping should set the typing event`() = runTest {
-            // given
-            val typingUsers = listOf(randomUser(id = "user_1"), randomUser(id = "user_2"))
-            val typingEvent = TypingEvent(CHANNEL_ID, typingUsers)
-            // when
-            channelState.setTyping(typingEvent)
-            // then
-            assertEquals(CHANNEL_ID, channelState.typing.value.channelId)
-            assertEquals(2, channelState.typing.value.users.size)
-        }
-
-        @Test
-        fun `setTyping should replace existing typing event`() = runTest {
-            // given
-            val initialEvent = TypingEvent(CHANNEL_ID, listOf(randomUser(id = "user_1")))
-            channelState.setTyping(initialEvent)
-            // when
-            val newEvent = TypingEvent(CHANNEL_ID, listOf(randomUser(id = "user_2"), randomUser(id = "user_3")))
-            channelState.setTyping(newEvent)
-            // then
-            assertEquals(2, channelState.typing.value.users.size)
-        }
-
-        @Test
-        fun `setTyping with empty users should clear typing`() = runTest {
-            // given
-            val initialEvent = TypingEvent(CHANNEL_ID, listOf(randomUser(id = "user_1")))
-            channelState.setTyping(initialEvent)
-            // when
-            channelState.setTyping(TypingEvent(CHANNEL_ID, emptyList()))
-            // then
-            assertEquals(0, channelState.typing.value.users.size)
-        }
+    inner class Typing {
 
         @Test
         fun `typing should default to empty users`() = runTest {

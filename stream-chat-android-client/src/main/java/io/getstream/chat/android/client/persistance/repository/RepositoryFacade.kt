@@ -22,6 +22,8 @@ import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.DatabaseCurrentUserStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.factory.internal.DatabaseRepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.factory.RepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.noop.NoOpScheduledMessageRepository
@@ -61,6 +63,7 @@ public class RepositoryFacade private constructor(
     private val defaultConfig: Config,
     /** Runs the writes of the database repositories. Without a database there is none. */
     internal val store: ChatStore?,
+    private val currentUserStateRepository: DatabaseCurrentUserStateRepository?,
 ) : UserRepository by userRepository,
     ChannelRepository by channelsRepository,
     ReactionRepository by reactionsRepository,
@@ -265,6 +268,15 @@ public class RepositoryFacade private constructor(
         queryChannelsRepository.clear()
         syncStateRepository.clear()
         scheduledMessageRepository.clear()
+        currentUserStateRepository?.clear()
+    }
+
+    /**
+     * Stores the result of [state] as what the server keeps only for the current user. Without a database nothing is
+     * stored.
+     */
+    internal suspend fun storeCurrentUserState(state: () -> CurrentUserState) {
+        currentUserStateRepository?.store(state)
     }
 
     /**
@@ -328,6 +340,7 @@ public class RepositoryFacade private constructor(
                     ?: NoOpScheduledMessageRepository,
                 defaultConfig = defaultConfig,
                 store = (factory as? DatabaseRepositoryFactory)?.store,
+                currentUserStateRepository = (factory as? DatabaseRepositoryFactory)?.currentUserStateRepository,
             )
         }
     }

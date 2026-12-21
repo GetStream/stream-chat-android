@@ -61,6 +61,9 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
     private val logger by taggedLogger("Chat:PlayerView")
 
     private var totalDuration: String? = null
+
+    // The holder restyles the view on every bind, which must not undo the state the player set.
+    private var isPlaying = false
     internal var audioHash: Int? = null
 
     public fun setStyle(style: AudioRecordPlayerViewStyle) {
@@ -88,7 +91,7 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
             }
 
             playButton.setPaddingCompat(style.playbackButtonPadding)
-            playButton.setImageDrawable(style.tintedPlayIconDrawable)
+            playButton.setImageDrawable(if (isPlaying) style.tintedPauseIconDrawable else style.tintedPlayIconDrawable)
             playButton.setBackgroundDrawable(style.tintedPlaybackButtonBackground)
             playButton.elevation = style.playbackButtonElevation.toFloat()
             playButton.updateLayoutParams {
@@ -174,6 +177,7 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
      * Sets the view into loading state.
      */
     public fun setLoading() {
+        isPlaying = false
         binding.progressBar.isVisible = true
         binding.playButton.isVisible = false
     }
@@ -182,6 +186,7 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
      * Set the view into playing state.
      */
     public fun setPlaying() {
+        isPlaying = true
         with(binding) {
             progressBar.isVisible = false
             playButton.isVisible = true
@@ -195,6 +200,7 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
      * Sets the view into idle state.
      */
     public fun setIdle() {
+        isPlaying = false
         totalDuration?.let(::setDuration)
         setProgress(0.0)
         with(binding) {
@@ -210,6 +216,7 @@ internal class AudioRecordPlayerView : LinearLayoutCompat {
      * Set sthe view into paused state.
      */
     public fun setPaused() {
+        isPlaying = false
         with(binding) {
             progressBar.isVisible = false
             playButton.isVisible = true

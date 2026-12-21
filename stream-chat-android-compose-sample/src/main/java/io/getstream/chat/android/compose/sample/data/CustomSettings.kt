@@ -41,6 +41,7 @@ class CustomSettings(private val context: Context) {
     var isLocalUnreadCountEnabled: Boolean by booleanPref(LocalUnreadCount)
     var isChannelSearchEnabled: Boolean by booleanPref(ChannelSearch)
     var isMemberNameSearchEnabled: Boolean by booleanPref(MemberNameSearch)
+    var isUnifiedSearchEnabled: Boolean by booleanPref(UnifiedSearch)
     var isMarkdownEnabled: Boolean by booleanPref(Markdown)
     var isScheduledMessagesEnabled: Boolean by booleanPref(ScheduledMessages)
 
@@ -63,6 +64,7 @@ private const val LocationSharing = "location_sharing"
 private const val LocalUnreadCount = "local_unread_count"
 private const val ChannelSearch = "channel_search"
 private const val MemberNameSearch = "member_name_search"
+private const val UnifiedSearch = "unified_search"
 private const val Markdown = "markdown"
 private const val ScheduledMessages = "scheduled_messages"
 

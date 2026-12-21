@@ -44,6 +44,8 @@ internal data class MessageEntity(
     tableName = MESSAGE_ENTITY_TABLE_NAME,
     indices = [
         Index(value = ["cid", "createdAt"]),
+        Index(value = ["cid", "sortAt"]),
+        Index(value = ["parentId", "sortAt"]),
         Index(value = ["syncStatus"]),
     ],
 )
@@ -159,6 +161,14 @@ internal data class MessageInnerEntity(
     val markGroups: Map<String, MarkGroupEntity> = emptyMap(),
     /** The marks the current user put on another user's message */
     val ownMarks: List<MessageMarkEntity> = emptyList(),
+    /** The date the message is ordered by: the local one, or else the server one. */
+    val sortAt: Date,
+    /** Why the row is only local, or null for a row the server has. Not written yet. */
+    val localState: String? = null,
+    /** Whether the row was stored only as a quote, a pin or a single read, outside any page. Not written yet. */
+    val isolated: Boolean = false,
+    /** The store write that last changed the row. */
+    val version: Long = 0,
 )
 
 internal const val MESSAGE_ENTITY_TABLE_NAME = "stream_chat_message"
