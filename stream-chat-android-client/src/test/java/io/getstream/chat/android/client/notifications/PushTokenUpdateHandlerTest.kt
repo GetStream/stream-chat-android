@@ -201,6 +201,52 @@ internal class PushTokenUpdateHandlerTest {
     }
 
     @Test
+    fun `addDevice should not delete the same replaced token device twice in a session`() = runTest {
+        // Given: the user from the connect still lists the old token after it was deleted
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val replacedToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val user = randomUser(id = "user1", devices = listOf(replacedToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        whenever(chatApiMock.deleteDevice(replacedToken.token)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+
+        // When
+        handler.addDevice(user, fidDevice)
+        handler.addDevice(user, fidDevice)
+
+        // Then
+        verify(chatApiMock, times(1)).deleteDevice(replacedToken.token)
+    }
+
+    @Test
+    fun `addDevice should skip a device without id type when the same token is known with an id type`() = runTest {
+        // Given: Firebase returns the cached FID as a token after FID mode is turned off
+        val storedFid = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val tokenDevice = storedFid.copy(idType = null)
+        val user = randomUser(id = "user1", devices = listOf(storedFid))
+
+        // When
+        handler.addDevice(user, tokenDevice)
+
+        // Then
+        verify(chatApiMock, never()).addDevice(any())
+    }
+
+    @Test
+    fun `addDevice should register an FID device when the same token is known without id type`() = runTest {
+        // Given
+        val storedToken = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE)
+        val fidDevice = storedToken.copy(idType = DeviceIdType.FID)
+        val user = randomUser(id = "user1", devices = listOf(storedToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+
+        // When
+        handler.addDevice(user, fidDevice)
+
+        // Then
+        verify(chatApiMock, times(1)).addDevice(fidDevice)
+    }
+
+    @Test
     fun `addDevice should not delete token devices when the FID device fails to register`() = runTest {
         // Given
         val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)

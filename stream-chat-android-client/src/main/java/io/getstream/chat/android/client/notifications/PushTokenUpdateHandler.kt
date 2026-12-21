@@ -89,6 +89,9 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
     @VisibleForTesting
     internal val registeredDeviceInSession: MutableMap<String, Device> = mutableMapOf()
 
+    /** Tokens of the replaced token devices deleted in this session. Guarded by [addDeviceLock]. */
+    private val deletedReplacedTokens = mutableSetOf<String>()
+
     /**
      * Registers a push notification device for the specified user.
      *
@@ -167,9 +170,12 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
         if (device.idType != DeviceIdType.FID) return
         user.devices
             .filter { it.pushProvider == PushProvider.FIREBASE && it.token.startsWith("${device.token}:") }
+            // The user can still list a device deleted earlier in this session
+            .filterNot { it.token in deletedReplacedTokens }
             .forEach { replaced ->
                 api.deleteDevice(replaced.token).await()
                     .onSuccess {
+                        deletedReplacedTokens += replaced.token
                         logger.d { "[deleteReplacedTokenDevices] Deleted device ${replaced.token} for ${user.id}" }
                     }
                     .onError { error ->
@@ -253,6 +259,9 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
      * This dual-check approach ensures accurate registration status even when there's a delay
      * between local registration and backend state synchronization.
      *
+     * A [device] without an id type matches a known device with the same token and any id type, because the backend
+     * keeps the stored id type when a registration leaves it out.
+     *
      * @param user The [User] to check device registration for.
      * @param device The [Device] to check registration status of.
      * @return `true` if the device is registered (remotely or in-session), `false` otherwise.
@@ -263,6 +272,9 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
     private fun isDeviceRegistered(user: User, device: Device): Boolean {
         val remoteDevices = user.devices
         val deviceRegisteredInSession = registeredDeviceInSession[user.id]
-        return remoteDevices.contains(device) || deviceRegisteredInSession == device
+        return remoteDevices.any { device.matches(it) } || deviceRegisteredInSession?.let { device.matches(it) } == true
     }
+
+    private fun Device.matches(known: Device): Boolean =
+        if (idType == null) this == known.copy(idType = null) else this == known
 }
