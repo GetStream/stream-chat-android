@@ -998,14 +998,14 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
         }
 
         @Test
-        fun `removeTruncatedMessages clears the mark`() = runTest {
+        fun `removeTruncatedMessages keeps the mark`() = runTest {
             // given
             channelState.setMessages(listOf(createMessage(1, timestamp = 1000)))
             channelState.replaceRead(softRead(lastRead = Date(500)))
             // when
             channelState.removeTruncatedMessages(Date(2000), systemMessage = null)
             // then
-            assertEquals(false, channelState.read.value?.softUnread)
+            assertEquals(true, channelState.read.value?.softUnread)
         }
     }
 
