@@ -83,9 +83,6 @@ internal class MutableGlobalState(
         it.filter { location -> location.userId == userId }
     }
 
-    /**
-     * Destroys the state.
-     */
     @Volatile
     private var currentUserStateStorer: () -> Unit = {}
 
@@ -112,6 +109,9 @@ internal class MutableGlobalState(
         pushPreference = pushPreference,
     )
 
+    /**
+     * Destroys the state.
+     */
     fun destroy() {
         _totalUnreadCount = null
         _channelUnreadCount = null
