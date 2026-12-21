@@ -173,13 +173,6 @@ internal interface ChannelLogic {
     fun deleteChannel(deletedAt: Date)
 
     /**
-     * Sets whether the channel is muted for the current user.
-     *
-     * @param muted True if the channel is muted.
-     */
-    fun setMuted(muted: Boolean)
-
-    /**
      * Sets the hidden status of the channel.
      *
      * @param hidden True to hide the channel, false to unhide it.

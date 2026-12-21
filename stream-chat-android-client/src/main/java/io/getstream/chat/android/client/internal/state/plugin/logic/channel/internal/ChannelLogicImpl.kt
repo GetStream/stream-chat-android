@@ -282,10 +282,6 @@ internal class ChannelLogicImpl(
         state.deleteChannel(deletedAt)
     }
 
-    override fun setMuted(muted: Boolean) {
-        state.setMuted(muted)
-    }
-
     override fun setHidden(hidden: Boolean) {
         state.setHidden(hidden)
     }

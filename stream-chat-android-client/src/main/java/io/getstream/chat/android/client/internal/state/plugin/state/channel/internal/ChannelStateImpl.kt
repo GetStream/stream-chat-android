@@ -50,6 +50,7 @@ import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.extensions.lastMessageAt
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
+import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Location
@@ -85,6 +86,7 @@ import kotlin.math.max
  * @property latestUsers A [StateFlow] providing the latest users map. Used to enrich the members/watcher data with the
  * latest user info retrieved from different, unrelated operations.
  * @property mutedUsers A [StateFlow] providing the list of muted users.
+ * @property channelMutes A [StateFlow] providing the channels the current user muted.
  * @property liveLocations A [StateFlow] providing the active live locations.
  * @property scheduledMessages A [StateFlow] providing the current user's scheduled messages known on the device.
  * @property messageLimit The initial limit specifying how many of the visible messages should be kept in memory. If
@@ -98,6 +100,7 @@ internal class ChannelStateImpl(
     private val currentUser: StateFlow<User?>,
     private val latestUsers: StateFlow<Map<String, User>>,
     private val mutedUsers: StateFlow<List<Mute>>,
+    private val channelMutes: StateFlow<List<ChannelMute>> = MutableStateFlow(emptyList()),
     private val liveLocations: StateFlow<List<Location>>,
     private val scheduledMessages: StateFlow<List<ScheduledMessage>> = MutableStateFlow(emptyList()),
     private val messageLimit: Int?,
@@ -145,7 +148,6 @@ internal class ChannelStateImpl(
     // Channel data
     private val _channelData = MutableStateFlow<ChannelData?>(null)
     private val _hidden = MutableStateFlow(false)
-    private val _muted = MutableStateFlow(false)
     private val _channelConfig = MutableStateFlow(Config())
 
     // Non-channel states
@@ -263,7 +265,7 @@ internal class ChannelStateImpl(
 
     override val hidden: StateFlow<Boolean> = _hidden.asStateFlow()
 
-    override val muted: StateFlow<Boolean> = _muted.asStateFlow()
+    override val muted: StateFlow<Boolean> = channelMutes.mapState { mutes -> mutes.any { it.channel?.cid == cid } }
 
     override val loading: StateFlow<Boolean> = _loading
 
@@ -1499,15 +1501,6 @@ internal class ChannelStateImpl(
     }
 
     /**
-     * Sets whether the channel is muted.
-     *
-     * @param muted `true` if the channel is muted, `false` otherwise.
-     */
-    fun setMuted(muted: Boolean) {
-        _muted.value = muted
-    }
-
-    /**
      * Sets the push notification preference for the channel.
      *
      * @param preference The [PushPreference] to set.
@@ -1817,7 +1810,6 @@ internal class ChannelStateImpl(
         // Channel data
         _channelData.value = null
         _hidden.value = false
-        _muted.value = false
         _channelConfig.value = Config()
 
         // Non-channel states

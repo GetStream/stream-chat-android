@@ -16,10 +16,13 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.state.channel.internal
 
+import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.test.TestCoroutineExtension
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +37,7 @@ import java.util.Date
 internal abstract class ChannelStateImplTestBase {
 
     protected val userFlow = MutableStateFlow(currentUser)
+    protected val channelMutes = MutableStateFlow(emptyList<ChannelMute>())
     protected lateinit var channelState: ChannelStateImpl
 
     @BeforeEach
@@ -44,9 +48,14 @@ internal abstract class ChannelStateImplTestBase {
             currentUser = userFlow,
             latestUsers = MutableStateFlow(mapOf(currentUser.id to currentUser)),
             mutedUsers = MutableStateFlow(emptyList()),
+            channelMutes = channelMutes,
             liveLocations = MutableStateFlow(emptyList()),
             messageLimit = null,
         )
+    }
+
+    protected fun muteChannel() {
+        channelMutes.value = listOf(randomChannelMute(channel = Channel(type = CHANNEL_TYPE, id = CHANNEL_ID)))
     }
 
     protected fun createMessage(

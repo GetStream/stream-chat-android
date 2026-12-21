@@ -97,9 +97,6 @@ internal class LogicRegistryTest {
         client = mock()
         coroutineScope = testCoroutines.scope
 
-        // Stub global state needed by legacy ChannelStateLogic.syncMuteState()
-        whenever(mutableGlobalState.channelMutes).thenReturn(MutableStateFlow(emptyList()))
-
         // Stub repository methods used by thread() coroutine
         repos.stub {
             onBlocking { selectMessage(any()) } doReturn null

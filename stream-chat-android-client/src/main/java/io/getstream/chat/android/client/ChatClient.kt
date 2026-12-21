@@ -4781,7 +4781,7 @@ internal constructor(
             result.onSuccessSuspend { mutes ->
                 val cid = "$channelType:$channelId"
                 val mutedCids = mutes.mapNotNull { it.channel?.cid }.toSet() + cid
-                updateChannelMutes(channelType, channelId, muted = true) { current ->
+                updateChannelMutes(channelType, channelId) { current ->
                     current.filterNot { it.channel?.cid in mutedCids } + mutes
                 }
             }
@@ -4807,7 +4807,7 @@ internal constructor(
         return api.unmuteChannel(channelType, channelId).doOnResult(userScope) { result ->
             result.onSuccessSuspend {
                 val cid = "$channelType:$channelId"
-                updateChannelMutes(channelType, channelId, muted = false) { current ->
+                updateChannelMutes(channelType, channelId) { current ->
                     current.filterNot { it.channel?.cid == cid }
                 }
             }
@@ -4823,13 +4823,12 @@ internal constructor(
     private suspend fun updateChannelMutes(
         channelType: String,
         channelId: String,
-        muted: Boolean,
         update: (List<ChannelMute>) -> List<ChannelMute>,
     ) = channelMutesMutex.withLock {
         val currentUser = mutableClientState.user.value ?: return@withLock
         val channelMutes = update(currentUser.channelMutes)
         mutableClientState.setUser(currentUser.copy(channelMutes = channelMutes))
-        channelUpdateResponseHandler?.onChannelMuteChanged(channelType, channelId, muted, channelMutes)
+        channelUpdateResponseHandler?.onChannelMuteChanged(channelType, channelId, channelMutes)
     }
 
     /**

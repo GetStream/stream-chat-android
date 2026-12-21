@@ -1850,7 +1850,7 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
         // then
         verifySuccess(result, Unit)
         verify(mutableClientState).setUser(currentUser.copy(channelMutes = listOf(otherMute, newMute)))
-        verify(handler).onChannelMuteChanged("messaging", "123", true, listOf(otherMute, newMute))
+        verify(handler).onChannelMuteChanged("messaging", "123", listOf(otherMute, newMute))
     }
 
     @Test
@@ -1869,7 +1869,7 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
         sut.unmuteChannel("messaging", "123").await()
         // then
         verify(mutableClientState).setUser(currentUser.copy(channelMutes = listOf(otherMute)))
-        verify(handler).onChannelMuteChanged("messaging", "123", false, listOf(otherMute))
+        verify(handler).onChannelMuteChanged("messaging", "123", listOf(otherMute))
     }
 
     @Test
