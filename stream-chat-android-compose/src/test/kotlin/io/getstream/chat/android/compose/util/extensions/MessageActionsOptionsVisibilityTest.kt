@@ -193,12 +193,13 @@ internal class MessageActionsOptionsVisibilityTest {
     @MethodSource("canMarkAsUnreadArguments")
     fun `Verify canMarkAsUnread() extension function return proper value`(
         messageActionsOptionsVisibility: MessageActionsOptionsVisibility,
+        isInThread: Boolean,
         currentUser: User?,
         message: Message,
         ownCapabilities: Set<String>,
         expectedResult: Boolean,
     ) {
-        messageActionsOptionsVisibility.canMarkAsUnread(currentUser, message, ownCapabilities) `should be` expectedResult
+        messageActionsOptionsVisibility.canMarkAsUnread(isInThread, currentUser, message, ownCapabilities) `should be` expectedResult
     }
 
     @ParameterizedTest
@@ -277,34 +278,56 @@ internal class MessageActionsOptionsVisibilityTest {
             // case: visibility disabled
             Arguments.of(
                 MessageActionsOptionsVisibility(isMarkAsUnreadVisible = false),
+                false,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
-            // case: no READ_EVENTS capability
+            // case: no MARK_READ capability
             Arguments.of(
                 MessageActionsOptionsVisibility(isMarkAsUnreadVisible = true),
+                false,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: own message
             Arguments.of(
                 MessageActionsOptionsVisibility(isMarkAsUnreadVisible = true),
+                false,
                 currentUser,
                 randomMessage(user = currentUser),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 false,
             ),
             // case: all conditions met
             Arguments.of(
                 MessageActionsOptionsVisibility(isMarkAsUnreadVisible = true),
+                false,
                 currentUser,
                 randomMessage(),
-                randomChannelCapabilities(include = setOf(ChannelCapabilities.READ_EVENTS)),
+                randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_READ)),
                 true,
+            ),
+            // case: thread with read events but no MARK_READ capability
+            Arguments.of(
+                MessageActionsOptionsVisibility(isMarkAsUnreadVisible = true),
+                true,
+                currentUser,
+                randomMessage(),
+                setOf(ChannelCapabilities.READ_EVENTS),
+                true,
+            ),
+            // case: thread without READ_EVENTS capability
+            Arguments.of(
+                MessageActionsOptionsVisibility(isMarkAsUnreadVisible = true),
+                true,
+                currentUser,
+                randomMessage(),
+                randomChannelCapabilities(exclude = setOf(ChannelCapabilities.READ_EVENTS)),
+                false,
             ),
         )
 

@@ -127,6 +127,7 @@ internal fun MessageActionsOptionsVisibility.canBlockUser(
 )
 
 internal fun MessageActionsOptionsVisibility.canMarkAsUnread(
+    isInThread: Boolean,
     currentUser: User?,
     message: Message,
     ownCapabilities: Set<String>,
@@ -135,6 +136,7 @@ internal fun MessageActionsOptionsVisibility.canMarkAsUnread(
     currentUser = currentUser,
     message = message,
     ownCapabilities = ownCapabilities,
+    isInThread = isInThread,
 )
 
 internal fun MessageActionsOptionsVisibility.canRetryMessage(

@@ -46,7 +46,6 @@ import io.getstream.chat.android.client.utils.attachment.isImage
 import io.getstream.chat.android.client.utils.attachment.isVideo
 import io.getstream.chat.android.client.utils.message.belongsToThread
 import io.getstream.chat.android.client.utils.message.isModerationError
-import io.getstream.chat.android.client.utils.message.isThreadReply
 import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
@@ -398,7 +397,7 @@ public class MessageListView : ConstraintLayout {
                     val messageOptionItems = messageOptionItemsFactory.createMessageOptionItems(
                         selectedMessage = message,
                         currentUser = currentUser,
-                        isInThread = adapter.isThread || message.isThreadReply(),
+                        isInThread = adapter.isThread,
                         ownCapabilities = ownCapabilities,
                         style = viewStyle,
                     )

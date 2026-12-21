@@ -20,6 +20,8 @@ import io.getstream.chat.android.client.internal.state.plugin.state.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.SyncStatus
@@ -133,6 +135,33 @@ internal class ChannelLogicImplMarkReadTest : ChannelStateImplTestBase() {
 
         assertEquals(3, unreadMessages())
     }
+
+    @Test
+    fun `a channel without the mark-read capability is not marked read`() {
+        channelState.updateChannelData { channelData(ChannelCapabilities.READ_EVENTS) }
+
+        assertEquals(MarkReadResult.NotNeeded, sut.markRead(restoreOnFailure = true))
+        assertEquals(3, unreadMessages())
+    }
+
+    @Test
+    fun `a channel without the mark-read capability and no read of the current user is not marked read`() {
+        channelState.updateChannelData { channelData(ChannelCapabilities.READ_EVENTS) }
+        channelState.removeRead(currentUser.id)
+
+        assertEquals(MarkReadResult.NotNeeded, sut.markRead())
+    }
+
+    @Test
+    fun `a channel with the mark-read capability is marked read`() {
+        channelState.updateChannelData { channelData(ChannelCapabilities.READ_EVENTS, ChannelCapabilities.MARK_READ) }
+
+        assertEquals(MarkReadResult.RemoteRequired, sut.markRead(restoreOnFailure = true))
+        assertEquals(0, unreadMessages())
+    }
+
+    private fun channelData(vararg capabilities: String) =
+        ChannelData(type = "messaging", id = CID.substringAfter(':'), ownCapabilities = capabilities.toSet())
 
     private fun unreadMessages(): Int? = channelState.read.value?.unreadMessages
 

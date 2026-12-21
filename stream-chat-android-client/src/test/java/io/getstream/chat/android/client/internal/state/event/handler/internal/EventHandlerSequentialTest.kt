@@ -25,6 +25,7 @@ import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
+import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.thread.internal.ThreadLogic
@@ -323,6 +324,20 @@ internal class EventHandlerSequentialTest {
         // MarkAllRead conceptually clears unread on all channels; delta no-ops despite stale cache.
         mutableGlobalState.groupedUnreadChannels.value `should be equal to` mapOf("a" to 1, "b" to 0)
     }
+
+    @Test
+    fun `NotificationThreadMessageNewEvent keeps the unread threads count without the read-events capability`() =
+        runTest {
+            val mutableGlobalState = MutableGlobalState(currentUser.id).apply { setUnreadThreadsCount(1) }
+            val handler = Fixture()
+                .withMutableGlobalState(mutableGlobalState)
+                .withCapabilities(randomCid, setOf(ChannelCapabilities.MARK_READ))
+                .get(this)
+
+            handler.handleEvents(notificationThreadMessageNewEvent(cid = randomCid, unreadThreads = 4))
+
+            mutableGlobalState.unreadThreadsCount.value `should be equal to` 1
+        }
 
     @Test
     fun `MarkAllReadEvent clears the unread channels not loaded of active queries`() = runTest {
@@ -863,7 +878,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val first = newMessageEventOnBufferedType()
@@ -904,7 +919,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_LATEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val first = newMessageEventOnBufferedType()
@@ -945,7 +960,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val events = List(4) { newMessageEventOnBufferedType() }
@@ -980,7 +995,7 @@ internal class EventHandlerSequentialTest {
                     overflow = MessageBufferOverflow.DROP_OLDEST,
                 ),
             )
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
         val handler = fixture.get(this)
 
         handler.startListening()
@@ -1134,7 +1149,7 @@ internal class EventHandlerSequentialTest {
     @Test
     fun `While a sync is running, connection events are handled and the events after them wait`() = runTest {
         val fixture = Fixture()
-            .withReadEventsCapabilityForAny()
+            .withMarkReadCapabilityForAny()
             .pauseSideEffect()
         val handler = fixture.get(this)
         val disconnected = DisconnectedEvent(EventType.CONNECTION_DISCONNECTED, Date(), null)
@@ -1160,6 +1175,20 @@ internal class EventHandlerSequentialTest {
 
         assertEquals(connectionEvents + newMessage, capturedBatchEvents(fixture).flatMap { it.sortedEvents })
     }
+
+    private fun notificationThreadMessageNewEvent(cid: String, unreadThreads: Int) =
+        NotificationThreadMessageNewEvent(
+            type = EventType.NOTIFICATION_THREAD_MESSAGE_NEW,
+            cid = cid,
+            channelId = cid.substringAfter(':'),
+            channelType = cid.substringBefore(':'),
+            message = randomMessage(cid = cid),
+            channel = randomChannel(type = cid.substringBefore(':'), id = cid.substringAfter(':')),
+            createdAt = Date(),
+            rawCreatedAt = null,
+            unreadThreads = unreadThreads,
+            unreadThreadMessages = positiveRandomInt(),
+        )
 
     private fun capturedBatchEvents(fixture: Fixture): List<BatchEvent> {
         val captor = argumentCaptor<BatchEvent>()
@@ -1201,22 +1230,30 @@ internal class EventHandlerSequentialTest {
             isLocalUnreadCountEnabled = true
         }
 
-        fun withReadEventsCapability(cid: String) = apply {
-            withReadEventsCapabilityFor { it == cid }
+        fun withMarkReadCapability(cid: String) = apply {
+            withMarkReadCapabilityFor { it == cid }
         }
 
-        fun withReadEventsCapabilityForAny() = apply {
-            withReadEventsCapabilityFor { true }
+        fun withMarkReadCapabilityForAny() = apply {
+            withMarkReadCapabilityFor { true }
         }
 
-        private fun withReadEventsCapabilityFor(isCapable: (cid: String) -> Boolean) {
+        fun withCapabilities(cid: String, capabilities: Set<String>) = apply {
+            withCapabilitiesFor(capabilities) { it == cid }
+        }
+
+        private fun withMarkReadCapabilityFor(isCapable: (cid: String) -> Boolean) {
+            withCapabilitiesFor(setOf(ChannelCapabilities.MARK_READ), isCapable)
+        }
+
+        private fun withCapabilitiesFor(capabilities: Set<String>, isCapable: (cid: String) -> Boolean) {
             repos.stub {
                 onBlocking { selectChannelsWithoutMessages(any()) } doSuspendableAnswer { invocation ->
                     invocation.getArgument<List<String>>(0).filter(isCapable).map { cid ->
                         randomChannel(
                             type = cid.substringBefore(':'),
                             id = cid.substringAfter(':'),
-                            ownCapabilities = setOf(ChannelCapabilities.READ_EVENTS),
+                            ownCapabilities = capabilities,
                         )
                     }
                 }
@@ -1332,7 +1369,7 @@ internal class EventHandlerSequentialTest {
         private val unreadChannelCount = positiveRandomInt()
         private val randomCid = randomCID()
         private val prepareFixtureWithReadCapability: Fixture.() -> Unit = {
-            withReadEventsCapability(randomCid)
+            withMarkReadCapability(randomCid)
         }
         private val neutralPrepareFixture: Fixture.() -> Unit = { }
         private val currentUser = randomUser()
@@ -1606,7 +1643,7 @@ internal class EventHandlerSequentialTest {
                 initialTotalunreadCount,
                 initialChannelUnreadCount,
             ),
-            // A channel with no stored copy and no state has no read events capability, so the event's counts apply.
+            // A channel with no stored copy and no state has no mark-read capability, so the event's counts apply.
             Arguments.of(
                 listOf(
                     randomNotificationChannelDeletedEvent(

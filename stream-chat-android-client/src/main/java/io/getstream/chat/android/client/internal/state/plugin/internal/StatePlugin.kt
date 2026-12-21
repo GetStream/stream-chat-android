@@ -25,6 +25,7 @@ import io.getstream.chat.android.client.internal.state.event.handler.grouped.int
 import io.getstream.chat.android.client.internal.state.event.handler.internal.EventHandler
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.BlockUserListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.ChannelMarkReadListenerState
+import io.getstream.chat.android.client.internal.state.plugin.listener.internal.ChannelMarkUnreadListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.CreateChannelListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DeleteChannelListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DeleteMessageForMeListenerState
@@ -60,6 +61,7 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.plugin.Plugin
 import io.getstream.chat.android.client.plugin.listeners.BlockUserListener
 import io.getstream.chat.android.client.plugin.listeners.ChannelMarkReadListener
+import io.getstream.chat.android.client.plugin.listeners.ChannelMarkUnreadListener
 import io.getstream.chat.android.client.plugin.listeners.CreateChannelListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteChannelListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteMessageForMeListener
@@ -130,6 +132,7 @@ public class StatePlugin internal constructor(
     QueryChannelListener by QueryChannelListenerState(logic, mutableGlobalState),
     ThreadQueryListener by ThreadQueryListenerState(logic),
     ChannelMarkReadListener by ChannelMarkReadListenerState(logic),
+    ChannelMarkUnreadListener by ChannelMarkUnreadListenerState(stateRegistry),
     EditMessageListener by EditMessageListenerState(logic, clientState),
     HideChannelListener by HideChannelListenerState(logic),
     MarkAllReadListener by MarkAllReadListenerState(logic),

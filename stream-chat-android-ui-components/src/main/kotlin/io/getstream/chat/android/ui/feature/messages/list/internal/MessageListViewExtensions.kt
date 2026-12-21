@@ -111,6 +111,7 @@ internal fun MessageListViewStyle.canBlockUser(
 )
 
 internal fun MessageListViewStyle.canMarkAsUnread(
+    isInThread: Boolean,
     currentUser: User?,
     message: Message,
     ownCapabilities: Set<String>,
@@ -119,6 +120,7 @@ internal fun MessageListViewStyle.canMarkAsUnread(
     currentUser = currentUser,
     message = message,
     ownCapabilities = ownCapabilities,
+    isInThread = isInThread,
 )
 
 internal fun MessageListViewStyle.canRetryMessage(

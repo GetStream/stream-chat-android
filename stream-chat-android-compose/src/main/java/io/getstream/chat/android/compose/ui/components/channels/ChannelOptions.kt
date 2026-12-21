@@ -107,7 +107,7 @@ public fun ChannelOptions(
  *
  * Pin, Mark as Unread/Read and Archive actions are opt-in via [ChannelOptionsVisibility.isPinChannelVisible],
  * [ChannelOptionsVisibility.isMarkUnreadChannelVisible] and [ChannelOptionsVisibility.isArchiveChannelVisible]
- * respectively. Mark as Unread/Read also needs the [ChannelCapabilities.READ_EVENTS] capability and a current user.
+ * respectively. Mark as Unread/Read also needs the [ChannelCapabilities.MARK_READ] capability and a current user.
  *
  * @param selectedChannel The currently selected channel.
  * @param ownCapabilities Set of capabilities the user is given for the current channel.
@@ -218,7 +218,7 @@ private fun buildDmChannelActions(
         ),
         buildMarkUnreadAction(
             isVisible = optionVisibility.isMarkUnreadChannelVisible &&
-                ownCapabilities.contains(ChannelCapabilities.READ_EVENTS),
+                ownCapabilities.contains(ChannelCapabilities.MARK_READ),
             selectedChannel = selectedChannel,
             currentUser = currentUser,
             viewModel = viewModel,
@@ -376,7 +376,7 @@ private fun buildGroupChannelActions(
         ),
         buildMarkUnreadAction(
             isVisible = optionVisibility.isMarkUnreadChannelVisible &&
-                ownCapabilities.contains(ChannelCapabilities.READ_EVENTS),
+                ownCapabilities.contains(ChannelCapabilities.MARK_READ),
             selectedChannel = selectedChannel,
             currentUser = currentUser,
             viewModel = viewModel,
