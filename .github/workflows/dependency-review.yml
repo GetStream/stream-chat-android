@@ -18,10 +18,11 @@ permissions:
 
 jobs:
   dependency-review:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@6336450ec63feca7f2f6ff3e4d26a35844832387 # v1.10.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@0ec3c7f371be8976331f2f9563331771d1275d8f # TODO: conventions release with self-hosted-runners
     permissions:
       # The submission job needs it; the other two jobs of the workflow keep read access.
       contents: write
     with:
+      self-hosted-runners: true
       # The sample apps, the test and benchmark modules and the metrics module are not published.
       exclude-projects: ':stream-chat-android-.*(sample|test|benchmark|docs|ui-guides|ui-uitests)|:metrics:.*'
