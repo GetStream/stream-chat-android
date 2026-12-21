@@ -204,6 +204,13 @@ public interface MessageRepository {
     public suspend fun insertPendingDraftMessage(message: DraftMessage) { /* No-Op */ }
 
     /**
+     * Stores [message] as [insertDraftMessage] does, unless a local change of the draft of its channel or thread has
+     * not reached the server yet. For drafts that come with what the server has now, which must not replace a change
+     * it has not received.
+     */
+    public suspend fun insertDraftMessageUnlessPending(message: DraftMessage) { insertDraftMessage(message) }
+
+    /**
      * Hides the draft of the channel or thread of [message] until its deletion reaches the server, when
      * [deleteDraftMessage] removes it.
      */

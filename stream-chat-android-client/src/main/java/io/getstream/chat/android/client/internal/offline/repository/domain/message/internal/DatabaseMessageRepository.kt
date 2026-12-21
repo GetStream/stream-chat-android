@@ -264,6 +264,14 @@ internal class DatabaseMessageRepository(
         messageDao.replaceDraftMessage(message.toEntity())
     }
 
+    override suspend fun insertDraftMessageUnlessPending(message: DraftMessage) = store.write {
+        val isPending = when (val parentId = message.parentId) {
+            null -> messageDao.hasChannelDraftMessage(message.cid, SyncStatus.SYNC_NEEDED)
+            else -> messageDao.hasThreadDraftMessage(parentId, SyncStatus.SYNC_NEEDED)
+        }
+        if (!isPending) insertDraftMessage(message)
+    }
+
     override suspend fun insertPendingDraftMessage(message: DraftMessage) = store.write {
         message.replyMessage?.let { insertMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED))

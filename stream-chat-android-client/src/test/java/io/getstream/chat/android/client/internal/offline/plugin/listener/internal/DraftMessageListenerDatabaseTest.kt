@@ -157,7 +157,7 @@ internal class DraftMessageListenerDatabaseTest {
     }
 
     @Test
-    fun `onQueryDraftMessagesResult should update state with all messages on success`() = runTest {
+    fun `onQueryDraftMessagesResult should store the drafts that have no local change waiting on success`() = runTest {
         val draftMessages = listOf(randomDraftMessage(), randomDraftMessage())
 
         listener.onQueryDraftMessagesResult(
@@ -169,8 +169,9 @@ internal class DraftMessageListenerDatabaseTest {
         )
 
         draftMessages.forEach { message ->
-            verify(messageRepository).insertDraftMessage(message)
+            verify(messageRepository).insertDraftMessageUnlessPending(message)
         }
+        verify(messageRepository, never()).insertDraftMessage(any())
     }
 
     @Test

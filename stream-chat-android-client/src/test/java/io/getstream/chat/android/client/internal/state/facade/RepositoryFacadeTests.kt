@@ -34,6 +34,7 @@ import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomPendingMessage
 import io.getstream.chat.android.randomReaction
+import io.getstream.chat.android.randomThread
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.amshove.kluent.`should be equal to`
@@ -46,6 +47,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -347,6 +349,41 @@ internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
         val order = inOrder(users, messages)
         order.verify(users).insertUsers(mentionedUsers)
         order.verify(messages).insertDraftMessage(draft)
+    }
+
+    @Test
+    fun `inserting a draft the server has now should store its mentioned users before the draft`() = runTest {
+        val mentionedUsers = listOf(randomUser(), randomUser())
+        val draft = randomDraftMessage(mentionedUsers = mentionedUsers)
+
+        sut.insertDraftMessageUnlessPending(draft)
+
+        val order = inOrder(users, messages)
+        order.verify(users).insertUsers(mentionedUsers)
+        order.verify(messages).insertDraftMessageUnlessPending(draft)
+        verify(messages, never()).insertDraftMessage(any())
+    }
+
+    @Test
+    fun `inserting channels should not replace a draft that has not reached the server`() = runTest {
+        val draft = randomDraftMessage(mentionedUsers = emptyList())
+        val channel = randomChannel(draftMessage = draft)
+
+        sut.insertChannel(channel)
+        sut.insertChannels(listOf(channel))
+
+        verify(messages, times(2)).insertDraftMessageUnlessPending(draft)
+        verify(messages, never()).insertDraftMessage(any())
+    }
+
+    @Test
+    fun `inserting threads should not replace a draft that has not reached the server`() = runTest {
+        val draft = randomDraftMessage(mentionedUsers = emptyList())
+
+        sut.insertThreads(listOf(randomThread().copy(draft = draft)))
+
+        verify(messages).insertDraftMessageUnlessPending(draft)
+        verify(messages, never()).insertDraftMessage(any())
     }
 
     @Test

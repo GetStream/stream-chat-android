@@ -122,19 +122,24 @@ public class RepositoryFacade private constructor(
 
     override suspend fun insertChannel(channel: Channel) {
         insertUsers(channel.let(Channel::users))
-        channel.draftMessage?.let { insertDraftMessage(it) }
+        channel.draftMessage?.let { insertDraftMessageUnlessPending(it) }
         channelsRepository.insertChannel(channel)
     }
 
     override suspend fun insertChannels(channels: Collection<Channel>) {
         insertUsers(channels.flatMap(Channel::users))
-        channels.forEach { it.draftMessage?.let { insertDraftMessage(it) } }
+        channels.forEach { it.draftMessage?.let { insertDraftMessageUnlessPending(it) } }
         channelsRepository.insertChannels(channels)
     }
 
     override suspend fun insertDraftMessage(message: DraftMessage) {
         if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
         messageRepository.insertDraftMessage(message)
+    }
+
+    override suspend fun insertDraftMessageUnlessPending(message: DraftMessage) {
+        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        messageRepository.insertDraftMessageUnlessPending(message)
     }
 
     override suspend fun insertPendingDraftMessage(message: DraftMessage) {
@@ -250,7 +255,7 @@ public class RepositoryFacade private constructor(
         val threadUsers = threads.mapNotNull(Thread::createdBy)
         val users = threadUsers + messages.flatMap(Message::users)
         insertUsers(users)
-        threads.forEach { it.draft?.let { insertDraftMessage(it) } }
+        threads.forEach { it.draft?.let { insertDraftMessageUnlessPending(it) } }
         messageRepository.insertMessages(messages)
         threadsRepository.insertThreads(threads)
     }

@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.internal.offline.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.internal.offline.integration.BaseDomainTest2
 import io.getstream.chat.android.models.Attachment
+import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomString
@@ -180,6 +181,112 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
         repos.deleteDraftMessage(draft)
 
         repos.selectDraftMessagesByCid(draft.cid).shouldBeNull()
+    }
+
+    @Test
+    fun `a draft the server has now is stored when the channel has no draft`(): Unit = runTest {
+        val serverDraft = randomDraftMessage(parentId = null, replyMessage = null)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessagesByCid(serverDraft.cid) shouldBeEqualTo serverDraft
+        repos.selectPendingDraftMessages() shouldBeEqualTo emptyList()
+    }
+
+    @Test
+    fun `a draft the server has now replaces a synced draft`(): Unit = runTest {
+        val synced = randomDraftMessage(parentId = null, replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = synced.cid, parentId = null, replyMessage = null)
+        repos.insertDraftMessage(synced)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessages() shouldContainSame listOf(serverDraft)
+    }
+
+    @Test
+    fun `a draft the server has now does not replace a draft saved locally`(): Unit = runTest {
+        val localDraft = randomDraftMessage(parentId = null, replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = localDraft.cid, parentId = null, replyMessage = null)
+        repos.insertPendingDraftMessage(localDraft)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessagesByCid(localDraft.cid) shouldBeEqualTo localDraft
+        repos.selectPendingDraftMessages() shouldContainSame listOf(localDraft)
+    }
+
+    @Test
+    fun `a draft the server has now does not bring back a draft deleted locally`(): Unit = runTest {
+        val draft = randomDraftMessage(parentId = null, replyMessage = null)
+        repos.insertDraftMessage(draft)
+        repos.markDraftMessageDeleted(draft)
+
+        repos.insertDraftMessageUnlessPending(draft)
+
+        repos.selectDraftMessagesByCid(draft.cid).shouldBeNull()
+        repos.selectDeletedDraftMessages() shouldContainSame listOf(draft)
+    }
+
+    @Test
+    fun `a thread draft the server has now does not replace a thread draft saved locally`(): Unit = runTest {
+        val parentId = randomString()
+        val localDraft = randomDraftMessage(parentId = parentId, replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = localDraft.cid, parentId = parentId, replyMessage = null)
+        repos.insertPendingDraftMessage(localDraft)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessageByParentId(parentId) shouldBeEqualTo localDraft
+        repos.selectPendingDraftMessages() shouldContainSame listOf(localDraft)
+    }
+
+    @Test
+    fun `a thread draft the server has now replaces a synced thread draft`(): Unit = runTest {
+        val parentId = randomString()
+        val synced = randomDraftMessage(parentId = parentId, replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = synced.cid, parentId = parentId, replyMessage = null)
+        repos.insertDraftMessage(synced)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessages() shouldContainSame listOf(serverDraft)
+    }
+
+    @Test
+    fun `a thread draft saved locally does not hold back the channel draft the server has now`(): Unit = runTest {
+        val localThreadDraft = randomDraftMessage(parentId = randomString(), replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = localThreadDraft.cid, parentId = null, replyMessage = null)
+        repos.insertPendingDraftMessage(localThreadDraft)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessagesByCid(serverDraft.cid) shouldBeEqualTo serverDraft
+    }
+
+    @Test
+    fun `a channel draft saved locally does not hold back a thread draft the server has now`(): Unit = runTest {
+        val localDraft = randomDraftMessage(parentId = null, replyMessage = null)
+        val parentId = randomString()
+        val serverDraft = randomDraftMessage(cid = localDraft.cid, parentId = parentId, replyMessage = null)
+        repos.insertPendingDraftMessage(localDraft)
+
+        repos.insertDraftMessageUnlessPending(serverDraft)
+
+        repos.selectDraftMessageByParentId(parentId) shouldBeEqualTo serverDraft
+    }
+
+    @Test
+    fun `a channel loaded from the server does not replace a draft saved locally`(): Unit = runTest {
+        val localDraft = randomDraftMessage(cid = "messaging:drafts", parentId = null, replyMessage = null)
+        val serverDraft = randomDraftMessage(cid = localDraft.cid, parentId = null, replyMessage = null)
+        repos.insertPendingDraftMessage(localDraft)
+
+        repos.insertChannel(Channel(type = "messaging", id = "drafts", draftMessage = serverDraft))
+        repos.insertChannels(listOf(Channel(type = "messaging", id = "drafts", draftMessage = serverDraft)))
+
+        repos.selectDraftMessagesByCid(localDraft.cid) shouldBeEqualTo localDraft
+        repos.selectPendingDraftMessages() shouldContainSame listOf(localDraft)
     }
 
     @Test

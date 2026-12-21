@@ -136,7 +136,7 @@ internal class DraftMessageListenerDatabase(
         result.onSuccessSuspend {
             store.writeOrRun {
                 it.drafts.forEach { draftMessage ->
-                    messageRepository.insertDraftMessage(draftMessage)
+                    messageRepository.insertDraftMessageUnlessPending(draftMessage)
                 }
             }
         }
