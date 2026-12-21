@@ -56,7 +56,6 @@ import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationAddedToChannelEvent
 import io.getstream.chat.android.client.events.NotificationChannelDeletedEvent
-import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationChannelPartialUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationChannelTruncatedEvent
 import io.getstream.chat.android.client.events.NotificationInviteAcceptedEvent
@@ -586,13 +585,6 @@ internal class EventHandlerSequential(
         sortedEvents.filterIsInstance<MarkAllReadEvent>().lastOrNull()?.let { markAllRead ->
             logicRegistry.getActiveChannelsLogic().forEach { channelLogic: ChannelLogic ->
                 channelLogic.handleEvent(markAllRead)
-            }
-        }
-
-        // mutes are user related, so they have to be propagated to all channels
-        sortedEvents.filterIsInstance<NotificationChannelMutesUpdatedEvent>().lastOrNull()?.let { event ->
-            logicRegistry.getActiveChannelsLogic().forEach { channelLogic: ChannelLogic ->
-                channelLogic.handleEvent(event)
             }
         }
 
