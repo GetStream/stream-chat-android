@@ -39,6 +39,8 @@ internal class DraftMessageListenerDatabaseTest {
 
     private val messageRepository: MessageRepository = mock()
     private val listener = DraftMessageListenerDatabase(testChatStore(), messageRepository)
+    private val listenerWithoutRetries =
+        DraftMessageListenerDatabase(testChatStore(), messageRepository, retriesFailedDrafts = false)
 
     @BeforeEach
     fun setup() {
@@ -154,6 +156,26 @@ internal class DraftMessageListenerDatabaseTest {
         )
 
         verify(messageRepository, never()).deleteDraftMessage(any())
+    }
+
+    @Test
+    fun `onCreateDraftMessageRequest should persist the draft as synced when drafts are not retried`() = runTest {
+        val draftMessage = randomDraftMessage()
+
+        listenerWithoutRetries.onCreateDraftMessageRequest(randomString(), randomString(), draftMessage)
+
+        verify(messageRepository).insertDraftMessage(draftMessage)
+        verify(messageRepository, never()).insertPendingDraftMessage(any())
+    }
+
+    @Test
+    fun `onDeleteDraftMessagesRequest should delete the draft when drafts are not retried`() = runTest {
+        val draftMessage = randomDraftMessage()
+
+        listenerWithoutRetries.onDeleteDraftMessagesRequest(randomString(), randomString(), draftMessage)
+
+        verify(messageRepository).deleteDraftMessage(draftMessage.cid, draftMessage.parentId)
+        verify(messageRepository, never()).markDraftMessageDeleted(any())
     }
 
     @Test

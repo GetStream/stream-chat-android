@@ -29,9 +29,14 @@ import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.result.Result
 import io.getstream.result.onSuccessSuspend
 
+/**
+ * @param retriesFailedDrafts Whether a draft change that failed is sent again later. When it is not, no change is
+ * kept pending.
+ */
 internal class DraftMessageListenerDatabase(
     private val store: ChatStore?,
     private val messageRepository: MessageRepository,
+    private val retriesFailedDrafts: Boolean = true,
 ) : DraftMessageListener {
 
     /**
@@ -48,7 +53,12 @@ internal class DraftMessageListenerDatabase(
         channelId: String,
         message: DraftMessage,
     ) {
-        store.writeOrRun { messageRepository.insertPendingDraftMessage(message) }
+        store.writeOrRun {
+            when {
+                retriesFailedDrafts -> messageRepository.insertPendingDraftMessage(message)
+                else -> messageRepository.insertDraftMessage(message)
+            }
+        }
     }
 
     /**
@@ -89,7 +99,12 @@ internal class DraftMessageListenerDatabase(
         channelId: String,
         message: DraftMessage,
     ) {
-        store.writeOrRun { messageRepository.markDraftMessageDeleted(message) }
+        store.writeOrRun {
+            when {
+                retriesFailedDrafts -> messageRepository.markDraftMessageDeleted(message)
+                else -> messageRepository.deleteDraftMessage(message.cid, message.parentId)
+            }
+        }
     }
 
     /**
