@@ -106,6 +106,32 @@ internal class EventHandlerSequentialUserUpdatedTest {
     }
 
     @Test
+    fun `When the current user is updated, should keep every value stored for them`() = runTest {
+        // Given
+        val stored = CurrentUserState(
+            totalUnreadCount = 3,
+            unreadChannels = 2,
+            unreadThreads = 1,
+            blockedUserIds = listOf("blocked"),
+            banned = true,
+        )
+        val event = UserUpdatedEvent(
+            type = "user.updated",
+            createdAt = Date(),
+            rawCreatedAt = "",
+            user = currentUser.copy(name = "New", updatedAt = Date(2_000)),
+        )
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { showCurrentUserState(stored) }
+        val handler = createEventHandler(scope = this, repos = mockRepos(), mutableGlobalState = mutableGlobalState)
+
+        // When
+        handler.handleEvents(event)
+
+        // Then
+        assertEquals(stored, mutableGlobalState.currentUserState)
+    }
+
+    @Test
     fun `When the mutes change earlier in the same batch, should keep the new mutes in storage`() = runTest {
         // Given
         val newMutes = mutes + randomMute()

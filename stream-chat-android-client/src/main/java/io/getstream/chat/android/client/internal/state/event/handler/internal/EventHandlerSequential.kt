@@ -455,7 +455,6 @@ internal class EventHandlerSequential(
         logger.v { "[updateGlobalState] batchId: ${batchEvent.id}, batchEvent.size: ${batchEvent.size}" }
 
         // Null while no event of the batch sets the value.
-        var me = clientState.user.value
         var ownUser: User? = null
         var totalUnreadCount: Int? = null
         var channelUnreadCount: Int? = null
@@ -503,7 +502,6 @@ internal class EventHandlerSequential(
         val modifyValuesFromUser = { user: User ->
             user.takeUnless { it.id != currentUserId }
                 ?.let {
-                    me = it
                     ownUser = it
                     totalUnreadCount = it.totalUnreadCount
                     channelUnreadCount = it.unreadChannels
@@ -550,9 +548,6 @@ internal class EventHandlerSequential(
             }
             (event as? HasOwnUser)?.let { modifyValuesFromUser(it.me) }
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
-            (event as? UserUpdatedEvent)
-                ?.takeIf { it.user.id == currentUserId }
-                ?.let { modifyValuesFromUser(me?.mergePartially(it.user) ?: it.user) }
             (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
             (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
         }

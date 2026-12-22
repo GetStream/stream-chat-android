@@ -335,7 +335,9 @@ internal class EventHandlerSequentialTest {
     @Test
     fun `NotificationThreadMessageNewEvent keeps the unread threads count without the read-events capability`() =
         runTest {
-            val mutableGlobalState = MutableGlobalState(currentUser.id).apply { setUnreadThreadsCount(1) }
+            val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
+                showCurrentUserState(CurrentUserState(unreadThreads = 1))
+            }
             val handler = Fixture()
                 .withMutableGlobalState(mutableGlobalState)
                 .withCapabilities(randomCid, setOf(ChannelCapabilities.MARK_READ))
