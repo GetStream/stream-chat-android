@@ -20,12 +20,14 @@ import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.MessageBufferConfig
 import io.getstream.chat.android.client.api.MessageLimitConfig
 import io.getstream.chat.android.client.api.state.StateRegistry
+import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.toMutableState
+import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomNewMessageEvent
@@ -48,10 +50,8 @@ import org.amshove.kluent.`should not contain`
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.stub
 
 /**
  * A message for a channel with no stored copy and no state must not create an empty state for it.
@@ -97,10 +97,8 @@ internal class EventHandlerSequentialUnknownChannelTest {
         private val clientState: ClientState = mock { on { user } doReturn userFlow }
 
         // Nothing is stored, as for a channel this device has not loaded.
-        private val repos: RepositoryFacade = mock<RepositoryFacade>().apply {
-            stub { onBlocking { selectChannels(any()) } doReturn emptyList() }
-        }
-        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        private val repos: RepositoryFacade = emptyRepositoryFacade()
+        val mutableGlobalState = MutableGlobalState(currentUser.id).also(repos::keepCurrentUserStateIn)
         val stateRegistry = StateRegistry(
             userStateFlow = userFlow,
             latestUsers = MutableStateFlow(mapOf(currentUser.id to currentUser)),

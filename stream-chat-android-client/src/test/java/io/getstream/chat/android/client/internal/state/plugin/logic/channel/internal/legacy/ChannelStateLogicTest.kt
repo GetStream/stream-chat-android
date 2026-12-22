@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.internal.state.plugin.logic.channel.int
 import io.getstream.chat.android.client.api.models.Pagination
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
 import io.getstream.chat.android.client.extensions.internal.NEVER
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.message.attachments.internal.AttachmentUrlValidator
 import io.getstream.chat.android.client.internal.state.model.querychannels.pagination.internal.QueryChannelPaginationRequest
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.SearchLogic
@@ -495,7 +496,7 @@ internal class ChannelStateLogicTest {
     @Test
     fun `Given a message from a blocked user, When calling unhideFor, Then the channel stays hidden`() {
         val sender = randomUser()
-        spyMutableGlobalState.setBlockedUserIds(listOf(sender.id))
+        spyMutableGlobalState.showCurrentUserState(CurrentUserState(blockedUserIds = listOf(sender.id)))
         val message = randomMessage(type = MessageType.REGULAR, shadowed = false, extraData = emptyMap(), user = sender)
 
         channelStateLogic.unhideFor(message)
@@ -725,7 +726,7 @@ internal class ChannelStateLogicTest {
         val mutedUserId = "mutedUserId"
         val mutedUser = randomUser(id = mutedUserId)
         val mute = randomMute(target = mutedUser)
-        spyMutableGlobalState.setMutedUsers(listOf(mute))
+        spyMutableGlobalState.showCurrentUserState(CurrentUserState(mutes = listOf(mute)))
 
         val initialUnreadCount = 5
         val initialChannelUserRead = randomChannelUserRead(

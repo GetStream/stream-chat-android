@@ -32,8 +32,7 @@ internal class QueryBlockedUsersListenerState(private val globalState: MutableGl
     override fun onQueryBlockedUsersResult(result: Result<List<UserBlock>>) {
         if (result is Result.Success) {
             val blockedUserIds = result.value.map { it.userId }
-            globalState.setBlockedUserIds(blockedUserIds)
-            globalState.storeCurrentUserState()
+            globalState.updateCurrentUserState { it.copy(blockedUserIds = blockedUserIds) }
         }
     }
 }

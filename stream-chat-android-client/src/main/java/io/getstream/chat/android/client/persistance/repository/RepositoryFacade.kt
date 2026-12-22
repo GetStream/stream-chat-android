@@ -23,7 +23,8 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
-import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.DatabaseCurrentUserStateRepository
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateRepository
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.InMemoryCurrentUserStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.factory.internal.DatabaseRepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.factory.RepositoryFactory
 import io.getstream.chat.android.client.persistance.repository.noop.NoOpScheduledMessageRepository
@@ -63,7 +64,7 @@ public class RepositoryFacade private constructor(
     private val defaultConfig: Config,
     /** Runs the writes of the database repositories. Without a database there is none. */
     internal val store: ChatStore?,
-    private val currentUserStateRepository: DatabaseCurrentUserStateRepository?,
+    private val currentUserStateRepository: CurrentUserStateRepository,
 ) : UserRepository by userRepository,
     ChannelRepository by channelsRepository,
     ReactionRepository by reactionsRepository,
@@ -268,15 +269,37 @@ public class RepositoryFacade private constructor(
         queryChannelsRepository.clear()
         syncStateRepository.clear()
         scheduledMessageRepository.clear()
-        currentUserStateRepository?.clear()
+        currentUserStateRepository.clear()
     }
 
     /**
-     * Stores the result of [state] as what the server keeps only for the current user. Without a database nothing is
-     * stored.
+     * Calls [listener] with what the server keeps only for the current user, once it is first read and after every
+     * change of it that is stored.
      */
-    internal suspend fun storeCurrentUserState(state: () -> CurrentUserState) {
-        currentUserStateRepository?.store(state)
+    internal fun onCurrentUserStateChanged(listener: (CurrentUserState) -> Unit) {
+        currentUserStateRepository.onChanged(listener)
+    }
+
+    /**
+     * Stores the result of [change] applied to what the server keeps only for the current user. With no change it
+     * only reads what is stored.
+     */
+    internal suspend fun updateCurrentUserState(change: suspend (CurrentUserState) -> CurrentUserState = { it }) {
+        currentUserStateRepository.update(::withStoredUsers, change)
+    }
+
+    /** Replaces the users of the mutes of [state] with the stored ones, where they are stored. */
+    private suspend fun withStoredUsers(state: CurrentUserState): CurrentUserState {
+        val userIds = state.mutes.flatMap { listOfNotNull(it.user?.id, it.target?.id) }.distinct()
+        val users = userIds.takeUnless { it.isEmpty() }?.let { selectUsers(it) }.orEmpty().associateBy(User::id)
+        return state.copy(
+            mutes = state.mutes.map { mute ->
+                mute.copy(
+                    user = mute.user?.let { users[it.id] ?: it },
+                    target = mute.target?.let { users[it.id] ?: it },
+                )
+            },
+        )
     }
 
     /**
@@ -340,7 +363,8 @@ public class RepositoryFacade private constructor(
                     ?: NoOpScheduledMessageRepository,
                 defaultConfig = defaultConfig,
                 store = (factory as? DatabaseRepositoryFactory)?.store,
-                currentUserStateRepository = (factory as? DatabaseRepositoryFactory)?.currentUserStateRepository,
+                currentUserStateRepository = (factory as? DatabaseRepositoryFactory)?.currentUserStateRepository
+                    ?: InMemoryCurrentUserStateRepository(),
             )
         }
     }

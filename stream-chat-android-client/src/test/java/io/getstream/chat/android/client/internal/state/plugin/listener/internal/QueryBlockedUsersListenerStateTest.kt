@@ -16,47 +16,33 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.models.UserBlock
 import io.getstream.result.Error
 import io.getstream.result.Result
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doNothing
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import java.util.Date
 
 internal class QueryBlockedUsersListenerStateTest {
 
-    private val globalState: MutableGlobalState = mock()
+    private val globalState = MutableGlobalState("me").apply {
+        showCurrentUserState(CurrentUserState(blockedUserIds = listOf("user1")))
+    }
     private val listener = QueryBlockedUsersListenerState(globalState)
 
     @Test
     fun `when queryBlockedUsers is successful, the blocked user ids should be set in the global state`() {
-        // given
-        doNothing().whenever(globalState).setBlockedUserIds(any())
-        val blockedUsers = listOf(
-            UserBlock("user1", "user2", Date()),
-        )
-        val result = Result.Success(blockedUsers)
-        // when
-        listener.onQueryBlockedUsersResult(result)
-        // then
-        verify(globalState, times(1)).setBlockedUserIds(listOf("user2"))
-        verify(globalState).storeCurrentUserState()
+        listener.onQueryBlockedUsersResult(Result.Success(listOf(UserBlock(blockedBy = "me", userId = "user2", blockedAt = Date()))))
+
+        assertEquals(listOf("user2"), globalState.blockedUserIds.value)
     }
 
     @Test
     fun `when queryBlockedUsers is unsuccessful, the blocked user ids should not be set in the global state`() {
-        // given
-        val result = Result.Failure(Error.GenericError("Generic error"))
-        // when
-        listener.onQueryBlockedUsersResult(result)
-        // then
-        verify(globalState, times(0)).setBlockedUserIds(any())
-        verify(globalState, times(0)).storeCurrentUserState()
+        listener.onQueryBlockedUsersResult(Result.Failure(Error.GenericError("Generic error")))
+
+        assertEquals(listOf("user1"), globalState.blockedUserIds.value)
     }
 }

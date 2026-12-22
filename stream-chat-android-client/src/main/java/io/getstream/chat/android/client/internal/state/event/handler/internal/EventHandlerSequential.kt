@@ -109,6 +109,7 @@ import io.getstream.chat.android.client.extensions.internal.updateParentOrReply
 import io.getstream.chat.android.client.extensions.internal.updateReads
 import io.getstream.chat.android.client.extensions.internal.withMarksFrom
 import io.getstream.chat.android.client.extensions.internal.withReadsAfterTruncationAt
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.event.handler.grouped.internal.GroupedUnreadChannelsUpdater
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.SocketEventCollector
@@ -407,17 +408,9 @@ internal class EventHandlerSequential(
             }
             // First: who is typing depends on nothing the rest of the batch reads or writes.
             typingStore.handle(event.sortedEvents, currentUserId)
-            updateGlobalState(event)
-            updateChannelsState(event)
-            // The write is not cancelled once it starts, so a stopped handler must not start it.
-            currentCoroutineContext().ensureActive()
-            // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
-            repos.write {
-                updateOfflineStorage(event)
-                repos.storeCurrentUserState {
-                    mutableGlobalState.currentUserState(clientState.user.value?.pushPreference)
-                }
-            }
+            // The batch works out the current user's values from the stored ones, so nothing else may change them
+            // until it has stored its own.
+            mutableGlobalState.inCurrentUserStateOrder { updateStateAndStorage(event) }
             updateQueryThreadsState(event)
             updateThreadState(event)
             logger.v { "[handleBatchEvent] <<< id: ${event.id}" }
@@ -429,16 +422,45 @@ internal class EventHandlerSequential(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun updateStateAndStorage(event: BatchEvent) {
+        val stored = mutableGlobalState.currentUserState
+        // Before the channels change: the unread counts are worked out from the channels as they are now.
+        val currentUserStateChange = updateGlobalState(event)
+        // Shown before the write: the channels of the batch read the current user's mutes and blocked users.
+        mutableGlobalState.showCurrentUserState(currentUserStateChange(stored))
+        try {
+            updateChannelsState(event)
+            // The write is not cancelled once it starts, so a stopped handler must not start it.
+            currentCoroutineContext().ensureActive()
+            // One write, so a failure or a crash in the middle leaves the database as it was before the batch.
+            repos.write {
+                repos.updateCurrentUserState(currentUserStateChange)
+                updateOfflineStorage(event)
+            }
+        } catch (e: Throwable) {
+            mutableGlobalState.showCurrentUserState(stored)
+            throw e
+        }
+    }
+
+    /**
+     * Applies the drafts and live locations of [batchEvent] to the global state.
+     *
+     * @return What the batch changes in what is kept for the current user, to apply to the stored values.
+     */
     @SuppressWarnings("LongMethod", "NestedBlockDepth")
-    private suspend fun updateGlobalState(batchEvent: BatchEvent) {
+    private suspend fun updateGlobalState(batchEvent: BatchEvent): (CurrentUserState) -> CurrentUserState {
         logger.v { "[updateGlobalState] batchId: ${batchEvent.id}, batchEvent.size: ${batchEvent.size}" }
 
-        var me = clientState.user.value
-        var totalUnreadCount = mutableGlobalState.totalUnreadCount.value
-        var channelUnreadCount = mutableGlobalState.channelUnreadCount.value
-        var groupedUnreadChannels = mutableGlobalState.rawGroupedUnreadChannels
-        var unreadThreadsCount = mutableGlobalState.unreadThreadsCount.value
-        var blockedUserIds = mutableGlobalState.blockedUserIds.value
+        // Null while no event of the batch sets the value.
+        var ownUser: User? = null
+        var totalUnreadCount: Int? = null
+        var channelUnreadCount: Int? = null
+        var groupedUnreadChannels: Map<String, Int>? = null
+        var unreadThreadsCount: Int? = null
+        var blockedUserIds: List<String>? = null
+        val groupedCounts = { groupedUnreadChannels ?: mutableGlobalState.currentUserState.groupedUnreadChannels }
 
         val sortedEvents = batchEvent.takeUnless { it.isFromHistorySync }?.sortedEvents.orEmpty()
 
@@ -479,7 +501,7 @@ internal class EventHandlerSequential(
         val modifyValuesFromUser = { user: User ->
             user.takeUnless { it.id != currentUserId }
                 ?.let {
-                    me = it
+                    ownUser = it
                     totalUnreadCount = it.totalUnreadCount
                     channelUnreadCount = it.unreadChannels
                     unreadThreadsCount = it.unreadThreads
@@ -504,7 +526,7 @@ internal class EventHandlerSequential(
             (event as? HasUnreadCounts)?.let { modifyValuesFromEvent(it) }
             (event as? HasGroupedUnreadChannels)?.let { e ->
                 groupedUnreadChannels = groupedUnreadChannelsUpdater
-                    .calculateUpdatedCounts(groupedUnreadChannels, batchEvent.id, e)
+                    .calculateUpdatedCounts(groupedCounts(), batchEvent.id, e)
             }
             (event as? NotificationRemovedFromChannelEvent)
                 ?.takeIf { it.member.getUserId() == currentUserId }
@@ -513,36 +535,37 @@ internal class EventHandlerSequential(
                 ?.let { groupedUnreadChannelsUpdater.notifyChannelRemoved(batchEvent.id, it.cid) }
             (event as? ChannelUpdatedEvent)?.let { e ->
                 groupedUnreadChannels = groupedUnreadChannelsUpdater
-                    .calculateUpdatedCounts(groupedUnreadChannels, batchEvent.id, e)
+                    .calculateUpdatedCounts(groupedCounts(), batchEvent.id, e)
             }
             (event as? ChannelUpdatedByUserEvent)?.let { e ->
                 groupedUnreadChannels = groupedUnreadChannelsUpdater
-                    .calculateUpdatedCounts(groupedUnreadChannels, batchEvent.id, e)
+                    .calculateUpdatedCounts(groupedCounts(), batchEvent.id, e)
             }
             (event as? NotificationChannelPartialUpdatedEvent)?.let { e ->
                 groupedUnreadChannels = groupedUnreadChannelsUpdater
-                    .calculateUpdatedCounts(groupedUnreadChannels, batchEvent.id, e) { repos.selectChannel(e.cid) }
+                    .calculateUpdatedCounts(groupedCounts(), batchEvent.id, e) { repos.selectChannel(e.cid) }
             }
             (event as? HasOwnUser)?.let { modifyValuesFromUser(it.me) }
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
-            (event as? UserUpdatedEvent)
-                ?.takeIf { it.user.id == currentUserId }
-                ?.let { modifyValuesFromUser(me?.mergePartially(it.user) ?: it.user) }
             (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
             (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
         }
 
-        me?.let {
-            mutableGlobalState.setBanned(it.isBanned)
-            mutableGlobalState.setMutedUsers(it.mutes)
-            mutableGlobalState.setChannelMutes(it.channelMutes)
-        }
-        mutableGlobalState.setTotalUnreadCount(totalUnreadCount)
-        mutableGlobalState.setChannelUnreadCount(channelUnreadCount)
-        mutableGlobalState.setGroupedUnreadChannels(groupedUnreadChannels)
-        mutableGlobalState.setUnreadThreadsCount(unreadThreadsCount)
-        mutableGlobalState.setBlockedUserIds(blockedUserIds)
         logger.v { "[updateGlobalState] completed batchId: ${batchEvent.id}" }
+        return { stored ->
+            val user = ownUser
+            stored.copy(
+                totalUnreadCount = totalUnreadCount ?: stored.totalUnreadCount,
+                unreadChannels = channelUnreadCount ?: stored.unreadChannels,
+                unreadThreads = unreadThreadsCount ?: stored.unreadThreads,
+                groupedUnreadChannels = groupedUnreadChannels ?: stored.groupedUnreadChannels,
+                mutes = user?.mutes ?: stored.mutes,
+                channelMutes = user?.channelMutes ?: stored.channelMutes,
+                blockedUserIds = blockedUserIds ?: stored.blockedUserIds,
+                banned = user?.isBanned ?: stored.banned,
+                pushPreference = if (user != null) user.pushPreference else stored.pushPreference,
+            )
+        }
     }
 
     @Suppress("LongMethod")

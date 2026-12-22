@@ -17,8 +17,6 @@
 package io.getstream.chat.android.client.internal.state.plugin.state.global.internal
 
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
-import io.getstream.chat.android.models.PushPreference
-import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomLong
@@ -228,19 +226,19 @@ internal class MutableGlobalStateTest {
 
     @Test
     fun `a filtered group count replaces the server count for that group only`() {
-        sut.setGroupedUnreadChannels(mapOf("expired" to 9, "new" to 2))
+        sut.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("expired" to 9, "new" to 2)))
 
         sut.setFilteredGroupedUnreadChannels("expired", 3)
 
         assertEquals(mapOf("expired" to 3, "new" to 2), sut.groupedUnreadChannels.value)
-        assertEquals(mapOf("expired" to 9, "new" to 2), sut.rawGroupedUnreadChannels)
+        assertEquals(mapOf("expired" to 9, "new" to 2), sut.currentUserState.groupedUnreadChannels)
     }
 
     @Test
     fun `server counts keep the filtered group count until it is removed`() {
         sut.setFilteredGroupedUnreadChannels("expired", 3)
 
-        sut.setGroupedUnreadChannels(mapOf("expired" to 9, "new" to 4))
+        sut.showCurrentUserState(CurrentUserState(groupedUnreadChannels = mapOf("expired" to 9, "new" to 4)))
         assertEquals(mapOf("expired" to 3, "new" to 4), sut.groupedUnreadChannels.value)
 
         sut.setFilteredGroupedUnreadChannels("expired", null)
@@ -248,50 +246,48 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
-    fun `currentUserState holds the values kept for the current user`() {
+    fun `showCurrentUserState shows every value kept for the current user`() {
         val mutes = listOf(randomMute())
         val channelMutes = listOf(randomChannelMute())
-        val pushPreference = PushPreference(PushPreferenceLevel.mentions, disabledUntil = null)
-        sut.setTotalUnreadCount(7)
-        sut.setChannelUnreadCount(3)
-        sut.setUnreadThreadsCount(2)
-        sut.setGroupedUnreadChannels(mapOf("work" to 4))
-        sut.setMutedUsers(mutes)
-        sut.setChannelMutes(channelMutes)
-        sut.setBlockedUserIds(listOf("john"))
-        sut.setBanned(true)
-
-        assertEquals(
-            CurrentUserState(
-                totalUnreadCount = 7,
-                unreadChannels = 3,
-                unreadThreads = 2,
-                groupedUnreadChannels = mapOf("work" to 4),
-                mutes = mutes,
-                channelMutes = channelMutes,
-                blockedUserIds = listOf("john"),
-                banned = true,
-                pushPreference = pushPreference,
-            ),
-            sut.currentUserState(pushPreference),
+        val state = CurrentUserState(
+            totalUnreadCount = 7,
+            unreadChannels = 3,
+            unreadThreads = 2,
+            groupedUnreadChannels = mapOf("work" to 4),
+            mutes = mutes,
+            channelMutes = channelMutes,
+            blockedUserIds = listOf("john"),
+            banned = true,
         )
+
+        sut.showCurrentUserState(state)
+
+        assertEquals(7, sut.totalUnreadCount.value)
+        assertEquals(3, sut.channelUnreadCount.value)
+        assertEquals(2, sut.unreadThreadsCount.value)
+        assertEquals(mapOf("work" to 4), sut.groupedUnreadChannels.value)
+        assertEquals(mutes, sut.muted.value)
+        assertEquals(channelMutes, sut.channelMutes.value)
+        assertEquals(listOf("john"), sut.blockedUserIds.value)
+        assertEquals(true, sut.banned.value)
+        assertEquals(state, sut.currentUserState)
     }
 
     @Test
-    fun `currentUserState holds the grouped unread counts of the server, without the filtered ones`() {
-        sut.setGroupedUnreadChannels(mapOf("work" to 4))
-        sut.setFilteredGroupedUnreadChannels("filtered", 9)
+    fun `updateCurrentUserState shows the change at once until an updater is set`() {
+        sut.updateCurrentUserState { it.copy(totalUnreadCount = 7) }
 
-        assertEquals(mapOf("work" to 4), sut.currentUserState(pushPreference = null).groupedUnreadChannels)
+        assertEquals(7, sut.totalUnreadCount.value)
     }
 
     @Test
-    fun `storeCurrentUserState runs the storer that was set`() {
-        var stored = 0
-        sut.setCurrentUserStateStorer { stored++ }
+    fun `updateCurrentUserState hands the change to the updater that was set`() {
+        var handed: CurrentUserState? = null
+        sut.setCurrentUserStateUpdater { change -> handed = change(CurrentUserState(unreadThreads = 2)) }
 
-        sut.storeCurrentUserState()
+        sut.updateCurrentUserState { it.copy(totalUnreadCount = 7) }
 
-        assertEquals(1, stored)
+        assertEquals(CurrentUserState(totalUnreadCount = 7, unreadThreads = 2), handed)
+        assertEquals(0, sut.totalUnreadCount.value)
     }
 }

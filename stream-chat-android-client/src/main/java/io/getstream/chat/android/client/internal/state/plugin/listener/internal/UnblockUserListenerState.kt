@@ -30,11 +30,7 @@ internal class UnblockUserListenerState(private val globalState: MutableGlobalSt
 
     override fun onUnblockUserResult(userId: String, result: Result<Unit>) {
         if (result is Result.Success) {
-            val blockedUserIds = globalState.blockedUserIds.value
-            if (blockedUserIds.contains(userId)) {
-                globalState.setBlockedUserIds(blockedUserIds - userId)
-                globalState.storeCurrentUserState()
-            }
+            globalState.updateCurrentUserState { it.copy(blockedUserIds = it.blockedUserIds - userId) }
         }
     }
 }

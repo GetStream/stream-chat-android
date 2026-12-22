@@ -21,6 +21,7 @@ import io.getstream.chat.android.client.MockChatClientBuilder
 import io.getstream.chat.android.client.api.ChatClientConfig
 import io.getstream.chat.android.client.api.state.GlobalState
 import io.getstream.chat.android.client.api.state.StateRegistry
+import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
@@ -60,7 +61,8 @@ internal class StreamStatePluginFactoryTest {
         val muted = plugin.resolveDependency(StateRegistry::class)!!.channel("messaging", "123").muted
         assertFalse(muted.value)
 
-        globalState.setChannelMutes(listOf(randomChannelMute(channel = Channel(type = "messaging", id = "123"))))
+        val mute = randomChannelMute(channel = Channel(type = "messaging", id = "123"))
+        globalState.showCurrentUserState(CurrentUserState(channelMutes = listOf(mute)))
 
         assertTrue(muted.value)
     }

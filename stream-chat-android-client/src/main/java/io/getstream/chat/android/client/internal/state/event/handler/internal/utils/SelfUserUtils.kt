@@ -32,11 +32,16 @@ internal fun MutableGlobalState.updateCurrentUser(currentUser: User?, receivedUs
         is SelfUserPart -> currentUser?.mergePartially(receivedUser.me) ?: receivedUser.me
     }
 
-    setBanned(me.isBanned)
-    setMutedUsers(me.mutes)
-    setChannelMutes(me.channelMutes)
-    setTotalUnreadCount(me.totalUnreadCount)
-    setChannelUnreadCount(me.unreadChannels)
-    setUnreadThreadsCount(me.unreadThreads)
-    setBlockedUserIds(me.blockedUserIds)
+    updateCurrentUserState { state ->
+        state.copy(
+            totalUnreadCount = me.totalUnreadCount,
+            unreadChannels = me.unreadChannels,
+            unreadThreads = me.unreadThreads,
+            mutes = me.mutes,
+            channelMutes = me.channelMutes,
+            blockedUserIds = me.blockedUserIds,
+            banned = me.isBanned,
+            pushPreference = me.pushPreference,
+        )
+    }
 }
