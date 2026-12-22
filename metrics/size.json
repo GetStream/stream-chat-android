@@ -1,12 +1,12 @@
 {
   "debug": {
-    "stream-chat-android-client": 8936,
-    "stream-chat-android-ui-components": 15500,
-    "stream-chat-android-compose": 18860
+    "stream-chat-android-client": 8944,
+    "stream-chat-android-ui-components": 15512,
+    "stream-chat-android-compose": 18872
   },
   "release": {
-    "stream-chat-android-client": 6768,
-    "stream-chat-android-ui-components": 12296,
-    "stream-chat-android-compose": 14704
+    "stream-chat-android-client": 6772,
+    "stream-chat-android-ui-components": 12308,
+    "stream-chat-android-compose": 14712
   }
 }
