@@ -29,6 +29,7 @@ import io.getstream.chat.android.client.notifications.handler.NotificationConfig
 import io.getstream.chat.android.client.notifications.handler.NotificationHandler
 import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.PushMessage
 import io.getstream.chat.android.models.User
 import io.getstream.log.taggedLogger
@@ -49,7 +50,10 @@ internal interface ChatNotifications {
     fun onSetUser(user: User)
 
     /**
-     * Sets the push device for the specified user.
+     * Sets the push device that the push provider delivered for the specified user.
+     *
+     * A Firebase Installation ID device is registered again even when it is already known, so that the backend
+     * enables it again if it disabled it.
      *
      * @param user The user for whom the device is being set.
      * @param device The push device to set.
@@ -146,7 +150,9 @@ internal class ChatNotificationsImpl(
 
     override fun setDevice(user: User?, device: Device) {
         logger.i { "[setDevice] userId: ${user?.id}, device: $device" }
-        setDeviceForUser(user, device)
+        // The SDK can register an installation ID before Firebase knows it, and a push sent in that window makes the
+        // backend disable the device. Firebase delivers the installation ID once it knows it.
+        setDeviceForUser(user, device, skipIfRegistered = device.idType != DeviceIdType.FID)
     }
 
     override suspend fun deleteDevice(user: User?) {
@@ -258,10 +264,10 @@ internal class ChatNotificationsImpl(
         }
     }
 
-    private fun setDeviceForUser(user: User?, device: Device) {
+    private fun setDeviceForUser(user: User?, device: Device, skipIfRegistered: Boolean = true) {
         logger.i { "[setDeviceForUser] userId: ${user?.id}, device: $device" }
         scope.launch {
-            pushTokenUpdateHandler.addDevice(user, device)
+            pushTokenUpdateHandler.addDevice(user, device, skipIfRegistered)
         }
     }
 }

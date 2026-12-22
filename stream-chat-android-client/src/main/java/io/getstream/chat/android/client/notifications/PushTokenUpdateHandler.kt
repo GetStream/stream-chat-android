@@ -101,7 +101,7 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
      * ## Registration Flow
      * 1. Validates that a user is provided (returns early if null)
      * 2. Acquires a lock to ensure thread-safe operation
-     * 3. Checks if the device is already registered (locally or remotely)
+     * 3. If [skipIfRegistered] is `true`, checks if the device is already registered (locally or remotely)
      * 4. Skips registration if the device is already known
      * 5. Otherwise, calls the backend API to register the device
      * 6. Tracks the device in the session map upon successful registration
@@ -124,11 +124,13 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
      *
      * @param user The [User] for whom to register the device. If null, registration is skipped.
      * @param device The [Device] to register, containing the push token and device metadata.
+     * @param skipIfRegistered Whether to skip the backend call when the device is already known. Pass `false` to
+     * register a known device again, which enables it again if the backend disabled it.
      *
      * @see isDeviceRegistered
      * @see ChatApi.addDevice
      */
-    suspend fun addDevice(user: User?, device: Device) {
+    suspend fun addDevice(user: User?, device: Device, skipIfRegistered: Boolean = true) {
         // If user is null, we cannot add the device
         if (user == null) {
             logger.d { "[addDevice] User is null, cannot add device ${device.token}" }
@@ -137,8 +139,7 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
         // Ensure only one addDevice operation is happening at a time
         addDeviceLock.withLock {
             // Check if the device is already registered for the user
-            val isDeviceRegistered = isDeviceRegistered(user, device)
-            if (isDeviceRegistered) {
+            if (skipIfRegistered && isDeviceRegistered(user, device)) {
                 // Device is already registered for the user, skip adding it again
                 registeredDeviceInSession[user.id] = device
                 logger.d { "[addDevice] Device ${device.token} is already registered for ${user.id}, skipping." }

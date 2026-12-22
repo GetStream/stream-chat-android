@@ -276,6 +276,26 @@ internal class PushTokenUpdateHandlerTest {
         verify(chatApiMock, never()).deleteDevice(any())
     }
 
+    @Test
+    fun `addDevice should register a known device again when skipIfRegistered is false`() = runTest {
+        // Given: the FID device is known remotely and in session, and the user still lists the old token device
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val replacedToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val user = randomUser(id = "user1", devices = listOf(fidDevice, replacedToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        whenever(chatApiMock.deleteDevice(replacedToken.token)).thenReturn(RetroSuccess(Unit).toRetrofitCall())
+        handler.addDevice(user, fidDevice)
+
+        // When
+        handler.addDevice(user, fidDevice, skipIfRegistered = false)
+        handler.addDevice(user, fidDevice, skipIfRegistered = false)
+
+        // Then
+        verify(chatApiMock, times(2)).addDevice(fidDevice)
+        verify(chatApiMock, times(1)).deleteDevice(replacedToken.token)
+        assertEquals(fidDevice, handler.registeredDeviceInSession[user.id])
+    }
+
     // ===== deleteDevice Tests =====
 
     @Test
