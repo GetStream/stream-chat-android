@@ -28,7 +28,6 @@ import io.getstream.chat.android.models.QueryDraftsResult
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.result.Result
 import io.getstream.result.onSuccessSuspend
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * @param retriesFailedDrafts Whether a draft change that failed is sent again later. When it is not, no change is
@@ -41,7 +40,7 @@ internal class DraftMessageListenerDatabase(
 ) : DraftMessageListener {
 
     // The changes of the draft of each channel or thread whose result has not arrived yet.
-    private val requestedChanges = ConcurrentHashMap<Pair<String, String?>, RequestedChanges>()
+    private val requestedChanges = HashMap<Pair<String, String?>, RequestedChanges>()
 
     /**
      * Method called before the request to create a draft message in the API is launched. Persists the draft upfront so
@@ -170,26 +169,25 @@ internal class DraftMessageListenerDatabase(
     private fun DraftMessage.draftKey(): Pair<String, String?> = cid to parentId
 
     /** Records the request of a change of this draft: its deletion when [deletes], else its save. */
-    private fun DraftMessage.requested(deletes: Boolean) {
-        requestedChanges.compute(draftKey()) { _, changes ->
-            RequestedChanges(count = (changes?.count ?: 0) + 1, last = this, lastDeletes = deletes)
-        }
+    private fun DraftMessage.requested(deletes: Boolean) = synchronized(requestedChanges) {
+        val count = requestedChanges[draftKey()]?.count ?: 0
+        requestedChanges[draftKey()] = RequestedChanges(count + 1, last = this, lastDeletes = deletes)
     }
 
     /**
      * Records that the result of a change of this draft arrived. Returns whether no change of the draft of its channel
      * or thread was requested after it.
      */
-    private fun DraftMessage.returnedAsLastChange(deletes: Boolean): Boolean {
-        var isLast = true
-        requestedChanges.computeIfPresent(draftKey()) { _, changes ->
-            // A caller can pass one instance to a save and to a deletion, so the kind of change is compared too.
-            isLast = changes.last === this && changes.lastDeletes == deletes
-            changes.takeIf { it.count > 1 }?.let { RequestedChanges(it.count - 1, it.last, it.lastDeletes) }
+    private fun DraftMessage.returnedAsLastChange(deletes: Boolean): Boolean = synchronized(requestedChanges) {
+        val changes = requestedChanges[draftKey()] ?: return true
+        when (changes.count) {
+            1 -> requestedChanges.remove(draftKey())
+            else -> requestedChanges[draftKey()] = changes.copy(count = changes.count - 1)
         }
-        return isLast
+        // A caller can pass one instance to a save and to a deletion, so the kind of change is compared too.
+        changes.last === this && changes.lastDeletes == deletes
     }
 
     /** The [count] of changes of one draft whose result has not arrived, and the [last] of them. */
-    private class RequestedChanges(val count: Int, val last: DraftMessage, val lastDeletes: Boolean)
+    private data class RequestedChanges(val count: Int, val last: DraftMessage, val lastDeletes: Boolean)
 }
