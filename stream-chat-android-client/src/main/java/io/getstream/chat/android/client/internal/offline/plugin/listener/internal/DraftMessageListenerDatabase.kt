@@ -40,8 +40,8 @@ internal class DraftMessageListenerDatabase(
     private val retriesFailedDrafts: Boolean = true,
 ) : DraftMessageListener {
 
-    // The last change requested for the draft of each channel or thread.
-    private val lastChanges = ConcurrentHashMap<Pair<String, String?>, DraftMessage>()
+    // The changes of the draft of each channel or thread whose result has not arrived yet.
+    private val requestedChanges = ConcurrentHashMap<Pair<String, String?>, RequestedChanges>()
 
     /**
      * Method called before the request to create a draft message in the API is launched. Persists the draft upfront so
@@ -58,11 +58,9 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
+            message.requested(deletes = false)
             when {
-                retriesFailedDrafts -> {
-                    lastChanges[message.draftKey()] = message
-                    messageRepository.insertPendingDraftMessage(message)
-                }
+                retriesFailedDrafts -> messageRepository.insertPendingDraftMessage(message)
                 else -> messageRepository.insertDraftMessage(message)
             }
         }
@@ -86,7 +84,7 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
-            if (!message.isLastChange()) return@writeOrRun
+            if (!message.returnedAsLastChange(deletes = false)) return@writeOrRun
             when (result) {
                 is Result.Success -> messageRepository.insertDraftMessage(result.value)
                 is Result.Failure -> if (result.value.isPermanent()) messageRepository.insertDraftMessage(message)
@@ -109,11 +107,9 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
+            message.requested(deletes = true)
             when {
-                retriesFailedDrafts -> {
-                    lastChanges[message.draftKey()] = message
-                    messageRepository.markDraftMessageDeleted(message)
-                }
+                retriesFailedDrafts -> messageRepository.markDraftMessageDeleted(message)
                 else -> messageRepository.deleteDraftMessage(message.cid, message.parentId)
             }
         }
@@ -137,7 +133,7 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
-            if (!message.isLastChange()) return@writeOrRun
+            if (!message.returnedAsLastChange(deletes = true)) return@writeOrRun
             when (result) {
                 is Result.Success -> messageRepository.deleteDraftMessage(message)
                 // A missing draft is a permanent failure too, so a deletion that already landed is not sent forever.
@@ -173,6 +169,27 @@ internal class DraftMessageListenerDatabase(
 
     private fun DraftMessage.draftKey(): Pair<String, String?> = cid to parentId
 
-    /** Whether no change of this draft's channel or thread was requested after it. */
-    private fun DraftMessage.isLastChange(): Boolean = lastChanges[draftKey()].let { it == null || it === this }
+    /** Records the request of a change of this draft: its deletion when [deletes], else its save. */
+    private fun DraftMessage.requested(deletes: Boolean) {
+        requestedChanges.compute(draftKey()) { _, changes ->
+            RequestedChanges(count = (changes?.count ?: 0) + 1, last = this, lastDeletes = deletes)
+        }
+    }
+
+    /**
+     * Records that the result of a change of this draft arrived. Returns whether no change of the draft of its channel
+     * or thread was requested after it.
+     */
+    private fun DraftMessage.returnedAsLastChange(deletes: Boolean): Boolean {
+        var isLast = true
+        requestedChanges.computeIfPresent(draftKey()) { _, changes ->
+            // A caller can pass one instance to a save and to a deletion, so the kind of change is compared too.
+            isLast = changes.last === this && changes.lastDeletes == deletes
+            changes.takeIf { it.count > 1 }?.let { RequestedChanges(it.count - 1, it.last, it.lastDeletes) }
+        }
+        return isLast
+    }
+
+    /** The [count] of changes of one draft whose result has not arrived, and the [last] of them. */
+    private class RequestedChanges(val count: Int, val last: DraftMessage, val lastDeletes: Boolean)
 }

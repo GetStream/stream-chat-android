@@ -3303,19 +3303,21 @@ internal constructor(
         channelId: String,
         message: DraftMessage,
     ): Call<Unit> {
-        return api.deleteDraftMessage(channelType, channelId, message)
+        // Each call gets its own instance, which tells its result from the one of another call for the same draft.
+        val deletedDraftMessage = message.copy()
+        return api.deleteDraftMessage(channelType, channelId, deletedDraftMessage)
             .retry(userScope, retryPolicy)
             .doOnStart(userScope) {
                 logger.v { "[deleteDraftMessages] #doOnStart; cid: $channelType:$channelId" }
                 plugins.forEach { listener ->
-                    listener.onDeleteDraftMessagesRequest(channelType, channelId, message)
+                    listener.onDeleteDraftMessagesRequest(channelType, channelId, deletedDraftMessage)
                 }
             }
             .doOnResult(userScope) { result ->
                 logger.i { "[deleteDraftMessages] result: ${result.stringify { it.toString() }}" }
                 plugins.forEach { listener ->
                     logger.v { "[deleteDraftMessages] #doOnResult; plugin: ${listener::class.qualifiedName}" }
-                    listener.onDeleteDraftMessagesResult(result, channelType, channelId, message)
+                    listener.onDeleteDraftMessagesResult(result, channelType, channelId, deletedDraftMessage)
                 }
             }
     }

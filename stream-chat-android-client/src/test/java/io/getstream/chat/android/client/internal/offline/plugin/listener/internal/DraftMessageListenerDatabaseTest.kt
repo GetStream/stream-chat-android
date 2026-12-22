@@ -208,11 +208,41 @@ internal class DraftMessageListenerDatabaseTest {
     fun `onCreateDraftMessageResult should store nothing when the draft was deleted meanwhile`() = runTest {
         val draftMessage = randomDraftMessage()
         listener.onCreateDraftMessageRequest(randomString(), randomString(), draftMessage)
-        listener.onDeleteDraftMessagesRequest(randomString(), randomString(), draftMessage.copy())
+        listener.onDeleteDraftMessagesRequest(randomString(), randomString(), draftMessage)
 
         listener.onCreateDraftMessageResult(Result.Success(draftMessage), randomString(), randomString(), draftMessage)
 
         verify(messageRepository, never()).insertDraftMessage(any())
+    }
+
+    @Test
+    fun `onCreateDraftMessageResult should store nothing after a deletion when drafts are not retried`() = runTest {
+        val draftMessage = randomDraftMessage()
+        val serverCopy = draftMessage.copy(createdAt = Date())
+        listenerWithoutRetries.onCreateDraftMessageRequest(randomString(), randomString(), draftMessage)
+        listenerWithoutRetries.onDeleteDraftMessagesRequest(randomString(), randomString(), draftMessage)
+
+        listenerWithoutRetries
+            .onCreateDraftMessageResult(Result.Success(serverCopy), randomString(), randomString(), draftMessage)
+
+        verify(messageRepository, never()).insertDraftMessage(serverCopy)
+    }
+
+    @Test
+    fun `onCreateDraftMessageResult should store the server copy when every earlier change has returned`() = runTest {
+        val first = randomDraftMessage()
+        val second = first.copy(text = randomString())
+        listener.onCreateDraftMessageRequest(randomString(), randomString(), first)
+        listener.onCreateDraftMessageRequest(randomString(), randomString(), second)
+        listener.onCreateDraftMessageResult(Result.Success(second), randomString(), randomString(), second)
+        listener.onCreateDraftMessageResult(Result.Success(first), randomString(), randomString(), first)
+        val third = first.copy(text = randomString())
+        listener.onCreateDraftMessageRequest(randomString(), randomString(), third)
+
+        listener.onCreateDraftMessageResult(Result.Success(third), randomString(), randomString(), third)
+
+        verify(messageRepository).insertDraftMessage(third)
+        verify(messageRepository, never()).insertDraftMessage(first)
     }
 
     @Test
