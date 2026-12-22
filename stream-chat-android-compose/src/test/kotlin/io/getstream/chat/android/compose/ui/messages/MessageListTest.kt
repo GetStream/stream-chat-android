@@ -18,15 +18,21 @@ package io.getstream.chat.android.compose.ui.messages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.cash.paparazzi.Paparazzi
 import com.android.ide.common.rendering.api.SessionParams
 import io.getstream.chat.android.compose.ui.PIXEL_2_HDPI
 import io.getstream.chat.android.compose.ui.PaparazziComposeTest
+import io.getstream.chat.android.compose.ui.messages.composer.MessageComposerFloatingStyle
 import io.getstream.chat.android.compose.ui.messages.list.MessageList
 import io.getstream.chat.android.compose.ui.messages.list.MessagesLazyListState
+import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.ComposerConfig
+import io.getstream.chat.android.compose.ui.theme.LocalChatUiConfig
 import io.getstream.chat.android.compose.ui.util.rememberMessagesLazyListState
 import io.getstream.chat.android.compose.util.extensions.toSet
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -138,6 +144,31 @@ internal class MessageListTest : PaparazziComposeTest {
                 messagesLazyListState = messagesLazyListState,
                 messageListState = LoadedMessageListState,
             )
+        }
+    }
+
+    @Test
+    fun `scroll to bottom button above the floating composer`() {
+        snapshot {
+            val config = ChatTheme.config.copy(composer = ComposerConfig(floatingStyleEnabled = true))
+            val messagesLazyListState = rememberMessagesLazyListState()
+
+            LaunchedEffect(Unit) {
+                messagesLazyListState.lazyListState.scrollToItem(LoadedMessageListState.messageItems.size - 1)
+            }
+
+            CompositionLocalProvider(LocalChatUiConfig provides config) {
+                Scaffold(
+                    bottomBar = { MessageComposerFloatingStyle() },
+                    containerColor = ChatTheme.colors.backgroundCoreApp,
+                ) { contentPadding ->
+                    MessageList(
+                        contentPadding = contentPadding,
+                        messagesLazyListState = messagesLazyListState,
+                        currentState = LoadedMessageListState,
+                    )
+                }
+            }
         }
     }
 
