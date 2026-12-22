@@ -39,7 +39,6 @@ import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationAddedToChannelEvent
 import io.getstream.chat.android.client.events.NotificationChannelDeletedEvent
-import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationChannelPartialUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationChannelTruncatedEvent
 import io.getstream.chat.android.client.events.NotificationInviteAcceptedEvent
@@ -100,11 +99,6 @@ internal class ChannelEventHandlerLegacyImpl(
             is UserPresenceChangedEvent -> stateLogic.upsertUserPresence(event.user)
             is UserUpdatedEvent -> stateLogic.upsertUserPresence(event.user)
             is MarkAllReadEvent -> stateLogic.updateRead(event.toChannelUserRead())
-            is NotificationChannelMutesUpdatedEvent -> {
-                val mutes = event.me.channelMutes
-                val isMuted = mutes.any { it.channel?.cid == cid }
-                stateLogic.updateMute(isMuted)
-            }
 
             is UserMessagesDeletedEvent -> stateLogic.deleteMessagesFromUser(
                 userId = event.user.id,

@@ -79,7 +79,6 @@ internal class ChannelLogicLegacyImpl(
     override suspend fun updateStateFromDatabase(query: QueryChannelRequest) {
         logger.d { "[updateStateFromDatabase] request: $query" }
         if (query.isNotificationUpdate) return
-        stateLogic.syncMuteState()
 
         /* It is not possible to guarantee that the next page of newer messages is the same of backend,
          * so we force the backend usage */
@@ -196,10 +195,6 @@ internal class ChannelLogicLegacyImpl(
 
     override fun deleteChannel(deletedAt: Date) {
         stateLogic.deleteChannel(deletedAt)
-    }
-
-    override fun setMuted(muted: Boolean) {
-        stateLogic.updateMute(muted)
     }
 
     override fun setHidden(hidden: Boolean) {

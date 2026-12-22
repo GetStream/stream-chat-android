@@ -29,7 +29,6 @@ import io.getstream.chat.android.client.events.ReactionUpdateEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
 import io.getstream.chat.android.client.events.UserStopWatchingEvent
 import io.getstream.chat.android.client.events.UserUpdatedEvent
-import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.client.extensions.internal.processPoll
 import io.getstream.chat.android.client.extensions.internal.toMessageReminderInfo
 import io.getstream.chat.android.client.internal.state.event.handler.internal.utils.toChannelUserRead
@@ -52,7 +51,6 @@ import io.getstream.chat.android.client.test.randomMessageUpdateEvent
 import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationAddedToChannelEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelDeletedEvent
-import io.getstream.chat.android.client.test.randomNotificationChannelMutesUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelPartialUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelTruncatedEvent
 import io.getstream.chat.android.client.test.randomNotificationMarkReadEvent
@@ -81,7 +79,6 @@ import io.getstream.chat.android.models.toChannelData
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomChannel
-import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomMember
@@ -1080,29 +1077,6 @@ internal class ChannelEventHandlerLegacyImplTest {
         handler.handle(event)
 
         verify(stateLogic).updateRead(event.toChannelUserRead())
-    }
-
-    // NotificationChannelMutesUpdatedEvent tests
-    @Test
-    fun `When NotificationChannelMutesUpdatedEvent with muted channel is handled, Then mute is updated to true`() {
-        val (type, id) = cid.cidToTypeAndId()
-        val channelMute = randomChannelMute(channel = randomChannel(type = type, id = id))
-        val me = randomUser(channelMutes = listOf(channelMute))
-        val event = randomNotificationChannelMutesUpdatedEvent(me = me)
-
-        handler.handle(event)
-
-        verify(stateLogic).updateMute(true)
-    }
-
-    @Test
-    fun `When NotificationChannelMutesUpdatedEvent without muted channel is handled, Then mute is updated to false`() {
-        val me = randomUser(channelMutes = emptyList())
-        val event = randomNotificationChannelMutesUpdatedEvent(me = me)
-
-        handler.handle(event)
-
-        verify(stateLogic).updateMute(false)
     }
 
     // UserMessagesDeletedEvent tests

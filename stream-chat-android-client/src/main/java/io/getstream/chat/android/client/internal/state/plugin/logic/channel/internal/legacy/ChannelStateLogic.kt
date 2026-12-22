@@ -84,12 +84,6 @@ internal class ChannelStateLogic(
     private val isReadTrackedLocally: Boolean
         get() = mutableState.isLocalUnreadCountEnabled && !mutableState.channelConfig.value.readEventsEnabled
 
-    init {
-        // Mute state is kept in the globalState: Sync the mute state when creating the ChannelStateLogic to ensure
-        // the ChannelState has the correct initial value.
-        syncMuteState()
-    }
-
     /**
      * Return [ChannelState] representing the state of the channel. Use this when you would like to
      * keep track of the state without changing it.
@@ -645,15 +639,6 @@ internal class ChannelStateLogic(
     }
 
     /**
-     * Sets the channels as muted or unmuted.
-     *
-     * @param isMuted
-     */
-    fun updateMute(isMuted: Boolean) {
-        mutableState.setMuted(isMuted)
-    }
-
-    /**
      * Updates data from channel.
      *
      * @param channel [Channel]
@@ -855,17 +840,6 @@ internal class ChannelStateLogic(
         mutableState.setLoading(false)
         mutableState.setLoadingOlderMessages(false)
         mutableState.setLoadingNewerMessages(false)
-    }
-
-    /**
-     * Syncs the mute state for the channel.
-     * The mute state is not available in the channel object so we need to fetch it from the global state.
-     */
-    internal fun syncMuteState() {
-        val cid = mutableState.cid
-        val isMuted = globalMutableState.channelMutes.value.any { it.channel?.cid == cid }
-        logger.d { "[syncMuteState] cid: $cid, isMuted: $isMuted" }
-        updateMute(isMuted)
     }
 
     private fun isMessageNewerThanCurrent(currentMessage: Message?, newMessage: Message): Boolean {
