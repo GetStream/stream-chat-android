@@ -32,6 +32,7 @@ import org.amshove.kluent.shouldBeNull
 import org.amshove.kluent.shouldContainSame
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Date
 
 @RunWith(AndroidJUnit4::class)
 internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
@@ -368,6 +369,61 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
         repos.deleteChannelMessage(quoted)
 
         repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(replyMessage = null))
+    }
+
+    @Test
+    fun `a draft read back should not quote a message removed with the older messages of its channel`(): Unit =
+        runTest {
+            val cid = randomCID()
+            // Messages without a cid are not stored: these quotes are only kept with their drafts.
+            val removed = randomMessage(cid = "", createdAt = Date(1000))
+            val kept = randomMessage(cid = "", createdAt = Date(3000))
+            val otherChannel = randomMessage(cid = "", createdAt = Date(1000))
+            val drafts = listOf(
+                randomDraftMessage(cid = cid, parentId = randomString(), replyMessage = removed),
+                randomDraftMessage(cid = cid, parentId = randomString(), replyMessage = kept),
+                randomDraftMessage(cid = randomCID(), parentId = randomString(), replyMessage = otherChannel),
+            )
+            drafts.forEach { repos.insertDraftMessage(it) }
+
+            repos.deleteChannelMessagesBefore(cid, Date(2000))
+
+            repos.selectDraftMessages() shouldContainSame
+                listOf(drafts[0].copy(replyMessage = null), drafts[1], drafts[2])
+        }
+
+    @Test
+    fun `a draft read back should not quote a message removed with every message of its channel`(): Unit = runTest {
+        val cid = randomCID()
+        val drafts = listOf(
+            randomDraftMessage(cid = cid, parentId = randomString(), replyMessage = randomMessage(cid = "")),
+            randomDraftMessage(cid = randomCID(), parentId = randomString(), replyMessage = randomMessage(cid = "")),
+        )
+        drafts.forEach { repos.insertDraftMessage(it) }
+
+        repos.deleteChannelMessages(cid)
+
+        repos.selectDraftMessages() shouldContainSame listOf(drafts[0].copy(replyMessage = null), drafts[1])
+    }
+
+    @Test
+    fun `every write that removes messages should report one change of the drafts`(): Unit = runTest {
+        val message = randomMessage(cid = randomCID())
+        val writes = listOf<suspend () -> Unit>(
+            { repos.deleteChannelMessagesBefore(message.cid, Date()) },
+            { repos.deleteChannelMessages(message.cid) },
+            { repos.deleteChannelMessage(message) },
+            { repos.deleteMessages(listOf(message)) },
+        )
+        var changes = 0
+        repos.onDraftMessagesChanged { changes++ }
+
+        val changesAfterEachWrite = writes.map { write ->
+            write()
+            changes
+        }
+
+        changesAfterEachWrite shouldBeEqualTo (1..writes.size).toList()
     }
 
     @Test
