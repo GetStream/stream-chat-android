@@ -336,14 +336,13 @@ internal class ChannelUpdateResponseHandlerTest {
     }
 
     @Test
-    fun `onChannelMuteChanged sets the channel mutes and the channel's muted state`() = runTest {
+    fun `onChannelMuteChanged sets the channel mutes and refreshes the channel lists`() = runTest {
         givenActiveChannel()
         val mutes = listOf(randomChannelMute(channel = channel()))
 
-        handler.onChannelMuteChanged(CHANNEL_TYPE, CHANNEL_ID, muted = true, channelMutes = mutes)
+        handler.onChannelMuteChanged(CHANNEL_TYPE, CHANNEL_ID, channelMutes = mutes)
 
         globalState.channelMutes.value shouldBeEqualTo mutes
-        verify(channelLogic).setMuted(true)
         verify(queryChannelsLogic).refreshChannelState(CID)
     }
 

@@ -18,7 +18,6 @@ package io.getstream.chat.android.client.internal.state.plugin.logic.channel.int
 
 import io.getstream.chat.android.client.api.models.Pagination
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
-import io.getstream.chat.android.client.extensions.cidToTypeAndId
 import io.getstream.chat.android.client.extensions.internal.NEVER
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.message.attachments.internal.AttachmentUrlValidator
@@ -40,7 +39,6 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.toChannelData
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomChannel
-import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomDate
 import io.getstream.chat.android.randomDateAfter
@@ -998,45 +996,6 @@ internal class ChannelStateLogicTest {
 
         // then
         verify(mutableState).upsertReads(eq(listOf(expectedChannelUserRead)))
-    }
-
-    @Test
-    fun `Given channel is in global mutes, When syncMuteState is called, Then setMuted is called with true`() {
-        // given
-        val cid = mutableState.cid
-        val (type, id) = cid.cidToTypeAndId()
-        val channelMute = randomChannelMute(
-            channel = randomChannel(type = type, id = id),
-        )
-        spyMutableGlobalState.showCurrentUserState(CurrentUserState(channelMutes = listOf(channelMute)))
-
-        // when
-        channelStateLogic.syncMuteState()
-
-        // then
-        // Verify called twice:
-        // once in the `init` block (initially)
-        verify(mutableState).setMuted(false)
-        // and then with true
-        verify(mutableState).setMuted(true)
-    }
-
-    @Test
-    fun `Given channel is not in global mutes, When syncMuteState is called, Then setMuted is called with false`() {
-        // given
-        val differentCid = randomCID()
-        val (type, id) = differentCid.cidToTypeAndId()
-        val channelMute = randomChannelMute(
-            channel = randomChannel(type = type, id = id),
-        )
-        spyMutableGlobalState.showCurrentUserState(CurrentUserState(channelMutes = listOf(channelMute)))
-
-        // when
-        channelStateLogic.syncMuteState()
-
-        // then
-        // Verify called twice, once in the `init` block and once in the function call
-        verify(mutableState, times(2)).setMuted(false)
     }
 
     @Test

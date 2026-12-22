@@ -16,12 +16,15 @@
 
 package io.getstream.chat.android.client.internal.state.plugin.state.channel.internal
 
+import app.cash.turbine.test
+import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.MessageType
 import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -219,30 +222,43 @@ internal class ChannelStateImplChannelDataTest : ChannelStateImplTestBase() {
     // region SetMuted
 
     @Nested
-    inner class SetMuted {
+    inner class Muted {
 
         @Test
-        fun `setMuted should set muted to true`() = runTest {
+        fun `muted is true when the current user's channel mutes hold the channel`() = runTest {
             // when
-            channelState.setMuted(true)
+            muteChannel()
             // then
             assertTrue(channelState.muted.value)
         }
 
         @Test
-        fun `setMuted should set muted to false`() = runTest {
+        fun `muted is false again once the channel mutes no longer hold the channel`() = runTest {
             // given
-            channelState.setMuted(true)
+            muteChannel()
             // when
-            channelState.setMuted(false)
+            channelMutes.value = emptyList()
             // then
             assertFalse(channelState.muted.value)
         }
 
         @Test
-        fun `muted should default to false`() = runTest {
-            // when & then
+        fun `muted is false when only another channel is muted`() = runTest {
+            // when
+            channelMutes.value = listOf(randomChannelMute(channel = Channel(type = CHANNEL_TYPE, id = "other")))
+            // then
             assertFalse(channelState.muted.value)
+        }
+
+        @Test
+        fun `muted emits when the channel mutes change`() = runTest {
+            channelState.muted.test {
+                assertFalse(awaitItem())
+                muteChannel()
+                assertTrue(awaitItem())
+                channelMutes.value = emptyList()
+                assertFalse(awaitItem())
+            }
         }
     }
 

@@ -325,7 +325,7 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
                 lastReceivedEventDate = Date(1000),
             )
             channelState.updateRead(initialRead)
-            channelState.setMuted(true)
+            muteChannel()
             val otherUser = randomUser(id = "other_user")
             val message = createMessage(1, user = otherUser)
             // when
@@ -939,7 +939,7 @@ internal class ChannelStateImplReadReceiptsTest : ChannelStateImplTestBase() {
         fun `a message that is not counted keeps the mark`() = runTest {
             // given
             channelState.replaceRead(softRead())
-            channelState.setMuted(true)
+            muteChannel()
             // when
             channelState.updateCurrentUserRead(
                 Date(2000),

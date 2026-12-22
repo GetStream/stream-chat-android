@@ -33,6 +33,7 @@ import io.getstream.chat.android.client.internal.state.utils.internal.mapState
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.core.internal.InternalStreamChatApi
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.FilterObject
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Mute
@@ -69,6 +70,7 @@ import java.util.concurrent.atomic.AtomicLong
  * [Channel.scheduledMessages] in [ChannelState.toChannel].
  * @param typingChannels Who is typing in each channel outside of a thread, by cid.
  * @param typingThreads Who is typing in each thread, by the id of its parent message.
+ * @param channelMutes The channels the current user muted.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 public class StateRegistry @JvmOverloads constructor(
@@ -85,6 +87,7 @@ public class StateRegistry @JvmOverloads constructor(
     private val scheduledMessages: StateFlow<List<ScheduledMessage>> = MutableStateFlow(emptyList()),
     private val typingChannels: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
     private val typingThreads: StateFlow<Map<String, TypingEvent>> = MutableStateFlow(emptyMap()),
+    private val channelMutes: StateFlow<List<ChannelMute>> = MutableStateFlow(emptyList()),
 ) {
 
     private val logger by taggedLogger("Chat:StateRegistry")
@@ -236,6 +239,7 @@ public class StateRegistry @JvmOverloads constructor(
             userFlow = userStateFlow,
             latestUsers = latestUsers,
             activeLiveLocations = activeLiveLocations,
+            channelMutes = channelMutes,
             scheduledMessages = scheduledMessages,
             baseMessageLimit = baseMessageLimit,
             now = now,
@@ -254,6 +258,7 @@ public class StateRegistry @JvmOverloads constructor(
             currentUser = userStateFlow,
             latestUsers = latestUsers,
             mutedUsers = mutedUsers,
+            channelMutes = channelMutes,
             liveLocations = activeLiveLocations,
             scheduledMessages = scheduledMessages,
             messageLimit = baseMessageLimit,

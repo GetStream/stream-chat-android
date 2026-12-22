@@ -119,18 +119,15 @@ internal class ChannelUpdateResponseHandler(
     /**
      * Applies the current user's [channelMutes] after a channel mute or unmute of the channel.
      *
-     * @param muted True if the channel was muted, false if it was unmuted.
      * @param channelMutes The current user's channel mutes after the request.
      */
     fun onChannelMuteChanged(
         channelType: String,
         channelId: String,
-        muted: Boolean,
         channelMutes: List<ChannelMute>,
     ) = safely("onChannelMuteChanged") {
         mutableGlobalState.updateCurrentUserState { it.copy(channelMutes = channelMutes) }
         if (logic.isActiveChannel(channelType, channelId)) {
-            logic.channel(channelType, channelId).setMuted(muted)
             refreshChannelLists("$channelType:$channelId")
         }
     }

@@ -35,6 +35,7 @@ import io.getstream.chat.android.client.utils.message.isPinned
 import io.getstream.chat.android.extensions.lastMessageAt
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
+import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.ChannelUserRead
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.Location
@@ -76,6 +77,7 @@ internal class ChannelStateLegacyImpl(
     private val userFlow: StateFlow<User?>,
     latestUsers: StateFlow<Map<String, User>>,
     activeLiveLocations: StateFlow<List<Location>>,
+    channelMutes: StateFlow<List<ChannelMute>> = MutableStateFlow(emptyList()),
     private val scheduledMessages: StateFlow<List<ScheduledMessage>> = MutableStateFlow(emptyList()),
     val baseMessageLimit: Int?,
     val isLocalUnreadCountEnabled: Boolean = false,
@@ -110,7 +112,6 @@ internal class ChannelStateLegacyImpl(
     private var _loading: MutableStateFlow<Boolean>? = MutableStateFlow(false)
     private val _loadedFromServer = MutableStateFlow(false)
     private var _hidden: MutableStateFlow<Boolean>? = MutableStateFlow(false)
-    private var _muted: MutableStateFlow<Boolean>? = MutableStateFlow(false)
     private var _channelData: MutableStateFlow<ChannelData?>? = MutableStateFlow(null)
     private var _repliedMessage: MutableStateFlow<Message?>? = MutableStateFlow(null)
     private var _quotedMessagesMap: MutableStateFlow<MutableMap<String, List<String>>>? =
@@ -131,7 +132,7 @@ internal class ChannelStateLegacyImpl(
     private var _channelConfig: MutableStateFlow<Config>? = MutableStateFlow(Config())
 
     override val hidden: StateFlow<Boolean> = _hidden!!
-    override val muted: StateFlow<Boolean> = _muted!!
+    override val muted: StateFlow<Boolean> = channelMutes.mapState { mutes -> mutes.any { it.channel?.cid == cid } }
     override val loading: StateFlow<Boolean> = _loading!!
     override val loadingOlderMessages: StateFlow<Boolean> = _loadingOlderMessages!!
     override val loadingNewerMessages: StateFlow<Boolean> = _loadingNewerMessages!!
@@ -380,15 +381,6 @@ internal class ChannelStateLegacyImpl(
      */
     fun setHidden(isHidden: Boolean) {
         _hidden?.value = isHidden
-    }
-
-    /**
-     * Sets muted.
-     *
-     * @param isMuted Boolean.
-     */
-    fun setMuted(isMuted: Boolean) {
-        _muted?.value = isMuted
     }
 
     /** Sets [ChannelData]. */
@@ -873,7 +865,6 @@ internal class ChannelStateLegacyImpl(
         _endOfOlderMessages = null
         _loading = null
         _hidden = null
-        _muted = null
         _channelData = null
         _repliedMessage = null
         _quotedMessagesMap = null

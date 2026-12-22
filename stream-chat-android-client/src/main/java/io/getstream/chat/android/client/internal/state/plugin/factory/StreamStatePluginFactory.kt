@@ -125,6 +125,7 @@ public class StreamStatePluginFactory(
             scheduledMessages = chatClient.scheduledMessages,
             typingChannels = typingStore.channels,
             typingThreads = typingStore.threads,
+            channelMutes = mutableGlobalState.channelMutes,
         )
 
         val isQueryingFree = MutableStateFlow(true)
