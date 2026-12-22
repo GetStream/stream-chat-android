@@ -28,16 +28,22 @@ import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomChannelMute
+import io.getstream.chat.android.randomDraftMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class StreamStatePluginFactoryTest {
 
     @ParameterizedTest
@@ -65,5 +71,31 @@ internal class StreamStatePluginFactoryTest {
         globalState.showCurrentUserState(CurrentUserState(channelMutes = listOf(mute)))
 
         assertTrue(muted.value)
+    }
+
+    @Test
+    fun `the global state shows the draft messages that are stored`() {
+        val user = User(id = "me")
+        val draft = randomDraftMessage(parentId = null)
+        val scope = TestScope()
+        val clientState = mock<ClientState> { on { it.user } doReturn MutableStateFlow<User?>(user) }
+        val repos = mock<RepositoryFacade> {
+            on { observeLatestUsers() } doReturn MutableStateFlow(emptyMap())
+            onBlocking { selectDraftMessages() } doReturn listOf(draft)
+        }
+        val client = mock<ChatClient> {
+            on { inheritScope(any()) } doReturn scope
+            on { it.clientState } doReturn clientState
+            on { repositoryFacade } doReturn repos
+            on { scheduledMessages } doReturn MutableStateFlow(emptyList())
+            on { serverClockOffset } doReturn mock()
+        }
+        MockChatClientBuilder { client }.build()
+
+        val plugin = StreamStatePluginFactory(ChatClientConfig(), mock()).get(user)
+        scope.runCurrent()
+
+        val globalState = plugin.resolveDependency(GlobalState::class)!!
+        assertEquals(mapOf(draft.cid to draft), globalState.channelDraftMessages.value)
     }
 }
