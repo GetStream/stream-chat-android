@@ -522,11 +522,12 @@ internal fun BoxScope.DefaultMessagesHelperContent(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(contentPadding)
-                    .then(
+                    .padding(
                         if (ChatTheme.config.composer.floatingStyleEnabled) {
-                            Modifier.padding(horizontal = StreamTokens.spacingMd)
+                            // The button's touch target adds the remaining 4dp of the 16dp spacing.
+                            StreamTokens.spacingSm
                         } else {
-                            Modifier.padding(StreamTokens.spacingMd)
+                            StreamTokens.spacingMd
                         },
                     ),
                 visible = scrollToBottomButtonVisible,
