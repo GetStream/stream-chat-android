@@ -317,6 +317,7 @@ internal class DraftMessageListenerDatabaseTest {
             QuerySortByField.ascByName("created_at"),
         )
 
+        verify(messageRepository, never()).insertDraftMessageUnlessPending(any())
         verify(messageRepository, never()).insertDraftMessage(any())
     }
 
