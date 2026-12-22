@@ -40,8 +40,8 @@ import java.util.Date
  * @param getRepositoryFacade Function to provide the [RepositoryFacade] tied to the currently logged in user.
  * @param getConfirmedUser Function to provide the current user once the server has returned it, used when the
  * repository has no current user, such as with offline support disabled.
- * @param getActiveChannel Function to provide the config and reads of the channel with the given cid from memory,
- * if it is held there.
+ * @param getActiveChannel Function to provide the config, reads and own capabilities of the channel with the given cid
+ * from memory, if it is held there.
  * @param messageReceiptRepository The [MessageReceiptRepository] to store the created receipts.
  * @param api The [ChatApi] to fetch data if needed.
  */

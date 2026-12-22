@@ -634,8 +634,8 @@ internal constructor(
     }
 
     /**
-     * The config and reads of the channel as held in memory by the state plugin, or null if it has no state for it.
-     * Never creates the state.
+     * The config, reads and own capabilities of the channel as held in memory by the state plugin, or null if it has
+     * no state for it. Never creates the state.
      */
     private fun activeChannelReadState(cid: String): Channel? =
         // Not resolvePluginDependency: it waits for initialization and throws, and this runs for every new message
