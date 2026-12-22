@@ -26,13 +26,11 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.querysort.QuerySortByField
 import io.getstream.chat.android.randomChannel
-import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomString
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -59,7 +57,7 @@ internal class QueryChannelsListenerStateTest {
         }
         queryingChannelsFree = MutableStateFlow(true)
         mutableGlobalState = MutableGlobalState(randomString())
-        listener = QueryChannelsListenerState(logicRegistry, mutableGlobalState, queryingChannelsFree)
+        listener = QueryChannelsListenerState(logicRegistry, queryingChannelsFree)
     }
 
     @Test
@@ -103,27 +101,6 @@ internal class QueryChannelsListenerStateTest {
 
         // Then
         verify(queryChannelsLogic, never()).applyResolvedSpec(any(), any())
-    }
-
-    @Test
-    fun `onQueryChannelsResult adds the returned channel drafts to the global state`() = runTest {
-        val draftMessage = randomDraftMessage(parentId = null)
-        val result = Result.Success(
-            QueryChannelsResult(
-                channels = listOf(randomChannel(draftMessage = draftMessage), randomChannel(draftMessage = null)),
-                predefinedFilter = null,
-            ),
-        )
-
-        val request = QueryChannelsRequest(
-            filter = Filters.eq("type", "messaging"),
-            querySort = QuerySortByField.descByName("last_message_at"),
-            limit = 30,
-        )
-
-        listener.onQueryChannelsResult(result, request)
-
-        assertEquals(mapOf(draftMessage.cid to draftMessage), mutableGlobalState.channelDraftMessages.value)
     }
 
     @Test

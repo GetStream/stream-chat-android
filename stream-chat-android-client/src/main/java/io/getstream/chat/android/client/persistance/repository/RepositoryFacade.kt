@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
+import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.DraftMessageChanges
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.InMemoryCurrentUserStateRepository
@@ -130,6 +131,14 @@ public class RepositoryFacade private constructor(
         insertUsers(channels.flatMap(Channel::users))
         channels.forEach { it.draftMessage?.let { insertDraftMessageUnlessPending(it) } }
         channelsRepository.insertChannels(channels)
+    }
+
+    /**
+     * Calls [listener] after every write that changed the stored draft messages. Repositories without a database
+     * never call it.
+     */
+    internal fun onDraftMessagesChanged(listener: () -> Unit) {
+        (messageRepository as? DraftMessageChanges)?.onDraftMessagesChanged(listener)
     }
 
     override suspend fun insertDraftMessage(message: DraftMessage) {

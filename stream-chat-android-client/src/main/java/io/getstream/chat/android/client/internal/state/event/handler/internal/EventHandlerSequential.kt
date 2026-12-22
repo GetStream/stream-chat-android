@@ -521,8 +521,6 @@ internal class EventHandlerSequential(
         }
 
         sortedEvents.forEach { event: ChatEvent ->
-            (event as? DraftMessageUpdatedEvent)?.let { mutableGlobalState.updateDraftMessage(it.draftMessage) }
-            (event as? DraftMessageDeletedEvent)?.let { mutableGlobalState.removeDraftMessage(it.draftMessage) }
             (event as? HasUnreadCounts)?.let { modifyValuesFromEvent(it) }
             (event as? HasGroupedUnreadChannels)?.let { e ->
                 groupedUnreadChannels = groupedUnreadChannelsUpdater

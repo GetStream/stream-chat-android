@@ -18,10 +18,12 @@ package io.getstream.chat.android.client.internal.offline.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.client.internal.offline.integration.BaseDomainTest2
+import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomDraftMessage
+import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
@@ -340,5 +342,102 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
 
         repos.selectPendingDraftMessages() shouldContainSame listOf(draft.copy(cid = serverCid))
         repos.selectDraftMessagesByCid(placeholderCid).shouldBeNull()
+    }
+
+    @Test
+    fun `a draft read back should keep the message it quotes when that message is not stored`(): Unit = runTest {
+        // A message without a cid is not stored.
+        val quoted = randomMessage(cid = "")
+        val draft = randomDraftMessage(parentId = null, replyMessage = quoted)
+        val pending = randomDraftMessage(parentId = randomString(), replyMessage = quoted)
+
+        repos.insertDraftMessage(draft)
+        repos.insertPendingDraftMessage(pending)
+
+        repos.selectMessage(quoted.id).shouldBeNull()
+        repos.selectDraftMessages() shouldContainSame listOf(draft, pending)
+    }
+
+    @Test
+    fun `a draft read back should not quote a message that was removed`(): Unit = runTest {
+        val cid = randomCID()
+        val quoted = randomMessage(cid = cid)
+        val draft = randomDraftMessage(cid = cid, parentId = null, replyMessage = quoted)
+        repos.insertDraftMessage(draft)
+
+        repos.deleteChannelMessage(quoted)
+
+        repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(replyMessage = null))
+    }
+
+    @Test
+    fun `every write that changes a draft should report one change of the drafts`(): Unit = runTest {
+        val draft = randomDraftMessage(parentId = null, replyMessage = null)
+        val threadDraft = randomDraftMessage(parentId = randomString(), replyMessage = null)
+        val writes = listOf<suspend () -> Unit>(
+            { repos.insertDraftMessage(draft) },
+            { repos.insertPendingDraftMessage(draft) },
+            { repos.markDraftMessageDeleted(draft) },
+            { repos.deleteDraftMessage(draft) },
+            { repos.insertDraftMessageUnlessPending(draft) },
+            { repos.moveChannelDraftMessage(draft.cid, randomCID()) },
+            { repos.deleteDraftMessage(threadDraft.cid, threadDraft.parentId) },
+            { repos.deleteDraftMessage(draft.cid, parentId = null) },
+            { repos.clear() },
+        )
+        var changes = 0
+        repos.onDraftMessagesChanged { changes++ }
+
+        val changesAfterEachWrite = writes.map { write ->
+            write()
+            changes
+        }
+
+        changesAfterEachWrite shouldBeEqualTo (1..writes.size).toList()
+    }
+
+    @Test
+    fun `a write that changes several drafts should report one change of the drafts`(): Unit = runTest {
+        var changes = 0
+        repos.onDraftMessagesChanged { changes++ }
+
+        repos.write {
+            repos.insertDraftMessage(randomDraftMessage(parentId = null, replyMessage = null))
+            repos.insertDraftMessage(randomDraftMessage(parentId = null, replyMessage = null))
+            changes shouldBeEqualTo 0
+        }
+
+        changes shouldBeEqualTo 1
+    }
+
+    @Test
+    fun `a write that changes no draft should report no change of the drafts`(): Unit = runTest {
+        val pending = randomDraftMessage(parentId = null, replyMessage = null)
+        repos.insertPendingDraftMessage(pending)
+        var changes = 0
+        repos.onDraftMessagesChanged { changes++ }
+
+        repos.insertUsers(listOf(randomUser()))
+        repos.insertDraftMessageUnlessPending(pending.copy(text = randomString()))
+        repos.selectDraftMessages()
+
+        changes shouldBeEqualTo 0
+    }
+
+    @Test
+    fun `a failed write should report no change of the drafts, and neither should the next write`(): Unit = runTest {
+        var changes = 0
+        repos.onDraftMessagesChanged { changes++ }
+
+        runCatching {
+            repos.write {
+                repos.insertDraftMessage(randomDraftMessage(parentId = null, replyMessage = null))
+                error("failed")
+            }
+        }
+        repos.insertUsers(listOf(randomUser()))
+
+        changes shouldBeEqualTo 0
+        repos.selectDraftMessages() shouldBeEqualTo emptyList()
     }
 }

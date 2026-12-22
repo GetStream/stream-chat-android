@@ -33,6 +33,7 @@ import io.getstream.chat.android.client.internal.state.plugin.logic.querychannel
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.followCurrentUserState
+import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.followDraftMessages
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
 import io.getstream.chat.android.client.internal.state.sync.internal.PendingMessagePins
 import io.getstream.chat.android.client.internal.state.sync.internal.SyncManager
@@ -110,6 +111,7 @@ public class StreamStatePluginFactory(
         val repositoryFacade = chatClient.repositoryFacade
         val clientState = chatClient.clientState
         mutableGlobalState.followCurrentUserState(repositoryFacade, scope, clientState.user)
+        mutableGlobalState.followDraftMessages(repositoryFacade, scope)
 
         val stateRegistry = StateRegistry(
             userStateFlow = clientState.user,

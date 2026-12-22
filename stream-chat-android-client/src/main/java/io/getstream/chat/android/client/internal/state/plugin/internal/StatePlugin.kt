@@ -31,7 +31,6 @@ import io.getstream.chat.android.client.internal.state.plugin.listener.internal.
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DeleteMessageForMeListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DeleteMessageListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DeleteReactionListenerState
-import io.getstream.chat.android.client.internal.state.plugin.listener.internal.DraftMessageListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.EditMessageListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.FetchCurrentUserListenerState
 import io.getstream.chat.android.client.internal.state.plugin.listener.internal.HideChannelListenerState
@@ -67,7 +66,6 @@ import io.getstream.chat.android.client.plugin.listeners.DeleteChannelListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteMessageForMeListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteMessageListener
 import io.getstream.chat.android.client.plugin.listeners.DeleteReactionListener
-import io.getstream.chat.android.client.plugin.listeners.DraftMessageListener
 import io.getstream.chat.android.client.plugin.listeners.EditMessageListener
 import io.getstream.chat.android.client.plugin.listeners.FetchCurrentUserListener
 import io.getstream.chat.android.client.plugin.listeners.HideChannelListener
@@ -123,13 +121,13 @@ public class StatePlugin internal constructor(
     private val chatClientConfig: ChatClientConfig,
 ) : Plugin,
     QueryMembersListener by QueryMembersListenerState(logic),
-    QueryChannelsListener by QueryChannelsListenerState(logic, mutableGlobalState, queryingChannelsFree),
+    QueryChannelsListener by QueryChannelsListenerState(logic, queryingChannelsFree),
     QueryGroupedChannelsListener by QueryGroupedChannelsListenerState(
         logic = logic,
         globalState = mutableGlobalState,
         groupedUnreadChannelsUpdater = groupedUnreadChannelsUpdater,
     ),
-    QueryChannelListener by QueryChannelListenerState(logic, mutableGlobalState),
+    QueryChannelListener by QueryChannelListenerState(logic),
     ThreadQueryListener by ThreadQueryListenerState(logic),
     ChannelMarkReadListener by ChannelMarkReadListenerState(logic),
     ChannelMarkUnreadListener by ChannelMarkUnreadListenerState(stateRegistry),
@@ -151,7 +149,6 @@ public class StatePlugin internal constructor(
     FetchCurrentUserListener by FetchCurrentUserListenerState(clientState, mutableGlobalState),
     QueryThreadsListener by QueryThreadsListenerState(logic),
     BlockUserListener by BlockUserListenerState(mutableGlobalState),
-    DraftMessageListener by DraftMessageListenerState(mutableGlobalState),
     UnblockUserListener by UnblockUserListenerState(mutableGlobalState),
     LiveLocationListener by LiveLocationListenerState(mutableGlobalState),
     QueryBlockedUsersListener by QueryBlockedUsersListenerState(mutableGlobalState),

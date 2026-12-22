@@ -43,7 +43,7 @@ internal class DatabaseMessageRepository(
     private val currentUser: User,
     private val ignoredChannelTypes: Set<String>,
     private val messageLimits: Map<String, Int> = emptyMap(),
-) : MessageRepository {
+) : MessageRepository, DraftMessageChanges {
 
     // The messages stored in each limited channel since its rows were last trimmed.
     private val storedSinceTrim = ConcurrentHashMap<String, Int>()
@@ -54,12 +54,33 @@ internal class DatabaseMessageRepository(
     // The messages the running write removed. They move to removedMessageIds when the write commits.
     private val writeRemovedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
+    // The messages the stored drafts quote. A draft read back takes its quote from here when that message has no row.
+    private val draftReplyMessages = ConcurrentHashMap<String, Message>()
+
+    // Whether the running write changed the stored draft messages.
+    @Volatile
+    private var writeChangedDrafts = false
+
+    @Volatile
+    private var draftMessagesListener: () -> Unit = {}
+
     init {
         store.onCommit {
             removedMessageIds.addAll(writeRemovedMessageIds)
             writeRemovedMessageIds.clear()
+            if (writeChangedDrafts) {
+                writeChangedDrafts = false
+                draftMessagesListener()
+            }
         }
-        store.onRollback { writeRemovedMessageIds.clear() }
+        store.onRollback {
+            writeRemovedMessageIds.clear()
+            writeChangedDrafts = false
+        }
+    }
+
+    override fun onDraftMessagesChanged(listener: () -> Unit) {
+        draftMessagesListener = listener
     }
 
     /**
@@ -260,8 +281,9 @@ internal class DatabaseMessageRepository(
         messageDao.selectHardDelete(messageId) == true
 
     override suspend fun insertDraftMessage(message: DraftMessage) = store.write {
-        message.replyMessage?.let { insertMessage(it) }
+        message.replyMessage?.let { insertDraftReplyMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity())
+        writeChangedDrafts = true
     }
 
     override suspend fun insertDraftMessageUnlessPending(message: DraftMessage) = store.write {
@@ -273,22 +295,26 @@ internal class DatabaseMessageRepository(
     }
 
     override suspend fun insertPendingDraftMessage(message: DraftMessage) = store.write {
-        message.replyMessage?.let { insertMessage(it) }
+        message.replyMessage?.let { insertDraftReplyMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED))
+        writeChangedDrafts = true
     }
 
     override suspend fun markDraftMessageDeleted(message: DraftMessage) = store.write {
         messageDao.replaceDraftMessage(
             message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED, deletedLocally = true),
         )
+        writeChangedDrafts = true
     }
 
     override suspend fun deleteDraftMessage(message: DraftMessage) = store.write {
         messageDao.deleteDraftMessage(message.id)
+        writeChangedDrafts = true
     }
 
     override suspend fun moveChannelDraftMessage(fromCid: String, toCid: String) = store.write {
         messageDao.moveChannelDraftMessage(fromCid, toCid)
+        writeChangedDrafts = true
     }
 
     override suspend fun deleteDraftMessage(cid: String, parentId: String?) = store.write {
@@ -296,26 +322,36 @@ internal class DatabaseMessageRepository(
             null -> messageDao.deleteDraftMessageByCid(cid)
             else -> messageDao.deleteDraftMessageByParentId(parentId)
         }
+        writeChangedDrafts = true
     }
 
+    private suspend fun insertDraftReplyMessage(message: Message) {
+        draftReplyMessages[message.id] = message
+        insertMessage(message)
+    }
+
+    private suspend fun selectDraftReplyMessage(messageId: String): Message? =
+        selectMessage(messageId)
+            ?: draftReplyMessages[messageId]?.takeUnless { isRemoved(messageId, store.isInWrite()) }
+
     override suspend fun selectDraftMessages(): List<DraftMessage> = messageDao.selectDraftMessages()
-        .map { it.toModel(::selectMessage, getUser) }
+        .map { it.toModel(::selectDraftReplyMessage, getUser) }
 
     override suspend fun selectPendingDraftMessages(): List<DraftMessage> =
         messageDao.selectDraftMessagesBySyncStatus(SyncStatus.SYNC_NEEDED)
             .filterNot(DraftMessageEntity::deletedLocally)
-            .map { it.toModel(::selectMessage, getUser) }
+            .map { it.toModel(::selectDraftReplyMessage, getUser) }
 
     override suspend fun selectDeletedDraftMessages(): List<DraftMessage> =
         messageDao.selectDraftMessagesBySyncStatus(SyncStatus.SYNC_NEEDED)
             .filter(DraftMessageEntity::deletedLocally)
-            .map { it.toModel(::selectMessage, getUser) }
+            .map { it.toModel(::selectDraftReplyMessage, getUser) }
 
     override suspend fun selectDraftMessagesByCid(cid: String): DraftMessage? = messageDao.selectDraftMessageByCid(cid)
-        ?.toModel(::selectMessage, getUser)
+        ?.toModel(::selectDraftReplyMessage, getUser)
 
     override suspend fun selectDraftMessageByParentId(parentId: String): DraftMessage? =
-        messageDao.selectDraftMessageByParentId(parentId)?.toModel(::selectMessage, getUser)
+        messageDao.selectDraftMessageByParentId(parentId)?.toModel(::selectDraftReplyMessage, getUser)
 
     /**
      * Deletes all messages before a message with passed ID.
@@ -395,6 +431,8 @@ internal class DatabaseMessageRepository(
         store.write {
             messageDao.deleteAll()
             messageDao.deleteAllDrafts()
+            writeChangedDrafts = true
+            draftReplyMessages.clear()
             replyMessageDao.deleteAll()
         }
     }
@@ -475,4 +513,11 @@ internal class DatabaseMessageRepository(
         private const val DEFAULT_MESSAGE_LIMIT = 100
         private const val TRIM_INTERVAL = 30
     }
+}
+
+/** Tells when the stored draft messages change. */
+internal interface DraftMessageChanges {
+
+    /** Calls [listener] after every write that changed the stored draft messages, in place of the one set before. */
+    fun onDraftMessagesChanged(listener: () -> Unit)
 }

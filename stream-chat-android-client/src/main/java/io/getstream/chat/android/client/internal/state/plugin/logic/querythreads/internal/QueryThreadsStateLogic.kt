@@ -21,7 +21,6 @@ import io.getstream.chat.android.client.extensions.internal.markAsReadByUser
 import io.getstream.chat.android.client.extensions.internal.markAsUnreadByUser
 import io.getstream.chat.android.client.extensions.internal.updateParent
 import io.getstream.chat.android.client.extensions.internal.upsertReply
-import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.querythreads.internal.QueryThreadsMutableState
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Thread
@@ -37,7 +36,6 @@ import java.util.Date
 @Suppress("TooManyFunctions")
 internal class QueryThreadsStateLogic(
     private val mutableState: QueryThreadsMutableState,
-    private val mutableGlobalState: MutableGlobalState,
 ) {
 
     /**
@@ -77,7 +75,6 @@ internal class QueryThreadsStateLogic(
      * @param threads The new threads state.
      */
     internal fun setThreads(threads: List<Thread>) {
-        upsertDraftMessages(threads)
         mutableState.setThreads(threads)
     }
 
@@ -87,7 +84,6 @@ internal class QueryThreadsStateLogic(
      * @param threads The batch of [Thread]s to insert (if they don't already exist).
      */
     internal fun insertThreadsIfAbsent(threads: List<Thread>) {
-        upsertDraftMessages(threads)
         mutableState.insertThreadsIfAbsent(threads)
     }
 
@@ -97,16 +93,7 @@ internal class QueryThreadsStateLogic(
      * @param threads The threads to upsert.
      */
     internal fun upsertThreads(threads: List<Thread>) {
-        upsertDraftMessages(threads)
         mutableState.upsertThreads(threads)
-    }
-
-    private fun upsertDraftMessages(threads: List<Thread>) {
-        threads.forEach { thread ->
-            thread.draft?.let { draft ->
-                mutableGlobalState.updateDraftMessage(draft)
-            }
-        }
     }
 
     /**

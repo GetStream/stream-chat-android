@@ -516,9 +516,7 @@ internal class EventHandlerSequentialTest {
         whenever(repos.selectMessages(any())) doReturn emptyList()
         whenever(repos.selectChannels(any())) doReturn emptyList()
         whenever(repos.selectThreads(any())) doReturn emptyList()
-        val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            updateDraftMessage(storedDraft)
-        }
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
         val handler = Fixture()
             .withRepositoryFacade(repos)
             .withMutableGlobalState(mutableGlobalState)
@@ -526,7 +524,6 @@ internal class EventHandlerSequentialTest {
         // when
         handler.handleEvents(event)
         // then
-        mutableGlobalState.channelDraftMessages.value `should be equal to` emptyMap()
         verify(repos).deleteDraftMessage(storedDraft.cid, null)
     }
 
@@ -622,7 +619,6 @@ internal class EventHandlerSequentialTest {
         // when
         handler.handleEvents(event)
         // then
-        mutableGlobalState.channelDraftMessages.value `should be equal to` mapOf(draftMessage.cid to draftMessage)
         verify(repos).insertDraftMessage(draftMessage)
     }
 
