@@ -407,6 +407,63 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
     }
 
     @Test
+    fun `a draft read back should keep its quote when the write that removed the quoted message failed`(): Unit =
+        runTest {
+            val cid = randomCID()
+            val movedCid = randomCID()
+            val draft = randomDraftMessage(cid = cid, parentId = null, replyMessage = randomMessage(cid = ""))
+            repos.insertDraftMessage(draft)
+            val writes = listOf<suspend () -> Unit>(
+                { repos.deleteChannelMessagesBefore(cid, Date()) },
+                { repos.deleteChannelMessages(cid) },
+                {
+                    repos.moveChannelDraftMessage(cid, movedCid)
+                    repos.deleteChannelMessages(movedCid)
+                },
+            )
+
+            val draftsAfterEachFailedWrite = writes.map { write ->
+                runCatching {
+                    repos.write {
+                        write()
+                        error("failed")
+                    }
+                }
+                repos.selectDraftMessages()
+            }
+
+            draftsAfterEachFailedWrite shouldBeEqualTo writes.map { listOf(draft) }
+        }
+
+    @Test
+    fun `a failed write should not bring back a quote that an earlier write removed`(): Unit = runTest {
+        val draft = randomDraftMessage(parentId = null, replyMessage = randomMessage(cid = ""))
+        repos.insertDraftMessage(draft)
+        repos.deleteChannelMessages(draft.cid)
+
+        runCatching { repos.write { error("failed") } }
+
+        repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(replyMessage = null))
+    }
+
+    @Test
+    fun `a draft moved to another channel should not quote a message removed with the messages of that channel`(): Unit =
+        runTest {
+            val cid = randomCID()
+            val movedCid = randomCID()
+            val draft = randomDraftMessage(cid = cid, parentId = null, replyMessage = randomMessage(cid = ""))
+            repos.insertDraftMessage(draft)
+            repos.moveChannelDraftMessage(cid, movedCid)
+
+            repos.deleteChannelMessages(cid)
+            val draftsAfterOldChannel = repos.selectDraftMessages()
+            repos.deleteChannelMessages(movedCid)
+
+            draftsAfterOldChannel shouldBeEqualTo listOf(draft.copy(cid = movedCid))
+            repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(cid = movedCid, replyMessage = null))
+        }
+
+    @Test
     fun `every write that removes messages should report one change of the drafts`(): Unit = runTest {
         val message = randomMessage(cid = randomCID())
         val writes = listOf<suspend () -> Unit>(
