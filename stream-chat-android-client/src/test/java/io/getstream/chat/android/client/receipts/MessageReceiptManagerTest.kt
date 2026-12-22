@@ -24,8 +24,10 @@ import io.getstream.chat.android.client.extensions.internal.NEVER
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistence.repository.MessageReceiptRepository
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomChannel
+import io.getstream.chat.android.randomChannelCapabilities
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.randomMessage
@@ -406,6 +408,38 @@ internal class MessageReceiptManagerTest {
     }
 
     @Test
+    fun `should skip storing channel delivery receipts without the mark-delivered capability`() = runTest {
+        val channel = DeliverableChannel.copy(
+            ownCapabilities = randomChannelCapabilities(exclude = setOf(ChannelCapabilities.MARK_DELIVERED)),
+        )
+        val fixture = Fixture()
+        val sut = fixture.get()
+
+        sut.markChannelsAsDelivered(channels = listOf(channel))
+
+        fixture.verifyUpsertMessageReceiptsCalled(never())
+    }
+
+    @Test
+    fun `store channel delivery receipts when the channel has no capabilities yet`() = runTest {
+        val message = DeliverableMessage
+        val channel = DeliverableChannel.copy(ownCapabilities = emptySet())
+        val fixture = Fixture()
+        val sut = fixture.get()
+
+        sut.markChannelsAsDelivered(channels = listOf(channel))
+
+        val receipts = listOf(
+            MessageReceipt(
+                messageId = message.id,
+                cid = message.cid,
+                createdAt = Now,
+            ),
+        )
+        fixture.verifyUpsertMessageReceiptsCalled(receipts = receipts)
+    }
+
+    @Test
     fun `should skip storing channel delivery receipts when current user is null`() = runTest {
         val channel = DeliverableChannel
         val fixture = Fixture().givenCurrentUser(user = null)
@@ -650,6 +684,7 @@ private val DeliverableMessage = randomMessage(
 
 private val DeliverableChannel = randomChannel(
     config = randomConfig(deliveryEventsEnabled = true),
+    ownCapabilities = randomChannelCapabilities(include = setOf(ChannelCapabilities.MARK_DELIVERED)),
     messages = listOf(DeliverableMessage),
     read = listOf(
         randomChannelUserRead(

@@ -204,8 +204,8 @@ public class StateRegistry @JvmOverloads constructor(
         if (useLegacyChannelState) legacyChannels[channelId] else channels[channelId]
 
     /**
-     * Returns a channel holding only the config and reads of the channel's state, or null if it has no state.
-     * Never creates the state.
+     * Returns a channel holding only the config, reads and own capabilities of the channel's state, or null if it
+     * has no state. Never creates the state.
      */
     internal fun activeChannelReadState(cid: String): Channel? {
         val channelId = ChannelId.fromCid(cid) ?: return null
@@ -215,6 +215,7 @@ public class StateRegistry @JvmOverloads constructor(
             id = state.channelId,
             config = state.channelConfig.value,
             read = state.reads.value,
+            ownCapabilities = state.channelData.value.ownCapabilities,
         )
     }
 

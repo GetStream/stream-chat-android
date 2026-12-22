@@ -19,6 +19,8 @@ package io.getstream.chat.android.client.internal.state.plugin.state
 import io.getstream.chat.android.client.api.MessageLimitConfig
 import io.getstream.chat.android.client.api.state.StateRegistry
 import io.getstream.chat.android.client.utils.internal.ChannelId
+import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.test.TestCoroutineExtension
@@ -43,19 +45,23 @@ internal class StateRegistryActiveChannelReadStateTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `returns the config and reads of the channel's state`(useLegacyChannelState: Boolean) {
+    fun `returns the config, reads and own capabilities of the channel's state`(useLegacyChannelState: Boolean) {
         val registry = stateRegistry(useLegacyChannelState)
         val config = randomConfig()
         val reads = listOf(randomChannelUserRead())
+        val capabilities = setOf(ChannelCapabilities.READ_EVENTS, ChannelCapabilities.MARK_READ)
+        val channelData = ChannelData(type = channelId.type, id = channelId.id, ownCapabilities = capabilities)
         if (useLegacyChannelState) {
             registry.legacyChannelState(channelId).apply {
                 setChannelConfig(config)
                 upsertReads(reads)
+                setChannelData(channelData)
             }
         } else {
             registry.channelState(channelId).apply {
                 setChannelConfig(config)
                 updateReads(reads)
+                updateChannelData { channelData }
             }
         }
 
@@ -64,6 +70,7 @@ internal class StateRegistryActiveChannelReadStateTest {
         assertEquals(channelId.cid, channel.cid)
         assertEquals(config, channel.config)
         assertEquals(reads, channel.read)
+        assertEquals(capabilities, channel.ownCapabilities)
     }
 
     @ParameterizedTest
