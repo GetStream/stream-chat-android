@@ -28,6 +28,7 @@ import io.getstream.chat.android.models.QueryDraftsResult
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.result.Result
 import io.getstream.result.onSuccessSuspend
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * @param retriesFailedDrafts Whether a draft change that failed is sent again later. When it is not, no change is
@@ -38,6 +39,9 @@ internal class DraftMessageListenerDatabase(
     private val messageRepository: MessageRepository,
     private val retriesFailedDrafts: Boolean = true,
 ) : DraftMessageListener {
+
+    // The last change requested for the draft of each channel or thread.
+    private val lastChanges = ConcurrentHashMap<Pair<String, String?>, DraftMessage>()
 
     /**
      * Method called before the request to create a draft message in the API is launched. Persists the draft upfront so
@@ -55,7 +59,10 @@ internal class DraftMessageListenerDatabase(
     ) {
         store.writeOrRun {
             when {
-                retriesFailedDrafts -> messageRepository.insertPendingDraftMessage(message)
+                retriesFailedDrafts -> {
+                    lastChanges[message.draftKey()] = message
+                    messageRepository.insertPendingDraftMessage(message)
+                }
                 else -> messageRepository.insertDraftMessage(message)
             }
         }
@@ -64,7 +71,8 @@ internal class DraftMessageListenerDatabase(
     /**
      * Method called when a request to create a draft message in the API happens. Replaces the draft persisted by
      * [onCreateDraftMessageRequest] with the server copy. On a failure the server will never accept, the local draft
-     * stops being pending; on any other failure it stays pending.
+     * stops being pending; on any other failure it stays pending. The result of a request is ignored when the
+     * same draft was changed again after it.
      *
      * @param result The result of the create draft message request
      * @param channelType The type of the channel
@@ -78,6 +86,7 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
+            if (!message.isLastChange()) return@writeOrRun
             when (result) {
                 is Result.Success -> messageRepository.insertDraftMessage(result.value)
                 is Result.Failure -> if (result.value.isPermanent()) messageRepository.insertDraftMessage(message)
@@ -101,7 +110,10 @@ internal class DraftMessageListenerDatabase(
     ) {
         store.writeOrRun {
             when {
-                retriesFailedDrafts -> messageRepository.markDraftMessageDeleted(message)
+                retriesFailedDrafts -> {
+                    lastChanges[message.draftKey()] = message
+                    messageRepository.markDraftMessageDeleted(message)
+                }
                 else -> messageRepository.deleteDraftMessage(message.cid, message.parentId)
             }
         }
@@ -110,7 +122,8 @@ internal class DraftMessageListenerDatabase(
     /**
      * Method called when a request to delete draft messages in the API happens. Removes the draft hidden by
      * [onDeleteDraftMessagesRequest] once the server has no draft any more, or on a failure the server will never
-     * accept. On any other failure the deletion stays pending.
+     * accept. On any other failure the deletion stays pending. The result of a request is ignored when the same
+     * draft was changed again after it.
      *
      * @param result The result of the delete draft messages request
      * @param channelType The type of the channel
@@ -124,6 +137,7 @@ internal class DraftMessageListenerDatabase(
         message: DraftMessage,
     ) {
         store.writeOrRun {
+            if (!message.isLastChange()) return@writeOrRun
             when (result) {
                 is Result.Success -> messageRepository.deleteDraftMessage(message)
                 // A missing draft is a permanent failure too, so a deletion that already landed is not sent forever.
@@ -156,4 +170,9 @@ internal class DraftMessageListenerDatabase(
             }
         }
     }
+
+    private fun DraftMessage.draftKey(): Pair<String, String?> = cid to parentId
+
+    /** Whether no change of this draft's channel or thread was requested after it. */
+    private fun DraftMessage.isLastChange(): Boolean = lastChanges[draftKey()].let { it == null || it === this }
 }
