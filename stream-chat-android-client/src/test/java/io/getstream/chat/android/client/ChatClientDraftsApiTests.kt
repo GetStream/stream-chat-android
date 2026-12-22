@@ -30,13 +30,18 @@ import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomQueryDraftsResult
 import io.getstream.chat.android.randomString
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -81,6 +86,27 @@ internal class ChatClientDraftsApiTests : BaseChatClientTest() {
             verify(plugin).onDeleteDraftMessagesRequest(eq(channelType), eq(channelId), eq(draft))
             verify(plugin).onDeleteDraftMessagesResult(any(), eq(channelType), eq(channelId), eq(draft))
         }
+    }
+
+    @Test
+    fun deleteDraftGivesPluginsOneCopyOfTheDraftPerCall() = runTest {
+        // given
+        val draft = randomDraftMessage()
+        val plugin = mock<Plugin>()
+        plugins.add(plugin)
+        whenever(api.deleteDraftMessage(any(), any(), any()))
+            .doAnswer { RetroSuccess(Unit).toRetrofitCall() }
+        // when
+        chatClient.deleteDraftMessages(randomString(), randomString(), draft).await()
+        chatClient.deleteDraftMessages(randomString(), randomString(), draft).await()
+        // then
+        val requested = argumentCaptor<DraftMessage>()
+        val returned = argumentCaptor<DraftMessage>()
+        verify(plugin, times(2)).onDeleteDraftMessagesRequest(any(), any(), requested.capture())
+        verify(plugin, times(2)).onDeleteDraftMessagesResult(any(), any(), any(), returned.capture())
+        assertNotSame(requested.firstValue, requested.secondValue)
+        assertSame(requested.firstValue, returned.firstValue)
+        assertSame(requested.secondValue, returned.secondValue)
     }
 
     @Test

@@ -182,6 +182,20 @@ internal interface MessageDao {
     @Query("SELECT * FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME WHERE parentId = :parentId AND deletedLocally = 0")
     suspend fun selectDraftMessageByParentId(parentId: String): DraftMessageEntity?
 
+    /** Whether the channel draft of [cid] is stored with [syncStatus], hidden or not. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid AND parentId IS NULL AND syncStatus = :syncStatus)",
+    )
+    suspend fun hasChannelDraftMessage(cid: String, syncStatus: SyncStatus): Boolean
+
+    /** Whether the draft of the thread of [parentId] is stored with [syncStatus], hidden or not. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE parentId = :parentId AND syncStatus = :syncStatus)",
+    )
+    suspend fun hasThreadDraftMessage(parentId: String, syncStatus: SyncStatus): Boolean
+
     @Query("DELETE FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME WHERE id = :messageId")
     suspend fun deleteDraftMessage(messageId: String)
 

@@ -247,6 +247,7 @@ public class StreamOfflinePluginFactory @JvmOverloads constructor(
         val draftMessageListener = DraftMessageListenerDatabase(
             store = store,
             messageRepository = repositoryFacade,
+            retriesFailedDrafts = !inMemory,
         )
 
         return OfflinePlugin(
