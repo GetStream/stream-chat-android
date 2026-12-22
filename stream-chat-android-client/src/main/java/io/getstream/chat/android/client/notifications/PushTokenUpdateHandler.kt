@@ -89,8 +89,8 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
     @VisibleForTesting
     internal val registeredDeviceInSession: MutableMap<String, Device> = mutableMapOf()
 
-    /** Tokens of the replaced token devices deleted in this session. Guarded by [addDeviceLock]. */
-    private val deletedReplacedTokens = mutableSetOf<String>()
+    /** User ID and token of each replaced token device deleted in this session. Guarded by [addDeviceLock]. */
+    private val deletedReplacedTokens = mutableSetOf<Pair<String, String>>()
 
     /**
      * Registers a push notification device for the specified user.
@@ -172,11 +172,11 @@ internal class PushTokenUpdateHandler(private val api: ChatApi) {
         user.devices
             .filter { it.pushProvider == PushProvider.FIREBASE && it.token.startsWith("${device.token}:") }
             // The user can still list a device deleted earlier in this session
-            .filterNot { it.token in deletedReplacedTokens }
+            .filterNot { (user.id to it.token) in deletedReplacedTokens }
             .forEach { replaced ->
                 api.deleteDevice(replaced.token).await()
                     .onSuccess {
-                        deletedReplacedTokens += replaced.token
+                        deletedReplacedTokens += user.id to replaced.token
                         logger.d { "[deleteReplacedTokenDevices] Deleted device ${replaced.token} for ${user.id}" }
                     }
                     .onError { error ->

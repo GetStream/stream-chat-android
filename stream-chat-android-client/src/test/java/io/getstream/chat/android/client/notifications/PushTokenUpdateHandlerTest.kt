@@ -218,6 +218,24 @@ internal class PushTokenUpdateHandlerTest {
     }
 
     @Test
+    fun `addDevice should delete the same replaced token device for each user`() = runTest {
+        // Given: two users registered the same token
+        val fidDevice = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val replacedToken = randomDevice(token = "fid1:APA91b-old", pushProvider = PushProvider.FIREBASE)
+        val user1 = randomUser(id = "user1", devices = listOf(replacedToken))
+        val user2 = randomUser(id = "user2", devices = listOf(replacedToken))
+        whenever(chatApiMock.addDevice(fidDevice)).thenAnswer { RetroSuccess(Unit).toRetrofitCall() }
+        whenever(chatApiMock.deleteDevice(replacedToken.token)).thenAnswer { RetroSuccess(Unit).toRetrofitCall() }
+
+        // When
+        handler.addDevice(user1, fidDevice)
+        handler.addDevice(user2, fidDevice)
+
+        // Then
+        verify(chatApiMock, times(2)).deleteDevice(replacedToken.token)
+    }
+
+    @Test
     fun `addDevice should skip a device without id type when the same token is known with an id type`() = runTest {
         // Given: Firebase returns the cached FID as a token after FID mode is turned off
         val storedFid = randomDevice(token = "fid1", pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
