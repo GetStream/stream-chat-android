@@ -135,7 +135,6 @@ import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
 import io.getstream.chat.android.models.Location
-import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
@@ -157,7 +156,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -383,9 +381,9 @@ internal class EventHandlerSequential(
             queryChannelsLogic.refreshChannelsState(cids)
         }
 
-        val event = batchEvent.sortedEvents.filterIsInstance<UserPresenceChangedEvent>().lastOrNull()
-        if (event is UserPresenceChangedEvent) {
-            queryChannelsLogic.refreshMembersStateForUser(event.user)
+        val presenceUsers = batchEvent.sortedEvents.lastPresenceOfEachUser().map(UserPresenceChangedEvent::user)
+        if (presenceUsers.isNotEmpty()) {
+            queryChannelsLogic.refreshMembersStateForUsers(presenceUsers)
         }
 
         logger.v { "[handleChatEvents] completed batchId: ${batchEvent.id}" }
@@ -648,13 +646,11 @@ internal class EventHandlerSequential(
         }
 
         // User presence change applies to all active channels with that user
-        sortedEvents.find { it is UserPresenceChangedEvent }?.let { userPresenceChanged ->
-            val event = userPresenceChanged as UserPresenceChangedEvent
-
+        val presenceEvents = sortedEvents.lastPresenceOfEachUser()
+        if (presenceEvents.isNotEmpty()) {
             stateRegistry.getActiveChannelStates().forEach { (id, state) ->
-                if (state.members.containsWithUserId(event.user.id)) {
-                    logicRegistry.channel(id).handleEvent(userPresenceChanged)
-                }
+                val memberIds = state.members.value.mapTo(HashSet()) { it.user.id }
+                presenceEvents.filter { it.user.id in memberIds }.forEach { logicRegistry.channel(id).handleEvent(it) }
             }
         }
 
@@ -1130,9 +1126,9 @@ internal class EventHandlerSequential(
         (event as? HasMessage)?.message?.id
     }
 
-    private fun StateFlow<List<Member>>.containsWithUserId(userId: String): Boolean {
-        return value.find { it.user.id == userId } != null
-    }
+    /** The last presence change of each user: a batch can carry several users, and several changes of one. */
+    private fun List<ChatEvent>.lastPresenceOfEachUser(): Collection<UserPresenceChangedEvent> =
+        filterIsInstance<UserPresenceChangedEvent>().associateBy { it.user.id }.values
 
     /**
      * Checks if the channel has the [capability], deciding whether an event updates the unread counts.
