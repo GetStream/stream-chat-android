@@ -24,6 +24,7 @@ import io.getstream.chat.android.client.internal.state.sync.internal.QUERY_CHANN
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Filters
+import io.getstream.log.taggedLogger
 import io.getstream.result.Result
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -42,10 +43,13 @@ internal data class ChannelToWatch(val eventChannel: Channel?, val mayBeUnreadab
  */
 internal class ChannelsWatcher(private val client: ChatClient) {
 
+    private val logger by taggedLogger("Chat:ChannelsWatcher")
+
     /**
      * Watches [cids]. The state, the database and the plugins are updated for each one as by a watch of its own.
      *
-     * @param cids The channels to watch. Malformed cids are left out of the results.
+     * @param cids The channels to watch. Malformed cids, and channels a plugin refuses to watch, are left out of the
+     * results.
      * @param cidsToRequestAlone The ones the user may no longer have access to. The server can reject a whole request
      * for one channel the user cannot read, so they are not requested with the others.
      *
@@ -61,17 +65,34 @@ internal class ChannelsWatcher(private val client: ChatClient) {
         }
     }
 
-    private suspend fun watchEach(channelIds: List<ChannelId>): Map<String, Result<Channel>> =
-        channelIds.associate { it.cid to client.channel(it.cid).watch().await() }
+    private suspend fun watchEach(channelIds: List<ChannelId>): Map<String, Result<Channel>> = buildMap {
+        channelIds.forEach { id -> watch(id) { null }?.let { result -> put(id.cid, result) } }
+    }
 
     private suspend fun watchTogether(channelIds: List<ChannelId>): Map<String, Result<Channel>> = coroutineScope {
         val cids = channelIds.map(ChannelId::cid)
         val request = QueryChannelsRequest(filter = Filters.`in`("cid", cids), limit = cids.size)
         val query = async { client.queryChannelsInternal(request).await() }
         channelIds
-            .map { id -> async { id.cid to client.watchChannel(id.type, id.id) { query.await().of(id.cid) }.await() } }
+            .map { id -> async { watch(id) { query.await().of(id.cid) }?.let { result -> id.cid to result } } }
             .awaitAll()
+            .filterNotNull()
             .toMap()
+    }
+
+    /**
+     * Watches the channel with the result of [load], see [ChatClient.watchChannel].
+     *
+     * @return The result, or `null` when the watch ended before [load], such as when a plugin refused it.
+     */
+    private suspend fun watch(channelId: ChannelId, load: suspend () -> Result<Channel>?): Result<Channel>? {
+        var isLoadCalled = false
+        val result = client.watchChannel(channelId.type, channelId.id) {
+            isLoadCalled = true
+            load()
+        }.await()
+        if (!isLoadCalled) logger.w { "[watch] ${channelId.cid} was not watched: $result" }
+        return result.takeIf { isLoadCalled }
     }
 
     /**

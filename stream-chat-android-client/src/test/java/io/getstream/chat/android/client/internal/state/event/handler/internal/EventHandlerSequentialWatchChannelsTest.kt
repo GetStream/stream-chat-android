@@ -26,7 +26,6 @@ import io.getstream.chat.android.client.api.models.QueryChannelsRequest
 import io.getstream.chat.android.client.api.models.QueryChannelsResult
 import io.getstream.chat.android.client.api.models.WatchChannelRequest
 import io.getstream.chat.android.client.api.state.StateRegistry
-import io.getstream.chat.android.client.channel.ChannelClient
 import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.CidEvent
@@ -41,12 +40,14 @@ import io.getstream.chat.android.client.internal.state.plugin.state.querychannel
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.toMutableState
 import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.query.QueryChannelsSpec
 import io.getstream.chat.android.client.query.pagination.AnyChannelPaginationRequest
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomChannelHiddenEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationAddedToChannelEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelPartialUpdatedEvent
+import io.getstream.chat.android.client.test.randomNotificationMessageNewEvent
 import io.getstream.chat.android.client.test.randomNotificationRemovedFromChannelEvent
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Config
@@ -64,6 +65,7 @@ import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomUser
 import io.getstream.chat.android.test.TestCoroutineExtension
+import io.getstream.chat.android.test.asCall
 import io.getstream.result.Error
 import io.getstream.result.Result
 import io.getstream.result.call.Call
@@ -89,6 +91,8 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.util.Date
 
@@ -174,6 +178,68 @@ internal class EventHandlerSequentialWatchChannelsTest {
         fixture.handle(channels.map(::addedTo) + removal)
 
         assertEquals(channels.eventNames() - left.cid, fixture.firstList.listedNames())
+    }
+
+    @Test
+    fun `a channel the user left is not listed when a later event asks to watch it and it fails for now`() = runTest {
+        val fixture = Fixture()
+        val channels = fixture.givenServerChannels(count = 3)
+        val left = channels.first()
+        val message = randomNotificationMessageNewEvent(cid = left.cid, channel = left)
+        fixture.queryError = RATE_LIMIT_ERROR
+        fixture.watchError = RATE_LIMIT_ERROR
+
+        fixture.handle(channels.map(::addedTo) + fixture.currentUserLeft(left) + message)
+
+        assertEquals(listOf(left.cid), fixture.watchedCids)
+        assertEquals(channels.eventNames() - left.cid, fixture.firstList.listedNames())
+    }
+
+    @Test
+    fun `a channel the user left and was added to again is listed when its watch fails for now`() = runTest {
+        val fixture = Fixture()
+        val channels = fixture.givenServerChannels(count = 3)
+        fixture.queryError = RATE_LIMIT_ERROR
+
+        fixture.handle(
+            channels.map(::addedTo) + fixture.currentUserLeft(channels.first()) + addedTo(channels.first()),
+        )
+
+        assertEquals(emptyList<String>(), fixture.watchedCids)
+        assertEquals(channels.eventNames(), fixture.firstList.listedNames())
+    }
+
+    @ParameterizedTest(name = "channels: {0}")
+    @ValueSource(ints = [1, 2])
+    fun `a channel whose watch a plugin refuses is not listed`(count: Int) = runTest {
+        val fixture = Fixture()
+        val channels = fixture.givenServerChannels(count)
+        fixture.refusedCids += channels.first().cid
+
+        fixture.handle(channels.map(::addedTo))
+
+        assertEquals(channels.drop(1).serverNames(), fixture.firstList.listedNames())
+    }
+
+    @Test
+    fun `a channel is listed when its request waits too long for the connection`() = runTest {
+        val fixture = Fixture()
+        val channel = randomChannel(type = "messaging", hidden = false)
+        fixture.watchError = Error.GenericError("Waiting for WS connection was too long.")
+
+        fixture.handle(listOf(addedTo(channel)))
+
+        assertEquals(listOf(channel).eventNames(), fixture.firstList.listedNames())
+    }
+
+    @Test
+    fun `channels listed after a failed batch request are stored with one write for each list`() = runTest {
+        val fixture = Fixture()
+        fixture.queryError = RATE_LIMIT_ERROR
+
+        fixture.handle(fixture.givenServerChannels(count = 5).map(::addedTo))
+
+        verify(fixture.repos, times(2)).insertQueryChannels(any<QueryChannelsSpec>())
     }
 
     @Test
@@ -542,6 +608,9 @@ internal class EventHandlerSequentialWatchChannelsTest {
 
         /** Channels a query leaves out and a watch returns, such as hidden ones. */
         val cidsLeftOutOfQueries = mutableSetOf<String>()
+
+        /** Channels a plugin refuses to watch, before any request. */
+        val refusedCids = mutableSetOf<String>()
         var queryError: Error? = null
 
         /** How many `queryChannels` requests fail with [queryError], the first ones. */
@@ -552,7 +621,6 @@ internal class EventHandlerSequentialWatchChannelsTest {
         var requestGate = CompletableDeferred(Unit)
 
         private val client: ChatClient = mock {
-            on { channel(any<String>()) } doAnswer { invocation -> channelClient(invocation.getArgument(0)) }
             on { queryChannelsInternal(any()) } doAnswer { invocation ->
                 val request = invocation.getArgument<QueryChannelsRequest>(0)
                 val cids = (request.filter as InFilterObject).values.map { it as String }
@@ -573,15 +641,12 @@ internal class EventHandlerSequentialWatchChannelsTest {
             }
         }
 
-        private fun channelClient(cid: String): ChannelClient = mock {
-            on { watch() } doAnswer { watchCall(cid) { null } }
-        }
-
         /** A watch as the real client runs it, with the state updated before and after the request. */
         private fun watchCall(cid: String, load: suspend () -> Result<Channel>?): Call<Channel> {
             val listener = QueryChannelListenerState(logicRegistry)
             val (type, id) = cid.cidToTypeAndId()
             val request = WatchChannelRequest()
+            if (cid in refusedCids) return Error.GenericError("Refused by a plugin").asCall()
             return CoroutineCall(testCoroutines.scope) {
                 listener.onQueryChannelRequest(type, id, request)
                 val result = load() ?: requestAlone(cid)
@@ -657,6 +722,12 @@ internal class EventHandlerSequentialWatchChannelsTest {
                     config = config,
                 )
             }.onEach { serverChannels[it.cid] = it }
+
+        fun currentUserLeft(channel: Channel): ChatEvent = randomNotificationRemovedFromChannelEvent(
+            cid = channel.cid,
+            channel = channel,
+            member = randomMember(user = currentUser),
+        )
 
         suspend fun givenLoaded(channel: Channel) {
             logicRegistry.channel(channel.type, channel.id).updateDataForChannel(channel, messageLimit = 0)

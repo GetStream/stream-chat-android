@@ -316,28 +316,34 @@ internal class QueryChannelsLogic(
         watchResults: Map<String, Result<Channel>>,
         loadedCids: Set<String>,
     ) {
-        val watchedChannels = channelsToWatch.keys
-            .mapNotNull { cid -> watchResults[cid]?.getOrNull() }
-            .filter(::canList)
-        if (watchedChannels.isNotEmpty()) addChannels(watchedChannels)
-
+        val channelsToAdd = mutableListOf<Channel>()
         channelsToWatch.forEach { (cid, channelToWatch) ->
-            val error = watchResults[cid]?.errorOrNull() ?: return@forEach
-            logger.e { "[addWatchedChannels] failed to watch $cid: $error" }
-            if (error.isPermanent() || channelToWatch.mayBeUnreadable) return@forEach
-            val stateChannel = queryChannelsStateLogic.getActiveChannelState(cid)
-            if (cid in loadedCids) {
-                stateChannel?.takeIf(::canList)?.let(::trackChannel)
-            } else {
-                // The watch loads a stored channel before its request, and the event is newer than that copy.
-                val storedChannel = stateChannel?.takeIf { it.createdAt != null }
-                channelToWatch.eventChannel?.let { channel ->
-                    val merged = storedChannel?.mergeChannelFromEvent(channel) ?: channel
-                    // The merge keeps the stored membership, which is missing when the user was added again.
-                    addChannel(merged.copy(membership = channel.membership ?: merged.membership))
+            when (val result = watchResults[cid]) {
+                is Result.Success -> result.value.takeIf(::canList)?.let(channelsToAdd::add)
+                is Result.Failure -> {
+                    logger.e { "[addWatchedChannels] failed to watch $cid: ${result.value}" }
+                    when {
+                        result.value.isPermanent() || channelToWatch.mayBeUnreadable -> Unit
+                        cid in loadedCids ->
+                            queryChannelsStateLogic.getActiveChannelState(cid)?.takeIf(::canList)?.let(::trackChannel)
+                        else -> channelToWatch.eventChannel?.withStoredData()?.let(channelsToAdd::add)
+                    }
                 }
+                null -> Unit
             }
         }
+        if (channelsToAdd.isNotEmpty()) addChannels(channelsToAdd)
+    }
+
+    /**
+     * Adds what is stored of this channel of an event. A watch loads a stored channel before its request, and the event
+     * is newer than that copy.
+     */
+    private fun Channel.withStoredData(): Channel {
+        val storedChannel = queryChannelsStateLogic.getActiveChannelState(cid)?.takeIf { it.createdAt != null }
+        val merged = storedChannel?.mergeChannelFromEvent(this) ?: this
+        // The merge keeps the stored membership, which is missing when the user was added again.
+        return merged.copy(membership = membership ?: merged.membership)
     }
 
     /** A partial channel update can reach a member who hid the channel. */

@@ -364,7 +364,8 @@ internal class EventHandlerSequential(
                 applyEventResults(batchEvent, logic).also { if (it.isEmpty()) refreshQueryChannels(batchEvent, logic) }
             }
         }
-        // A list that fails, for example in a custom event handler, must not keep the others from being updated.
+        // A list that fails, for example in a custom event handler, must not keep the others from showing the changes.
+        // The batch still fails after that, so its changes are not stored.
         updates.values.joinAll()
         val channelsToWatch = updates.filterValues { !it.isCancelled }.mapValues { (_, update) -> update.await() }
         watchAndAddChannels(batchEvent, channelsToWatch.filterValues { it.isNotEmpty() })
@@ -447,7 +448,9 @@ internal class EventHandlerSequential(
         val member = (listOfNotNull(addedMember) + channel?.members.orEmpty()).find { it.getUserId() == currentUserId }
         return ChannelToWatch(
             eventChannel = channel?.takeIf { isComplete }?.copy(membership = member) ?: earlier?.eventChannel,
-            mayBeUnreadable = isUnreadable,
+            // Only being added again gives access back to a user who left.
+            mayBeUnreadable = isUnreadable ||
+                (addedMember == null && earlier?.mayBeUnreadable == true),
         )
     }
 
