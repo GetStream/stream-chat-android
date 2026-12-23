@@ -214,15 +214,17 @@ internal class MutableGlobalState(
     }
 
     /**
-     * Replaces the live location of the same message with [location], and adds none: for a location that can be
-     * older than a removal, as the ones of a history sync are.
+     * Replaces the live location of the same message with [location], unless the stored one was updated later, and
+     * adds none: for a location that can be older than a change already made, as the ones of a history sync are.
      */
     fun replaceLiveLocation(location: Location) {
         val isSameMessage = { stored: Location -> stored.messageId == location.messageId }
         // Each change is a write of its own, and most messages share no location.
         if (_activeLiveLocations.value.none(isSameMessage) && pendingLiveLocationChanges.get() == 0) return
         updateLiveLocations { currentLocations ->
-            if (currentLocations.any(isSameMessage)) currentLocations.with(listOf(location)) else currentLocations
+            val stored = currentLocations.firstOrNull(isSameMessage)
+            val isOlder = stored?.updatedAt?.let { updatedAt -> location.updatedAt?.before(updatedAt) } == true
+            if (stored != null && !isOlder) currentLocations.with(listOf(location)) else currentLocations
         }
     }
 

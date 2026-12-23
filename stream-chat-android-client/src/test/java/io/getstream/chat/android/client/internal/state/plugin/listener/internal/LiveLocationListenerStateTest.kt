@@ -78,7 +78,8 @@ internal class LiveLocationListenerStateTest {
     fun `onStopLiveLocationSharingResult with success removes the stopped location`() = runTest {
         val shared = randomLocation(endAt = Date(Long.MAX_VALUE))
         val globalState = MutableGlobalState(randomString()).apply { addLiveLocation(shared) }
-        val stopped = shared.copy(endAt = Date(0))
+        // Ends a minute from now, as with a server clock ahead of the device's.
+        val stopped = shared.copy(endAt = Date(System.currentTimeMillis() + 60_000))
 
         LiveLocationListenerState(globalState).onStopLiveLocationSharingResult(shared, Result.Success(stopped))
 

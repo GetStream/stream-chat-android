@@ -188,6 +188,16 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
+    fun `replaceLiveLocation keeps a stored location that was updated later`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000)).copy(updatedAt = Date(now))
+        sut.addLiveLocation(location)
+
+        sut.replaceLiveLocation(location.copy(latitude = location.latitude + 1, updatedAt = Date(now - 1000)))
+
+        assertEquals(listOf(location), sut.activeLiveLocations.first())
+    }
+
+    @Test
     fun `replaceLiveLocation removes a location that comes back ended`() = runTest {
         val location = randomLocation(endAt = Date(now + 10000))
         sut.addLiveLocation(location)
