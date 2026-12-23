@@ -86,6 +86,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -239,7 +240,12 @@ internal class EventHandlerSequentialWatchChannelsTest {
 
         fixture.handle(fixture.givenServerChannels(count = 5).map(::addedTo))
 
-        verify(fixture.repos, times(2)).insertQueryChannels(any<QueryChannelsSpec>())
+        val storedLists = argumentCaptor<QueryChannelsSpec>()
+        verify(fixture.repos, times(2)).insertQueryChannels(storedLists.capture())
+        assertEquals(
+            setOf(fixture.firstList.filter, fixture.secondList.filter),
+            storedLists.allValues.mapTo(mutableSetOf()) { it.filter },
+        )
     }
 
     @Test

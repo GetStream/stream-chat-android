@@ -321,6 +321,27 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
     }
 
     @Test
+    fun watchChannelRefusedByAPluginDoesNotLoadTheChannel() = runTest {
+        // given
+        val channel = randomChannel()
+        val plugin = mock<Plugin>().apply {
+            whenever(this.onQueryChannelPrecondition(any(), any(), any()))
+                .thenReturn(Result.Failure(Error.GenericError("")))
+        }
+        val fixture = Fixture().givenPlugin(plugin)
+        var isLoadCalled = false
+        // when
+        val result = fixture.get().watchChannel(channel.type, channel.id) {
+            isLoadCalled = true
+            Result.Success(channel)
+        }.await()
+        // then
+        verifyGenericError(result, "")
+        isLoadCalled `should be equal to` false
+        fixture.verifyNoChannelQueried()
+    }
+
+    @Test
     fun watchChannelIsNotJoinedByAnIdenticalRequest() = runTest {
         // given
         val loaded = randomChannel()
