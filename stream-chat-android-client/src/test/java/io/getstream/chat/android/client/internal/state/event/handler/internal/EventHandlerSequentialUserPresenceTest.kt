@@ -87,6 +87,46 @@ internal class EventHandlerSequentialUserPresenceTest {
     }
 
     @Test
+    fun `When another user is updated, should give the open channels the update`() = runTest {
+        val user = randomUser(name = "New")
+        val event = UserUpdatedEvent(type = "user.updated", createdAt = Date(), rawCreatedAt = "", user = user)
+
+        createEventHandler(scope = this, members = listOf(user)).handleEvents(event)
+
+        verify(channelLogic).handleEvent(event)
+    }
+
+    @Test
+    fun `When a user who is not a member is updated, should give the open channels the update`() = runTest {
+        val event = UserUpdatedEvent(type = "user.updated", createdAt = Date(), rawCreatedAt = "", user = randomUser())
+
+        createEventHandler(scope = this, members = emptyList()).handleEvents(event)
+
+        verify(channelLogic).handleEvent(event)
+    }
+
+    @Test
+    fun `When a user who is not a member is updated and then changes presence, should give the open channels the last change`() =
+        runTest {
+            val user = randomUser(name = "New")
+            val update = UserUpdatedEvent(type = "user.updated", createdAt = Date(1_000), rawCreatedAt = "", user = user)
+            val presence = randomUserPresenceChangedEvent(user = user.copy(online = !user.online), createdAt = Date(2_000))
+
+            createEventHandler(scope = this, members = emptyList()).handleEvents(update, presence)
+
+            verify(channelLogic).handleEvent(presence)
+        }
+
+    @Test
+    fun `When a user who is not a member changes presence, should not give the open channels the change`() = runTest {
+        val event = randomUserPresenceChangedEvent(user = randomUser())
+
+        createEventHandler(scope = this, members = emptyList()).handleEvents(event)
+
+        verify(channelLogic, never()).handleEvent(event)
+    }
+
+    @Test
     fun `When a user's presence changes twice in a batch, should give the channels their last presence`() = runTest {
         val online = randomUser(online = true)
         val offline = online.copy(online = false)
