@@ -54,13 +54,6 @@ internal class DatabaseMessageRepository(
     // The messages the running write removed. They move to removedMessageIds when the write commits.
     private val writeRemovedMessageIds: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
 
-    // The messages the stored drafts quote, each with the cid of its draft. A draft read back takes its quote from here
-    // when that message has no row.
-    private val draftReplyMessages = ConcurrentHashMap<String, Pair<String, Message>>()
-
-    // The entries of draftReplyMessages the running write removed or moved, as they were before it.
-    private val writeDraftReplyMessages = ConcurrentHashMap<String, Pair<String, Message>>()
-
     // Whether the running write changed the stored draft messages.
     @Volatile
     private var writeChangedDrafts = false
@@ -72,7 +65,6 @@ internal class DatabaseMessageRepository(
         store.onCommit {
             removedMessageIds.addAll(writeRemovedMessageIds)
             writeRemovedMessageIds.clear()
-            writeDraftReplyMessages.clear()
             if (writeChangedDrafts) {
                 writeChangedDrafts = false
                 draftMessagesListener()
@@ -80,8 +72,6 @@ internal class DatabaseMessageRepository(
         }
         store.onRollback {
             writeRemovedMessageIds.clear()
-            draftReplyMessages.putAll(writeDraftReplyMessages)
-            writeDraftReplyMessages.clear()
             writeChangedDrafts = false
         }
     }
@@ -288,7 +278,7 @@ internal class DatabaseMessageRepository(
         messageDao.selectHardDelete(messageId) == true
 
     override suspend fun insertDraftMessage(message: DraftMessage) = store.write {
-        message.replyMessage?.let { insertDraftReplyMessage(it, message.cid) }
+        message.replyMessage?.let { insertDraftReplyMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity())
         writeChangedDrafts = true
     }
@@ -302,7 +292,7 @@ internal class DatabaseMessageRepository(
     }
 
     override suspend fun insertPendingDraftMessage(message: DraftMessage) = store.write {
-        message.replyMessage?.let { insertDraftReplyMessage(it, message.cid) }
+        message.replyMessage?.let { insertDraftReplyMessage(it) }
         messageDao.replaceDraftMessage(message.toEntity().copy(syncStatus = SyncStatus.SYNC_NEEDED))
         writeChangedDrafts = true
     }
@@ -320,7 +310,6 @@ internal class DatabaseMessageRepository(
     }
 
     override suspend fun moveChannelDraftMessage(fromCid: String, toCid: String) = store.write {
-        changeDraftReplyMessages { kept -> if (kept.first == fromCid) toCid to kept.second else kept }
         messageDao.moveChannelDraftMessage(fromCid, toCid)
         writeChangedDrafts = true
     }
@@ -333,24 +322,15 @@ internal class DatabaseMessageRepository(
         writeChangedDrafts = true
     }
 
-    private suspend fun insertDraftReplyMessage(message: Message, draftCid: String) {
-        draftReplyMessages[message.id] = draftCid to message
+    // Stored as a quote too, so the draft keeps it when the message has no row.
+    private suspend fun insertDraftReplyMessage(message: Message) {
+        replyMessageDao.insert(listOf(message.toReplyEntity()))
         insertMessage(message)
     }
 
-    /** Replaces each kept quote by what [change] returns for it, or removes it for null, until the write rolls back. */
-    private fun changeDraftReplyMessages(change: (Pair<String, Message>) -> Pair<String, Message>?) {
-        draftReplyMessages.forEach { (messageId, kept) ->
-            val changed = change(kept)
-            if (changed == kept) return@forEach
-            writeDraftReplyMessages.putIfAbsent(messageId, kept)
-            if (changed == null) draftReplyMessages.remove(messageId) else draftReplyMessages[messageId] = changed
-        }
-    }
-
     private suspend fun selectDraftReplyMessage(messageId: String): Message? =
-        selectMessage(messageId)
-            ?: draftReplyMessages[messageId]?.second?.takeUnless { isRemoved(messageId, store.isInWrite()) }
+        (selectMessage(messageId) ?: selectRepliedMessage(messageId))
+            ?.takeUnless { isRemoved(messageId, store.isInWrite()) }
 
     override suspend fun selectDraftMessages(): List<DraftMessage> = messageDao.selectDraftMessages()
         .map { it.toModel(::selectDraftReplyMessage, getUser) }
@@ -379,19 +359,16 @@ internal class DatabaseMessageRepository(
      */
     override suspend fun deleteChannelMessagesBefore(cid: String, hideMessagesBefore: Date) {
         store.write {
-            changeDraftReplyMessages { kept ->
-                val (draftCid, message) = kept
-                kept.takeUnless { draftCid == cid && message.createdAt?.before(hideMessagesBefore) == true }
-            }
             messageDao.deleteChannelMessagesBefore(cid, hideMessagesBefore)
+            replyMessageDao.deleteDraftQuotesBefore(cid, hideMessagesBefore)
             writeChangedDrafts = true
         }
     }
 
     override suspend fun deleteChannelMessages(cid: String) {
         store.write {
-            changeDraftReplyMessages { kept -> kept.takeUnless { it.first == cid } }
             messageDao.deleteMessages(cid)
+            replyMessageDao.deleteChannelQuotes(cid)
             writeChangedDrafts = true
         }
     }
@@ -405,6 +382,7 @@ internal class DatabaseMessageRepository(
         store.write {
             writeRemovedMessageIds.add(message.id)
             messageDao.deleteMessage(message.cid, message.id)
+            replyMessageDao.deleteByIds(listOf(message.id))
             writeChangedDrafts = true
         }
     }
@@ -414,6 +392,7 @@ internal class DatabaseMessageRepository(
         store.write {
             writeRemovedMessageIds.addAll(ids)
             messageDao.deleteMessages(ids)
+            replyMessageDao.deleteByIds(ids)
             writeChangedDrafts = true
         }
     }
@@ -463,7 +442,6 @@ internal class DatabaseMessageRepository(
             messageDao.deleteAll()
             messageDao.deleteAllDrafts()
             writeChangedDrafts = true
-            draftReplyMessages.clear()
             replyMessageDao.deleteAll()
         }
     }

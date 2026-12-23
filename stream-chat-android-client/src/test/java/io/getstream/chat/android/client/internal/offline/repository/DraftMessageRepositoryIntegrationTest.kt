@@ -21,9 +21,11 @@ import io.getstream.chat.android.client.internal.offline.integration.BaseDomainT
 import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomPoll
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.test.runTest
@@ -348,7 +350,7 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
     @Test
     fun `a draft read back should keep the message it quotes when that message is not stored`(): Unit = runTest {
         // A message without a cid is not stored.
-        val quoted = randomMessage(cid = "")
+        val quoted = randomMessage(cid = "", poll = randomPoll())
         val draft = randomDraftMessage(parentId = null, replyMessage = quoted)
         val pending = randomDraftMessage(parentId = randomString(), replyMessage = quoted)
 
@@ -356,7 +358,8 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
         repos.insertPendingDraftMessage(pending)
 
         repos.selectMessage(quoted.id).shouldBeNull()
-        repos.selectDraftMessages() shouldContainSame listOf(draft, pending)
+        repos.selectDraftMessagesByCid(draft.cid)?.replyMessage?.user shouldBeEqualTo quoted.user
+        repos.selectDraftMessages().withQuotes() shouldContainSame listOf(draft, pending).withQuotes()
     }
 
     @Test
@@ -375,7 +378,7 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
     fun `a draft read back should not quote a message removed with the older messages of its channel`(): Unit =
         runTest {
             val cid = randomCID()
-            // Messages without a cid are not stored: these quotes are only kept with their drafts.
+            // Messages without a cid are not stored: these quotes have no message row.
             val removed = randomMessage(cid = "", createdAt = Date(1000))
             val kept = randomMessage(cid = "", createdAt = Date(3000))
             val otherChannel = randomMessage(cid = "", createdAt = Date(1000))
@@ -388,9 +391,35 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
 
             repos.deleteChannelMessagesBefore(cid, Date(2000))
 
-            repos.selectDraftMessages() shouldContainSame
-                listOf(drafts[0].copy(replyMessage = null), drafts[1], drafts[2])
+            repos.selectDraftMessages().withQuotes() shouldContainSame
+                listOf(drafts[0].copy(replyMessage = null), drafts[1], drafts[2]).withQuotes()
         }
+
+    @Test
+    fun `a stored message should keep its quote when the older messages of its channel are removed`(): Unit = runTest {
+        val cid = randomCID()
+        val quoted = randomMessage(cid = cid, createdAt = Date(1000), replyTo = null, poll = null)
+        val message = randomMessage(cid = cid, createdAt = Date(3000), replyTo = quoted, poll = null)
+        repos.insertMessage(message)
+        repos.insertDraftMessage(randomDraftMessage(cid = cid, parentId = null, replyMessage = quoted))
+
+        repos.deleteChannelMessagesBefore(cid, Date(2000))
+
+        repos.selectMessage(message.id)?.replyTo?.id shouldBeEqualTo quoted.id
+    }
+
+    @Test
+    fun `a stored message should not quote a message that was removed`(): Unit = runTest {
+        val cid = randomCID()
+        val quoted = List(2) { randomMessage(cid = cid, replyTo = null, poll = null) }
+        val messages = quoted.map { randomMessage(cid = cid, replyTo = it, poll = null) }
+        repos.insertMessages(messages)
+
+        repos.deleteChannelMessage(quoted[0])
+        repos.deleteMessages(listOf(quoted[1]))
+
+        messages.map { repos.selectMessage(it.id)?.replyTo } shouldBeEqualTo listOf(null, null)
+    }
 
     @Test
     fun `a draft read back should not quote a message removed with every message of its channel`(): Unit = runTest {
@@ -403,7 +432,8 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
 
         repos.deleteChannelMessages(cid)
 
-        repos.selectDraftMessages() shouldContainSame listOf(drafts[0].copy(replyMessage = null), drafts[1])
+        repos.selectDraftMessages().withQuotes() shouldContainSame
+            listOf(drafts[0].copy(replyMessage = null), drafts[1]).withQuotes()
     }
 
     @Test
@@ -411,11 +441,15 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
         runTest {
             val cid = randomCID()
             val movedCid = randomCID()
-            val draft = randomDraftMessage(cid = cid, parentId = null, replyMessage = randomMessage(cid = ""))
+            val quoted = randomMessage(cid = "", createdAt = Date(1000))
+            val draft = randomDraftMessage(cid = cid, parentId = null, replyMessage = quoted)
             repos.insertDraftMessage(draft)
             val writes = listOf<suspend () -> Unit>(
-                { repos.deleteChannelMessagesBefore(cid, Date()) },
+                { repos.deleteChannelMessagesBefore(cid, Date(2000)) },
                 { repos.deleteChannelMessages(cid) },
+                { repos.clear() },
+                { repos.deleteDraftMessage(randomDraftMessage()) },
+                { repos.insertDraftMessage(draft.copy(replyMessage = quoted.copy(text = randomString()))) },
                 {
                     repos.moveChannelDraftMessage(cid, movedCid)
                     repos.deleteChannelMessages(movedCid)
@@ -429,11 +463,30 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
                         error("failed")
                     }
                 }
-                repos.selectDraftMessages()
+                repos.selectDraftMessages().withQuotes()
             }
 
-            draftsAfterEachFailedWrite shouldBeEqualTo writes.map { listOf(draft) }
+            draftsAfterEachFailedWrite shouldBeEqualTo writes.map { listOf(draft).withQuotes() }
         }
+
+    @Test
+    fun `a draft read back should not quote a message that only a failed write kept for it`(): Unit = runTest {
+        val quoted = randomMessage(cid = "")
+        val draft = randomDraftMessage(parentId = null, replyMessage = quoted)
+        repos.insertDraftMessage(draft)
+        repos.deleteChannelMessages(draft.cid)
+
+        runCatching {
+            repos.write {
+                val other = randomDraftMessage(parentId = null, replyMessage = quoted)
+                repos.insertDraftMessage(other)
+                repos.moveChannelDraftMessage(other.cid, randomCID())
+                error("failed")
+            }
+        }
+
+        repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(replyMessage = null))
+    }
 
     @Test
     fun `a failed write should not bring back a quote that an earlier write removed`(): Unit = runTest {
@@ -456,10 +509,10 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
             repos.moveChannelDraftMessage(cid, movedCid)
 
             repos.deleteChannelMessages(cid)
-            val draftsAfterOldChannel = repos.selectDraftMessages()
+            val draftsAfterOldChannel = repos.selectDraftMessages().withQuotes()
             repos.deleteChannelMessages(movedCid)
 
-            draftsAfterOldChannel shouldBeEqualTo listOf(draft.copy(cid = movedCid))
+            draftsAfterOldChannel shouldBeEqualTo listOf(draft.copy(cid = movedCid)).withQuotes()
             repos.selectDraftMessages() shouldBeEqualTo listOf(draft.copy(cid = movedCid, replyMessage = null))
         }
 
@@ -553,4 +606,8 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
         changes shouldBeEqualTo 0
         repos.selectDraftMessages() shouldBeEqualTo emptyList()
     }
+
+    // A quote read back without a message row has only the fields of a quoted message.
+    private fun List<DraftMessage>.withQuotes(): List<Pair<DraftMessage, Pair<String, String?>?>> =
+        map { it.copy(replyMessage = null) to it.replyMessage?.let { quoted -> quoted.text to quoted.poll?.id } }
 }

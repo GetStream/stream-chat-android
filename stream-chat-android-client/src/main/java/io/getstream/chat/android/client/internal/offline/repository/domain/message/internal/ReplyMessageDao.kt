@@ -24,8 +24,10 @@ import androidx.room.Query
 import androidx.room.Transaction
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.selectInChunks
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.ReplyAttachmentEntity
+import java.util.Date
 
 @Dao
+@Suppress("TooManyFunctions")
 internal interface ReplyMessageDao {
 
     @Query("SELECT * FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE id = :id")
@@ -55,8 +57,27 @@ internal interface ReplyMessageDao {
     @Delete
     suspend fun delete(replyMessageInnerEntity: ReplyMessageInnerEntity)
 
+    @Query("DELETE FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Query("UPDATE $REPLY_MESSAGE_ENTITY_TABLE_NAME SET member = :member WHERE cid = :cid AND userId = :userId")
     suspend fun updateMemberByCidAndUserId(cid: String, userId: String, member: MemberInfoEntity?)
+
+    /** Deletes the quotes of the channel's messages and of its drafts. */
+    @Query(
+        "DELETE FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE cid = :cid OR id IN " +
+            "(SELECT replyMessageId FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME WHERE cid = :cid)",
+    )
+    suspend fun deleteChannelQuotes(cid: String)
+
+    /** Deletes the quotes of the channel's drafts created before [date] that no stored message of it quotes. */
+    @Query(
+        "DELETE FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME WHERE createdAt < :date " +
+            "AND id IN (SELECT replyMessageId FROM $DRAFT_MESSAGE_ENTITY_TABLE_NAME WHERE cid = :cid) " +
+            "AND id NOT IN (SELECT replyToId FROM $MESSAGE_ENTITY_TABLE_NAME " +
+            "WHERE cid = :cid AND replyToId IS NOT NULL)",
+    )
+    suspend fun deleteDraftQuotesBefore(cid: String, date: Date)
 
     @Query("DELETE FROM $REPLY_MESSAGE_ENTITY_TABLE_NAME")
     suspend fun deleteAll()

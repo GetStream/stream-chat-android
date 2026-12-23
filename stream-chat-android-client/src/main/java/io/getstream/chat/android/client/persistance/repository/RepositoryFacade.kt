@@ -141,18 +141,24 @@ public class RepositoryFacade private constructor(
         (messageRepository as? DraftMessageChanges)?.onDraftMessagesChanged(listener)
     }
 
+    // The users of the quoted message too: it can be stored without a message row, which is what stores its users.
+    private suspend fun insertDraftMessageUsers(message: DraftMessage) {
+        val users = message.mentionedUsers + message.replyMessage?.users().orEmpty()
+        if (users.isNotEmpty()) insertUsers(users)
+    }
+
     override suspend fun insertDraftMessage(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertDraftMessage(message)
     }
 
     override suspend fun insertDraftMessageUnlessPending(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertDraftMessageUnlessPending(message)
     }
 
     override suspend fun insertPendingDraftMessage(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertPendingDraftMessage(message)
     }
 

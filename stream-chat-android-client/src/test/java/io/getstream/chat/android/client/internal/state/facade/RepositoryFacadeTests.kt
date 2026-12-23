@@ -17,6 +17,7 @@
 package io.getstream.chat.android.client.internal.state.facade
 
 import io.getstream.chat.android.client.extensions.enrichWithCid
+import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.query.pagination.AnyChannelPaginationRequest
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelConfig
@@ -124,6 +125,7 @@ internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
             members = listOf(Member(memberUser)),
             read = listOf(randomChannelUserRead(user = userRead)),
             messages = listOf(randomMessage(user = messageUser, pinnedBy = pinnedByUser)),
+            draftMessage = null,
         )
 
         sut.insertChannel(channel)
@@ -340,21 +342,22 @@ internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
     }
 
     @Test
-    fun `inserting a draft should store its mentioned users before the draft`() = runTest {
+    fun `inserting a draft should store its mentioned users and those of its quote before the draft`() = runTest {
         val mentionedUsers = listOf(randomUser(), randomUser())
-        val draft = randomDraftMessage(mentionedUsers = mentionedUsers)
+        val quoted = randomMessage()
+        val draft = randomDraftMessage(mentionedUsers = mentionedUsers, replyMessage = quoted)
 
         sut.insertDraftMessage(draft)
 
         val order = inOrder(users, messages)
-        order.verify(users).insertUsers(mentionedUsers)
+        order.verify(users).insertUsers(mentionedUsers + quoted.users())
         order.verify(messages).insertDraftMessage(draft)
     }
 
     @Test
     fun `inserting a draft the server has now should store its mentioned users before the draft`() = runTest {
         val mentionedUsers = listOf(randomUser(), randomUser())
-        val draft = randomDraftMessage(mentionedUsers = mentionedUsers)
+        val draft = randomDraftMessage(mentionedUsers = mentionedUsers, replyMessage = null)
 
         sut.insertDraftMessageUnlessPending(draft)
 
@@ -387,8 +390,8 @@ internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
     }
 
     @Test
-    fun `inserting a draft without mentions should not write users`() = runTest {
-        val draft = randomDraftMessage(mentionedUsers = emptyList())
+    fun `inserting a draft without mentions or a quote should not write users`() = runTest {
+        val draft = randomDraftMessage(mentionedUsers = emptyList(), replyMessage = null)
 
         sut.insertDraftMessage(draft)
 
