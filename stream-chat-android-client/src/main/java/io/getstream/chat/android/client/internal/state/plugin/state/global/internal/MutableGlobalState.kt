@@ -210,19 +210,28 @@ internal class MutableGlobalState(
     fun addLiveLocations(locations: List<Location>) {
         // Most channels share no location, and each change is a write of its own.
         if (locations.isEmpty()) return
+        updateLiveLocations { currentLocations -> currentLocations.with(locations) }
+    }
+
+    /**
+     * Replaces the live location of the same message with [location], and adds none: for a location that can be
+     * older than a removal, as the ones of a history sync are.
+     */
+    fun replaceLiveLocation(location: Location) {
+        val isSameMessage = { stored: Location -> stored.messageId == location.messageId }
+        // Each change is a write of its own, and most messages share no location.
+        if (_activeLiveLocations.value.none(isSameMessage) && pendingLiveLocationChanges.get() == 0) return
         updateLiveLocations { currentLocations ->
-            (
-                currentLocations
-                    .asSequence()
-                    .filterNot { location -> locations.any { it.messageId == location.messageId } } +
-                    locations
-                )
-                .filter(nonExpiredPredicate())
-                .filterNot { location -> locallyEndedLiveLocations[location.messageId] == location.endAt }
-                .sortedBy(Location::messageId) // Keep the same order to prevent unnecessary emissions
-                .toList()
+            if (currentLocations.any(isSameMessage)) currentLocations.with(listOf(location)) else currentLocations
         }
     }
+
+    private fun List<Location>.with(locations: List<Location>): List<Location> =
+        (asSequence().filterNot { location -> locations.any { it.messageId == location.messageId } } + locations)
+            .filter(nonExpiredPredicate())
+            .filterNot { location -> locallyEndedLiveLocations[location.messageId] == location.endAt }
+            .sortedBy(Location::messageId) // Keep the same order to prevent unnecessary emissions
+            .toList()
 
     /** Removes the live locations of the messages with [messageIds], such as deleted ones. */
     fun removeLiveLocations(messageIds: Collection<String>) = removeLiveLocations { it.messageId in messageIds }

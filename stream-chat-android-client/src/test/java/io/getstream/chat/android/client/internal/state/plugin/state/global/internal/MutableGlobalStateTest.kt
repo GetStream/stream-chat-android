@@ -177,6 +177,49 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
+    fun `replaceLiveLocation replaces the location of the same message`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.addLiveLocation(location)
+        val moved = location.copy(latitude = location.latitude + 1)
+
+        sut.replaceLiveLocation(moved)
+
+        assertEquals(listOf(moved), sut.activeLiveLocations.first())
+    }
+
+    @Test
+    fun `replaceLiveLocation removes a location that comes back ended`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.addLiveLocation(location)
+
+        sut.replaceLiveLocation(location.copy(endAt = Date(now - 1000)))
+
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.first())
+    }
+
+    @Test
+    fun `replaceLiveLocation does not add the location of another message`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.addLiveLocation(location)
+
+        sut.replaceLiveLocation(randomLocation(endAt = Date(now + 10000)))
+
+        assertEquals(listOf(location), sut.activeLiveLocations.first())
+    }
+
+    @Test
+    fun `replaceLiveLocation replaces a location that is added and not stored yet`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.followLiveLocations(liveLocationRepos(), backgroundScope)
+
+        sut.addLiveLocation(location)
+        sut.replaceLiveLocation(location.copy(endAt = Date(now - 1000)))
+        runCurrent()
+
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.value)
+    }
+
+    @Test
     fun `endLiveLocation removes the location`() = runTest {
         val location = randomLocation(endAt = Date(now + 10000))
         val otherLocation = randomLocation(endAt = Date(now + 10000))

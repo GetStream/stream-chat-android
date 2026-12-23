@@ -444,15 +444,20 @@ internal class EventHandlerSequential(
     }
 
     /**
-     * Applies [batchEvent] to the live locations, in the order of its events. A history sync only removes: it is how
-     * a message removed while offline arrives.
+     * Applies [batchEvent] to the live locations, in the order of its events. A history sync changes and removes the
+     * stored ones, as it is how a location stopped while offline arrives, and adds none: its events can be older than
+     * a removal already made.
      */
     private fun updateLiveLocations(batchEvent: BatchEvent) {
         batchEvent.sortedEvents.forEach { event ->
             when (event) {
-                is NewMessageEvent, is MessageUpdatedEvent -> if (!batchEvent.isFromHistorySync) {
-                    (event as HasMessage).message.sharedLocation?.let(mutableGlobalState::addLiveLocation)
-                }
+                is NewMessageEvent, is MessageUpdatedEvent -> (event as HasMessage).message.sharedLocation?.let(
+                    if (batchEvent.isFromHistorySync) {
+                        mutableGlobalState::replaceLiveLocation
+                    } else {
+                        mutableGlobalState::addLiveLocation
+                    },
+                )
                 is MessageDeletedEvent -> mutableGlobalState.removeLiveLocations(listOf(event.message.id))
                 is UserMessagesDeletedEvent -> mutableGlobalState.removeLiveLocations { location ->
                     location.userId == event.user.id && (event.cid == null || location.cid == event.cid)

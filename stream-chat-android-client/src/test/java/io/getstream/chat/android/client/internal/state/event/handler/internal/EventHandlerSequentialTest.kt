@@ -825,6 +825,39 @@ internal class EventHandlerSequentialTest {
     }
 
     @Test
+    fun `GlobalState should drop a shared location stopped in a history sync`() = runTest {
+        val location = liveLocation()
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocation(location) }
+        val stopped = randomMessage(id = "shared", sharedLocation = location.copy(endAt = Date(0)))
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .withSyncedEvents(flowOf(listOf(randomMessageUpdateEvent(cid = randomCid, message = stopped))))
+            .get(this)
+
+        sut.startListening()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+        sut.stopListening()
+    }
+
+    @Test
+    fun `GlobalState should not add a shared location from a history sync`() = runTest {
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val shared = randomMessage(id = "shared", sharedLocation = liveLocation())
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .withSyncedEvents(flowOf(listOf(randomMessageUpdateEvent(cid = randomCid, message = shared))))
+            .get(this)
+
+        sut.startListening()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+        sut.stopListening()
+    }
+
+    @Test
     fun `GlobalState should drop the shared locations of a user whose messages are deleted in the channel`() =
         runTest {
             val location = liveLocation()

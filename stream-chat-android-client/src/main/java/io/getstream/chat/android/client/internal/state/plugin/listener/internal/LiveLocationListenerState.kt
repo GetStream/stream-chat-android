@@ -35,7 +35,8 @@ internal class LiveLocationListenerState(
     }
 
     override suspend fun onStopLiveLocationSharingResult(location: Location, result: Result<Location>) {
-        result.onSuccess { mutableGlobalState.removeExpiredLiveLocations() }
+        // The stored location still has its old end time: the returned one replaces it and is dropped as ended.
+        result.onSuccess { mutableGlobalState.addLiveLocation(it) }
     }
 
     override suspend fun onStartLiveLocationSharingResult(location: Location, result: Result<Location>) {
