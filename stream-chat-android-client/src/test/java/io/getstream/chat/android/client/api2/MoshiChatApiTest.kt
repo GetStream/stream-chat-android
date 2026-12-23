@@ -57,6 +57,7 @@ import io.getstream.chat.android.models.BannedUsersSort
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChatPreferenceToggle
 import io.getstream.chat.android.models.ChatPreferences
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.DraftsSort
 import io.getstream.chat.android.models.Filters
@@ -73,6 +74,7 @@ import io.getstream.chat.android.models.NoOpUserTransformer
 import io.getstream.chat.android.models.Poll
 import io.getstream.chat.android.models.PollOption
 import io.getstream.chat.android.models.PushPreferenceLevel
+import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.models.PushSchedule
 import io.getstream.chat.android.models.QuietHoursDay
 import io.getstream.chat.android.models.QuietHoursRule
@@ -639,6 +641,29 @@ internal class MoshiChatApiTest {
             id = device.token,
             pushProvider = PushProviderName.fromString(device.pushProvider.key),
             pushProviderName = device.providerName,
+        )
+        result `should be instance of` expected
+        verifyBlocking(api, times(1)) { createDevice(expectedRequest) }
+    }
+
+    @ParameterizedTest
+    @MethodSource("io.getstream.chat.android.client.api2.MoshiChatApiTestArguments#addDeviceInput")
+    fun testAddFidDevice(outcome: Any, expected: KClass<*>) = runTest {
+        // given
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.createDevice(any()) }.thenRespond(outcome)
+        val sut = Fixture()
+            .withChatEndpoints(api)
+            .get()
+        // when
+        val device = randomDevice(pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val result = sut.addDevice(device).await()
+        // then
+        val expectedRequest = CreateDeviceRequest(
+            id = device.token,
+            pushProvider = PushProviderName.fromString(device.pushProvider.key),
+            pushProviderName = device.providerName,
+            idType = CreateDeviceRequest.IdType.Fid,
         )
         result `should be instance of` expected
         verifyBlocking(api, times(1)) { createDevice(expectedRequest) }

@@ -18,6 +18,7 @@ package io.getstream.chat.android.network.infrastructure
 
 import io.getstream.chat.android.client.api2.mapping.DomainMapping
 import io.getstream.chat.android.models.Device
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.NoOpChannelTransformer
 import io.getstream.chat.android.models.NoOpMessageTransformer
 import io.getstream.chat.android.models.NoOpUserTransformer
@@ -84,6 +85,39 @@ internal class V2LaneBatchOneTest {
     }
 
     @Test
+    fun `An FID device parses from v2 with its id type`() {
+        val json = """{"devices":[{"push_provider":"firebase","id":"fid-1","id_type":"fid",""" +
+            """"created_at":1791556406815008000,"user_id":"filip"}],"duration":"1.02ms"}"""
+
+        val devices = with(mapping) { parse<ListDevicesResponse>(json).devices.map { it.toDomain() } }
+
+        assertEquals(
+            listOf(
+                Device(
+                    token = "fid-1",
+                    pushProvider = PushProvider.FIREBASE,
+                    providerName = null,
+                    idType = DeviceIdType.FID,
+                ),
+            ),
+            devices,
+        )
+    }
+
+    @Test
+    fun `A device with the token id type parses as a token device`() {
+        val json = """{"devices":[{"push_provider":"firebase","id":"token-1","id_type":"token",""" +
+            """"created_at":1791556406815008000,"user_id":"filip"}],"duration":"1.02ms"}"""
+
+        val devices = with(mapping) { parse<ListDevicesResponse>(json).devices.map { it.toDomain() } }
+
+        assertEquals(
+            listOf(Device(token = "token-1", pushProvider = PushProvider.FIREBASE, providerName = null)),
+            devices,
+        )
+    }
+
+    @Test
     fun `A bare duration response parses from v2`() {
         assertEquals("5.79ms", parse<Response>("""{"duration":"5.79ms"}""").duration)
     }
@@ -115,6 +149,19 @@ internal class V2LaneBatchOneTest {
                 id = "token",
                 pushProvider = PushProviderName.fromString("firebase"),
                 pushProviderName = null,
+            ),
+        )
+    }
+
+    @Test
+    fun `An FID device request sends its id type`() {
+        assertBody(
+            """{"id":"fid-1","push_provider":"firebase","id_type":"fid"}""",
+            CreateDeviceRequest(
+                id = "fid-1",
+                pushProvider = PushProviderName.fromString("firebase"),
+                pushProviderName = null,
+                idType = CreateDeviceRequest.IdType.Fid,
             ),
         )
     }

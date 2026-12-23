@@ -23,4 +23,5 @@ internal data class UserDeviceEntity(
     val token: String,
     val pushProvider: String,
     val providerName: String?,
+    val idType: String? = null,
 )

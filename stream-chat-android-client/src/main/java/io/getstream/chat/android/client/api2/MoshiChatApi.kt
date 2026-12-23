@@ -535,6 +535,7 @@ constructor(
             id = device.token,
             pushProvider = PushProviderName.fromString(device.pushProvider.key),
             pushProviderName = device.providerName,
+            idType = device.idType?.let { CreateDeviceRequest.IdType.fromString(it.value) },
         )
         return endpoint { createDevice(createDeviceRequest = request) }.toUnitCall()
     }

@@ -22,18 +22,26 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import io.getstream.chat.android.client.api.ChatApi
 import io.getstream.chat.android.client.notifications.handler.NotificationConfig
 import io.getstream.chat.android.client.notifications.handler.NotificationHandler
 import io.getstream.chat.android.client.randomPushMessage
+import io.getstream.chat.android.client.utils.RetroSuccess
+import io.getstream.chat.android.models.DeviceIdType
 import io.getstream.chat.android.models.PushMessage
+import io.getstream.chat.android.models.PushProvider
+import io.getstream.chat.android.randomDevice
+import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
@@ -95,8 +103,35 @@ internal class ChatNotificationsImplTest {
         assertNull(workInfos.firstOrNull())
     }
 
+    @Test
+    fun `setDevice registers an FID device again when it is already registered`() {
+        val fidDevice = randomDevice(pushProvider = PushProvider.FIREBASE, idType = DeviceIdType.FID)
+        val user = randomUser(devices = listOf(fidDevice))
+        val fixture = Fixture()
+        val sut = fixture.get()
+
+        sut.setDevice(user, fidDevice)
+
+        verify(fixture.mockApi).addDevice(fidDevice)
+    }
+
+    @Test
+    fun `setDevice skips a token device that is already registered`() {
+        val tokenDevice = randomDevice(pushProvider = PushProvider.FIREBASE, idType = null)
+        val user = randomUser(devices = listOf(tokenDevice))
+        val fixture = Fixture()
+        val sut = fixture.get()
+
+        sut.setDevice(user, tokenDevice)
+
+        verify(fixture.mockApi, never()).addDevice(any())
+    }
+
     private class Fixture {
 
+        val mockApi = mock<ChatApi> {
+            on { addDevice(any()) } doReturn RetroSuccess(Unit).toRetrofitCall()
+        }
         private var mockNotificationHandler = mock<NotificationHandler>()
         private var notificationConfig = NotificationConfig()
 
@@ -116,7 +151,7 @@ internal class ChatNotificationsImplTest {
                 handler = mockNotificationHandler,
                 notificationConfig = notificationConfig,
                 context = context,
-                api = mock(),
+                api = mockApi,
                 scope = CoroutineScope(UnconfinedTestDispatcher()),
             )
         }

@@ -39,6 +39,7 @@ internal object Serializer {
         .add(io.getstream.chat.android.network.models.ChatPreferencesInput.HereMentions.HereMentionsAdapter())
         .add(io.getstream.chat.android.network.models.ChatPreferencesInput.RoleMentions.RoleMentionsAdapter())
         .add(io.getstream.chat.android.network.models.ChatPreferencesInput.ThreadReplies.ThreadRepliesAdapter())
+        .add(io.getstream.chat.android.network.models.CreateDeviceRequest.IdType.IdTypeAdapter())
         .add(io.getstream.chat.android.network.models.MessageRequest.Type.TypeAdapter())
         .add(io.getstream.chat.android.network.models.PushLevel.PushLevelAdapter())
         .add(io.getstream.chat.android.network.models.PushPreferenceInput.ChatLevel.ChatLevelAdapter())
