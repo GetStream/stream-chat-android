@@ -38,6 +38,7 @@ import io.getstream.chat.android.client.events.DraftMessageDeletedEvent
 import io.getstream.chat.android.client.events.DraftMessageUpdatedEvent
 import io.getstream.chat.android.client.events.GlobalUserBannedEvent
 import io.getstream.chat.android.client.events.GlobalUserUnbannedEvent
+import io.getstream.chat.android.client.events.HasChannel
 import io.getstream.chat.android.client.events.HasGroupedUnreadChannels
 import io.getstream.chat.android.client.events.HasMessage
 import io.getstream.chat.android.client.events.HasOwnUser
@@ -118,6 +119,8 @@ import io.getstream.chat.android.client.internal.state.event.handler.internal.ut
 import io.getstream.chat.android.client.internal.state.event.handler.internal.utils.toChannelUserRead
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelLogic
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
+import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.ChannelToWatch
+import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.ChannelsWatcher
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.QueryChannelsLogic
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.internal.state.plugin.state.internal.TypingStore
@@ -127,6 +130,7 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.utils.channel.calculateNewLastMessageAt
+import io.getstream.chat.android.client.utils.channel.isUnreadableChannelStub
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.client.utils.mergePartially
 import io.getstream.chat.android.client.utils.observable.Disposable
@@ -158,6 +162,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
@@ -178,6 +183,7 @@ internal class EventHandlerSequential(
     private val subscribeForEvents: (ChatEventListener<ChatEvent>) -> Disposable,
     private val holdSubscribeCallbacks: ((ChatEvent) -> Boolean) -> PublicCallbackHold = { NO_HOLD },
     private val logicRegistry: LogicRegistry,
+    private val channelsWatcher: ChannelsWatcher,
     private val stateRegistry: StateRegistry,
     private val clientState: ClientState,
     private val mutableGlobalState: MutableGlobalState,
@@ -351,21 +357,102 @@ internal class EventHandlerSequential(
         }
     }
 
-    private suspend fun handleChatEvents(batchEvent: BatchEvent, queryChannelsLogic: QueryChannelsLogic) {
-        logger.v { "[handleChatEvents] batchId: ${batchEvent.id}, batchEvent.size: ${batchEvent.size}" }
-        queryChannelsLogic.parseChatEventResults(batchEvent.sortedEvents).forEach { result ->
+    /** Updates the channel lists with the events. The lists with no channel to watch do not wait for the others. */
+    private suspend fun updateQueryChannels(batchEvent: BatchEvent) {
+        val updates = logicRegistry.getActiveQueryChannelsLogic().associateWith { logic ->
+            scope.async {
+                applyEventResults(batchEvent, logic).also { if (it.isEmpty()) refreshQueryChannels(batchEvent, logic) }
+            }
+        }
+        // A list that fails, for example in a custom event handler, must not keep the others from being updated.
+        updates.values.joinAll()
+        val channelsToWatch = updates.filterValues { !it.isCancelled }.mapValues { (_, update) -> update.await() }
+        watchAndAddChannels(batchEvent, channelsToWatch.filterValues { it.isNotEmpty() })
+        updates.values.awaitAll()
+    }
+
+    /** Watches the channels of all the lists at once, so a channel that several lists need is requested once. */
+    private suspend fun watchAndAddChannels(
+        batchEvent: BatchEvent,
+        channelsToWatch: Map<QueryChannelsLogic, Map<String, ChannelToWatch>>,
+    ) {
+        val cids = channelsToWatch.values.flatMapTo(linkedSetOf()) { it.keys }
+        if (cids.isEmpty()) return
+        val cidsToRequestAlone = channelsToWatch.values.flatMapTo(mutableSetOf()) { channels ->
+            channels.filterValues(ChannelToWatch::mayBeUnreadable).keys
+        }
+        val loadedCids = cids.filterTo(mutableSetOf(), ::isChannelLoaded)
+        val watchResults = channelsWatcher.watch(cids, cidsToRequestAlone)
+        // Cancelling a call fails it instead of throwing, and a stopped handler must not list its channels.
+        currentCoroutineContext().ensureActive()
+        channelsToWatch.map { (logic, channels) ->
+            scope.async {
+                logic.addWatchedChannels(channels, watchResults, loadedCids)
+                refreshQueryChannels(batchEvent, logic)
+            }
+        }.awaitAll()
+    }
+
+    private fun isChannelLoaded(cid: String): Boolean =
+        ChannelId.fromCid(cid)?.let(stateRegistry::activeChannel)?.channelData?.value?.createdAt != null
+
+    /**
+     * Applies what the events of [batchEvent] change in the list, except for the channels it has to watch first.
+     *
+     * @return The channels to watch, by cid.
+     */
+    private suspend fun applyEventResults(
+        batchEvent: BatchEvent,
+        queryChannelsLogic: QueryChannelsLogic,
+    ): Map<String, ChannelToWatch> {
+        val channelsToWatch = linkedMapOf<String, ChannelToWatch>()
+        val results = queryChannelsLogic.parseChatEventResults(batchEvent.sortedEvents)
+        batchEvent.sortedEvents.zip(results).forEach { (event, result) ->
             when (result) {
                 is EventHandlingResult.Add -> {
                     // Channel events have already updated the state of active channels before this method runs, and
-                    // refreshChannelsState below reconciles the query map with it.
+                    // refreshQueryChannels reconciles the query map with it.
                     queryChannelsLogic.addChannelFromEvent(result.channel)
                 }
-                is EventHandlingResult.WatchAndAdd -> queryChannelsLogic.watchAndAddChannel(result.cid)
-                is EventHandlingResult.Remove -> queryChannelsLogic.removeChannel(result.cid)
+                is EventHandlingResult.WatchAndAdd ->
+                    channelsToWatch[result.cid] = event.channelToWatch(result.cid, channelsToWatch[result.cid])
+                is EventHandlingResult.Remove -> {
+                    channelsToWatch -= result.cid
+                    queryChannelsLogic.removeChannel(result.cid)
+                }
                 is EventHandlingResult.Skip -> Unit
             }
+            // A user who left can still have access, for example to a public channel, so the watch is kept.
+            event.cidLeftByCurrentUser()?.let { cid ->
+                channelsToWatch[cid]?.let { channelsToWatch[cid] = it.copy(mayBeUnreadable = true) }
+            }
         }
+        return channelsToWatch
+    }
 
+    private fun ChatEvent.cidLeftByCurrentUser(): String? = when (this) {
+        is NotificationRemovedFromChannelEvent -> cid.takeIf { member.getUserId() == currentUserId }
+        is MemberRemovedEvent -> cid.takeIf { member.getUserId() == currentUserId }
+        else -> null
+    }
+
+    /** The channel with [cid] to watch for this event, given the one to watch for an [earlier] event, if any. */
+    private fun ChatEvent.channelToWatch(cid: String, earlier: ChannelToWatch?): ChannelToWatch {
+        val channel = (this as? HasChannel)?.channel?.takeIf { it.cid == cid }
+        val isUnreadable = channel?.isUnreadableChannelStub() == true
+        // The channel of a partial update lacks data a list shows.
+        val isComplete = !isUnreadable && this !is NotificationChannelPartialUpdatedEvent
+        // The channels of events carry no membership.
+        val member = (this as? NotificationAddedToChannelEvent)?.member
+            ?: channel?.members?.find { it.getUserId() == currentUserId }
+        return ChannelToWatch(
+            eventChannel = channel?.takeIf { isComplete }?.copy(membership = member) ?: earlier?.eventChannel,
+            mayBeUnreadable = isUnreadable,
+        )
+    }
+
+    private suspend fun refreshQueryChannels(batchEvent: BatchEvent, queryChannelsLogic: QueryChannelsLogic) {
+        logger.v { "[refreshQueryChannels] batchId: ${batchEvent.id}, batchEvent.size: ${batchEvent.size}" }
         val hasMarkAllReadEvent = batchEvent.sortedEvents.lastOrNull { it is MarkAllReadEvent } != null
         if (hasMarkAllReadEvent) {
             queryChannelsLogic.refreshAllChannelsState()
@@ -387,7 +474,7 @@ internal class EventHandlerSequential(
             queryChannelsLogic.refreshMembersStateForUser(event.user)
         }
 
-        logger.v { "[handleChatEvents] completed batchId: ${batchEvent.id}" }
+        logger.v { "[refreshQueryChannels] completed batchId: ${batchEvent.id}" }
     }
 
     /**
@@ -633,11 +720,7 @@ internal class EventHandlerSequential(
 
         // only afterwards forward to the queryRepo since it borrows some data from the channel
         // queryRepo mainly monitors for the notification added to channel event
-        logicRegistry.getActiveQueryChannelsLogic().map { channelsLogic ->
-            scope.async {
-                handleChatEvents(batchEvent, channelsLogic)
-            }
-        }.awaitAll()
+        updateQueryChannels(batchEvent)
         logger.v { "[updateChannelsState] completed batchId: ${batchEvent.id}" }
     }
 

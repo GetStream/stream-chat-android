@@ -258,6 +258,7 @@ internal class EventHandlerSequentialCallbackHoldTest {
                 ).also { hold = it }
             },
             logicRegistry = logicRegistry,
+            channelsWatcher = mock(),
             stateRegistry = stateRegistry,
             clientState = clientState,
             mutableGlobalState = mutableGlobalState,

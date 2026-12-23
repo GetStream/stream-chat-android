@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.api.models.QueryChannelsRequest
 import io.getstream.chat.android.client.api.models.QueryChannelsResult
 import io.getstream.chat.android.client.api.state.ChannelsStateData
 import io.getstream.chat.android.client.api.state.querychannels.GroupedQueryConfig
+import io.getstream.chat.android.client.errors.isPermanent
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.CidEvent
 import io.getstream.chat.android.client.extensions.getCreatedAtOrDefault
@@ -36,6 +37,7 @@ import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.GroupedChannelsGroup
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.models.mergeChannelFromEvent
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.log.taggedLogger
 import io.getstream.result.Result
@@ -302,19 +304,41 @@ internal class QueryChannelsLogic(
     }
 
     /**
-     * Calls watch channel and adds result to the query. A grouped query does not add the channel when it is hidden.
+     * Adds the channels that events asked to watch. A channel whose watch failed with a temporary error is added too,
+     * when it was loaded or its event carries it. A grouped query does not add hidden channels.
      *
-     * @param cid cid of the channel.
+     * @param channelsToWatch The channels to add, by cid.
+     * @param watchResults The results of [ChannelsWatcher.watch], by cid.
+     * @param loadedCids The channels that already had their data in memory before the watch.
      */
-    internal suspend fun watchAndAddChannel(cid: String) {
-        val result = client.channel(cid = cid).watch().await()
+    internal suspend fun addWatchedChannels(
+        channelsToWatch: Map<String, ChannelToWatch>,
+        watchResults: Map<String, Result<Channel>>,
+        loadedCids: Set<String>,
+    ) {
+        val watchedChannels = channelsToWatch.keys
+            .mapNotNull { cid -> watchResults[cid]?.getOrNull() }
+            .filter(::canList)
+        if (watchedChannels.isNotEmpty()) addChannels(watchedChannels)
 
-        if (result is Result.Success) {
-            // A partial channel update can reach a member who hid the channel.
-            if (identifier is QueryChannelsIdentifier.Grouped && result.value.hidden == true) return
-            addChannel(result.value)
+        channelsToWatch.forEach { (cid, channelToWatch) ->
+            val error = watchResults[cid]?.errorOrNull() ?: return@forEach
+            logger.e { "[addWatchedChannels] failed to watch $cid: $error" }
+            if (error.isPermanent() || channelToWatch.mayBeUnreadable) return@forEach
+            val stateChannel = queryChannelsStateLogic.getActiveChannelState(cid)
+            if (cid in loadedCids) {
+                stateChannel?.takeIf(::canList)?.let(::trackChannel)
+            } else {
+                // The watch loads a stored channel before its request, and the event is newer than that copy.
+                val storedChannel = stateChannel?.takeIf { it.createdAt != null }
+                channelToWatch.eventChannel?.let { addChannel(storedChannel?.mergeChannelFromEvent(it) ?: it) }
+            }
         }
     }
+
+    /** A partial channel update can reach a member who hid the channel. */
+    private fun canList(channel: Channel): Boolean =
+        identifier !is QueryChannelsIdentifier.Grouped || channel.hidden != true
 
     private suspend fun addChannels(channels: List<Channel>, fromServer: Boolean = false) {
         queryChannelsStateLogic.addChannelsState(channels, fromServer)

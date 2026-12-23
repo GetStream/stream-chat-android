@@ -20,6 +20,7 @@ import io.getstream.chat.android.PrivacySettings
 import io.getstream.chat.android.TypingIndicators
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
 import io.getstream.chat.android.client.api.models.QueryChannelsResult
+import io.getstream.chat.android.client.api.models.WatchChannelRequest
 import io.getstream.chat.android.client.chatclient.BaseChatClientTest
 import io.getstream.chat.android.client.clientstate.UserState
 import io.getstream.chat.android.client.errors.cause.StreamChannelNotFoundException
@@ -69,6 +70,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -286,6 +288,55 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
         // then
         first.await() `should be equal to` second.await()
         starts `should be equal to` 1
+    }
+
+    @Test
+    fun watchChannelTakesTheLoadedChannelAndNotifiesThePlugins() = runTest {
+        // given
+        val channel = randomChannel()
+        val plugin = mock<Plugin>()
+        val fixture = Fixture().givenPlugin(plugin)
+        // when
+        val result = fixture.get().watchChannel(channel.type, channel.id) { Result.Success(channel) }.await()
+        // then
+        verifySuccess(result, channel)
+        fixture.verifyNoChannelQueried()
+        val inOrder = Mockito.inOrder(plugin)
+        inOrder.verify(plugin).onQueryChannelPrecondition(eq(channel.type), eq(channel.id), any())
+        inOrder.verify(plugin).onQueryChannelRequest(eq(channel.type), eq(channel.id), any())
+        inOrder.verify(plugin).onQueryChannelResult(eq(result), eq(channel.type), eq(channel.id), any())
+    }
+
+    @Test
+    fun watchChannelRequestsTheChannelWhenNothingIsLoaded() = runTest {
+        // given
+        val channel = randomChannel()
+        val sut = Fixture()
+            .givenQueryChannelResult { Result.Success(channel) }
+            .get()
+        // when
+        val result = sut.watchChannel(channel.type, channel.id) { null }.await()
+        // then
+        verifySuccess(result, channel)
+    }
+
+    @Test
+    fun watchChannelIsNotJoinedByAnIdenticalRequest() = runTest {
+        // given
+        val loaded = randomChannel()
+        val requested = randomChannel(type = loaded.type, id = loaded.id)
+        val load = CompletableDeferred<Result<Channel>>()
+        val sut = Fixture()
+            .givenQueryChannelResult { Result.Success(requested) }
+            .get()
+        // when
+        val watching = async { sut.watchChannel(loaded.type, loaded.id) { load.await() }.await() }
+        testScheduler.advanceUntilIdle()
+        val result = sut.queryChannel(loaded.type, loaded.id, WatchChannelRequest()).await()
+        load.complete(Result.Success(loaded))
+        // then
+        verifySuccess(result, requested)
+        verifySuccess(watching.await(), loaded)
     }
 
     @Test
@@ -1925,6 +1976,10 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
                     resultProvider()
                 }
             }
+        }
+
+        fun verifyNoChannelQueried() {
+            verify(api, never()).queryChannel(any(), any(), any())
         }
 
         fun givenPendingQueryChannelResult(result: CompletableDeferred<Result<Channel>>) = apply {
