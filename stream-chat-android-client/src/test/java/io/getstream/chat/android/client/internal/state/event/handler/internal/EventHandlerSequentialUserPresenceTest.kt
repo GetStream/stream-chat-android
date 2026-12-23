@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
@@ -95,7 +96,8 @@ internal class EventHandlerSequentialUserPresenceTest {
         createEventHandler(scope = this, members = listOf(online)).handleEvents(first, last)
 
         assertEquals(offline, storedUsers().last { it.id == online.id })
-        verify(queryChannelsLogic).refreshMembersStateForUser(offline)
+        verify(queryChannelsLogic).refreshMembersStateForUsers(listOf(offline))
+        verify(queryChannelsLogic, never()).refreshMembersStateForUsers(argThat { online in this })
         verify(channelLogic).handleEvent(last)
         verify(channelLogic, never()).handleEvent(first)
     }
@@ -107,8 +109,7 @@ internal class EventHandlerSequentialUserPresenceTest {
 
         createEventHandler(scope = this, members = listOf(first.user, second.user)).handleEvents(first, second)
 
-        verify(queryChannelsLogic).refreshMembersStateForUser(first.user)
-        verify(queryChannelsLogic).refreshMembersStateForUser(second.user)
+        verify(queryChannelsLogic).refreshMembersStateForUsers(listOf(first.user, second.user))
         verify(channelLogic).handleEvent(first)
         verify(channelLogic).handleEvent(second)
     }

@@ -24,7 +24,6 @@ import io.getstream.chat.android.client.api.state.querychannels.GroupedQueryConf
 import io.getstream.chat.android.client.channel.state.ChannelState
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.extensions.internal.keepingActiveMemberCountOf
-import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.query.QueryChannelsSpec
@@ -346,27 +345,23 @@ internal class QueryChannelsStateLogic(
         ChannelId.fromCid(cid)?.let(stateRegistry::activeChannel)?.toChannel()
 
     /**
-     * Refreshes member state in all channels from this query.
+     * Refreshes the member state of the given users in all channels from this query.
      *
-     * @param newUser The user to refresh.
+     * @param newUsers The users to refresh.
      */
-    internal fun refreshMembersStateForUser(newUser: User) = synchronized(listLock) {
-        val userId = newUser.id
+    internal fun refreshMembersStateForUsers(newUsers: Collection<User>) = synchronized(listLock) {
         val existingChannels = mutableState.rawChannels
 
         if (existingChannels == null) {
-            logger.w { "[refreshMembersStateForUser] rejected (existingChannels is null)" }
+            logger.w { "[refreshMembersStateForUsers] rejected (existingChannels is null)" }
             return@synchronized
         }
 
+        val usersById = newUsers.associateBy(User::id)
         val affectedChannels = existingChannels
-            .filter { (_, channel) -> channel.users().any { it.id == userId } }
+            .filter { (_, channel) -> channel.members.any { it.user.id in usersById } }
             .mapValues { (_, channel) ->
-                channel.copy(
-                    members = channel.members.map { member ->
-                        member.copy(user = member.user.takeUnless { it.id == userId } ?: newUser)
-                    },
-                )
+                channel.copy(members = channel.members.map { it.copy(user = usersById[it.user.id] ?: it.user) })
             }
 
         mutableState.setChannels(existingChannels + affectedChannels)
