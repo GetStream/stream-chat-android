@@ -325,8 +325,9 @@ internal class DatabaseMessageRepository(
     // Stored as a quote too, so the draft keeps it when the message has no row.
     private suspend fun insertDraftReplyMessage(message: Message) {
         if (isRemoved(message.id, store.isInWrite())) return
-        replyMessageDao.insert(listOf(message.toReplyEntity()))
         insertMessage(message)
+        // From the stored message, which can be newer than the copy of the draft.
+        replyMessageDao.insert(listOf((selectMessage(message.id) ?: message).toReplyEntity()))
     }
 
     private suspend fun selectDraftReplyMessage(messageId: String): Message? =

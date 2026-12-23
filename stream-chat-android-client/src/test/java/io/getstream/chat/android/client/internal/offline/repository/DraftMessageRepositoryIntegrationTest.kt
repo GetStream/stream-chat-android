@@ -440,6 +440,27 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
     }
 
     @Test
+    fun `a draft quoting an older copy of a deleted message should not replace its stored quote`(): Unit = runTest {
+        val cid = randomCID()
+        val quoted = randomMessage(
+            cid = cid,
+            replyTo = null,
+            poll = null,
+            updatedAt = Date(1000),
+            deletedAt = null,
+            deletedForMe = false,
+        )
+        val deleted = quoted.copy(text = "", deletedAt = Date(2000))
+        val message = randomMessage(cid = cid, replyTo = deleted, poll = null)
+        repos.insertMessages(listOf(deleted, message))
+
+        repos.insertDraftMessage(randomDraftMessage(cid = cid, parentId = null, replyMessage = quoted))
+
+        repos.selectMessage(message.id)?.replyTo?.deletedAt shouldBeEqualTo Date(2000)
+        repos.selectDraftMessages().map { it.replyMessage?.deletedAt } shouldBeEqualTo listOf(Date(2000))
+    }
+
+    @Test
     fun `a draft read back should not quote a message removed with every message of its channel`(): Unit = runTest {
         val cid = randomCID()
         val drafts = listOf(
