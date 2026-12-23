@@ -107,6 +107,14 @@ internal class MutableClientState(private val networkStateProvider: NetworkState
     }
 
     /**
+     * Shows [stored], the current user as last stored, in place of [connecting], the one the app passed when
+     * connecting. Does nothing once the server has returned the user or the user has changed.
+     */
+    fun showStoredUser(connecting: User, stored: User) {
+        if (confirmedUser == null) _user.compareAndSet(connecting, stored)
+    }
+
+    /**
      * Sets the current user as returned by the server, which makes it the [confirmedUser].
      */
     fun setConfirmedUser(user: User) {

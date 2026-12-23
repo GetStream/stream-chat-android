@@ -28,6 +28,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.positiveRandomInt
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomChannel
+import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomConfig
 import io.getstream.chat.android.randomDraftMessage
@@ -53,6 +54,33 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 internal class RepositoryFacadeTests : BaseRepositoryFacadeTest() {
+
+    @Test
+    fun `selectStoredCurrentUser returns the stored user with what is kept only for them`() = runTest {
+        val channelMute = randomChannelMute()
+        whenever(users.selectUser("me")) doReturn User(id = "jc", role = "admin", totalUnreadCount = 1)
+        sut.updateCurrentUserState {
+            it.copy(totalUnreadCount = 7, channelMutes = listOf(channelMute), blockedUserIds = listOf("blocked"))
+        }
+
+        val user = sut.selectStoredCurrentUser()
+
+        user `should be equal to` User(
+            id = "jc",
+            role = "admin",
+            totalUnreadCount = 7,
+            channelMutes = listOf(channelMute),
+            blockedUserIds = listOf("blocked"),
+            banned = false,
+        )
+    }
+
+    @Test
+    fun `selectStoredCurrentUser returns null when no current user is stored`() = runTest {
+        whenever(users.selectUser("me")) doReturn null
+
+        sut.selectStoredCurrentUser() `should be equal to` null
+    }
 
     @Test
     fun `Given request less than last message When select channels Should return channels from DB with empty messages`() =
