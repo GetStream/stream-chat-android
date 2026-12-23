@@ -37,6 +37,7 @@ import io.getstream.chat.android.client.internal.state.plugin.state.global.inter
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.PendingMessage
@@ -131,6 +132,11 @@ internal class ChannelLogicImpl(
         }
     }
 
+    // With the locations of the messages, which end or move a stored one the active ones no longer list.
+    private fun Channel.serverLiveLocations(): List<Location> =
+        (activeLiveLocations + messages.filter { it.deletedAt == null }.mapNotNull(Message::sharedLocation))
+            .distinctBy(Location::messageId)
+
     private fun applyQueryChannelResult(query: QueryChannelRequest, result: Result<Channel>) {
         val limit = query.messagesLimit()
         when (result) {
@@ -163,7 +169,7 @@ internal class ChannelLogicImpl(
                 // Add pinned messages
                 state.addPinnedMessages(channel.pinnedMessages)
                 // The channel state reads its live locations from the global state
-                mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+                mutableGlobalState.addLiveLocations(channel.serverLiveLocations())
                 // Reset recovery state
                 if (query.tracksPagination()) {
                     state.setRecoveryNeeded(false)
@@ -374,7 +380,9 @@ internal class ChannelLogicImpl(
         // Set pending messages
         state.setPendingMessages(channel.pendingMessages.map(PendingMessage::message))
         // The channel state reads its live locations from the global state
-        mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+        mutableGlobalState.addLiveLocations(
+            if (fromServer) channel.serverLiveLocations() else channel.activeLiveLocations,
+        )
         // Update messages based on the relationship between the incoming page and existing state.
         if (messageLimit > 0) {
             val sortedMessages = withContext(Dispatchers.Default) {

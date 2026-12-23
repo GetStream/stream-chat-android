@@ -27,11 +27,13 @@ import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelData
 import io.getstream.chat.android.models.Config
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.PushPreference
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomChannelUserRead
 import io.getstream.chat.android.randomDate
+import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMessage
 import io.getstream.chat.android.randomPendingMessage
@@ -1322,6 +1324,78 @@ internal class ChannelLogicImplTest {
             // Then
             verify(stateImpl).updateReads(reads, fromServer = true)
         }
+
+        @Test
+        fun `updateDataForChannel from the server should add the locations of its messages`() = runTest {
+            val active = randomLocation(messageId = "active")
+            val ended = randomLocation(messageId = "ended")
+            val channel = liveLocationChannel(
+                activeLiveLocations = listOf(active),
+                messageLocations = listOf(active.copy(latitude = active.latitude + 1), ended),
+            )
+
+            sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = true)
+
+            verify(mutableGlobalState).addLiveLocations(listOf(active, ended))
+        }
+
+        @Test
+        fun `updateDataForChannel from stored data should add only the active live locations`() = runTest {
+            val active = randomLocation(messageId = "active")
+            val channel = liveLocationChannel(
+                activeLiveLocations = listOf(active),
+                messageLocations = listOf(randomLocation(messageId = "stored")),
+            )
+
+            sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = false)
+
+            verify(mutableGlobalState).addLiveLocations(listOf(active))
+        }
+
+        @Test
+        fun `onQueryChannelResult should add the locations of the channel's messages`() = runTest {
+            val active = randomLocation(messageId = "active")
+            val ended = randomLocation(messageId = "ended")
+            val channel = liveLocationChannel(
+                activeLiveLocations = listOf(active),
+                messageLocations = listOf(active.copy(latitude = active.latitude + 1), ended),
+            )
+
+            sut.onQueryChannelResult(QueryChannelRequest().withMessages(30), Result.Success(channel))
+
+            verify(mutableGlobalState).addLiveLocations(listOf(active, ended))
+        }
+
+        @Test
+        fun `updateDataForChannel from the server should not add the location of a deleted message`() = runTest {
+            val channel = liveLocationChannel(
+                activeLiveLocations = emptyList(),
+                messageLocations = listOf(randomLocation(messageId = "deleted")),
+                deletedAt = Date(),
+            )
+
+            sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = true)
+
+            verify(mutableGlobalState).addLiveLocations(emptyList())
+        }
+
+        private fun liveLocationChannel(
+            activeLiveLocations: List<Location>,
+            messageLocations: List<Location>,
+            deletedAt: Date? = null,
+        ) = randomChannel(
+            id = "123",
+            type = "messaging",
+            messages = messageLocations.map {
+                randomMessage(id = it.messageId, sharedLocation = it, deletedAt = deletedAt)
+            },
+            members = emptyList(),
+            watchers = emptyList(),
+            read = emptyList(),
+            memberCount = 0,
+            watcherCount = 0,
+            activeLiveLocations = activeLiveLocations,
+        )
 
         @Test
         fun `should update channel config`() = runTest {

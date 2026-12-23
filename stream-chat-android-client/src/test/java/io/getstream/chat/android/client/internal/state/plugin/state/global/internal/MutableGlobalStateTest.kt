@@ -131,6 +131,16 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
+    fun `addLiveLocations should remove an active location that comes back ended`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.addLiveLocations(locations = listOf(location))
+
+        sut.addLiveLocations(locations = listOf(location.copy(endAt = Date(now - 1000))))
+
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.first())
+    }
+
+    @Test
     fun `endLiveLocation removes the location`() = runTest {
         val location = randomLocation(endAt = Date(now + 10000))
         val otherLocation = randomLocation(endAt = Date(now + 10000))
