@@ -309,7 +309,6 @@ internal class LogicRegistry internal constructor(
             QueryThreadsLogic(
                 stateLogic = QueryThreadsStateLogic(
                     mutableState = stateRegistry.mutableQueryThreads(filter, sort),
-                    mutableGlobalState = mutableGlobalState,
                 ),
                 databaseLogic = QueryThreadsDatabaseLogic(
                     repository = repos,

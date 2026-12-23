@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
+import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.DraftMessageChanges
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.InMemoryCurrentUserStateRepository
@@ -132,18 +133,32 @@ public class RepositoryFacade private constructor(
         channelsRepository.insertChannels(channels)
     }
 
+    /**
+     * Calls [listener] after every write that changed the stored draft messages. Repositories without a database
+     * never call it.
+     */
+    internal fun onDraftMessagesChanged(listener: () -> Unit) {
+        (messageRepository as? DraftMessageChanges)?.onDraftMessagesChanged(listener)
+    }
+
+    // The users of the quoted message too: it can be stored without a message row, which is what stores its users.
+    private suspend fun insertDraftMessageUsers(message: DraftMessage) {
+        val users = message.mentionedUsers + message.replyMessage?.users().orEmpty()
+        if (users.isNotEmpty()) insertUsers(users)
+    }
+
     override suspend fun insertDraftMessage(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertDraftMessage(message)
     }
 
     override suspend fun insertDraftMessageUnlessPending(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertDraftMessageUnlessPending(message)
     }
 
     override suspend fun insertPendingDraftMessage(message: DraftMessage) {
-        if (message.mentionedUsers.isNotEmpty()) insertUsers(message.mentionedUsers)
+        insertDraftMessageUsers(message)
         messageRepository.insertPendingDraftMessage(message)
     }
 

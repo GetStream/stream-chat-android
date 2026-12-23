@@ -102,7 +102,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.loading) doReturn MutableStateFlow(true)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val isLoading = logic.isLoading()
         // then
@@ -115,7 +115,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).setLoading(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.setLoading(true)
         // then
@@ -127,7 +127,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.loadingMore) doReturn MutableStateFlow(true)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val isLoading = logic.isLoadingMore()
         // then
@@ -140,7 +140,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).setLoadingMore(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.setLoadingMore(true)
         // then
@@ -152,7 +152,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threads) doReturn MutableStateFlow(emptyList())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val threads = logic.getThreads()
         // then
@@ -165,7 +165,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).setThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.setThreads(emptyList())
         // then
@@ -177,7 +177,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).upsertThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.insertThreadsIfAbsent(emptyList())
         // then
@@ -189,7 +189,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).upsertThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.upsertThreads(emptyList())
         // then
@@ -201,7 +201,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).upsertThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.clearThreads()
         // then
@@ -213,7 +213,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).setNext(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.setNext("nextCursor")
         // then
@@ -225,7 +225,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.unseenThreadIds) doReturn MutableStateFlow(setOf("mId1"))
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val unseenThreadIds = logic.getUnseenThreadIds()
         // then
@@ -238,7 +238,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).addUnseenThreadId(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.addUnseenThreadId("threadId")
         // then
@@ -250,7 +250,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         doNothing().whenever(mutableState).clearUnseenThreadIds()
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.clearUnseenThreadIds()
         // then
@@ -262,7 +262,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val message = logic.getMessage("mId1")
         // then
@@ -274,7 +274,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val message = logic.getMessage("mId2")
         // then
@@ -286,7 +286,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val message = logic.getMessage("mId3")
         // then
@@ -299,7 +299,7 @@ internal class QueryThreadsStateLogicTest {
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
         doNothing().whenever(mutableState).deleteThread(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val messageToDelete = threadList[0].parentMessage
         logic.deleteMessage(messageToDelete)
@@ -313,7 +313,7 @@ internal class QueryThreadsStateLogicTest {
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
         doNothing().whenever(mutableState).deleteMessageFromThread(any(), any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val messageToDelete = threadList[0].latestReplies[0]
         logic.deleteMessage(messageToDelete)
@@ -328,7 +328,7 @@ internal class QueryThreadsStateLogicTest {
         whenever(mutableState.threadMap) doReturn mapOf("mId1" to threadList[0])
         doNothing().whenever(mutableState).deleteThread(any())
         doNothing().whenever(mutableState).deleteMessageFromThread(any(), any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val messageToDelete = Message()
         logic.deleteMessage(messageToDelete)
@@ -343,7 +343,7 @@ internal class QueryThreadsStateLogicTest {
             // given
             val mutableState = mock<QueryThreadsMutableState>()
             whenever(mutableState.threads) doReturn MutableStateFlow(threadList)
-            val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+            val logic = QueryThreadsStateLogic(mutableState)
             val parent = Message(
                 id = "mId3",
                 cid = "messaging:123",
@@ -360,7 +360,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val parent = Message(
             id = "mId1",
             cid = "messaging:123",
@@ -385,7 +385,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threads) doReturn MutableStateFlow(threadList)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val reply = Message(
             id = "mId3",
             cid = "messaging:123",
@@ -404,7 +404,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val reply = Message(
             id = "mId3",
             cid = "messaging:123",
@@ -423,7 +423,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val reply = Message(
             id = "mId2",
             cid = "messaging:123",
@@ -443,7 +443,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val replyCreatedAt = Date()
         val reply = Message(
             id = "mId3",
@@ -480,7 +480,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val replyCreatedAt = Date()
         val reply = Message(
             id = "mId3",
@@ -521,7 +521,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         logic.markThreadAsReadByUser(
             threadInfo = ThreadInfo(
@@ -551,7 +551,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val threadInfo = ThreadInfo(
             activeParticipantCount = 2,
@@ -598,7 +598,7 @@ internal class QueryThreadsStateLogicTest {
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
         doNothing().whenever(mutableState).upsertThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val newUpdatedAt = Date()
         val threadInfo = ThreadInfo(
@@ -633,7 +633,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val threadInfo = ThreadInfo(
             activeParticipantCount = 2,
@@ -660,7 +660,7 @@ internal class QueryThreadsStateLogicTest {
         // given
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val threadId = "mId2"
         val user = User(id = "usrId2")
@@ -676,7 +676,7 @@ internal class QueryThreadsStateLogicTest {
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
         doNothing().whenever(mutableState).upsertThreads(any())
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         // when
         val threadId = "mId1"
         val user = User(id = "usrId2")
@@ -701,7 +701,7 @@ internal class QueryThreadsStateLogicTest {
         val loaded = threadList[0].copy(updatedAt = Date(1_000))
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf(loaded.parentMessageId to loaded)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val response = randomThread(parentMessageId = loaded.parentMessageId, updatedAt = Date(2_000))
 
         logic.replaceThread(response)
@@ -714,7 +714,7 @@ internal class QueryThreadsStateLogicTest {
         val loaded = threadList[0].copy(updatedAt = Date(2_000))
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf(loaded.parentMessageId to loaded)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
 
         logic.replaceThread(randomThread(parentMessageId = loaded.parentMessageId, updatedAt = Date(1_000)))
 
@@ -725,7 +725,7 @@ internal class QueryThreadsStateLogicTest {
     fun `replaceThread does not add a thread that is not loaded`() {
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn threadList.associateBy(Thread::parentMessageId)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
 
         logic.replaceThread(randomThread(parentMessageId = "mId999"))
 
@@ -737,7 +737,7 @@ internal class QueryThreadsStateLogicTest {
         val loaded = threadList[0].copy(updatedAt = Date(1_000))
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf(loaded.parentMessageId to loaded)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
         val threadInfo = randomThreadInfo(parentMessageId = loaded.parentMessageId, title = "new", updatedAt = Date(2_000))
             .copy(extraData = mapOf("color" to "red"))
 
@@ -752,7 +752,7 @@ internal class QueryThreadsStateLogicTest {
         val loaded = threadList[0].copy(updatedAt = Date(2_000))
         val mutableState = mock<QueryThreadsMutableState>()
         whenever(mutableState.threadMap) doReturn mapOf(loaded.parentMessageId to loaded)
-        val logic = QueryThreadsStateLogic(mutableState, mutableGlobalState)
+        val logic = QueryThreadsStateLogic(mutableState)
 
         logic.applyThreadInfo(randomThreadInfo(parentMessageId = loaded.parentMessageId, updatedAt = Date(1_000)))
 

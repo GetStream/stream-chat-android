@@ -201,8 +201,6 @@ internal class SyncManager(
         if (!isDisposed) return
         eventsDisposable = chatClient.subscribeInternal(::onEvent)
         rescueScope.launch { rescueEntitiesStuckInProgress() }
-        // Not tied to ConnectedEvent, so drafts also show when the app starts offline.
-        rescueScope.launch { syncOfflineDraftMessages() }
         // Not tied to the connection, so live locations also end on time while offline.
         liveLocationEndJob = rescueScope.launch { endLiveLocationsOnTime() }
     }
@@ -309,7 +307,6 @@ internal class SyncManager(
                     onConnectionEstablished(currentUserId, sync, event)
                     // Children of this job, so a cancelled reconnect starts none of them.
                     supervisorScope {
-                        launch { syncOfflineDraftMessages() }
                         launch { notifyEndedLiveLocations() }
                         pendingMessagePins?.let { launch { it.sendPending() } }
                     }
@@ -331,12 +328,6 @@ internal class SyncManager(
             }
 
             else -> Unit
-        }
-    }
-
-    private suspend fun syncOfflineDraftMessages() {
-        repos.selectDraftMessages().forEach { draftMessage ->
-            mutableGlobalState.updateDraftMessage(draftMessage)
         }
     }
 
@@ -969,7 +960,6 @@ internal class SyncManager(
                     logger.v {
                         "[updateActiveQueryChannels] request completed; foundChannels.size: ${foundChannels.size}"
                     }
-                    mutableGlobalState.updateChannelDrafts(foundChannels)
                     updatedCids.addAll(foundChannels.map { it.cid })
                     logger.v { "[updateActiveQueryChannels] updatedCids.size: ${updatedCids.size}" }
                 }
@@ -1030,7 +1020,6 @@ internal class SyncManager(
                 ?.let(logicRegistry::channel)
                 ?.updateDataForChannel(channel, channel.messages.size, fromServer = true)
         }
-        mutableGlobalState.updateChannelDrafts(foundChannels)
         repos.write { repos.storeStateForChannels(foundChannels) }
         val foundCids = foundChannels.mapTo(mutableSetOf(), Channel::cid)
         val stillMissingChannelIds = requestedIds.filterNot { it.cid in foundCids }
@@ -1117,7 +1106,6 @@ internal class SyncManager(
                             ?.let(logicRegistry::channel)
                             ?.updateDataForChannel(channel, channel.messages.size, fromServer = true)
                     }
-                    mutableGlobalState.updateChannelDrafts(foundChannels)
                     repos.write { repos.storeStateForChannels(foundChannels) }
                     foundChannels.mapTo(refreshedCids, Channel::cid)
                 }

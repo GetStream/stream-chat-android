@@ -17,19 +17,32 @@
 package io.getstream.chat.android.client.internal.state.plugin.state.global.internal
 
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
+import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.randomChannelMute
+import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomLong
 import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomString
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import java.util.Date
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class MutableGlobalStateTest {
 
     private val userId = randomString()
@@ -289,5 +302,70 @@ internal class MutableGlobalStateTest {
 
         assertEquals(CurrentUserState(totalUnreadCount = 7, unreadThreads = 2), handed)
         assertEquals(0, sut.totalUnreadCount.value)
+    }
+
+    @Test
+    fun `showDraftMessages shows each draft under its channel or thread, in place of the ones shown before`() {
+        val channelDraft = randomDraftMessage(parentId = null)
+        val threadDraft = randomDraftMessage(parentId = randomString())
+        sut.showDraftMessages(listOf(randomDraftMessage(parentId = null), randomDraftMessage(parentId = randomString())))
+
+        sut.showDraftMessages(listOf(channelDraft, threadDraft))
+
+        assertEquals(mapOf(channelDraft.cid to channelDraft), sut.channelDraftMessages.value)
+        assertEquals(mapOf(threadDraft.parentId to threadDraft), sut.threadDraftMessages.value)
+    }
+
+    @Test
+    fun `followDraftMessages shows the stored drafts at once`() = runTest {
+        val draft = randomDraftMessage(parentId = null)
+        val repos = mock<RepositoryFacade> { onBlocking { selectDraftMessages() } doReturn listOf(draft) }
+
+        sut.followDraftMessages(repos, backgroundScope)
+        runCurrent()
+
+        assertEquals(mapOf(draft.cid to draft), sut.channelDraftMessages.value)
+    }
+
+    @Test
+    fun `followDraftMessages shows the stored drafts again after each change of them`() = runTest {
+        val draft = randomDraftMessage(parentId = null)
+        val repos = mock<RepositoryFacade> { onBlocking { selectDraftMessages() } doReturn listOf(draft) }
+        sut.followDraftMessages(repos, backgroundScope)
+        runCurrent()
+        val onChanged = argumentCaptor<() -> Unit>().apply { verify(repos).onDraftMessagesChanged(capture()) }.firstValue
+
+        whenever(repos.selectDraftMessages()) doReturn emptyList()
+        onChanged()
+        runCurrent()
+
+        assertEquals(emptyMap<String, DraftMessage>(), sut.channelDraftMessages.value)
+    }
+
+    @Test
+    fun `followDraftMessages reads the drafts once more for the changes made during a read`() = runTest {
+        val draft = randomDraftMessage(parentId = null)
+        val read = CompletableDeferred<Unit>()
+        var reads = 0
+        val repos = mock<RepositoryFacade> {
+            onBlocking { selectDraftMessages() } doSuspendableAnswer {
+                if (++reads == 1) {
+                    read.await()
+                    emptyList()
+                } else {
+                    listOf(draft)
+                }
+            }
+        }
+        sut.followDraftMessages(repos, backgroundScope)
+        runCurrent()
+        val onChanged = argumentCaptor<() -> Unit>().apply { verify(repos).onDraftMessagesChanged(capture()) }.firstValue
+
+        repeat(3) { onChanged() }
+        read.complete(Unit)
+        runCurrent()
+
+        assertEquals(2, reads)
+        assertEquals(mapOf(draft.cid to draft), sut.channelDraftMessages.value)
     }
 }

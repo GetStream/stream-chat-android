@@ -20,7 +20,6 @@ import io.getstream.chat.android.client.api.state.GlobalState
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.utils.internal.mapState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
-import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelMute
 import io.getstream.chat.android.models.DraftMessage
 import io.getstream.chat.android.models.Location
@@ -31,6 +30,8 @@ import io.getstream.chat.android.models.UserId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -162,27 +163,11 @@ internal class MutableGlobalState(
         _groupedUnreadChannels?.value = currentUserState.groupedUnreadChannels + filteredGroupedUnreadChannels
     }
 
-    fun updateDraftMessage(draftMessage: DraftMessage) {
-        draftMessage.parentId?.let { parentId ->
-            _threadDraftMessages?.let { it.value += (parentId to draftMessage) }
-        }
-        _channelDraftMessages
-            ?.takeUnless { draftMessage.parentId != null }
-            ?.let { it.value += (draftMessage.cid to draftMessage) }
-    }
-
-    /** Adds the drafts the server returned with [channels]. */
-    fun updateChannelDrafts(channels: List<Channel>) {
-        channels.forEach { channel -> channel.draftMessage?.let(::updateDraftMessage) }
-    }
-
-    fun removeDraftMessage(draftMessage: DraftMessage) {
-        draftMessage.parentId?.let { parentId ->
-            _threadDraftMessages?.let { it.value -= parentId }
-        }
-        _channelDraftMessages
-            ?.takeUnless { draftMessage.parentId != null }
-            ?.let { it.value -= draftMessage.cid }
+    /** Shows [draftMessages] as the drafts of their channels and threads, in place of the ones shown before. */
+    fun showDraftMessages(draftMessages: List<DraftMessage>) {
+        val (channelDrafts, threadDrafts) = draftMessages.partition { it.parentId == null }
+        _channelDraftMessages?.value = channelDrafts.associateBy(DraftMessage::cid)
+        _threadDraftMessages?.value = threadDrafts.associateBy { it.parentId.orEmpty() }
     }
 
     fun addLiveLocation(location: Location) {
@@ -292,4 +277,16 @@ internal class CurrentUserStateOrder(first: Job) {
             mine.complete()
         }
     }
+}
+
+/**
+ * Makes this state show the draft messages [repos] stores, starting with what is stored and again after every change
+ * of them, in a coroutine of [scope].
+ */
+internal fun MutableGlobalState.followDraftMessages(repos: RepositoryFacade, scope: CoroutineScope) {
+    // Holds one change at most: a read that starts after several changes shows them all.
+    val changes = MutableSharedFlow<Unit>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    changes.tryEmit(Unit)
+    repos.onDraftMessagesChanged { changes.tryEmit(Unit) }
+    scope.launch { changes.collect { showDraftMessages(repos.selectDraftMessages()) } }
 }
