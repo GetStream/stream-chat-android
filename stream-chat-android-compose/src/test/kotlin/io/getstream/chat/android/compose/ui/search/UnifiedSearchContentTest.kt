@@ -29,6 +29,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -77,6 +78,15 @@ internal class UnifiedSearchContentTest {
         onLoadMore = loadMores::add,
         onRetryClick = { searchRetries++ },
     )
+
+    @Test
+    fun `the search input takes the focus when it shows`() {
+        composeTestRule.setContent {
+            ChatTheme { UnifiedSearchBar(query = "", onQueryChange = {}, onBackPressed = {}) }
+        }
+
+        composeTestRule.onNodeWithTag("Stream_UnifiedSearchInput").assertIsFocused()
+    }
 
     @Test
     fun `see all shows only for a section with more results than it shows`() {

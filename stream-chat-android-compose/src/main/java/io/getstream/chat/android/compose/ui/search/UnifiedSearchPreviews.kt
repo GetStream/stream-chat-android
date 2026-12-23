@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import io.getstream.chat.android.compose.R
@@ -264,7 +265,10 @@ private fun PreviewSearch(query: String, state: UnifiedSearchState, sections: Li
             .fillMaxSize()
             .background(ChatTheme.colors.backgroundCoreApp),
     ) {
-        UnifiedSearchBar(query = query, onQueryChange = {}, onBackPressed = {})
+        // The search bar takes the focus in an effect, which can run before or after a snapshot is taken.
+        Box(modifier = Modifier.focusProperties { canFocus = false }) {
+            UnifiedSearchBar(query = query, onQueryChange = {}, onBackPressed = {})
+        }
         UnifiedSearchContent(
             state = state,
             query = query,
