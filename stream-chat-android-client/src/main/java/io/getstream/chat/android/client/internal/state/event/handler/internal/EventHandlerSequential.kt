@@ -611,12 +611,16 @@ internal class EventHandlerSequential(
             }
         }
 
-        // User presence change applies to all active channels with that user
-        val presenceEvents = sortedEvents.lastPresenceOfEachUser()
-        if (presenceEvents.isNotEmpty()) {
+        // A presence change applies to the active channels with that member. An update of a user applies to all of
+        // them: the author of a message is not always a member.
+        val userChanges = sortedEvents.lastChangeOfEachUser()
+        if (userChanges.isNotEmpty()) {
+            val updatedUserIds = sortedEvents.filterIsInstance<UserUpdatedEvent>().mapTo(HashSet()) { it.user.id }
             stateRegistry.getActiveChannelStates().forEach { (id, state) ->
                 val memberIds = state.members.value.mapTo(HashSet()) { it.user.id }
-                presenceEvents.filter { it.user.id in memberIds }.forEach { logicRegistry.channel(id).handleEvent(it) }
+                userChanges
+                    .filterKeys { userId -> userId in updatedUserIds || userId in memberIds }
+                    .forEach { (_, event) -> logicRegistry.channel(id).handleEvent(event) }
             }
         }
 
@@ -1095,6 +1099,10 @@ internal class EventHandlerSequential(
     /** The last presence change of each user: a batch can carry several users, and several changes of one. */
     private fun List<ChatEvent>.lastPresenceOfEachUser(): Collection<UserPresenceChangedEvent> =
         filterIsInstance<UserPresenceChangedEvent>().associateBy { it.user.id }.values
+
+    /** The last presence change or update of each user, by user id. */
+    private fun List<ChatEvent>.lastChangeOfEachUser(): Map<String, ChatEvent> =
+        filter { it is UserPresenceChangedEvent || it is UserUpdatedEvent }.associateBy { (it as UserEvent).user.id }
 
     /**
      * Checks if the channel has the [capability], deciding whether an event updates the unread counts.
