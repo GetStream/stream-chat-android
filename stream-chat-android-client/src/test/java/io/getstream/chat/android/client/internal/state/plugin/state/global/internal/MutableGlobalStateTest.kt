@@ -141,6 +141,42 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
+    fun `removeLiveLocations removes the locations of the given messages only`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        val otherLocation = randomLocation(endAt = Date(now + 10000))
+        sut.addLiveLocations(locations = listOf(location, otherLocation))
+
+        sut.removeLiveLocations(listOf(location.messageId))
+
+        assertEquals(listOf(otherLocation), sut.activeLiveLocations.first())
+    }
+
+    @Test
+    fun `removeLiveLocations of messages without a location does not change the stored ones`() = runTest {
+        var changes = 0
+        sut.setLiveLocationsUpdater {
+            changes++
+            CompletableDeferred(Unit)
+        }
+
+        sut.removeLiveLocations(listOf("other"))
+
+        assertEquals(0, changes)
+    }
+
+    @Test
+    fun `removeLiveLocations removes a location that is added and not stored yet`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        sut.followLiveLocations(liveLocationRepos(), backgroundScope)
+
+        sut.addLiveLocation(location)
+        sut.removeLiveLocations(listOf(location.messageId))
+        runCurrent()
+
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.value)
+    }
+
+    @Test
     fun `endLiveLocation removes the location`() = runTest {
         val location = randomLocation(endAt = Date(now + 10000))
         val otherLocation = randomLocation(endAt = Date(now + 10000))

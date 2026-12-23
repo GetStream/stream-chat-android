@@ -547,6 +547,7 @@ internal class EventHandlerSequential(
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
             (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
             (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
+            (event as? MessageDeletedEvent)?.let { mutableGlobalState.removeLiveLocations(listOf(it.message.id)) }
         }
 
         logger.v { "[updateGlobalState] completed batchId: ${batchEvent.id}" }

@@ -1393,6 +1393,22 @@ internal class ChannelLogicImplTest {
                 verify(mutableGlobalState).addLiveLocations(emptyList())
             }
 
+        @Test
+        fun `updateDataForChannel from the server should remove the location of a deleted message, also a listed one`() =
+            runTest {
+                val location = randomLocation(messageId = "deleted")
+                val channel = liveLocationChannel(
+                    activeLiveLocations = listOf(location),
+                    messageLocations = listOf(location),
+                    deletedAt = Date(),
+                )
+
+                sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = true)
+
+                verify(mutableGlobalState).removeLiveLocations(setOf("deleted"))
+                verify(mutableGlobalState).addLiveLocations(emptyList())
+            }
+
         private fun liveLocationChannel(
             activeLiveLocations: List<Location>,
             messageLocations: List<Location>,

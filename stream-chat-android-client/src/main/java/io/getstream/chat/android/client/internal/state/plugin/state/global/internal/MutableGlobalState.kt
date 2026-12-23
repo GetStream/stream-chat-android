@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Mutable global state of [StatePlugin].
@@ -196,9 +197,15 @@ internal class MutableGlobalState(
     }
 
     /** Applies [change] to the active live locations. The flow follows when the change is stored. */
-    private fun updateLiveLocations(change: (List<Location>) -> List<Location>): Deferred<Unit> =
-        liveLocationsUpdater?.invoke(change)
-            ?: CompletableDeferred(Unit).also { _activeLiveLocations.update(change) }
+    private fun updateLiveLocations(change: (List<Location>) -> List<Location>): Deferred<Unit> {
+        val updater = liveLocationsUpdater
+            ?: return CompletableDeferred(Unit).also { _activeLiveLocations.update(change) }
+        pendingLiveLocationChanges.incrementAndGet()
+        return updater(change).also { it.invokeOnCompletion { pendingLiveLocationChanges.decrementAndGet() } }
+    }
+
+    // The changes that are not stored yet, which the shown locations do not have.
+    private val pendingLiveLocationChanges = AtomicInteger()
 
     fun addLiveLocations(locations: List<Location>) {
         // Most channels share no location, and each change is a write of its own.
@@ -215,6 +222,14 @@ internal class MutableGlobalState(
                 .sortedBy(Location::messageId) // Keep the same order to prevent unnecessary emissions
                 .toList()
         }
+    }
+
+    /** Removes the live locations of the messages with [messageIds], such as deleted ones. */
+    fun removeLiveLocations(messageIds: Collection<String>) {
+        // Each change is a write of its own, and most messages share no location.
+        val isShown = _activeLiveLocations.value.any { it.messageId in messageIds }
+        if (!isShown && pendingLiveLocationChanges.get() == 0) return
+        updateLiveLocations { locations -> locations.filterNot { it.messageId in messageIds } }
     }
 
     /**

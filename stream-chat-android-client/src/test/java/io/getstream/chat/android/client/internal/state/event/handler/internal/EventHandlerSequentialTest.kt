@@ -26,6 +26,7 @@ import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
+import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
@@ -785,6 +786,38 @@ internal class EventHandlerSequentialTest {
 
         mutableGlobalState.activeLiveLocations.test {
             assertEquals(locations, awaitItem())
+        }
+    }
+
+    @Test
+    fun `GlobalState should drop the shared location of a deleted message`() = runTest {
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val message = randomMessage(
+            id = "shared",
+            sharedLocation = randomLocation(messageId = "shared", userId = currentUser.id),
+        )
+        val deleted = MessageDeletedEvent(
+            type = "message.deleted",
+            createdAt = Date(),
+            rawCreatedAt = "",
+            cid = randomCid,
+            channelType = randomCid.substringBefore(":"),
+            channelId = randomCid.substringAfter(":"),
+            message = message,
+            user = null,
+            hardDelete = false,
+            channelMessageCount = null,
+            deletedForMe = false,
+        )
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .apply(prepareFixtureWithReadCapability)
+            .get(this)
+
+        sut.handleEvents(randomNewMessageEvent(cid = randomCid, message = message), deleted)
+
+        mutableGlobalState.activeLiveLocations.test {
+            assertEquals(emptyList<Location>(), awaitItem())
         }
     }
 

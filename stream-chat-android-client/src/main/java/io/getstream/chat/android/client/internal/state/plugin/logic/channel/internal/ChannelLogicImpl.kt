@@ -133,10 +133,18 @@ internal class ChannelLogicImpl(
         }
     }
 
-    // With the locations of the messages, which end or move a stored one the active ones no longer list.
-    private fun Channel.serverLiveLocations(): List<Location> =
-        (activeLiveLocations + messages.filterNot(Message::isDeleted).mapNotNull(Message::sharedLocation))
-            .distinctBy(Location::messageId)
+    // With the locations of the messages, which end or move a stored one the active ones no longer list, and
+    // without the ones of the deleted messages, which are removed.
+    private fun addServerLiveLocations(channel: Channel) {
+        val (deleted, kept) = channel.messages.partition(Message::isDeleted)
+        val deletedIds = deleted.mapTo(HashSet(), Message::id)
+        mutableGlobalState.removeLiveLocations(deletedIds)
+        mutableGlobalState.addLiveLocations(
+            (channel.activeLiveLocations + kept.mapNotNull(Message::sharedLocation))
+                .filterNot { it.messageId in deletedIds }
+                .distinctBy(Location::messageId),
+        )
+    }
 
     private fun applyQueryChannelResult(query: QueryChannelRequest, result: Result<Channel>) {
         val limit = query.messagesLimit()
@@ -170,7 +178,7 @@ internal class ChannelLogicImpl(
                 // Add pinned messages
                 state.addPinnedMessages(channel.pinnedMessages)
                 // The channel state reads its live locations from the global state
-                mutableGlobalState.addLiveLocations(channel.serverLiveLocations())
+                addServerLiveLocations(channel)
                 // Reset recovery state
                 if (query.tracksPagination()) {
                     state.setRecoveryNeeded(false)
@@ -381,9 +389,11 @@ internal class ChannelLogicImpl(
         // Set pending messages
         state.setPendingMessages(channel.pendingMessages.map(PendingMessage::message))
         // The channel state reads its live locations from the global state
-        mutableGlobalState.addLiveLocations(
-            if (fromServer) channel.serverLiveLocations() else channel.activeLiveLocations,
-        )
+        if (fromServer) {
+            addServerLiveLocations(channel)
+        } else {
+            mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+        }
         // Update messages based on the relationship between the incoming page and existing state.
         if (messageLimit > 0) {
             val sortedMessages = withContext(Dispatchers.Default) {
