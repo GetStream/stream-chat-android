@@ -382,8 +382,7 @@ internal class EventHandlerSequential(
             queryChannelsLogic.refreshChannelsState(cids)
         }
 
-        val event = batchEvent.sortedEvents.filterIsInstance<UserPresenceChangedEvent>().lastOrNull()
-        if (event is UserPresenceChangedEvent) {
+        batchEvent.sortedEvents.lastPresenceOfEachUser().forEach { event ->
             queryChannelsLogic.refreshMembersStateForUser(event.user)
         }
 
@@ -614,12 +613,10 @@ internal class EventHandlerSequential(
         }
 
         // User presence change applies to all active channels with that user
-        sortedEvents.find { it is UserPresenceChangedEvent }?.let { userPresenceChanged ->
-            val event = userPresenceChanged as UserPresenceChangedEvent
-
+        sortedEvents.lastPresenceOfEachUser().forEach { event ->
             stateRegistry.getActiveChannelStates().forEach { (id, state) ->
                 if (state.members.containsWithUserId(event.user.id)) {
-                    logicRegistry.channel(id).handleEvent(userPresenceChanged)
+                    logicRegistry.channel(id).handleEvent(event)
                 }
             }
         }
@@ -1095,6 +1092,10 @@ internal class EventHandlerSequential(
     private fun List<ChatEvent>.extractMessageIds() = mapNotNull { event ->
         (event as? HasMessage)?.message?.id
     }
+
+    /** The last presence change of each user: a batch can carry several users, and several changes of one. */
+    private fun List<ChatEvent>.lastPresenceOfEachUser(): Collection<UserPresenceChangedEvent> =
+        filterIsInstance<UserPresenceChangedEvent>().associateBy { it.user.id }.values
 
     private fun StateFlow<List<Member>>.containsWithUserId(userId: String): Boolean {
         return value.find { it.user.id == userId } != null
