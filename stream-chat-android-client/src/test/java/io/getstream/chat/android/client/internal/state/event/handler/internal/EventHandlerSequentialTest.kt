@@ -40,6 +40,8 @@ import io.getstream.chat.android.client.internal.state.plugin.state.internal.Typ
 import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.client.test.randomChannelDeletedEvent
+import io.getstream.chat.android.client.test.randomChannelHiddenEvent
 import io.getstream.chat.android.client.test.randomChannelTruncatedEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedByUserEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedEvent
@@ -62,6 +64,7 @@ import io.getstream.chat.android.client.test.randomNotificationRemovedFromChanne
 import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomThreadUpdatedEvent
+import io.getstream.chat.android.client.test.randomUserMessagesDeletedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -851,29 +854,110 @@ internal class EventHandlerSequentialTest {
         }
 
     @Test
-    fun `GlobalState should drop the shared locations a truncation removes`() = runTest {
-        val truncatedAt = Date(1_000)
-        val before = liveLocation(messageId = "before").copy(createdAt = Date(900))
-        val after = liveLocation(messageId = "after").copy(createdAt = Date(1_100))
-        val otherChannel = liveLocation(messageId = "other", cid = "messaging:other").copy(createdAt = Date(900))
+    fun `GlobalState should drop the shared locations of a user whose messages are deleted everywhere`() = runTest {
+        val location = liveLocation()
+        val otherChannel = liveLocation(messageId = "other-channel", cid = "messaging:other")
+        val otherUser = liveLocation(messageId = "other-user", userId = "other")
         val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
-            addLiveLocations(listOf(before, after, otherChannel))
+            addLiveLocations(listOf(location, otherChannel, otherUser))
         }
-        val repos: RepositoryFacade = emptyRepositoryFacade()
-        whenever(repos.selectMessages(any())) doReturn emptyList()
-        whenever(repos.selectChannels(any())) doReturn emptyList()
-        whenever(repos.selectThreads(any())) doReturn emptyList()
-        val sut = Fixture().withRepositoryFacade(repos).withMutableGlobalState(mutableGlobalState).get(this)
+        val sut = Fixture().withMutableGlobalState(mutableGlobalState).get(this)
 
-        sut.handleEvents(
-            randomChannelTruncatedEvent(
-                cid = randomCid,
-                createdAt = Date(1_020),
-                channel = randomChannel(truncatedAt = truncatedAt),
-            ),
+        sut.handleEvents(randomUserMessagesDeletedEvent(user = currentUser, cid = null))
+
+        assertEquals(listOf(otherUser), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations a truncation removes`() = runTest {
+        val event = randomChannelTruncatedEvent(
+            cid = randomCid,
+            createdAt = Date(1_020),
+            channel = randomChannel(truncatedAt = Date(1_000)),
         )
 
-        assertEquals(setOf(after, otherChannel), mutableGlobalState.activeLiveLocations.value.toSet())
+        `the shared locations of the channel before 1000 are dropped`(event)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations a truncation notification removes`() = runTest {
+        val event = randomNotificationChannelTruncatedEvent(
+            cid = randomCid,
+            createdAt = Date(1_020),
+            channel = randomChannel(truncatedAt = Date(1_000)),
+        )
+
+        `the shared locations of the channel before 1000 are dropped`(event)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a deleted channel`() = runTest {
+        `the shared locations of the channel before 1000 are dropped`(
+            randomChannelDeletedEvent(cid = randomCid, createdAt = Date(1_000)),
+        )
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a channel a notification says is deleted`() = runTest {
+        `the shared locations of the channel before 1000 are dropped`(
+            randomNotificationChannelDeletedEvent(cid = randomCid, createdAt = Date(1_000)),
+        )
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of the others in a channel hidden with its history cleared`() =
+        runTest {
+            val own = liveLocation(messageId = "own").copy(createdAt = Date(900))
+            val others = liveLocation(messageId = "others", userId = "other").copy(createdAt = Date(900))
+            val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocations(listOf(own, others)) }
+            val sut = Fixture()
+                .withCurrentUser(currentUser)
+                .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+                .withMutableGlobalState(mutableGlobalState)
+                .get(this)
+
+            sut.handleEvents(randomChannelHiddenEvent(cid = randomCid, createdAt = Date(1_000), clearHistory = true))
+
+            assertEquals(listOf(own), mutableGlobalState.activeLiveLocations.value)
+        }
+
+    @Test
+    fun `GlobalState should keep the shared locations of a channel hidden with its history`() = runTest {
+        val location = liveLocation(userId = "other").copy(createdAt = Date(900))
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocations(listOf(location)) }
+        val sut = Fixture()
+            .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+            .withMutableGlobalState(mutableGlobalState)
+            .get(this)
+
+        sut.handleEvents(randomChannelHiddenEvent(cid = randomCid, createdAt = Date(1_000), clearHistory = false))
+
+        assertEquals(listOf(location), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    private suspend fun TestScope.`the shared locations of the channel before 1000 are dropped`(event: ChatEvent) {
+        val before = liveLocation(messageId = "before").copy(createdAt = Date(900))
+        // After the cut-off, and before the truncation events were created.
+        val after = liveLocation(messageId = "after").copy(createdAt = Date(1_010))
+        val undated = liveLocation(messageId = "undated").copy(createdAt = null)
+        val otherChannel = liveLocation(messageId = "other", cid = "messaging:other").copy(createdAt = Date(900))
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
+            addLiveLocations(listOf(before, after, undated, otherChannel))
+        }
+        val sut = Fixture()
+            .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+            .withMutableGlobalState(mutableGlobalState)
+            .get(this)
+
+        sut.handleEvents(event)
+
+        assertEquals(setOf(after, undated, otherChannel), mutableGlobalState.activeLiveLocations.value.toSet())
+    }
+
+    private suspend fun repositoryFacadeWithoutStoredData(): RepositoryFacade = emptyRepositoryFacade().also {
+        whenever(it.selectMessages(any())) doReturn emptyList()
+        whenever(it.selectChannels(any())) doReturn emptyList()
+        whenever(it.selectThreads(any())) doReturn emptyList()
     }
 
     private fun liveLocation(

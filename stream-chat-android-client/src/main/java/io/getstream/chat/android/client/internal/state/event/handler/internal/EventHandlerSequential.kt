@@ -134,6 +134,7 @@ import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageMark
@@ -458,16 +459,23 @@ internal class EventHandlerSequential(
                 is UserMessagesDeletedEvent -> mutableGlobalState.removeLiveLocations { location ->
                     location.userId == event.user.id && (event.cid == null || location.cid == event.cid)
                 }
-                is ChannelTruncatedEvent -> removeTruncatedLiveLocations(event.cid, event.truncatedBefore)
-                is NotificationChannelTruncatedEvent -> removeTruncatedLiveLocations(event.cid, event.truncatedBefore)
+                is ChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is NotificationChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is ChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                is NotificationChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                // The history is cleared for this user only: their own share is still live for the other members.
+                is ChannelHiddenEvent -> if (event.clearHistory) {
+                    removeLiveLocationsBefore(event.cid, event.createdAt) { it.userId != currentUserId }
+                }
                 else -> Unit
             }
         }
     }
 
-    private fun removeTruncatedLiveLocations(cid: String, truncatedBefore: Date) {
+    /** Removes the live locations of [cid] shared before [date], as the messages sent before it are removed. */
+    private fun removeLiveLocationsBefore(cid: String, date: Date, isRemovable: (Location) -> Boolean = { true }) {
         mutableGlobalState.removeLiveLocations { location ->
-            location.cid == cid && location.createdAt?.before(truncatedBefore) != false
+            location.cid == cid && location.createdAt?.before(date) == true && isRemovable(location)
         }
     }
 
