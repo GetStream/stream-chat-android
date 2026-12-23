@@ -16,6 +16,8 @@
 
 package io.getstream.chat.android.compose.ui.search
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -79,14 +81,23 @@ internal class HighlightMatchesTest {
     }
 
     @Test
+    fun `an empty query highlights nothing`() {
+        assertEquals(emptyList<String>(), highlighted("Mateo said hi", ""))
+    }
+
+    @Test
     fun `line breaks become spaces`() {
-        assertEquals("Hello Mateo", highlightMatches("Hello\nMateo", "mateo").text)
+        assertEquals("Hello Mateo", highlightMatches("Hello\nMateo", "mateo", MatchStyle).text)
     }
 
     private fun highlighted(text: String, query: String): List<String> {
-        val result = highlightMatches(text, query)
+        val result = highlightMatches(text, query, MatchStyle)
         return result.spanStyles
             .sortedBy { it.start }
             .map { result.text.substring(it.start, it.end) }
+    }
+
+    private companion object {
+        private val MatchStyle = SpanStyle(background = Color.Yellow)
     }
 }

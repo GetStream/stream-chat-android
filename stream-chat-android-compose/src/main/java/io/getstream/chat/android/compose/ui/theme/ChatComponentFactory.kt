@@ -1904,7 +1904,8 @@ public interface ChatComponentFactory {
     }
 
     /**
-     * The default row of a user in the unified search: the avatar, the name, and the username or the ID.
+     * The default row of a user in the unified search: the avatar, the name, and the username or the ID, with the
+     * words that match the query highlighted.
      *
      * @param params Parameters for this component.
      */
@@ -1912,12 +1913,14 @@ public interface ChatComponentFactory {
     public fun UnifiedSearchUserItem(params: UnifiedSearchUserItemParams) {
         io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchUserItem(
             user = params.user,
+            query = params.query,
             onClick = params.onClick,
         )
     }
 
     /**
-     * The default row of a channel in the unified search: the avatar, the name and the member count.
+     * The default row of a channel in the unified search: the avatar, the name with the words that match the query
+     * highlighted, and the member count.
      *
      * @param params Parameters for this component.
      */
@@ -1925,6 +1928,7 @@ public interface ChatComponentFactory {
     public fun UnifiedSearchChannelItem(params: UnifiedSearchChannelItemParams) {
         io.getstream.chat.android.compose.ui.search.DefaultUnifiedSearchChannelItem(
             channel = params.channel,
+            query = params.query,
             currentUser = params.currentUser,
             onClick = params.onClick,
         )
@@ -1932,7 +1936,8 @@ public interface ChatComponentFactory {
 
     /**
      * The default row of a message in the unified search: the avatar of the sender, the sender and, for a message of
-     * a group channel, the channel name, the date, and the text with the words that match the query in bold.
+     * a group channel, the channel name, the date, and the text. The words that match the query are highlighted, and
+     * those of the text are also in bold.
      *
      * @param params Parameters for this component.
      */

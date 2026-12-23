@@ -1521,10 +1521,12 @@ public data class ScheduledMessageDeleteDialogParams(
  * @param user The user found by the search.
  * @param onClick Action invoked when the user is clicked, or null when the user can't be selected, as for the
  * current user.
+ * @param query The text the user was found for, to show the words that match. No word matches an empty query.
  */
 public data class UnifiedSearchUserItemParams(
     val user: User,
     val onClick: ((User) -> Unit)?,
+    val query: String = "",
 )
 
 /**
@@ -1533,11 +1535,13 @@ public data class UnifiedSearchUserItemParams(
  * @param channel The channel found by the search. It has up to 4 members and its member count, and no messages.
  * @param currentUser The currently logged in user.
  * @param onClick Action invoked when the channel is clicked.
+ * @param query The text the channel was found for, to show the words that match. No word matches an empty query.
  */
 public data class UnifiedSearchChannelItemParams(
     val channel: Channel,
     val currentUser: User?,
     val onClick: (Channel) -> Unit,
+    val query: String = "",
 )
 
 /**

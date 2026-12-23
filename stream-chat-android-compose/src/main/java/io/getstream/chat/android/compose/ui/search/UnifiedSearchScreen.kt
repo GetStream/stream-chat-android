@@ -444,6 +444,7 @@ private fun LazyListScope.resultItems(
                     user = result,
                     // There is no conversation of the current user with themself to open.
                     onClick = actions.onUserClick.takeIf { result.id != currentUser?.id },
+                    query = query,
                 ),
             )
             is Channel -> {
@@ -452,6 +453,7 @@ private fun LazyListScope.resultItems(
                         channel = result,
                         currentUser = currentUser,
                         onClick = actions.onChannelClick,
+                        query = query,
                     ),
                 )
                 StreamHorizontalDivider()

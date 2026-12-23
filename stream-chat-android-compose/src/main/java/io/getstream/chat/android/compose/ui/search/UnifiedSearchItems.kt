@@ -45,7 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.ui.channels.list.ChannelListLoadingItem
@@ -70,10 +70,11 @@ import io.getstream.chat.android.ui.common.utils.extensions.isOneToOne
  * The default row of a user found by the unified search.
  *
  * @param user The user.
+ * @param query The text the user was found for.
  * @param onClick Called when the user is clicked, or null when the user can't be selected.
  */
 @Composable
-internal fun DefaultUnifiedSearchUserItem(user: User, onClick: ((User) -> Unit)?) {
+internal fun DefaultUnifiedSearchUserItem(user: User, query: String, onClick: ((User) -> Unit)?) {
     Row(
         modifier = Modifier
             .testTag("Stream_UnifiedSearchUserItem")
@@ -88,19 +89,15 @@ internal fun DefaultUnifiedSearchUserItem(user: User, onClick: ((User) -> Unit)?
             params = UserAvatarParams(user = user, modifier = Modifier.size(AvatarSize.Medium)),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = user.name.ifBlank { user.id },
+            HighlightedText(
+                text = rememberHighlightedMatches(text = user.name.ifBlank { user.id }, query = query),
                 style = ChatTheme.typography.bodyDefault,
                 color = ChatTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = "@${user.handle}",
+            HighlightedText(
+                text = AnnotatedString("@") + rememberHighlightedMatches(text = user.handle, query = query),
                 style = ChatTheme.typography.metadataDefault,
                 color = ChatTheme.colors.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -117,11 +114,17 @@ private val User.handle: String
  * name, and any other channel its member count.
  *
  * @param channel The channel.
+ * @param query The text the channel was found for.
  * @param currentUser The currently logged in user.
  * @param onClick Called when the channel is clicked.
  */
 @Composable
-internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User?, onClick: (Channel) -> Unit) {
+internal fun DefaultUnifiedSearchChannelItem(
+    channel: Channel,
+    query: String,
+    currentUser: User?,
+    onClick: (Channel) -> Unit,
+) {
     Row(
         modifier = Modifier
             .testTag("Stream_UnifiedSearchChannelItem")
@@ -142,12 +145,13 @@ internal fun DefaultUnifiedSearchChannelItem(channel: Channel, currentUser: User
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(StreamTokens.spacing2xs),
         ) {
-            Text(
-                text = ChatTheme.channelNameFormatter.formatChannelName(channel, currentUser),
+            HighlightedText(
+                text = rememberHighlightedMatches(
+                    text = ChatTheme.channelNameFormatter.formatChannelName(channel, currentUser),
+                    query = query,
+                ),
                 style = ChatTheme.typography.headingSmall,
                 color = ChatTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = if (channel.isOneToOne(currentUser)) {

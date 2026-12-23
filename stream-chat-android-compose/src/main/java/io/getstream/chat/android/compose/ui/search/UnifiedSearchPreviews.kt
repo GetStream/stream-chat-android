@@ -104,6 +104,36 @@ internal fun UnifiedSearchResultsWithoutPeople() {
 
 @Preview(showBackground = true)
 @Composable
+private fun UnifiedSearchHighlightedMatchesPreview() {
+    ChatTheme { UnifiedSearchHighlightedMatches() }
+}
+
+/** Message rows with a match in each text, cut by the end of the line, and in a right-to-left text. */
+@Composable
+internal fun UnifiedSearchHighlightedMatches() {
+    Column {
+        listOf(
+            Triple("Mateo", "Mateo Ruiz", "Ask Mateo Alvarez about the launch"),
+            Triple("Montgomery", "Maximiliana Hill", "The numbers from last quarter are in Montgomery's deck"),
+            Triple("محمد", "محمد علي", "هل يمكنك سؤال محمد عن موعد الإطلاق؟"),
+        ).forEach { (query, sender, text) ->
+            DefaultUnifiedSearchMessageItem(
+                message = Message(
+                    text = text,
+                    user = User(id = "sender", name = sender),
+                    createdAt = Date(PreviewMessageTime),
+                    channelInfo = ChannelInfo(name = "Team $query", memberCount = 5),
+                ),
+                query = query,
+                currentUser = PreviewCurrentUser,
+                onClick = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun UnifiedSearchNoResultsPreview() {
     ChatTheme { UnifiedSearchNoResults() }
 }

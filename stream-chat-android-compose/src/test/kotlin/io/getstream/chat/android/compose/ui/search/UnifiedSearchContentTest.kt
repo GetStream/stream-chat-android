@@ -38,6 +38,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
@@ -472,6 +474,74 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `a person highlights the match in the name and in the username`() {
+        val user = User(id = "1", name = "Mateo Ruiz", extraData = mapOf("username" to "mateo.ruiz"))
+        setContent(UnifiedSearchState(query = Query, users = UnifiedSearchSection(items = listOf(user))))
+
+        assertEquals(listOf("Mateo"), highlightsOf("Mateo Ruiz"))
+        assertEquals(listOf("mateo"), highlightsOf("@mateo.ruiz"))
+    }
+
+    @Test
+    fun `the at sign before a username is not searched`() {
+        val user = User(id = "1", name = "Mateo Ruiz", extraData = mapOf("username" to "mateo.ruiz"))
+        setContent(UnifiedSearchState(query = "@mateo", users = UnifiedSearchSection(items = listOf(user))))
+
+        assertEquals(emptyList<String>(), highlightsOf("@mateo.ruiz"))
+    }
+
+    @Test
+    fun `a channel highlights the match in its name, or in the name of the person of a direct chat`() {
+        val group = Channel(type = "messaging", id = "farewell", name = "Mateo's Farewell", memberCount = 12)
+        val direct = Channel(
+            type = "messaging",
+            id = "direct",
+            members = listOf(Member(user = CurrentUser), Member(user = User(id = "mateo", name = "Mateo Alvarez"))),
+            memberCount = 2,
+        )
+        setContent(
+            state = UnifiedSearchState(query = Query, channels = UnifiedSearchSection(items = listOf(group, direct))),
+            currentUser = CurrentUser,
+        )
+
+        assertEquals(listOf("Mateo"), highlightsOf("Mateo's Farewell"))
+        assertEquals(listOf("Mateo"), highlightsOf("Mateo Alvarez"))
+    }
+
+    @Test
+    fun `a message highlights the match in the sender, the channel name and the text, with only the text in bold`() {
+        val message = message(ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5))
+            .copy(user = User(id = "mateo", name = "Mateo Ross"))
+        setSectionList(UnifiedSearchSection(items = listOf(message)))
+
+        val title = "Mateo Ross · Team Mateo"
+        assertEquals(listOf("Mateo", "Mateo"), highlightsOf(title))
+        assertEquals(listOf("Mateo"), highlightsOf(message.text))
+        assertEquals(listOf(null, null), matchWeightsOf(title))
+        assertEquals(listOf(FontWeight.SemiBold), matchWeightsOf(message.text))
+    }
+
+    @Test
+    fun `a system message highlights the match in the name of its channel`() {
+        val message = systemMessage(ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5))
+        setSectionList(UnifiedSearchSection(items = listOf(message)))
+
+        assertEquals(listOf("Mateo"), highlightsOf("Team Mateo"))
+    }
+
+    @Test
+    fun `the You of an own message is not highlighted`() {
+        val message = message(ChannelInfo(cid = "messaging:direct", memberCount = 2)).copy(user = CurrentUser)
+        setContent(
+            state = UnifiedSearchState(query = "you", messages = UnifiedSearchSection(items = listOf(message))),
+            currentUser = CurrentUser,
+        )
+
+        assertEquals(emptyList<String>(), highlightsOf("You"))
+        assertEquals(listOf("you"), highlightsOf(message.text))
+    }
+
+    @Test
     fun `the full list asks again after a page that only had results already loaded`() {
         var state by mutableStateOf(
             UnifiedSearchState(query = Query, messages = UnifiedSearchSection(items = messages(2), next = "first")),
@@ -539,6 +609,24 @@ internal class UnifiedSearchContentTest {
         composeTestRule.onNodeWithTag("Stream_UnifiedSearchLoadingMore").assertDoesNotExist()
         composeTestRule.runOnIdle { assertEquals(emptyList<SearchAllEntity>(), loadMores) }
     }
+
+    /** The highlighted parts of the text that reads [text], in their order. */
+    private fun highlightsOf(text: String): List<String> =
+        matchesOf(text).map { text.substring(it.start, it.end) }
+
+    /** The font weight that each highlighted part of the text that reads [text] sets. */
+    private fun matchWeightsOf(text: String): List<FontWeight?> = matchesOf(text).map { match ->
+        shownText(text).spanStyles.last { it.start == match.start && it.end == match.end }.item.fontWeight
+    }
+
+    private fun matchesOf(text: String) =
+        shownText(text).getStringAnnotations(start = 0, end = text.length).sortedBy { it.start }
+
+    private fun shownText(text: String): AnnotatedString =
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
 
     private fun setContent(
         state: UnifiedSearchState,
