@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.persistance.repository.write
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.DraftMessage
+import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomMessage
@@ -422,6 +423,23 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
     }
 
     @Test
+    fun `a draft stored after the message it quotes was removed should not bring the quote back`(): Unit = runTest {
+        val cid = randomCID()
+        val quoted = List(2) { randomMessage(cid = cid, replyTo = null, poll = null) }
+        val messages = quoted.map { randomMessage(cid = cid, replyTo = it, poll = null) }
+        repos.insertMessages(messages)
+        repos.deleteChannelMessage(quoted[0])
+        repos.deleteMessages(listOf(quoted[1]))
+
+        repos.insertDraftMessage(randomDraftMessage(cid = cid, parentId = null, replyMessage = quoted[0]))
+        repos.insertPendingDraftMessage(randomDraftMessage(cid = cid, parentId = "thread", replyMessage = quoted[1]))
+
+        messages.map { repos.selectMessage(it.id)?.replyTo } shouldBeEqualTo listOf(null, null)
+        db.replyMessageDao().selectByIds(quoted.map(Message::id)) shouldBeEqualTo emptyList()
+        repos.selectDraftMessages().map(DraftMessage::replyMessage) shouldBeEqualTo listOf(null, null)
+    }
+
+    @Test
     fun `a draft read back should not quote a message removed with every message of its channel`(): Unit = runTest {
         val cid = randomCID()
         val drafts = listOf(
@@ -448,7 +466,7 @@ internal class DraftMessageRepositoryIntegrationTest : BaseDomainTest2() {
                 { repos.deleteChannelMessagesBefore(cid, Date(2000)) },
                 { repos.deleteChannelMessages(cid) },
                 { repos.clear() },
-                { repos.deleteDraftMessage(randomDraftMessage()) },
+                { repos.deleteDraftMessage(draft) },
                 { repos.insertDraftMessage(draft.copy(replyMessage = quoted.copy(text = randomString()))) },
                 {
                     repos.moveChannelDraftMessage(cid, movedCid)
