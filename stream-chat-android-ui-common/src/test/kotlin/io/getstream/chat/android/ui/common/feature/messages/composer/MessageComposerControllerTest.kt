@@ -2256,6 +2256,27 @@ internal class MessageComposerControllerTest {
         }
 
     @Test
+    fun `Given a shown draft When it moves to another channel id Then the typed input is kept`() = runTest {
+        val draft = DraftMessage(id = "draft", cid = CID, text = "draft text")
+        val channelDrafts = MutableStateFlow(mapOf(CID to draft))
+        val controller = Fixture()
+            .givenAppSettings()
+            .givenAudioPlayer(mock())
+            .givenClientState(randomUser())
+            .givenDraftFlows(channelDrafts = channelDrafts)
+            .givenChannelState()
+            .givenDraftMessageStubs()
+            .get()
+        advanceUntilIdle()
+        controller.setMessageInput("draft text and more")
+
+        channelDrafts.value = mapOf("messaging:server" to draft.copy(cid = "messaging:server"))
+        advanceUntilIdle()
+
+        assertEquals("draft text and more", controller.state.value.inputValue)
+    }
+
+    @Test
     fun `Given a shown draft When it is deleted elsewhere Then the input is cleared`() = runTest {
         val channelDrafts = MutableStateFlow(mapOf(CID to DraftMessage(id = "draft", cid = CID, text = "draft text")))
         val controller = Fixture()

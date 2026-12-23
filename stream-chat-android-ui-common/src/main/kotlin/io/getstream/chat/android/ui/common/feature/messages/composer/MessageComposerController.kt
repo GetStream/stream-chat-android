@@ -551,8 +551,10 @@ public class MessageComposerController(
                 val messageMode = _state.value.messageMode
                 if (messageMode !is MessageMode.Normal) return@onEach
                 val draftMessage = it[channelCid]
+                // A shown draft that moved to another channel id, as its channel got one from the server, is kept.
+                val isDraftMoved = it.values.any { draft -> draft.id == currentDraftId }
                 when {
-                    draftMessage == null && !currentDraftId.isNullOrEmpty() -> clearData()
+                    draftMessage == null && !currentDraftId.isNullOrEmpty() && !isDraftMoved -> clearData()
                     draftMessage != null && canShowArrivedDraft() -> fetchDraftMessage(messageMode)
                 }
             }.launchIn(scope)
