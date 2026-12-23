@@ -21,7 +21,7 @@ import androidx.room.PrimaryKey
 import java.util.Date
 
 /**
- * A live location that is being shared. Not written yet.
+ * A live location that is being shared.
  */
 @Entity(tableName = LIVE_LOCATION_ENTITY_TABLE_NAME)
 internal data class LiveLocationEntity(

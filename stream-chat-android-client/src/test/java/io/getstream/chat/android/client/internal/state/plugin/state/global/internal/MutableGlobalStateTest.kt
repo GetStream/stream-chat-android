@@ -19,14 +19,24 @@ package io.getstream.chat.android.client.internal.state.plugin.state.global.inte
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.models.DraftMessage
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.randomChannelMute
 import io.getstream.chat.android.randomDraftMessage
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomLong
 import io.getstream.chat.android.randomMute
 import io.getstream.chat.android.randomString
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,13 +44,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.util.Date
+import kotlin.coroutines.ContinuationInterceptor
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class MutableGlobalStateTest {
@@ -367,5 +380,92 @@ internal class MutableGlobalStateTest {
 
         assertEquals(2, reads)
         assertEquals(mapOf(draft.cid to draft), sut.channelDraftMessages.value)
+    }
+
+    @Test
+    fun `followLiveLocations shows the live locations only once they are stored`() = runTest {
+        val location = randomLocation(endAt = Date(now + 10000))
+        val storing = CompletableDeferred<Unit>()
+        sut.followLiveLocations(liveLocationRepos(beforeUpdate = { if (it == 2) storing.await() }), backgroundScope)
+        runCurrent()
+
+        sut.addLiveLocation(location)
+        runCurrent()
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.value)
+        storing.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(location), sut.activeLiveLocations.value)
+    }
+
+    @Test
+    fun `a live location change that is not stored ends the wait of endLiveLocation and not the changes after it`() =
+        runTest {
+            val location = randomLocation(endAt = Date(now + 10000))
+            val scope = CoroutineScope(
+                coroutineContext[ContinuationInterceptor]!! + SupervisorJob() + CoroutineExceptionHandler { _, _ -> },
+            )
+            sut.followLiveLocations(liveLocationRepos(beforeUpdate = { if (it == 2) error("not stored") }), scope)
+
+            val result = runCatching { sut.endLiveLocation(location) }
+            sut.addLiveLocation(location)
+            runCurrent()
+
+            assertTrue(result.exceptionOrNull() is CancellationException)
+            assertEquals(listOf(location), sut.activeLiveLocations.value)
+            scope.cancel()
+        }
+
+    @Test
+    fun `endLiveLocation does not wait for a change made after the scope of followLiveLocations ended`() = runTest {
+        val scope = CoroutineScope(coroutineContext[ContinuationInterceptor]!! + Job())
+        sut.followLiveLocations(liveLocationRepos(), scope)
+        runCurrent()
+        scope.cancel()
+        runCurrent()
+
+        val result = runCatching { sut.endLiveLocation(randomLocation(endAt = Date(now + 10000))) }
+
+        assertTrue(result.exceptionOrNull() is CancellationException)
+    }
+
+    @Test
+    fun `endLiveLocation does not wait for the changes waiting when the scope of followLiveLocations ended`() =
+        runTest {
+            val scope = CoroutineScope(coroutineContext[ContinuationInterceptor]!! + Job())
+            sut.followLiveLocations(liveLocationRepos(beforeUpdate = { awaitCancellation() }), scope)
+            // The first is being stored and the second waits for it.
+            val ended = List(2) {
+                async { runCatching { sut.endLiveLocation(randomLocation(endAt = Date(now + 10000))) } }
+            }
+            runCurrent()
+
+            scope.cancel()
+
+            assertTrue(ended.awaitAll().all { it.exceptionOrNull() is CancellationException })
+        }
+
+    @Test
+    fun `live locations stored after the state is destroyed are not shown`() = runTest {
+        sut.destroy()
+
+        sut.showLiveLocations(listOf(randomLocation(endAt = Date(now + 10000))))
+
+        assertEquals(emptyList<Location>(), sut.activeLiveLocations.value)
+    }
+
+    /** Repositories that keep the live locations in memory. [beforeUpdate] gets the number of the update. */
+    private fun liveLocationRepos(beforeUpdate: suspend (Int) -> Unit = {}): RepositoryFacade {
+        var stored = emptyList<Location>()
+        var listener: (List<Location>) -> Unit = {}
+        var updates = 0
+        return mock {
+            on { onLiveLocationsChanged(any()) } doAnswer { listener = it.getArgument(0) }
+            onBlocking { updateLiveLocations(any()) } doSuspendableAnswer {
+                beforeUpdate(++updates)
+                stored = it.getArgument<(List<Location>) -> List<Location>>(0)(stored)
+                listener(stored)
+            }
+        }
     }
 }

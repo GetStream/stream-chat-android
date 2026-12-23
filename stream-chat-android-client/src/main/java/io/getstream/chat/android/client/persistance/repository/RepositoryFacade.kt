@@ -22,6 +22,8 @@ import io.getstream.chat.android.client.extensions.internal.users
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.writeOrRun
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.hasOwnConfig
+import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.InMemoryLiveLocationRepository
+import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.LiveLocationRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.DraftMessageChanges
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserStateRepository
@@ -37,6 +39,7 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelConfig
 import io.getstream.chat.android.models.Config
 import io.getstream.chat.android.models.DraftMessage
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.Reaction
@@ -66,6 +69,7 @@ public class RepositoryFacade private constructor(
     /** Runs the writes of the database repositories. Without a database there is none. */
     internal val store: ChatStore?,
     private val currentUserStateRepository: CurrentUserStateRepository,
+    private val liveLocationRepository: LiveLocationRepository,
 ) : UserRepository by userRepository,
     ChannelRepository by channelsRepository,
     ReactionRepository by reactionsRepository,
@@ -290,6 +294,20 @@ public class RepositoryFacade private constructor(
         syncStateRepository.clear()
         scheduledMessageRepository.clear()
         currentUserStateRepository.clear()
+        liveLocationRepository.clear()
+    }
+
+    /**
+     * Calls [listener] with the live locations that are being shared, once they are first read and after every
+     * change of them. It replaces the listener set before.
+     */
+    internal fun onLiveLocationsChanged(listener: (List<Location>) -> Unit) {
+        liveLocationRepository.onChanged(listener)
+    }
+
+    /** Stores the result of [change] applied to the live locations that are being shared. */
+    internal suspend fun updateLiveLocations(change: (List<Location>) -> List<Location>) {
+        liveLocationRepository.update(change)
     }
 
     /**
@@ -385,6 +403,8 @@ public class RepositoryFacade private constructor(
                 store = (factory as? DatabaseRepositoryFactory)?.store,
                 currentUserStateRepository = (factory as? DatabaseRepositoryFactory)?.currentUserStateRepository
                     ?: InMemoryCurrentUserStateRepository(),
+                liveLocationRepository = (factory as? DatabaseRepositoryFactory)?.liveLocationRepository
+                    ?: InMemoryLiveLocationRepository(),
             )
         }
     }
