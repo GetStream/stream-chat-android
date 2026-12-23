@@ -445,6 +445,33 @@ internal class EventHandlerSequential(
     }
 
     /**
+     * Applies [batchEvent] to the live locations, in the order of its events. A history sync only removes: it is how
+     * a message removed while offline arrives.
+     */
+    private fun updateLiveLocations(batchEvent: BatchEvent) {
+        batchEvent.sortedEvents.forEach { event ->
+            when (event) {
+                is NewMessageEvent, is MessageUpdatedEvent -> if (!batchEvent.isFromHistorySync) {
+                    (event as HasMessage).message.sharedLocation?.let(mutableGlobalState::addLiveLocation)
+                }
+                is MessageDeletedEvent -> mutableGlobalState.removeLiveLocations(listOf(event.message.id))
+                is UserMessagesDeletedEvent -> mutableGlobalState.removeLiveLocations { location ->
+                    location.userId == event.user.id && (event.cid == null || location.cid == event.cid)
+                }
+                is ChannelTruncatedEvent -> removeTruncatedLiveLocations(event.cid, event.truncatedBefore)
+                is NotificationChannelTruncatedEvent -> removeTruncatedLiveLocations(event.cid, event.truncatedBefore)
+                else -> Unit
+            }
+        }
+    }
+
+    private fun removeTruncatedLiveLocations(cid: String, truncatedBefore: Date) {
+        mutableGlobalState.removeLiveLocations { location ->
+            location.cid == cid && location.createdAt?.before(truncatedBefore) != false
+        }
+    }
+
+    /**
      * Applies the drafts and live locations of [batchEvent] to the global state.
      *
      * @return What the batch changes in what is kept for the current user, to apply to the stored values.
@@ -545,10 +572,8 @@ internal class EventHandlerSequential(
             }
             (event as? HasOwnUser)?.let { modifyValuesFromUser(it.me) }
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
-            (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
-            (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
-            (event as? MessageDeletedEvent)?.let { mutableGlobalState.removeLiveLocations(listOf(it.message.id)) }
         }
+        updateLiveLocations(batchEvent)
 
         logger.v { "[updateGlobalState] completed batchId: ${batchEvent.id}" }
         return { stored ->

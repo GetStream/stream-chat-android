@@ -225,11 +225,14 @@ internal class MutableGlobalState(
     }
 
     /** Removes the live locations of the messages with [messageIds], such as deleted ones. */
-    fun removeLiveLocations(messageIds: Collection<String>) {
+    fun removeLiveLocations(messageIds: Collection<String>) = removeLiveLocations { it.messageId in messageIds }
+
+    /** Removes the live locations [isRemoved] matches, the ones of messages that are gone. */
+    fun removeLiveLocations(isRemoved: (Location) -> Boolean) {
         // Each change is a write of its own, and most messages share no location.
-        val isShown = _activeLiveLocations.value.any { it.messageId in messageIds }
+        val isShown = _activeLiveLocations.value.any(isRemoved)
         if (!isShown && pendingLiveLocationChanges.get() == 0) return
-        updateLiveLocations { locations -> locations.filterNot { it.messageId in messageIds } }
+        updateLiveLocations { locations -> locations.filterNot(isRemoved) }
     }
 
     /**
