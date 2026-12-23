@@ -35,6 +35,7 @@ import io.getstream.chat.android.client.internal.state.plugin.state.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.utils.message.isDeleted
 import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Location
@@ -134,7 +135,7 @@ internal class ChannelLogicImpl(
 
     // With the locations of the messages, which end or move a stored one the active ones no longer list.
     private fun Channel.serverLiveLocations(): List<Location> =
-        (activeLiveLocations + messages.filter { it.deletedAt == null }.mapNotNull(Message::sharedLocation))
+        (activeLiveLocations + messages.filterNot(Message::isDeleted).mapNotNull(Message::sharedLocation))
             .distinctBy(Location::messageId)
 
     private fun applyQueryChannelResult(query: QueryChannelRequest, result: Result<Channel>) {

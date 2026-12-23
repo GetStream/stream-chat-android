@@ -1379,15 +1379,35 @@ internal class ChannelLogicImplTest {
             verify(mutableGlobalState).addLiveLocations(emptyList())
         }
 
+        @Test
+        fun `updateDataForChannel from the server should not add the location of a message deleted for me`() =
+            runTest {
+                val channel = liveLocationChannel(
+                    activeLiveLocations = emptyList(),
+                    messageLocations = listOf(randomLocation(messageId = "deleted")),
+                    deletedForMe = true,
+                )
+
+                sut.updateDataForChannel(channel = channel, messageLimit = 30, fromServer = true)
+
+                verify(mutableGlobalState).addLiveLocations(emptyList())
+            }
+
         private fun liveLocationChannel(
             activeLiveLocations: List<Location>,
             messageLocations: List<Location>,
             deletedAt: Date? = null,
+            deletedForMe: Boolean = false,
         ) = randomChannel(
             id = "123",
             type = "messaging",
             messages = messageLocations.map {
-                randomMessage(id = it.messageId, sharedLocation = it, deletedAt = deletedAt)
+                randomMessage(
+                    id = it.messageId,
+                    sharedLocation = it,
+                    deletedAt = deletedAt,
+                    deletedForMe = deletedForMe,
+                )
             },
             members = emptyList(),
             watchers = emptyList(),

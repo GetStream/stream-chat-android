@@ -393,6 +393,19 @@ internal class MutableGlobalStateTest {
     }
 
     @Test
+    fun `addLiveLocations with no locations does not change the stored ones`() = runTest {
+        var changes = 0
+        sut.setLiveLocationsUpdater {
+            changes++
+            CompletableDeferred(Unit)
+        }
+
+        sut.addLiveLocations(emptyList())
+
+        assertEquals(0, changes)
+    }
+
+    @Test
     fun `followLiveLocations shows the live locations only once they are stored`() = runTest {
         val location = randomLocation(endAt = Date(now + 10000))
         val storing = CompletableDeferred<Unit>()

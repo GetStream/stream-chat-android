@@ -201,6 +201,8 @@ internal class MutableGlobalState(
             ?: CompletableDeferred(Unit).also { _activeLiveLocations.update(change) }
 
     fun addLiveLocations(locations: List<Location>) {
+        // Most channels share no location, and each change is a write of its own.
+        if (locations.isEmpty()) return
         updateLiveLocations { currentLocations ->
             (
                 currentLocations
@@ -221,7 +223,10 @@ internal class MutableGlobalState(
      * The same location is not added back, even when the device clock says it is still active. A location
      * with a different end time is.
      *
+     * Suspends until the removal is stored.
+     *
      * @return `true` if this call removed it, `false` if it was no longer active.
+     * @throws kotlin.coroutines.cancellation.CancellationException if the removal is not stored.
      */
     suspend fun endLiveLocation(location: Location): Boolean {
         val isSameLocation = { active: Location ->
