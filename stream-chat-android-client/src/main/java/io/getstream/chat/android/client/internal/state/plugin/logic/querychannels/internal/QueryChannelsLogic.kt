@@ -331,7 +331,11 @@ internal class QueryChannelsLogic(
             } else {
                 // The watch loads a stored channel before its request, and the event is newer than that copy.
                 val storedChannel = stateChannel?.takeIf { it.createdAt != null }
-                channelToWatch.eventChannel?.let { addChannel(storedChannel?.mergeChannelFromEvent(it) ?: it) }
+                channelToWatch.eventChannel?.let { channel ->
+                    val merged = storedChannel?.mergeChannelFromEvent(channel) ?: channel
+                    // The merge keeps the stored membership, which is missing when the user was added again.
+                    addChannel(merged.copy(membership = channel.membership ?: merged.membership))
+                }
             }
         }
     }

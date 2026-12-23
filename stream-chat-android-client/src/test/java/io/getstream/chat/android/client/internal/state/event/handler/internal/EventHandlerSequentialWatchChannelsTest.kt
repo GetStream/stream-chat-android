@@ -317,6 +317,19 @@ internal class EventHandlerSequentialWatchChannelsTest {
     }
 
     @Test
+    fun `a stored channel the user is added to again gets the new membership when its watch fails for now`() = runTest {
+        val fixture = Fixture()
+        val member = randomMember(user = fixture.currentUser)
+        val channel = randomChannel(type = "messaging", hidden = false, membership = null)
+        fixture.givenStored(channel)
+        fixture.watchError = RATE_LIMIT_ERROR
+
+        fixture.handle(listOf(addedTo(channel, member)))
+
+        assertEquals(member.getUserId(), fixture.firstList.listedMembershipOf(channel)?.getUserId())
+    }
+
+    @Test
     fun `a new channel has the current user as its membership when its watch fails for now`() = runTest {
         val fixture = Fixture()
         val member = randomMember(user = fixture.currentUser)

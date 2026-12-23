@@ -58,7 +58,7 @@ public sealed class EventHandlingResult {
 
     /**
      * Call watch and add the channel to a query channels collection. If the watch fails with a temporary error, such as
-     * a rate limit, the channel is added without being watched when its data is on the device or in the event.
+     * a rate limit, the channel is added without being watched when it is already loaded or the event carries it.
      *
      * @param cid cid of the channel to watch and add.
      */

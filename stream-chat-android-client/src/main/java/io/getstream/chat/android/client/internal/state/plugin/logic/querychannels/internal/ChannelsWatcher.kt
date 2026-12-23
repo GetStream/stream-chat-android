@@ -32,7 +32,7 @@ import kotlinx.coroutines.coroutineScope
 /**
  * A channel that an event asked to watch and add to a list.
  *
- * @property eventChannel The channel the last event that carries a complete one has, or `null` when there is none.
+ * @property eventChannel The channel from the last event that carried a complete one, or `null` when none did.
  * @property mayBeUnreadable Whether the user may no longer have access to the channel.
  */
 internal data class ChannelToWatch(val eventChannel: Channel?, val mayBeUnreadable: Boolean)

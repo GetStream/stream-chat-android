@@ -443,8 +443,8 @@ internal class EventHandlerSequential(
         // The channel of a partial update lacks data a list shows.
         val isComplete = !isUnreadable && this !is NotificationChannelPartialUpdatedEvent
         // The channels of events carry no membership.
-        val member = (this as? NotificationAddedToChannelEvent)?.member
-            ?: channel?.members?.find { it.getUserId() == currentUserId }
+        val addedMember = (this as? NotificationAddedToChannelEvent)?.member
+        val member = (listOfNotNull(addedMember) + channel?.members.orEmpty()).find { it.getUserId() == currentUserId }
         return ChannelToWatch(
             eventChannel = channel?.takeIf { isComplete }?.copy(membership = member) ?: earlier?.eventChannel,
             mayBeUnreadable = isUnreadable,
