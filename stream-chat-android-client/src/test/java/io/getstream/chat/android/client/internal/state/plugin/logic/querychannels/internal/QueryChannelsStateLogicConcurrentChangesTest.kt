@@ -22,16 +22,20 @@ import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdent
 import io.getstream.chat.android.client.internal.state.plugin.state.querychannels.internal.QueryChannelsMutableState
 import io.getstream.chat.android.client.utils.internal.ChannelId
 import io.getstream.chat.android.randomChannel
+import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -121,11 +125,33 @@ internal class QueryChannelsStateLogicConcurrentChangesTest {
     }
 
     @Test
+    fun `members refreshed for several users get each of them in one write of the list`() {
+        val luke = randomUser(online = false)
+        val leia = randomUser(online = false)
+        val channel = randomChannel(
+            type = "messaging",
+            id = "members",
+            members = listOf(randomMember(user = luke), randomMember(user = leia), randomMember()),
+        )
+        stateLogic.trackChannel(channel)
+        stateLogic.trackChannel(listed)
+        clearInvocations(listState)
+
+        stateLogic.refreshMembersStateForUsers(listOf(luke.copy(online = true), leia.copy(online = true)))
+
+        val members = listState.rawChannels.orEmpty().getValue(channel.cid).members
+        assertEquals(listOf(true, true), members.take(2).map { it.user.online })
+        assertEquals(channel.members[2], members[2])
+        assertEquals(listed, listState.rawChannels.orEmpty().getValue(listed.cid))
+        verify(listState, times(1)).setChannels(any())
+    }
+
+    @Test
     fun `members refreshed while a channel is tracked keep the tracked channel`() {
         stateLogic.trackChannel(listed)
 
         whileWritingTheList(otherChange = { stateLogic.trackChannel(newChannel) }) {
-            stateLogic.refreshMembersStateForUser(randomUser())
+            stateLogic.refreshMembersStateForUsers(listOf(randomUser()))
         }
 
         assertEquals(setOf(listed.cid, newChannel.cid), listState.rawChannels.orEmpty().keys)

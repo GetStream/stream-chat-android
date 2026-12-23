@@ -676,8 +676,8 @@ internal class QueryChannelsLogic(
         queryChannelsStateLogic.refreshChannels(cidList)
     }
 
-    internal fun refreshMembersStateForUser(newUser: User) {
-        queryChannelsStateLogic.refreshMembersStateForUser(newUser)
+    internal fun refreshMembersStateForUsers(newUsers: Collection<User>) {
+        queryChannelsStateLogic.refreshMembersStateForUsers(newUsers)
     }
 
     /**
