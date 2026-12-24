@@ -18,9 +18,12 @@ package io.getstream.chat.android.client.internal.state.plugin.listener.internal
 
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.models.Location
+import io.getstream.chat.android.randomLocation
+import io.getstream.chat.android.randomString
 import io.getstream.result.Error
 import io.getstream.result.Result
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
@@ -28,6 +31,7 @@ import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.util.Date
 
 internal class LiveLocationListenerStateTest {
 
@@ -71,18 +75,26 @@ internal class LiveLocationListenerStateTest {
     }
 
     @Test
-    fun `onStopLiveLocationSharingResult with success calls removeExpiredLiveLocations`() = runTest {
-        val location = mock<Location>()
-        doNothing().whenever(mutableGlobalState).removeExpiredLiveLocations()
-        sut.onStopLiveLocationSharingResult(location, Result.Success(location))
-        verify(mutableGlobalState, times(1)).removeExpiredLiveLocations()
+    fun `onStopLiveLocationSharingResult with success removes the stopped location`() = runTest {
+        val shared = randomLocation(endAt = Date(Long.MAX_VALUE))
+        val globalState = MutableGlobalState(randomString()).apply { addLiveLocation(shared) }
+        // Ends a minute from now, as with a server clock ahead of the device's.
+        val stopped = shared.copy(endAt = Date(System.currentTimeMillis() + 60_000))
+
+        LiveLocationListenerState(globalState).onStopLiveLocationSharingResult(shared, Result.Success(stopped))
+
+        assertEquals(emptyList<Location>(), globalState.activeLiveLocations.value)
     }
 
     @Test
-    fun `onStopLiveLocationSharingResult with failure does not call removeExpiredLiveLocations`() = runTest {
-        val location = mock<Location>()
-        sut.onStopLiveLocationSharingResult(location, Result.Failure(Error.GenericError("error")))
-        verify(mutableGlobalState, times(0)).removeExpiredLiveLocations()
+    fun `onStopLiveLocationSharingResult with failure keeps the location`() = runTest {
+        val shared = randomLocation(endAt = Date(Long.MAX_VALUE))
+        val globalState = MutableGlobalState(randomString()).apply { addLiveLocation(shared) }
+
+        LiveLocationListenerState(globalState)
+            .onStopLiveLocationSharingResult(shared, Result.Failure(Error.GenericError("error")))
+
+        assertEquals(listOf(shared), globalState.activeLiveLocations.value)
     }
 
     @Test

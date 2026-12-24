@@ -21,6 +21,7 @@ import io.getstream.chat.android.client.internal.offline.repository.database.int
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.channel.internal.DatabaseChannelRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.DatabaseChannelConfigRepository
+import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.DatabaseLiveLocationRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.internal.DatabaseMessageRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.queryChannels.internal.DatabaseQueryChannelsRepository
 import io.getstream.chat.android.client.internal.offline.repository.domain.reaction.internal.DatabaseReactionRepository
@@ -70,6 +71,11 @@ internal class DatabaseRepositoryFactory(
     /** Created once: it remembers what the row holds. */
     val currentUserStateRepository: DatabaseCurrentUserStateRepository by lazy {
         DatabaseCurrentUserStateRepository(store, database.currentUserStateDao(), currentUser.id)
+    }
+
+    /** Created once: it remembers what the table holds. */
+    val liveLocationRepository: DatabaseLiveLocationRepository by lazy {
+        DatabaseLiveLocationRepository(store, database.liveLocationDao())
     }
 
     override fun createUserRepository(): UserRepository {

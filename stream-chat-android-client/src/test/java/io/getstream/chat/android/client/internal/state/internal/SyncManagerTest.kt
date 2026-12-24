@@ -178,7 +178,7 @@ internal class SyncManagerTest {
         }
         mutableGlobalState = mock {
             on(it.activeLiveLocations) doReturn MutableStateFlow(emptyList())
-            on(it.endLiveLocation(any())) doReturn true
+            onBlocking { it.endLiveLocation(any()) } doReturn true
         }
         repositoryFacade = mock {
             runBlocking {
@@ -1936,6 +1936,35 @@ internal class SyncManagerTest {
         verify(mutableGlobalState).endLiveLocation(location)
         verify(chatClient, never()).partialUpdateMessage(any(), any(), any())
     }
+
+    @Test
+    fun `a live location is sent to the server when ending it changes the live locations first`() =
+        runTest(testDispatcher) {
+            mutableGlobalState = MutableGlobalState(userId = user.id, now = { currentTime })
+            val sut = buildSyncManager()
+            val message = randomMessage()
+            val location = randomLocation(userId = user.id, messageId = message.id, endAt = Date(currentTime + 100))
+            mutableGlobalState.addLiveLocations(listOf(location))
+            // Shows a change before it reports it as stored, as the repositories do.
+            mutableGlobalState.setLiveLocationsUpdater { change ->
+                CompletableDeferred<Unit>().also { stored ->
+                    backgroundScope.launch {
+                        mutableGlobalState.showLiveLocations(change(mutableGlobalState.activeLiveLocations.value))
+                        delay(1)
+                        stored.complete(Unit)
+                    }
+                }
+            }
+            whenever(clientState.isOnline) doReturn true
+            whenever(chatClient.partialUpdateMessage(messageId = message.id, set = liveLocationEndedSet)) doReturn
+                message.asCall()
+
+            sut.start()
+            advanceTimeBy(110)
+
+            mutableGlobalState.activeLiveLocations.value shouldBeEqualTo emptyList()
+            verify(chatClient).partialUpdateMessage(messageId = message.id, set = liveLocationEndedSet)
+        }
 
     @Test
     fun `a live location that was already ended is not sent to the server`() = runTest(testDispatcher) {

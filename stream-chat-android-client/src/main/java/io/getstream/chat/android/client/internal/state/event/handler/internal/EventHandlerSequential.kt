@@ -134,6 +134,7 @@ import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
@@ -443,6 +444,45 @@ internal class EventHandlerSequential(
     }
 
     /**
+     * Applies [batchEvent] to the live locations, in the order of its events. A history sync changes and removes the
+     * stored ones, as it is how a location stopped while offline arrives, and adds none: its events can be older than
+     * a removal already made.
+     */
+    private fun updateLiveLocations(batchEvent: BatchEvent) {
+        batchEvent.sortedEvents.forEach { event ->
+            when (event) {
+                is NewMessageEvent, is MessageUpdatedEvent -> (event as HasMessage).message.sharedLocation?.let(
+                    if (batchEvent.isFromHistorySync) {
+                        mutableGlobalState::replaceLiveLocation
+                    } else {
+                        mutableGlobalState::addLiveLocation
+                    },
+                )
+                is MessageDeletedEvent -> mutableGlobalState.removeLiveLocations(listOf(event.message.id))
+                is UserMessagesDeletedEvent -> mutableGlobalState.removeLiveLocations { location ->
+                    location.userId == event.user.id && (event.cid == null || location.cid == event.cid)
+                }
+                is ChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is NotificationChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is ChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                is NotificationChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                // The history is cleared for this user only: their own share is still live for the other members.
+                is ChannelHiddenEvent -> if (event.clearHistory) {
+                    removeLiveLocationsBefore(event.cid, event.createdAt) { it.userId != currentUserId }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    /** Removes the live locations of [cid] shared before [date], as the messages sent before it are removed. */
+    private fun removeLiveLocationsBefore(cid: String, date: Date, isRemovable: (Location) -> Boolean = { true }) {
+        mutableGlobalState.removeLiveLocations { location ->
+            location.cid == cid && location.createdAt?.before(date) == true && isRemovable(location)
+        }
+    }
+
+    /**
      * Applies the drafts and live locations of [batchEvent] to the global state.
      *
      * @return What the batch changes in what is kept for the current user, to apply to the stored values.
@@ -543,9 +583,8 @@ internal class EventHandlerSequential(
             }
             (event as? HasOwnUser)?.let { modifyValuesFromUser(it.me) }
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
-            (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
-            (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
         }
+        updateLiveLocations(batchEvent)
 
         logger.v { "[updateGlobalState] completed batchId: ${batchEvent.id}" }
         return { stored ->

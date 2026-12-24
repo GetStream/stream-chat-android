@@ -35,8 +35,10 @@ import io.getstream.chat.android.client.internal.state.plugin.state.channel.inte
 import io.getstream.chat.android.client.internal.state.plugin.state.channel.internal.MarkReadResult
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
+import io.getstream.chat.android.client.utils.message.isDeleted
 import io.getstream.chat.android.client.utils.message.isLocalOnly
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.PendingMessage
@@ -131,6 +133,19 @@ internal class ChannelLogicImpl(
         }
     }
 
+    // With the locations of the messages, which end or move a stored one the active ones no longer list, and
+    // without the ones of the deleted messages, which are removed.
+    private fun addServerLiveLocations(channel: Channel) {
+        val (deleted, kept) = channel.messages.partition(Message::isDeleted)
+        val deletedIds = deleted.mapTo(HashSet(), Message::id)
+        mutableGlobalState.removeLiveLocations(deletedIds)
+        mutableGlobalState.addLiveLocations(
+            (channel.activeLiveLocations + kept.mapNotNull(Message::sharedLocation))
+                .filterNot { it.messageId in deletedIds }
+                .distinctBy(Location::messageId),
+        )
+    }
+
     private fun applyQueryChannelResult(query: QueryChannelRequest, result: Result<Channel>) {
         val limit = query.messagesLimit()
         when (result) {
@@ -163,7 +178,7 @@ internal class ChannelLogicImpl(
                 // Add pinned messages
                 state.addPinnedMessages(channel.pinnedMessages)
                 // The channel state reads its live locations from the global state
-                mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+                addServerLiveLocations(channel)
                 // Reset recovery state
                 if (query.tracksPagination()) {
                     state.setRecoveryNeeded(false)
@@ -374,7 +389,11 @@ internal class ChannelLogicImpl(
         // Set pending messages
         state.setPendingMessages(channel.pendingMessages.map(PendingMessage::message))
         // The channel state reads its live locations from the global state
-        mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+        if (fromServer) {
+            addServerLiveLocations(channel)
+        } else {
+            mutableGlobalState.addLiveLocations(channel.activeLiveLocations)
+        }
         // Update messages based on the relationship between the incoming page and existing state.
         if (messageLimit > 0) {
             val sortedMessages = withContext(Dispatchers.Default) {

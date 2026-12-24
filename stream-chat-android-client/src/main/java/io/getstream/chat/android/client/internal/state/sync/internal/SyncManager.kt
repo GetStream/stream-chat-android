@@ -254,16 +254,17 @@ internal class SyncManager(
         }
         delay(delayMillis)
         logger.v { "[endLiveLocationOnTime] live location sharing ended at $endAt, messageId: ${location.messageId}" }
+        // In a coroutine of its own: ending it changes the locations, which cancels this timer.
+        rescueScope.launch { endLiveLocation(location) }
+    }
+
+    private suspend fun endLiveLocation(location: Location) {
         // Only the call that removes it tells the server, so a restarted timer can't send it twice.
         if (!mutableGlobalState.endLiveLocation(location)) return
         // Only the sharer can update the message; other members' clients only end it locally.
         if (location.userId != currentUserId) return
         val messageId = location.messageId
-        if (clientState.isOnline) {
-            rescueScope.launch { if (!notifyLiveLocationEnded(messageId)) endedLiveLocationsToNotify += messageId }
-        } else {
-            endedLiveLocationsToNotify += messageId
-        }
+        if (!clientState.isOnline || !notifyLiveLocationEnded(messageId)) endedLiveLocationsToNotify += messageId
     }
 
     private suspend fun notifyEndedLiveLocations() {
