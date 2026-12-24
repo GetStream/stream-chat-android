@@ -5191,6 +5191,10 @@ internal constructor(
         return runCatching { chatSocket.connectionIdOrError() }.getOrNull()
     }
 
+    /**
+     * The current user, or null if no user is set. Until the server returns the user, it is the one passed when
+     * connecting, completed with the last stored one when there is one.
+     */
     public fun getCurrentUser(): User? {
         return runCatching { userStateService.state.userOrError() }.getOrNull()
     }
