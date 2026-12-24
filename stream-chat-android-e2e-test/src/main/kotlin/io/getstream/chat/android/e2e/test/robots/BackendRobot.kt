@@ -19,6 +19,8 @@ package io.getstream.chat.android.e2e.test.robots
 import io.getstream.chat.android.e2e.test.mockserver.MockServer
 import io.getstream.chat.android.e2e.test.mockserver.SearchAllSection
 import junit.framework.TestCase.fail
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -168,6 +170,37 @@ public class BackendRobot(
     public fun failUploads(enabled: Boolean = true): BackendRobot {
         waitForMockServerToStart()
         mockServer.postRequest("fail_uploads?fail=$enabled")
+        return this
+    }
+
+    /**
+     * Makes every request to transcribe a voice recording fail.
+     *
+     * @param delaySeconds How long each request is held before it fails, so a test can check the state in between.
+     */
+    public fun failTranscriptions(delaySeconds: Int = 0): BackendRobot {
+        waitForMockServerToStart()
+        mockServer.postRequest("fail_transcriptions?delay=$delaySeconds")
+        return this
+    }
+
+    /**
+     * Delivers the transcript of the voice recordings being transcribed. The app shows a recording as transcribing
+     * before its request reaches the server, so this waits until the server has one to finish.
+     *
+     * @param text The text of the transcript.
+     * @param timeoutMillis How long to wait before failing the test.
+     */
+    public fun finishTranscription(text: String, timeoutMillis: Long = 10_000): BackendRobot {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeoutMillis) {
+            val error = mockServer
+                .postRequest("finish_transcription", text.toRequestBody("text".toMediaTypeOrNull()))
+                ?.string()
+            if (error.isNullOrEmpty()) return this
+            Thread.sleep(500)
+        }
+        fail("The server had no voice recording to transcribe within $timeoutMillis ms")
         return this
     }
 

@@ -163,6 +163,16 @@ open class MessageListPage {
                 }
             }
 
+            class VoiceTranscript {
+
+                companion object {
+                    val transcribeButton get() = By.text(appContext.getString(ComposeR.string.stream_compose_voice_transcript_transcribe))
+                    val transcribingLabel get() = By.text(appContext.getString(ComposeR.string.stream_compose_voice_transcript_transcribing))
+
+                    fun text(text: String): BySelector = By.text(text)
+                }
+            }
+
             class Reactions {
 
                 companion object {

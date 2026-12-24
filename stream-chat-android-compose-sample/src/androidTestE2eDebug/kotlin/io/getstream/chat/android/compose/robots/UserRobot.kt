@@ -969,6 +969,11 @@ class UserRobot {
         return this
     }
 
+    fun requestVoiceTranscript(): UserRobot {
+        Message.VoiceTranscript.transcribeButton.waitToAppearAndClick()
+        return this
+    }
+
     fun mentionParticipant(useSuggestions: Boolean = true, send: Boolean = true): UserRobot {
         if (useSuggestions) {
             typeText("@")
