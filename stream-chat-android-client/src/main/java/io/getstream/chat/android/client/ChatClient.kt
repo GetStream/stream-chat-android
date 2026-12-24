@@ -282,6 +282,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -741,6 +742,7 @@ internal constructor(
                 val replacedRepositoryFacade = userRepositoryFacade.get().takeIf { isReplacingUser }
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
+                showStoredUser(user)
                 // A database kept in memory holds the data of one session only, and no disconnect ends this one.
                 if (!config.offlineEnabled) replacedRepositoryFacade?.clearAndClose()
                 // After the repositories are the ones of this user, so a start of the other user still to run loads
@@ -833,6 +835,41 @@ internal constructor(
         warmUp()
         messageReceiptReporter.start()
         logger.i { "[initializeClientWithUser] user.id: '${user.id}'completed" }
+    }
+
+    /**
+     * Shows the current user as last stored until the server returns it, so the fields the app does not pass are
+     * there without a connection. What the app passed stays on top. It does not hold up the connection, and a
+     * failed read leaves the user the app passed.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun showStoredUser(user: User) {
+        val repositoryFacade = repositoryFacade
+        userScope.launch {
+            val stored = try {
+                repositoryFacade.selectStoredCurrentUser()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(e) { "[showStoredUser] failed to read the stored user" }
+                null
+            }?.takeIf { it.id == user.id } ?: return@launch
+            // The read is not cancelled with this scope.
+            ensureActive()
+            mutableClientState.showStoredUser(
+                connecting = user,
+                stored = stored.copy(
+                    name = user.name.ifEmpty { stored.name },
+                    image = user.image.ifEmpty { stored.image },
+                    language = user.language.ifEmpty { stored.language },
+                    invisible = user.invisible ?: stored.invisible,
+                    privacySettings = user.privacySettings ?: stored.privacySettings,
+                    extraData = stored.extraData + user.extraData,
+                    // Stored while connected, and there is no connection yet.
+                    online = false,
+                ),
+            )
+        }
     }
 
     private fun startScheduledMessages() {

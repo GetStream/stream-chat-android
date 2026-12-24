@@ -106,6 +106,64 @@ internal class MutableClientStateTest {
     }
 
     @Test
+    fun `showStoredUser replaces the user the app passed, which stays unconfirmed`() {
+        val connecting = randomUser()
+        val stored = connecting.copy(role = "stored")
+        mutableClientState.setUser(connecting)
+
+        mutableClientState.showStoredUser(connecting, stored)
+
+        mutableClientState.user.value shouldBeEqualTo stored
+        mutableClientState.confirmedUser shouldBeEqualTo null
+    }
+
+    @Test
+    fun `showStoredUser keeps the user the server returned`() {
+        val connecting = randomUser()
+        val confirmed = connecting.copy(role = "confirmed")
+        mutableClientState.setUser(connecting)
+        mutableClientState.setConfirmedUser(confirmed)
+
+        mutableClientState.showStoredUser(connecting, connecting.copy(role = "stored"))
+
+        mutableClientState.user.value shouldBeEqualTo confirmed
+    }
+
+    @Test
+    fun `showStoredUser keeps a user the server returned that equals the one the app passed`() {
+        val connecting = randomUser()
+        mutableClientState.setUser(connecting)
+        mutableClientState.setConfirmedUser(connecting.copy())
+
+        mutableClientState.showStoredUser(connecting, connecting.copy(role = "stored"))
+
+        mutableClientState.user.value shouldBeEqualTo connecting
+    }
+
+    @Test
+    fun `showStoredUser keeps a user set after the one it was read for`() {
+        val connecting = randomUser()
+        val next = randomUser()
+        mutableClientState.setUser(connecting)
+        mutableClientState.setUser(next)
+
+        mutableClientState.showStoredUser(connecting, connecting.copy(role = "stored"))
+
+        mutableClientState.user.value shouldBeEqualTo next
+    }
+
+    @Test
+    fun `showStoredUser sets no user after the state is cleared`() {
+        val connecting = randomUser()
+        mutableClientState.setUser(connecting)
+        mutableClientState.clearState()
+
+        mutableClientState.showStoredUser(connecting, connecting.copy(role = "stored"))
+
+        mutableClientState.user.value shouldBeEqualTo null
+    }
+
+    @Test
     fun `clearState resets the confirmed user`() {
         val user = randomUser()
         mutableClientState.setConfirmedUser(user)

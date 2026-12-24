@@ -326,6 +326,25 @@ public class RepositoryFacade private constructor(
         currentUserStateRepository.update(::withStoredUsers, change)
     }
 
+    /**
+     * The current user as last stored, with what the server keeps only for them, or null when none is stored.
+     */
+    internal suspend fun selectStoredCurrentUser(): User? {
+        val user = selectUser(STORED_CURRENT_USER_ID) ?: return null
+        var state = CurrentUserState()
+        updateCurrentUserState { stored -> stored.also { state = it } }
+        return user.copy(
+            totalUnreadCount = state.totalUnreadCount,
+            unreadChannels = state.unreadChannels,
+            unreadThreads = state.unreadThreads,
+            mutes = state.mutes,
+            channelMutes = state.channelMutes,
+            blockedUserIds = state.blockedUserIds,
+            banned = state.banned,
+            pushPreference = state.pushPreference ?: user.pushPreference,
+        )
+    }
+
     /** Replaces the users of the mutes of [state] with the stored ones, where they are stored. */
     private suspend fun withStoredUsers(state: CurrentUserState): CurrentUserState {
         val userIds = state.mutes.flatMap { listOfNotNull(it.user?.id, it.target?.id) }.distinct()
@@ -409,6 +428,9 @@ public class RepositoryFacade private constructor(
         }
     }
 }
+
+// The id the current user is stored under, next to the row of their own id.
+private const val STORED_CURRENT_USER_ID = "me"
 
 /**
  * Runs [block] as one write of the store, or directly when the repositories have no database.

@@ -59,6 +59,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -155,6 +156,48 @@ internal class ChatClientRepositoriesTests {
     }
 
     @Test
+    fun `Given a stored current user, connecting should show it with what the app passed until the server answers`() =
+        runClientTest {
+            val stored = User(id = userId, name = "stored", image = "stored-image", role = "admin", online = true)
+            whenever(userRepository.selectUser("me")) doReturn stored
+            val connecting = User(id = userId, name = "passed")
+
+            val connection = testCoroutines.scope.async { client.connectUser(connecting, jwt).await() }
+            testCoroutines.dispatcher.scheduler.advanceUntilIdle()
+            val shownBeforeTheServerAnswers = client.clientState.user.value
+            connected(user.copy(name = "server"))
+            connection.await()
+
+            shownBeforeTheServerAnswers `should be equal to`
+                stored.copy(name = "passed", banned = false, online = false)
+            client.clientState.user.value `should be equal to` user.copy(name = "server")
+        }
+
+    @Test
+    fun `Given a stored current user with another id, connecting should keep the user the app passed`() =
+        runClientTest {
+            whenever(userRepository.selectUser("me")) doReturn User(id = randomString(), role = "admin")
+
+            val connection = testCoroutines.scope.async { client.connectUser(user, jwt).await() }
+            testCoroutines.dispatcher.scheduler.advanceUntilIdle()
+            val shownBeforeTheServerAnswers = client.clientState.user.value
+            connected(user)
+            connection.await()
+
+            shownBeforeTheServerAnswers `should be equal to` user
+        }
+
+    @Test
+    fun `Given a stored current user that fails to load, connecting should keep the user the app passed`() =
+        runClientTest {
+            whenever(userRepository.selectUser("me")) doThrow IllegalStateException("closed")
+
+            connect { connectUser(user, jwt) }
+
+            client.clientState.user.value `should be equal to` user
+        }
+
+    @Test
     fun `Given a connected user, its repositories should be created once`() = runClientTest {
         connect { connectUser(user, jwt) }
 
@@ -224,7 +267,7 @@ internal class ChatClientRepositoriesTests {
             client.repositoryFacade.selectUser(userId)
 
             usersWithRepositories `should be equal to` listOf(userId)
-            verify(userRepository, never()).selectUser(any())
+            verify(userRepository, never()).selectUser(userId)
         }
 
     @Test
@@ -307,18 +350,26 @@ internal class ChatClientRepositoriesTests {
     }
 
     private suspend fun connect(call: ChatClient.() -> Call<ConnectionData>) {
+        val connection = testCoroutines.scope.async { client.call().await() }
+        connected(user)
+        connection.await().shouldBeInstanceOf(Result.Success::class)
+    }
+
+    private fun connected(me: User) {
         val createdAt = Date()
         val rawCreatedAt = streamDateFormatter.format(createdAt)
-        val event = ConnectedEvent(EventType.HEALTH_CHECK, createdAt, rawCreatedAt, user, randomString())
-        val connection = testCoroutines.scope.async { client.call().await() }
+        val event = ConnectedEvent(EventType.HEALTH_CHECK, createdAt, rawCreatedAt, me, randomString())
         fakeChatSocket.mockEventReceived(event)
-        connection.await().shouldBeInstanceOf(Result.Success::class)
     }
 
     private fun runClientTest(testBody: suspend TestScope.() -> Unit) {
         runTest {
-            testBody()
-            clientScope.cancel()
+            // Also after a failed assertion, or the client's coroutines keep the test from ending.
+            try {
+                testBody()
+            } finally {
+                clientScope.cancel()
+            }
         }
     }
 }
