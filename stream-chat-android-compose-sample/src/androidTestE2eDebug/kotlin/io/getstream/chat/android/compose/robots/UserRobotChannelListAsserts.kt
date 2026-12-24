@@ -16,14 +16,13 @@
 
 package io.getstream.chat.android.compose.robots
 
-import androidx.test.uiautomator.By
 import io.getstream.chat.android.compose.pages.ChannelInfoPage
+import io.getstream.chat.android.compose.pages.ChannelListPage.BottomBar
 import io.getstream.chat.android.compose.pages.ChannelListPage.ChannelList
 import io.getstream.chat.android.compose.pages.ChannelListPage.ChannelList.Channel
 import io.getstream.chat.android.compose.pages.ChannelListPage.ChannelMenu
 import io.getstream.chat.android.compose.pages.ChannelListPage.GroupTabs
 import io.getstream.chat.android.e2e.test.robots.ParticipantRobot
-import io.getstream.chat.android.e2e.test.uiautomator.appContext
 import io.getstream.chat.android.e2e.test.uiautomator.isDisplayed
 import io.getstream.chat.android.e2e.test.uiautomator.waitDisplayed
 import io.getstream.chat.android.e2e.test.uiautomator.waitForCount
@@ -32,7 +31,6 @@ import io.getstream.chat.android.e2e.test.uiautomator.waitToDisappear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import io.getstream.chat.android.compose.R as ComposeR
 
 fun UserRobot.assertChannelAvatar(): UserRobot {
     assertTrue(Channel.avatar.isDisplayed())
@@ -40,14 +38,52 @@ fun UserRobot.assertChannelAvatar(): UserRobot {
 }
 
 fun UserRobot.assertChannelUnreadCount(count: Int): UserRobot {
-    // The badge exposes only a content description; its text is cleared from the
-    // semantics tree by clearAndSetSemantics in UnreadCountIndicator.
-    val expectedDescription = appContext.resources.getQuantityString(
-        ComposeR.plurals.stream_compose_channel_item_unread,
-        count,
-        count,
-    )
-    assertTrue(By.desc(expectedDescription).waitDisplayed())
+    assertTrue(Channel.unreadCount(count).waitDisplayed())
+    return this
+}
+
+/** Asserts that the channel named [channelName] shows [count] and no dot. */
+fun UserRobot.assertChannelUnreadCount(count: Int, channelName: String): UserRobot {
+    assertTrue(ChannelList.channel(channelName).hasDescendant(Channel.unreadCount(count)).waitDisplayed())
+    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.softUnreadIndicator).isDisplayed())
+    return this
+}
+
+/** Asserts that the channel named [channelName] shows the dot of a channel marked unread as a whole, and no count. */
+fun UserRobot.assertChannelIsMarkedUnread(channelName: String): UserRobot {
+    assertTrue(ChannelList.channel(channelName).hasDescendant(Channel.softUnreadIndicator).waitDisplayed())
+    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.anyUnreadCount).isDisplayed())
+    return this
+}
+
+/** Asserts that the channel named [channelName] is shown with no dot and no count. */
+fun UserRobot.assertChannelIsRead(channelName: String): UserRobot {
+    assertTrue(ChannelList.channel(channelName).waitDisplayed())
+    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.softUnreadIndicator).waitToDisappear().isDisplayed())
+    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.anyUnreadCount).waitToDisappear().isDisplayed())
+    return this
+}
+
+/** Asserts the unread channel count on the chats tab. A count of 0 means the tab shows no badge. */
+fun UserRobot.assertChatsTabUnreadBadge(count: Int): UserRobot {
+    if (count > 0) {
+        assertTrue(BottomBar.chatsTab.hasDescendant(Channel.unreadCount(count)).waitDisplayed())
+    } else {
+        assertTrue(BottomBar.chatsTab.waitDisplayed())
+        assertFalse(BottomBar.chatsTab.hasDescendant(Channel.anyUnreadCount).waitToDisappear().isDisplayed())
+    }
+    return this
+}
+
+/** Asserts that the open channel menu offers only one of "Mark as Unread" and "Mark as Read". */
+fun UserRobot.assertMarkChannelOption(isMarkAsUnread: Boolean): UserRobot {
+    val (shown, hidden) = if (isMarkAsUnread) {
+        ChannelMenu.markAsUnread to ChannelMenu.markAsRead
+    } else {
+        ChannelMenu.markAsRead to ChannelMenu.markAsUnread
+    }
+    assertTrue(shown.waitDisplayed())
+    assertFalse(hidden.isDisplayed())
     return this
 }
 

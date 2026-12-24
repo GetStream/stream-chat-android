@@ -104,10 +104,19 @@ abstract class StreamTestCase {
 
     abstract fun initTestActivity(): InitTestActivity
 
-    private fun startApp() {
+    /**
+     * Starts the app again on the login screen, with a new client that keeps the local storage. The process stays
+     * alive, because the test runs in it.
+     */
+    fun relaunchApp() {
+        startApp(keepLocalStorage = true)
+    }
+
+    private fun startApp(keepLocalStorage: Boolean = false) {
         testContext.packageManager.getLaunchIntentForPackage(packageName)?.let {
             it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             it.putExtra("InitTestActivity", initTestActivity())
+            it.putExtra("KEEP_LOCAL_STORAGE", keepLocalStorage)
             it.putExtra("CHANNEL_SEARCH", useChannelSearch)
             it.putExtra("MEMBER_NAME_SEARCH", useMemberNameSearch)
             it.putExtra("UNIFIED_SEARCH", useUnifiedSearch)

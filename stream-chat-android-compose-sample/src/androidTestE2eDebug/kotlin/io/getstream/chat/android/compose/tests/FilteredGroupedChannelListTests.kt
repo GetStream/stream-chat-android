@@ -17,6 +17,7 @@
 package io.getstream.chat.android.compose.tests
 
 import io.getstream.chat.android.compose.robots.assertChannelCount
+import io.getstream.chat.android.compose.robots.assertChannelIsMarkedUnread
 import io.getstream.chat.android.compose.robots.assertChannelWithName
 import io.getstream.chat.android.compose.robots.assertFirstChannelWithName
 import io.getstream.chat.android.compose.robots.assertGroupUnreadBadge
@@ -192,6 +193,71 @@ class FilteredGroupedChannelListTests : StreamTestCase() {
                 .assertGroupUnreadBadge("all", 0)
                 .assertGroupUnreadBadge("current", 0)
                 .assertGroupUnreadBadge("old", 0)
+        }
+    }
+
+    @AllureId("13969")
+    @Test
+    fun test_filteredBadgeLeavesOutMarkedChannelItsFilterHides() {
+        step("GIVEN backend has channels in the new, current and old groups") {
+            seedGroupedChannels()
+        }
+        step("AND user opens the old tab") {
+            userRobot.login().waitForChannelListToLoad().openGroupTab("old")
+        }
+        step("WHEN user marks the old channel, which the all tab leaves out, as unread on another device") {
+            backendRobot.markChannelUnreadOnOtherDevice("old-1")
+        }
+        step("THEN the channel shows the dot and the old tab counts it") {
+            userRobot
+                .assertChannelIsMarkedUnread("old-1")
+                .assertGroupUnreadBadge("old", 1)
+        }
+        step("AND the all tab shows no badge") {
+            userRobot.assertGroupUnreadBadge("all", 0)
+        }
+    }
+
+    @AllureId("13970")
+    @Test
+    fun test_filteredBadgesCountMarkedChannels_andClear_whenUserMarksAllRead() {
+        // GroupedChannelsActivity asks for pages of 10, so the last channel is not loaded.
+        val channelNames = List(12) { "current-${it + 1}" }
+        step("GIVEN backend has more recent current channels than one page") {
+            backendRobot.generateChannels(
+                channelsCount = channelNames.size,
+                channelNames = channelNames,
+                channelGroups = channelNames.map { "current" },
+                channelDaysAgo = channelNames.map { 1 },
+            )
+        }
+        step("AND user marked the last one as unread on another device") {
+            backendRobot.markChannelUnreadOnOtherDevice(channelNames.last())
+        }
+        step("WHEN user opens the grouped channel list") {
+            userRobot.login().waitForChannelListToLoad()
+        }
+        step("THEN the filtered tabs count the marked channel") {
+            userRobot
+                .assertGroupUnreadBadge("all", 1)
+                .assertGroupUnreadBadge("current", 1)
+        }
+        step("WHEN user marks a loaded channel as unread on another device") {
+            backendRobot.markChannelUnreadOnOtherDevice(channelNames.first())
+        }
+        step("THEN the channel shows the dot and the filtered tabs count both") {
+            userRobot
+                .assertChannelIsMarkedUnread(channelNames.first())
+                .assertGroupUnreadBadge("all", 2)
+                .assertGroupUnreadBadge("current", 2)
+        }
+        step("WHEN user marks all channels read") {
+            userRobot.tapOnMarkAllRead()
+        }
+        step("THEN the filtered tabs show no badge") {
+            userRobot
+                .assertGroupUnreadBadge("all", 0)
+                .assertGroupUnreadBadge("current", 0)
         }
     }
 

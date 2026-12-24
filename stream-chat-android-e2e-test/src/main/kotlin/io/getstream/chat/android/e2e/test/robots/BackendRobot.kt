@@ -19,6 +19,8 @@ package io.getstream.chat.android.e2e.test.robots
 import io.getstream.chat.android.e2e.test.mockserver.MockServer
 import io.getstream.chat.android.e2e.test.mockserver.SearchAllSection
 import junit.framework.TestCase.fail
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -118,6 +120,43 @@ public class BackendRobot(
     public fun setReadEvents(enabled: Boolean): BackendRobot {
         waitForMockServerToStart()
         mockServer.postRequest("config/read_events?value=$enabled")
+        return this
+    }
+
+    /**
+     * Holds each channel list query for [seconds] before answering, so the app shows its stored channels meanwhile.
+     * Stays under the client's 30s read timeout, after which the query would fail instead.
+     */
+    public fun delayChannelList(seconds: Int = 25): BackendRobot {
+        mockServer.postRequest("delay_channel_list?delay=$seconds")
+        return this
+    }
+
+    /** Marks the channel named [channelName] unread without a message, as the app user does on another device. */
+    public fun markChannelUnreadOnOtherDevice(channelName: String): BackendRobot {
+        waitForMockServerToStart()
+        mockServer.postRequest("user/soft_unread?channel_name=${channelName.urlEncoded()}")
+        return this
+    }
+
+    /** Marks the channel named [channelName] read, as the app user does on another device. */
+    public fun markChannelReadOnOtherDevice(channelName: String): BackendRobot {
+        mockServer.postRequest("user/read?channel_name=${channelName.urlEncoded()}")
+        return this
+    }
+
+    /** Sends [text] to the channel named [channelName], as the app user does on another device. */
+    public fun sendMessageOnOtherDevice(text: String, channelName: String): BackendRobot {
+        mockServer.postRequest(
+            "user/message?channel_name=${channelName.urlEncoded()}",
+            text.toRequestBody("text".toMediaTypeOrNull()),
+        )
+        return this
+    }
+
+    /** Reacts to the last message of the channel named [channelName], as the app user does on another device. */
+    public fun addReactionOnOtherDevice(channelName: String): BackendRobot {
+        mockServer.postRequest("user/reaction?channel_name=${channelName.urlEncoded()}")
         return this
     }
 
@@ -306,6 +345,8 @@ public class BackendRobot(
         fail("The server had no scheduled message \"$text\" within $timeoutMillis ms")
         return this
     }
+
+    private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8")
 
     private fun waitForMockServerToStart() {
         val startTime = System.currentTimeMillis()

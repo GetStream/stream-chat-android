@@ -43,8 +43,10 @@ class StartupActivity : AppCompatActivity() {
             val baseUrl = intent.getStringExtra("BASE_URL")
             if (baseUrl != null) {
                 // The process survives across retry attempts, so disconnect the client left by
-                // the previous attempt before building a new one.
-                ChatClient.instance().disconnect(flushPersistence = true).await()
+                // the previous attempt before building a new one. A relaunch within a test keeps the
+                // local storage.
+                val keepLocalStorage = intent.getBooleanExtra("KEEP_LOCAL_STORAGE", false)
+                ChatClient.instance().disconnect(flushPersistence = !keepLocalStorage).await()
                 ChatHelper.initializeSdk(applicationContext, PredefinedUserCredentials.API_KEY, baseUrl)
                 customSettings().isComposerLinkPreviewEnabled = true
             }
