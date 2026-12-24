@@ -23,6 +23,7 @@ import androidx.test.uiautomator.BySelector
 import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.pages.MessageListPage
 import io.getstream.chat.android.compose.pages.MessageListPage.Composer
+import io.getstream.chat.android.compose.pages.MessageListPage.MessageList
 import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Message
 import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Message.ContextMenu
 import io.getstream.chat.android.compose.pages.ThreadPage
@@ -75,6 +76,11 @@ fun UserRobot.assertMessage(
     } else {
         assertFalse(textLocator.waitToDisappear().isDisplayed())
     }
+    return this
+}
+
+fun UserRobot.assertMessageListIsEmpty(): UserRobot {
+    assertTrue(MessageList.emptyTitle.waitDisplayed())
     return this
 }
 

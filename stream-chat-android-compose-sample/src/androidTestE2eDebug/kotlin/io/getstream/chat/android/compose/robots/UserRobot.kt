@@ -650,6 +650,21 @@ class UserRobot {
         return this
     }
 
+    fun openChannelMenu(channelName: String): UserRobot {
+        ChannelListPage.ChannelList.channel(channelName).waitToAppear().longPress()
+        return this
+    }
+
+    fun tapOnMarkChannelAsUnread(): UserRobot {
+        ChannelListPage.ChannelMenu.markAsUnread.waitToAppearAndClick()
+        return this
+    }
+
+    fun tapOnMarkChannelAsRead(): UserRobot {
+        ChannelListPage.ChannelMenu.markAsRead.waitToAppearAndClick()
+        return this
+    }
+
     /** Swipes a channel item right to left to reveal the swipe actions behind it. */
     fun swipeChannel(channelCellIndex: Int = 0): UserRobot {
         val percent = 0.5f

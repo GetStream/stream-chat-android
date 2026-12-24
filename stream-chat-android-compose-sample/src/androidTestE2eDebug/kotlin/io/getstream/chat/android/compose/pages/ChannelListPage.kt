@@ -20,6 +20,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Message
 import io.getstream.chat.android.e2e.test.uiautomator.appContext
+import java.util.regex.Pattern
 import io.getstream.chat.android.compose.R as ComposeR
 import io.getstream.chat.android.compose.sample.R as SampleR
 
@@ -46,6 +47,8 @@ class ChannelListPage {
         companion object {
             val channels = By.res("Stream_ChannelItem")
             val channelList = By.res("Stream_ChannelList")
+
+            fun channel(name: String): BySelector = By.res("Stream_ChannelItem").hasDescendant(Channel.name(name))
         }
 
         class SwipeActions {
@@ -75,7 +78,28 @@ class ChannelListPage {
                 val timestamp = By.res("Stream_Timestamp")
                 val typingIndicator = By.res("Stream_ChannelListTypingIndicator")
                 val mutedIcon = By.res("Stream_ChannelMutedIcon")
+
+                /** The dot of a channel marked unread as a whole. */
+                val softUnreadIndicator: BySelector
+                    get() = By.desc(appContext.getString(ComposeR.string.stream_compose_channel_item_marked_unread))
+
+                /** The unread badge. It exposes only its content description, see `UnreadCountIndicator`. */
+                fun unreadCount(count: Int): BySelector = By.desc(
+                    appContext.resources.getQuantityString(
+                        ComposeR.plurals.stream_compose_channel_item_unread,
+                        count,
+                        count,
+                    ),
+                )
+                val anyUnreadCount get() = By.desc(Pattern.compile("\\d+ unread messages?"))
             }
+        }
+    }
+
+    class BottomBar {
+
+        companion object {
+            val chatsTab get() = By.res("Stream_BottomBarChatsTab")
         }
     }
 
@@ -94,6 +118,8 @@ class ChannelListPage {
 
         companion object {
             val viewInfo = By.res("Stream_ContextMenu_View info")
+            val markAsUnread = By.res("Stream_ContextMenu_Mark as Unread")
+            val markAsRead = By.res("Stream_ContextMenu_Mark as Read")
             val leaveGroup = By.res("Stream_ContextMenu_Leave group")
             val deleteGroup = By.res("Stream_ContextMenu_Delete Group")
 
