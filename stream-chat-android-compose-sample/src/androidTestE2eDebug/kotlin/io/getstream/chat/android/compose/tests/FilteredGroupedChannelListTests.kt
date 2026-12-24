@@ -38,25 +38,30 @@ class FilteredGroupedChannelListTests : StreamTestCase() {
         step("GIVEN backend has channels in the new, current and old groups") {
             // The old group has no filter, so its channel is loaded and watched, although it is older than the cutoff.
             backendRobot.generateChannels(
-                channelsCount = 3,
-                channelNames = listOf("new-1", "current-1", "old-1"),
-                channelGroups = listOf("new", "current", "old"),
-                channelDaysAgo = listOf(1, 1, 10),
+                channelsCount = 4,
+                channelNames = listOf("new-1", "current-1", "current-2", "old-1"),
+                channelGroups = listOf("new", "current", "current", "old"),
+                channelDaysAgo = listOf(1, 1, 10, 10),
             )
         }
         step("AND user opens the old tab") {
             userRobot.login().waitForChannelListToLoad().openGroupTab("old")
         }
-        step("WHEN user marks the old channel, which the all tab leaves out, as unread on another device") {
-            backendRobot.markChannelUnreadOnOtherDevice("old-1")
+        step("WHEN user marks a current channel older than the cutoff and the old channel as unread on another device") {
+            // The old channel goes last: once its dot shows, the app has handled both marks.
+            backendRobot
+                .markChannelUnreadOnOtherDevice("current-2")
+                .markChannelUnreadOnOtherDevice("old-1")
         }
         step("THEN the channel shows the dot and the old tab counts it") {
             userRobot
                 .assertChannelIsMarkedUnread("old-1")
                 .assertGroupUnreadBadge("old", 1)
         }
-        step("AND the all tab shows no badge") {
-            userRobot.assertGroupUnreadBadge("all", 0)
+        step("AND the all and current tabs, whose filters hide the marked channels, show no badge") {
+            userRobot
+                .assertGroupUnreadBadge("all", 0)
+                .assertGroupUnreadBadge("current", 0)
         }
     }
 
@@ -64,7 +69,7 @@ class FilteredGroupedChannelListTests : StreamTestCase() {
     @Test
     fun test_filteredBadgesCountMarkedChannels_andClear_whenUserMarksAllRead() {
         // GroupedChannelsActivity asks for pages of 10, so the last channel is not loaded in the current tab, which
-        // stays closed. The open all tab loads its next page.
+        // stays closed. The open all tab can load its next page.
         val channelNames = List(12) { "current-${it + 1}" }
         step("GIVEN backend has more recent current channels than one page") {
             backendRobot.generateChannels(

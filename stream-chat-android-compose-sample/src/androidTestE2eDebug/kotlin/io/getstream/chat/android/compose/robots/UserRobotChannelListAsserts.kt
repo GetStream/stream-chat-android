@@ -92,6 +92,7 @@ fun UserRobot.assertGroupUnreadBadge(group: String, count: Int): UserRobot {
     if (count > 0) {
         assertTrue(badge.text(count.toString()).wait().isDisplayed())
     } else {
+        assertTrue(GroupTabs.tab(group).wait().isDisplayed())
         assertFalse(badge.waitToDisappear().isDisplayed())
     }
     return this
