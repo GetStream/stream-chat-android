@@ -16,18 +16,112 @@
 
 package io.getstream.chat.android.compose.ui.search
 
+import androidx.annotation.VisibleForTesting
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.getstream.chat.android.compose.ui.theme.ChatTheme
+import io.getstream.chat.android.compose.ui.theme.StreamTokens
 import java.text.Normalizer
 import java.util.Locale
 
 /**
- * [text] on one line, with each word of [query] in bold where a word of the text starts with it, ignoring the case and
- * accents: "jose" matches "José".
+ * [text] with the matches of [query] marked for [HighlightedText] and in the primary text color.
+ *
+ * @param text The text to show.
+ * @param query The text searched for.
+ * @param fontWeight The font weight of the matches, or null to keep the one of the text around them.
  */
-internal fun highlightMatches(text: String, query: String): AnnotatedString {
+@Composable
+internal fun rememberHighlightedMatches(
+    text: String,
+    query: String,
+    fontWeight: FontWeight? = null,
+): AnnotatedString {
+    val matchStyle = SpanStyle(color = ChatTheme.colors.textPrimary, fontWeight = fontWeight)
+    return remember(text, query, matchStyle) { highlightMatches(text, query, matchStyle) }
+}
+
+/**
+ * [text] on one line, with a rounded highlight behind each match marked by [highlightMatches].
+ *
+ * @param text The text to show.
+ * @param style The style of the text.
+ * @param color The color of the text outside the matches.
+ * @param modifier Modifier for styling.
+ */
+@Composable
+internal fun HighlightedText(
+    text: AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    var matches by remember { mutableStateOf(emptyList<Rect>()) }
+    val highlightColor = ChatTheme.colors.backgroundCoreHighlight
+    Text(
+        modifier = modifier.drawBehind { drawMatches(matches, highlightColor) },
+        text = text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layout -> matches = layout.matchBounds() },
+    )
+}
+
+/**
+ * Draws a rounded box in [color] behind each of [matches], the bounds of the matches.
+ */
+private fun DrawScope.drawMatches(matches: List<Rect>, color: Color) {
+    val overhang = HighlightOverhang.toPx()
+    matches.forEach { bounds ->
+        // Wider than the match, and shorter than the line so the highlights of two lines don't touch.
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(x = bounds.left - overhang, y = bounds.top + overhang),
+            size = Size(width = bounds.width + 2 * overhang, height = bounds.height - 2 * overhang),
+            cornerRadius = CornerRadius(StreamTokens.radiusXs.toPx(size, this)),
+        )
+    }
+}
+
+/**
+ * The bounds of each match marked by [highlightMatches] on the only line of this layout. The ellipsis is not part of a
+ * match that it cuts, and a match that it hides has no bounds.
+ */
+@VisibleForTesting
+internal fun TextLayoutResult.matchBounds(): List<Rect> {
+    val visibleEnd = getLineEnd(lineIndex = 0, visibleEnd = true)
+    return layoutInput.text.getStringAnnotations(AnnotationTagMatch, 0, visibleEnd).map { match ->
+        getPathForRange(match.start, minOf(match.end, visibleEnd)).getBounds()
+    }
+}
+
+/**
+ * [text] on one line, with each word of [query] marked and in [matchStyle] where a word of the text starts with it,
+ * ignoring the case and accents: "jose" matches "José".
+ */
+internal fun highlightMatches(text: String, query: String, matchStyle: SpanStyle): AnnotatedString {
     val line = text.replace(LineBreaks, " ")
     val folded = FoldedText(line)
     val terms = query.split(Whitespace).map { FoldedText(it).text }.filter(String::isNotEmpty)
@@ -41,7 +135,10 @@ internal fun highlightMatches(text: String, query: String): AnnotatedString {
     }
     return buildAnnotatedString {
         append(line)
-        matches.forEach { range -> addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1) }
+        matches.forEach { range ->
+            addStyle(matchStyle, range.first, range.last + 1)
+            addStringAnnotation(AnnotationTagMatch, annotation = "", start = range.first, end = range.last + 1)
+        }
     }
 }
 
@@ -85,6 +182,11 @@ private fun isAccent(char: Char): Boolean =
     Character.getType(char) == Character.NON_SPACING_MARK.toInt() && char !in KanaVoicingMarks
 
 private val KanaVoicingMarks = setOf('\u3099', '\u309A')
+
+/** Marks a match in the text, for [HighlightedText] to draw its highlight. */
+private const val AnnotationTagMatch = "searchMatch"
+
+private val HighlightOverhang = 1.dp
 
 private val LineBreaks = Regex("[\\r\\n]+")
 private val Whitespace = Regex("\\s+")

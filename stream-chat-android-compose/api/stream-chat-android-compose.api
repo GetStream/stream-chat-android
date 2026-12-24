@@ -2450,6 +2450,7 @@ public final class io/getstream/chat/android/compose/ui/search/ComposableSinglet
 	public fun <init> ()V
 	public final fun getLambda$-1171724162$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1580321720$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-160633562$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1761828030$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1969240123$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-2069163119$stream_chat_android_compose_release ()Lkotlin/jvm/functions/Function2;
@@ -7037,16 +7038,19 @@ public final class io/getstream/chat/android/compose/ui/theme/TranslationConfig 
 
 public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams {
 	public static final field $stable I
-	public fun <init> (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/getstream/chat/android/models/Channel;
 	public final fun component2 ()Lio/getstream/chat/android/models/User;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;Lio/getstream/chat/android/models/Channel;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchChannelItemParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChannel ()Lio/getstream/chat/android/models/Channel;
 	public final fun getCurrentUser ()Lio/getstream/chat/android/models/User;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function1;
+	public final fun getQuery ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -7214,13 +7218,16 @@ public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchSeeAl
 
 public final class io/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams {
 	public static final field $stable I
-	public fun <init> (Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)V
+	public synthetic fun <init> (Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/getstream/chat/android/models/User;
 	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;Lio/getstream/chat/android/models/User;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILjava/lang/Object;)Lio/getstream/chat/android/compose/ui/theme/UnifiedSearchUserItemParams;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function1;
+	public final fun getQuery ()Ljava/lang/String;
 	public final fun getUser ()Lio/getstream/chat/android/models/User;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

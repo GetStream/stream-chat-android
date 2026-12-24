@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import io.getstream.chat.android.compose.R
@@ -99,6 +100,36 @@ internal fun UnifiedSearchResultsWithoutPeople() {
         state = PreviewResults.copy(users = null),
         sections = PreviewSections - SearchAllEntity.USERS,
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UnifiedSearchHighlightedMatchesPreview() {
+    ChatTheme { UnifiedSearchHighlightedMatches() }
+}
+
+/** Message rows with a match in each text, cut by the end of the line, and in a right-to-left text. */
+@Composable
+internal fun UnifiedSearchHighlightedMatches() {
+    Column {
+        listOf(
+            Triple("Mateo", "Mateo Ruiz", "Ask Mateo Alvarez about the launch"),
+            Triple("Montgomery", "Maximiliana Hill", "The numbers from last quarter are in Montgomery's deck"),
+            Triple("محمد", "محمد علي", "هل يمكنك سؤال محمد عن موعد الإطلاق؟"),
+        ).forEach { (query, sender, text) ->
+            DefaultUnifiedSearchMessageItem(
+                message = Message(
+                    text = text,
+                    user = User(id = "sender", name = sender),
+                    createdAt = Date(PreviewMessageTime),
+                    channelInfo = ChannelInfo(name = "Team $query", memberCount = 5),
+                ),
+                query = query,
+                currentUser = PreviewCurrentUser,
+                onClick = {},
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true)
@@ -264,7 +295,10 @@ private fun PreviewSearch(query: String, state: UnifiedSearchState, sections: Li
             .fillMaxSize()
             .background(ChatTheme.colors.backgroundCoreApp),
     ) {
-        UnifiedSearchBar(query = query, onQueryChange = {}, onBackPressed = {})
+        // The search bar takes the focus in an effect, which can run before or after a snapshot is taken.
+        Box(modifier = Modifier.focusProperties { canFocus = false }) {
+            UnifiedSearchBar(query = query, onQueryChange = {}, onBackPressed = {})
+        }
         UnifiedSearchContent(
             state = state,
             query = query,

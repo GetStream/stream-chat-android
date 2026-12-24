@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,7 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import io.getstream.chat.android.client.utils.message.isSystem
 import io.getstream.chat.android.compose.R
@@ -89,13 +88,21 @@ internal fun DefaultUnifiedSearchMessageItem(
             )
         }
         // A system message shows its channel as its name, and no channel after it.
-        val name = systemMessageChannel?.let { ChatTheme.channelNameFormatter.formatChannelName(it, currentUser) }
-            ?: messageSender(message, currentUser)
+        val name = if (systemMessageChannel != null) {
+            rememberHighlightedMatches(
+                text = ChatTheme.channelNameFormatter.formatChannelName(systemMessageChannel, currentUser),
+                query = query,
+            )
+        } else {
+            messageSender(message, currentUser, query)
+        }
         MessageItemText(
             modifier = Modifier.weight(1f),
             name = name,
-            channelName = message.groupChannelName().takeIf { systemMessageChannel == null },
-            text = remember(message.text, query) { highlightMatches(text = message.text, query = query) },
+            channelName = message.groupChannelName()
+                ?.takeIf { systemMessageChannel == null }
+                ?.let { rememberHighlightedMatches(text = it, query = query) },
+            text = rememberHighlightedMatches(message.text, query, fontWeight = FontWeight.SemiBold),
             date = message.createdAt ?: message.createdLocallyAt,
         )
     }
@@ -106,8 +113,8 @@ internal fun DefaultUnifiedSearchMessageItem(
  */
 @Composable
 private fun MessageItemText(
-    name: String,
-    channelName: String?,
+    name: AnnotatedString,
+    channelName: AnnotatedString?,
     text: AnnotatedString,
     date: Date?,
     modifier: Modifier = Modifier,
@@ -120,35 +127,33 @@ private fun MessageItemText(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StreamTokens.spacingXs),
         ) {
-            Text(
+            HighlightedText(
                 modifier = Modifier.weight(1f),
                 text = messageTitle(name, channelName),
                 style = ChatTheme.typography.headingSmall,
                 color = ChatTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Timestamp(date = date)
         }
-        Text(
+        HighlightedText(
             text = text,
             style = ChatTheme.typography.captionDefault,
             color = ChatTheme.colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /**
- * The sender of [message], or "You" when the current user sent it.
+ * The sender of [message] with the matches of [query] highlighted, or "You" when the current user sent it. "You" is not
+ * the name of the sender, so it is never highlighted.
  */
 @Composable
-private fun messageSender(message: Message, currentUser: User?): String = if (message.user.id == currentUser?.id) {
-    stringResource(R.string.stream_compose_channel_list_you)
-} else {
-    message.user.name.ifBlank { message.user.id }
-}
+private fun messageSender(message: Message, currentUser: User?, query: String): AnnotatedString =
+    if (message.user.id == currentUser?.id) {
+        AnnotatedString(stringResource(R.string.stream_compose_channel_list_you))
+    } else {
+        rememberHighlightedMatches(text = message.user.name.ifBlank { message.user.id }, query = query)
+    }
 
 /**
  * The name of the channel of this message when it is a group channel: one with a name and more than two members. Null
@@ -163,7 +168,7 @@ private fun Message.groupChannelName(): String? = channelInfo
  * [name], followed by [channelName] when there is one.
  */
 @Composable
-private fun messageTitle(name: String, channelName: String?): AnnotatedString {
+private fun messageTitle(name: AnnotatedString, channelName: AnnotatedString?): AnnotatedString {
     val channelColor = ChatTheme.colors.textSecondary
     val channelStyle = ChatTheme.typography.bodyDefault
     return buildAnnotatedString {
