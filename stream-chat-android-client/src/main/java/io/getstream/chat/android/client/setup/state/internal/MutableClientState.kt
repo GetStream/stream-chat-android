@@ -48,7 +48,7 @@ internal class MutableClientState(private val networkStateProvider: NetworkState
 
     /**
      * The current user, once the server has returned it. Until then [user] is the one the app passed when
-     * connecting, which has no own-user fields such as mutes and privacy settings.
+     * connecting, which has no own-user fields such as mutes, or the last stored one, which may be out of date.
      */
     val confirmedUser: User?
         get() = _user.value?.takeIf { it.id == confirmedUserId }
