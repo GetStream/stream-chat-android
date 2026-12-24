@@ -15,9 +15,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: GetStream/android-ci-actions/actions/setup-java@main
-      - uses: GetStream/android-ci-actions/actions/enable-kvm@main
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+        with:
+          cache-disabled: true
+      - uses: GetStream/stream-build-conventions-android/.github/actions/enable-kvm@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
       # Restores the cache develop saves for its E2E build. Only pushes to develop save caches.
       - name: Restore Gradle cache
         uses: actions/cache/restore@v6
