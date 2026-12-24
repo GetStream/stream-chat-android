@@ -1526,8 +1526,13 @@ public data class ScheduledMessageDeleteDialogParams(
 public data class UnifiedSearchUserItemParams(
     val user: User,
     val onClick: ((User) -> Unit)?,
-    val query: String = "",
-)
+    val query: String,
+) {
+    /**
+     * Creates the parameters without a query, so no word is highlighted.
+     */
+    public constructor(user: User, onClick: ((User) -> Unit)?) : this(user = user, onClick = onClick, query = "")
+}
 
 /**
  * Parameters for [ChatComponentFactory.UnifiedSearchChannelItem].
@@ -1541,8 +1546,14 @@ public data class UnifiedSearchChannelItemParams(
     val channel: Channel,
     val currentUser: User?,
     val onClick: (Channel) -> Unit,
-    val query: String = "",
-)
+    val query: String,
+) {
+    /**
+     * Creates the parameters without a query, so no word is highlighted.
+     */
+    public constructor(channel: Channel, currentUser: User?, onClick: (Channel) -> Unit) :
+        this(channel = channel, currentUser = currentUser, onClick = onClick, query = "")
+}
 
 /**
  * Parameters for [ChatComponentFactory.UnifiedSearchMessageItem].
