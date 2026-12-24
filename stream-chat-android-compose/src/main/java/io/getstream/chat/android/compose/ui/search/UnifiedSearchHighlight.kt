@@ -76,25 +76,25 @@ internal fun HighlightedText(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var matches by remember { mutableStateOf(emptyList<Rect>()) }
     val highlightColor = ChatTheme.colors.backgroundCoreHighlight
     Text(
-        modifier = modifier.drawBehind { layout?.let { drawMatches(it, highlightColor) } },
+        modifier = modifier.drawBehind { drawMatches(matches, highlightColor) },
         text = text,
         style = style,
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = { layout = it },
+        onTextLayout = { layout -> matches = layout.matchBounds() },
     )
 }
 
 /**
- * Draws a rounded box in [color] behind each match of [layout].
+ * Draws a rounded box in [color] behind each of [matches], the bounds of the matches.
  */
-private fun DrawScope.drawMatches(layout: TextLayoutResult, color: Color) {
+private fun DrawScope.drawMatches(matches: List<Rect>, color: Color) {
     val overhang = HighlightOverhang.toPx()
-    layout.matchBounds().forEach { bounds ->
+    matches.forEach { bounds ->
         // Wider than the match, and shorter than the line so the highlights of two lines don't touch.
         drawRoundRect(
             color = color,
