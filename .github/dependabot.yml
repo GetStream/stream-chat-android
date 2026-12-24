@@ -24,9 +24,6 @@ updates:
         patterns:
           - "GetStream/stream-build-conventions-android"
           - "GetStream/stream-build-conventions-android/*"
-      stream-ci-actions:
-        patterns:
-          - "GetStream/android-ci-actions/*"
 
   - package-ecosystem: gradle
     directory: /

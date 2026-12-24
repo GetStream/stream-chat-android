@@ -20,7 +20,9 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
-      - uses: GetStream/android-ci-actions/actions/setup-java@f5f62b6a5de465905ac3ca92e42116cba1fd908f # main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+        with:
+          cache-disabled: true
       - name: Resolve build identity
         id: build_identity
         run: |
