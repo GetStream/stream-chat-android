@@ -211,6 +211,39 @@ public class BackendRobot(
     }
 
     /**
+     * Makes every request to transcribe a voice recording fail, until it is called again with `false`.
+     *
+     * @param enabled Whether the requests fail.
+     * @param delaySeconds How long each request is held before it fails, so a test can check the state in between.
+     */
+    public fun failTranscriptions(enabled: Boolean = true, delaySeconds: Int = 0): BackendRobot {
+        waitForMockServerToStart()
+        mockServer.postRequest("fail_transcriptions?fail=$enabled&delay=$delaySeconds")
+        return this
+    }
+
+    /**
+     * Delivers the transcript of the voice recordings being transcribed. The app shows a recording as transcribing
+     * before its request reaches the server, so this waits until the server has one to finish.
+     *
+     * @param text The text of the transcript.
+     * @param timeoutMillis How long to wait before failing the test.
+     */
+    public fun finishTranscription(text: String, timeoutMillis: Long = 10_000): BackendRobot {
+        val startTime = System.currentTimeMillis()
+        var error: String? = null
+        while (System.currentTimeMillis() - startTime < timeoutMillis) {
+            error = mockServer
+                .postRequest("finish_transcription", text.toRequestBody("text".toMediaTypeOrNull()))
+                ?.string()
+            if (error.isNullOrEmpty()) return this
+            Thread.sleep(500)
+        }
+        fail("The server finished no transcription within $timeoutMillis ms, last error: $error")
+        return this
+    }
+
+    /**
      * Makes the [sections] of the unified search fail with their own error, while the other sections load. Each call
      * replaces the previous one, so a call without sections turns the failures off.
      *

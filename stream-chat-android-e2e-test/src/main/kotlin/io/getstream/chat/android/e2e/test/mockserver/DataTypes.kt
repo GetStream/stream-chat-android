@@ -20,6 +20,7 @@ public enum class AttachmentType(public val attachment: String) {
     IMAGE("image"),
     VIDEO("video"),
     FILE("file"),
+    VOICE_RECORDING("voice"),
 }
 
 public enum class ReactionType(public val reaction: String) {
