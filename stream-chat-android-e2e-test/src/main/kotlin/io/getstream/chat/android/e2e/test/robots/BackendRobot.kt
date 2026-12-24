@@ -174,13 +174,14 @@ public class BackendRobot(
     }
 
     /**
-     * Makes every request to transcribe a voice recording fail.
+     * Makes every request to transcribe a voice recording fail, until it is called again with `false`.
      *
+     * @param enabled Whether the requests fail.
      * @param delaySeconds How long each request is held before it fails, so a test can check the state in between.
      */
-    public fun failTranscriptions(delaySeconds: Int = 0): BackendRobot {
+    public fun failTranscriptions(enabled: Boolean = true, delaySeconds: Int = 0): BackendRobot {
         waitForMockServerToStart()
-        mockServer.postRequest("fail_transcriptions?delay=$delaySeconds")
+        mockServer.postRequest("fail_transcriptions?fail=$enabled&delay=$delaySeconds")
         return this
     }
 

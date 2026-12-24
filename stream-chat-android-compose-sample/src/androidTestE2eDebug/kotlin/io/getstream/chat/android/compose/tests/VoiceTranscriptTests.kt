@@ -54,6 +54,8 @@ class VoiceTranscriptTests : StreamTestCase() {
 
     @Test
     fun test_userCanRequestVoiceTranscriptAgain_whenRequestFails() {
+        val transcript = "The meeting moved to three"
+
         step("GIVEN transcription requests fail") {
             backendRobot.failTranscriptions(delaySeconds = 5)
         }
@@ -71,6 +73,18 @@ class VoiceTranscriptTests : StreamTestCase() {
         }
         step("AND user can request the transcript again after the request fails") {
             userRobot.assertVoiceTranscriptCanBeRequested()
+        }
+        step("WHEN transcription requests no longer fail") {
+            backendRobot.failTranscriptions(enabled = false)
+        }
+        step("AND user requests the transcript again") {
+            userRobot.requestVoiceTranscript()
+        }
+        step("AND the transcript is ready") {
+            backendRobot.finishTranscription(transcript)
+        }
+        step("THEN user can see the transcript") {
+            userRobot.assertVoiceTranscript(transcript)
         }
     }
 }
