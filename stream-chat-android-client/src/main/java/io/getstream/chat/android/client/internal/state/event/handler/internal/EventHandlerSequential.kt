@@ -446,7 +446,9 @@ internal class EventHandlerSequential(
         val addedMember = (this as? NotificationAddedToChannelEvent)?.member
         val member = (listOfNotNull(addedMember) + channel?.members.orEmpty()).find { it.getUserId() == currentUserId }
         return ChannelToWatch(
-            eventChannel = channel?.takeIf { isComplete }?.copy(membership = member) ?: earlier?.eventChannel,
+            eventChannel = channel?.takeIf { isComplete }
+                ?.copy(membership = member ?: earlier?.eventChannel?.membership)
+                ?: earlier?.eventChannel,
             // Only being added again gives access back to a user who left.
             mayBeUnreadable = isUnreadable ||
                 (addedMember == null && earlier?.mayBeUnreadable == true),
