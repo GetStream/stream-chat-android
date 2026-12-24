@@ -66,6 +66,7 @@ import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -217,6 +218,17 @@ internal class ChatClientRepositoriesTests {
                 verify(notifications).setDevice(argThat { devices == listOf(device) }, eq(device))
             }
         }
+
+    @Test
+    fun `Given a user logging out, a push device set before the logout ends should have no user`() = runClientTest {
+        val device = Device(token = randomString(), pushProvider = PushProvider.FIREBASE, providerName = null)
+        connect { connectUser(user, jwt) }
+        whenever(repository.clear()) doSuspendableAnswer { client.setPushDevice(device) }
+
+        client.disconnect(flushPersistence = false).await()
+
+        verify(notifications).setDevice(isNull(), eq(device))
+    }
 
     @Test
     fun `Given a stored current user with another id, connecting should keep the user the app passed`() =

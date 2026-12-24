@@ -630,7 +630,7 @@ internal constructor(
     /** Registers [device] for push for the current user. */
     internal fun setPushDevice(device: Device) {
         // Until the server returns the user, its devices are the last stored ones, which it may no longer have.
-        val user = mutableClientState.confirmedUser ?: getCurrentUser()?.copy(devices = emptyList())
+        val user = getCurrentUser()?.let { mutableClientState.confirmedUser ?: it.copy(devices = emptyList()) }
         notifications.setDevice(user, device)
     }
 
