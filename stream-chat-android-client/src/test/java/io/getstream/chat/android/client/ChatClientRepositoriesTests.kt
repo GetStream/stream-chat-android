@@ -174,6 +174,25 @@ internal class ChatClientRepositoriesTests {
         }
 
     @Test
+    fun `Given a stored current user, getCurrentUser should return what clientState shows while connecting`() =
+        runClientTest {
+            val stored = User(id = userId, name = "stored", role = "admin", language = "fr")
+            whenever(userRepository.selectUser("me")) doReturn stored
+            val connecting = User(id = userId, name = "passed")
+
+            val connection = testCoroutines.scope.async { client.connectUser(connecting, jwt).await() }
+            testCoroutines.dispatcher.scheduler.advanceUntilIdle()
+            val returnedBeforeTheServerAnswers = client.getCurrentUser()
+            val shownBeforeTheServerAnswers = client.clientState.user.value
+            connected(user.copy(name = "server"))
+            connection.await()
+
+            returnedBeforeTheServerAnswers?.language `should be equal to` "fr"
+            returnedBeforeTheServerAnswers `should be equal to` shownBeforeTheServerAnswers
+            client.getCurrentUser() `should be equal to` user.copy(name = "server")
+        }
+
+    @Test
     fun `Given a stored current user with another id, connecting should keep the user the app passed`() =
         runClientTest {
             whenever(userRepository.selectUser("me")) doReturn User(id = randomString(), role = "admin")

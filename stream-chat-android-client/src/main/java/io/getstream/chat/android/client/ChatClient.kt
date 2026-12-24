@@ -725,7 +725,6 @@ internal constructor(
                 val replacedRepositoryFacade = userRepositoryFacade.get().takeIf { isReplacingUser }
                 mutableClientState.setUser(user)
                 initializeClientWithUser(user, cacheableTokenProvider, isAnonymous)
-                showStoredUser(user)
                 // A database kept in memory holds the data of one session only, and no disconnect ends this one.
                 if (!config.offlineEnabled) replacedRepositoryFacade?.clearAndClose()
                 // After the repositories are the ones of this user, so a start of the other user still to run loads
@@ -733,6 +732,8 @@ internal constructor(
                 if (isReplacingUser) scheduledMessageManager.stop()
                 startScheduledMessages()
                 userStateService.onSetUser(user, isAnonymous)
+                // After the user is set, as only a set user can be updated.
+                showStoredUser(user)
                 connectingUser.set(user)
                 chatSocket.connectUser(user, isAnonymous)
                 mutableClientState.setInitializationState(InitializationState.COMPLETE)
@@ -821,9 +822,9 @@ internal constructor(
     }
 
     /**
-     * Shows the current user as last stored until the server returns it, so the fields the app does not pass are
-     * there without a connection. What the app passed stays on top. It does not hold up the connection, and a
-     * failed read leaves the user the app passed.
+     * Shows the current user as last stored until the server returns it, in [clientState] and [getCurrentUser], so
+     * the fields the app does not pass are there without a connection. What the app passed stays on top. It does not
+     * hold up the connection, and a failed read leaves the user the app passed.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun showStoredUser(user: User) {
@@ -839,19 +840,21 @@ internal constructor(
             }?.takeIf { it.id == user.id } ?: return@launch
             // The read is not cancelled with this scope.
             ensureActive()
-            mutableClientState.showStoredUser(
-                connecting = user,
-                stored = stored.copy(
-                    name = user.name.ifEmpty { stored.name },
-                    image = user.image.ifEmpty { stored.image },
-                    language = user.language.ifEmpty { stored.language },
-                    invisible = user.invisible ?: stored.invisible,
-                    privacySettings = user.privacySettings ?: stored.privacySettings,
-                    extraData = stored.extraData + user.extraData,
-                    // Stored while connected, and there is no connection yet.
-                    online = false,
-                ),
+            val shown = stored.copy(
+                name = user.name.ifEmpty { stored.name },
+                image = user.image.ifEmpty { stored.image },
+                language = user.language.ifEmpty { stored.language },
+                invisible = user.invisible ?: stored.invisible,
+                privacySettings = user.privacySettings ?: stored.privacySettings,
+                extraData = stored.extraData + user.extraData,
+                // Stored while connected, and there is no connection yet.
+                online = false,
             )
+            currentUserMutex.withLock {
+                if (mutableClientState.showStoredUser(connecting = user, stored = shown)) {
+                    userStateService.onUserUpdated(shown)
+                }
+            }
         }
     }
 
