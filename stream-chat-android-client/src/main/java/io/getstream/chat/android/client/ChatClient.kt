@@ -104,7 +104,6 @@ import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEv
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.UserEvent
-import io.getstream.chat.android.client.events.UserUpdatedEvent
 import io.getstream.chat.android.client.extensions.ATTACHMENT_TYPE_FILE
 import io.getstream.chat.android.client.extensions.ATTACHMENT_TYPE_IMAGE
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
@@ -567,23 +566,6 @@ internal constructor(
             is ConnectingEvent -> {
                 logger.i { "[handleEvent] event: ConnectingEvent" }
                 mutableClientState.setConnectionState(ConnectionState.Connecting)
-            }
-
-            is UserUpdatedEvent -> {
-                val eventUser = event.user
-                val currentUser = clientState.user.value
-                if (currentUser?.id == eventUser.id) {
-                    val mergedUser = currentUser.mergePartially(eventUser)
-                    mutableClientState.setUser(mergedUser)
-                }
-            }
-
-            is NotificationMutesUpdatedEvent -> {
-                mutableClientState.setUser(event.me)
-            }
-
-            is NotificationChannelMutesUpdatedEvent -> {
-                mutableClientState.setUser(event.me)
             }
 
             is DisconnectedEvent -> {
