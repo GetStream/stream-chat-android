@@ -627,6 +627,13 @@ internal constructor(
         // Not resolvePluginDependency: it waits for initialization and throws, and this runs for every new message
         plugins.firstNotNullOfOrNull { it.resolveDependency(StateRegistry::class) }?.activeChannelReadState(cid)
 
+    /** Registers [device] for push for the current user. */
+    internal fun setPushDevice(device: Device) {
+        // Until the server returns the user, its devices are the last stored ones, which it may no longer have.
+        val user = mutableClientState.confirmedUser ?: getCurrentUser()?.copy(devices = emptyList())
+        notifications.setDevice(user, device)
+    }
+
     /**
      * Sets [user] as the current user, for both [getCurrentUser] and [clientState].
      *
@@ -6574,9 +6581,7 @@ internal constructor(
          */
         @Throws(IllegalStateException::class)
         internal fun setDevice(device: Device) {
-            val client = ensureClientInitialized()
-            val user = client.getCurrentUser()
-            client.notifications.setDevice(user, device)
+            ensureClientInitialized().setPushDevice(device)
         }
 
         @Throws(IllegalStateException::class)

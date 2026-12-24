@@ -22,6 +22,7 @@ import io.getstream.chat.android.client.api2.mapping.DtoMapping
 import io.getstream.chat.android.client.clientstate.UserStateService
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.network.NetworkStateProvider
+import io.getstream.chat.android.client.notifications.ChatNotifications
 import io.getstream.chat.android.client.notifications.handler.NotificationConfig
 import io.getstream.chat.android.client.parser2.adapters.internal.StreamDateFormatter
 import io.getstream.chat.android.client.persistance.repository.UserRepository
@@ -39,9 +40,11 @@ import io.getstream.chat.android.client.user.storage.UserCredentialStorage
 import io.getstream.chat.android.client.utils.TokenUtils
 import io.getstream.chat.android.client.utils.internal.ServerClockOffset
 import io.getstream.chat.android.models.ConnectionData
+import io.getstream.chat.android.models.Device
 import io.getstream.chat.android.models.EventType
 import io.getstream.chat.android.models.NoOpMessageTransformer
 import io.getstream.chat.android.models.NoOpUserTransformer
+import io.getstream.chat.android.models.PushProvider
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomString
 import io.getstream.chat.android.test.TestCoroutineExtension
@@ -57,9 +60,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -87,6 +93,7 @@ internal class ChatClientRepositoriesTests {
     private val repository = mock<ChatClientRepository>()
     private val messageReceiptManager = mock<MessageReceiptManager>()
     private val userRepository = mock<UserRepository>()
+    private val notifications = mock<ChatNotifications>()
     private val otherUserRepository = mock<UserRepository>()
     private val usersWithRepositories = mutableListOf<String>()
     private val repositoryFactoryProvider = object : RepositoryFactory.Provider {
@@ -121,7 +128,7 @@ internal class ChatClientRepositoriesTests {
             config = config,
             api = mock(),
             dtoMapping = DtoMapping(NoOpMessageTransformer, NoOpUserTransformer),
-            notifications = mock(),
+            notifications = notifications,
             tokenManager = tokenManager,
             userCredentialStorage = userCredentialStorage,
             userStateService = UserStateService(),
@@ -190,6 +197,25 @@ internal class ChatClientRepositoriesTests {
             returnedBeforeTheServerAnswers?.language `should be equal to` "fr"
             returnedBeforeTheServerAnswers `should be equal to` shownBeforeTheServerAnswers
             client.getCurrentUser() `should be equal to` user.copy(name = "server")
+        }
+
+    @Test
+    fun `Given a stored current user with devices, a push device set while connecting should not count as registered`() =
+        runClientTest {
+            val device = Device(token = randomString(), pushProvider = PushProvider.FIREBASE, providerName = null)
+            whenever(userRepository.selectUser("me")) doReturn User(id = userId, devices = listOf(device))
+
+            val connection = testCoroutines.scope.async { client.connectUser(user, jwt).await() }
+            testCoroutines.dispatcher.scheduler.advanceUntilIdle()
+            client.setPushDevice(device)
+            connected(user.copy(devices = listOf(device)))
+            connection.await()
+            client.setPushDevice(device)
+
+            inOrder(notifications) {
+                verify(notifications).setDevice(argThat { devices.isEmpty() }, eq(device))
+                verify(notifications).setDevice(argThat { devices == listOf(device) }, eq(device))
+            }
         }
 
     @Test
