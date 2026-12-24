@@ -376,6 +376,34 @@ internal class EventHandlerSequentialWatchChannelsTest {
 
     @ParameterizedTest(name = "legacy channel state: {0}")
     @ValueSource(booleans = [false, true])
+    fun `channels watched after a failed batch request are not left for the recovery`(legacy: Boolean) = runTest {
+        val fixture = Fixture(legacy)
+        val channels = fixture.givenServerChannels(count = 2)
+        fixture.queryError = RATE_LIMIT_ERROR
+        fixture.failedQueries = 1
+
+        fixture.handle(channels.map(::addedTo))
+        fixture.handle(channels.map(::addedTo))
+
+        val states = channels.map { fixture.stateRegistry.activeChannel(it.type, it.id) }
+        assertEquals(listOf(false, false), states.map { it?.recoveryNeeded })
+    }
+
+    @ParameterizedTest(name = "legacy channel state: {0}")
+    @ValueSource(booleans = [false, true])
+    fun `a channel whose messages failed to load is left for the recovery after a watch`(legacy: Boolean) = runTest {
+        val fixture = Fixture(legacy)
+        val channels = fixture.givenServerChannels(count = 2)
+        fixture.givenFailedMessages(channels.first())
+
+        fixture.handle(channels.map(::addedTo))
+
+        val states = channels.map { fixture.stateRegistry.activeChannel(it.type, it.id) }
+        assertEquals(listOf(true, false), states.map { it?.recoveryNeeded })
+    }
+
+    @ParameterizedTest(name = "legacy channel state: {0}")
+    @ValueSource(booleans = [false, true])
     fun `a stored channel keeps the membership when its watch fails for now`(legacy: Boolean) = runTest {
         val fixture = Fixture(legacy)
         val membership = randomMember(user = fixture.currentUser)
@@ -715,6 +743,15 @@ internal class EventHandlerSequentialWatchChannelsTest {
             return stateRegistry.queryChannels(identifier).toMutableState().apply {
                 chatEventHandlerFactory = ChatEventHandlerFactory(clientState)
                 setChannels(emptyMap())
+            }
+        }
+
+        /** A user opened the channel, and the request for its messages failed for now. */
+        suspend fun givenFailedMessages(channel: Channel) {
+            val request = WatchChannelRequest().withMessages(30)
+            QueryChannelListenerState(logicRegistry).run {
+                onQueryChannelRequest(channel.type, channel.id, request)
+                onQueryChannelResult(Result.Failure(RATE_LIMIT_ERROR), channel.type, channel.id, request)
             }
         }
 

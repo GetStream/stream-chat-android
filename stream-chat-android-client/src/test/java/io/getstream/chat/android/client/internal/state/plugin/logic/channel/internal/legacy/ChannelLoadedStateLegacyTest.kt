@@ -101,7 +101,7 @@ internal class ChannelLoadedStateLegacyTest {
     fun `given the first load fails, the channel data should stay a placeholder without createdAt`() {
         state.setLoadingIfEmpty()
 
-        sut.propagateQueryError(Error.GenericError(randomString()))
+        sut.propagateQueryError(Error.GenericError(randomString()), loadsMessages = true)
 
         assertFalse(state.loading.value)
         assertNull(state.channelData.value.createdAt)

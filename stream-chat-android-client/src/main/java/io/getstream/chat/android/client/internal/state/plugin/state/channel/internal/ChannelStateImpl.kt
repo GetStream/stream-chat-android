@@ -157,6 +157,9 @@ internal class ChannelStateImpl(
         firstPage || pagination.isLoadingMessages
     }
     private var _recoveryNeeded = false
+
+    /** Whether a load of messages failed, so a watch that loads no messages does not end the recovery. */
+    var messagesRecoveryNeeded: Boolean = false
     private val _insideSearch = MutableStateFlow(false)
     private var lastStartTypingEvent: Date? = null
     private var keystrokeParentMessageId: String? = null
@@ -1817,6 +1820,7 @@ internal class ChannelStateImpl(
         // Non-channel states
         paginationManager.reset()
         _recoveryNeeded = false
+        messagesRecoveryNeeded = false
         _insideSearch.value = false
         lastStartTypingEvent = null
         keystrokeParentMessageId = null

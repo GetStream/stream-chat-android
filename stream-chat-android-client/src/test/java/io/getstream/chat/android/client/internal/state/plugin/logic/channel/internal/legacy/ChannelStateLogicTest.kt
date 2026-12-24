@@ -291,7 +291,7 @@ internal class ChannelStateLogicTest {
 
     @Test
     fun `given the query fails, loading should end`() {
-        channelStateLogic.propagateQueryError(Error.GenericError(randomString()))
+        channelStateLogic.propagateQueryError(Error.GenericError(randomString()), loadsMessages = true)
 
         verify(mutableState).setLoading(false)
     }
@@ -1363,7 +1363,7 @@ internal class ChannelStateLogicTest {
     @Test
     fun `When propagateQueryError is called for recoverable error, Then channel is marked for recovery and loading is reset`() {
         // when
-        channelStateLogic.propagateQueryError(Error.GenericError("Test error"))
+        channelStateLogic.propagateQueryError(Error.GenericError("Test error"), loadsMessages = true)
 
         // then
         verify(mutableState).recoveryNeeded = true
@@ -1374,7 +1374,7 @@ internal class ChannelStateLogicTest {
     @Test
     fun `When propagateQueryError is called for unrecoverable error, Then channel is not marked for recovery and loading is reset`() {
         // when
-        channelStateLogic.propagateQueryError(Error.NetworkError("Test network error", 500))
+        channelStateLogic.propagateQueryError(Error.NetworkError("Test network error", 500), loadsMessages = true)
 
         // then
         verify(mutableState, never()).recoveryNeeded = any<Boolean>()

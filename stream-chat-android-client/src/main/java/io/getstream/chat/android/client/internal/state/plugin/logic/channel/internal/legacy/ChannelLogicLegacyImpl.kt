@@ -98,7 +98,10 @@ internal class ChannelLogicLegacyImpl(
     override fun onQueryChannelResult(query: QueryChannelRequest, result: Result<Channel>) {
         when (result) {
             is Result.Success -> stateLogic.propagateChannelQuery(result.value, query)
-            is Result.Failure -> stateLogic.propagateQueryError(result.value)
+            is Result.Failure -> stateLogic.propagateQueryError(
+                error = result.value,
+                loadsMessages = !query.isNotificationUpdate && query.messagesLimit() != 0,
+            )
         }
     }
 
