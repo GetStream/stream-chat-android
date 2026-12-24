@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   update-sdk-sizes:
-    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-updates.yml@a582fc03fa9a51e4447e3dfd53c598addfdf545a # v1.11.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/sdk-size-updates.yml@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
     with:
       release-bot-client-id: ${{ vars.ANDROID_RELEASE_BOT_CLIENT_ID }}
       modules: "stream-chat-android-client stream-chat-android-offline stream-chat-android-ui-components stream-chat-android-compose"
