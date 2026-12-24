@@ -22,12 +22,14 @@ import io.getstream.chat.android.compose.robots.assertVoiceTranscriptIsPending
 import io.getstream.chat.android.compose.sample.ui.InitTestActivity
 import io.getstream.chat.android.e2e.test.mockserver.AttachmentType
 import io.qameta.allure.kotlin.Allure.step
+import io.qameta.allure.kotlin.AllureId
 import org.junit.Test
 
 class VoiceTranscriptTests : StreamTestCase() {
 
     override fun initTestActivity() = InitTestActivity.UserLogin
 
+    @AllureId("14013")
     @Test
     fun test_userRequestsVoiceTranscript() {
         val transcript = "The meeting moved to three"
@@ -52,6 +54,7 @@ class VoiceTranscriptTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14014")
     @Test
     fun test_userCanRequestVoiceTranscriptAgain_whenRequestFails() {
         val transcript = "The meeting moved to three"
