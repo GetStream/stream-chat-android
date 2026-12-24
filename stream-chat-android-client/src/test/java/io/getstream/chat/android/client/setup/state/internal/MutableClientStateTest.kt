@@ -130,6 +130,17 @@ internal class MutableClientStateTest {
     }
 
     @Test
+    fun `showStoredUser keeps a user the server returned that equals the one the app passed`() {
+        val connecting = randomUser()
+        mutableClientState.setUser(connecting)
+        mutableClientState.setConfirmedUser(connecting.copy())
+
+        mutableClientState.showStoredUser(connecting, connecting.copy(role = "stored"))
+
+        mutableClientState.user.value shouldBeEqualTo connecting
+    }
+
+    @Test
     fun `showStoredUser keeps a user set after the one it was read for`() {
         val connecting = randomUser()
         val next = randomUser()

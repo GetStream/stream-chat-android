@@ -43,6 +43,9 @@ internal class MutableClientState(private val networkStateProvider: NetworkState
     @Volatile
     private var confirmedUserId: String? = null
 
+    // Keeps a stored user from replacing a confirmed one that equals the user the app passed.
+    private val confirmationLock = Any()
+
     /**
      * The current user, once the server has returned it. Until then [user] is the one the app passed when
      * connecting, which has no own-user fields such as mutes and privacy settings.
@@ -111,14 +114,18 @@ internal class MutableClientState(private val networkStateProvider: NetworkState
      * connecting. Does nothing once the server has returned the user or the user has changed.
      */
     fun showStoredUser(connecting: User, stored: User) {
-        if (confirmedUser == null) _user.compareAndSet(connecting, stored)
+        synchronized(confirmationLock) {
+            if (confirmedUser == null) _user.compareAndSet(connecting, stored)
+        }
     }
 
     /**
      * Sets the current user as returned by the server, which makes it the [confirmedUser].
      */
     fun setConfirmedUser(user: User) {
-        _user.value = user
-        confirmedUserId = user.id
+        synchronized(confirmationLock) {
+            _user.value = user
+            confirmedUserId = user.id
+        }
     }
 }

@@ -282,6 +282,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -841,6 +842,8 @@ internal constructor(
                 logger.e(e) { "[showStoredUser] failed to read the stored user" }
                 null
             }?.takeIf { it.id == user.id } ?: return@launch
+            // The read is not cancelled with this scope.
+            ensureActive()
             mutableClientState.showStoredUser(
                 connecting = user,
                 stored = stored.copy(
