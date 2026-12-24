@@ -25,10 +25,10 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@ce4b90d068097234d297662797024c3928583436 # add-e2e-ci-actions, pending release
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
         with:
           cache-disabled: true
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@ce4b90d068097234d297662797024c3928583436 # add-e2e-ci-actions, pending release
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
 
       - name: Snapshot tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
