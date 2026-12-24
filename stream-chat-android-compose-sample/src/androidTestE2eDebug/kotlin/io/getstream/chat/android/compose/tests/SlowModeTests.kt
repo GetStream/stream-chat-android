@@ -37,6 +37,7 @@ class SlowModeTests : StreamTestCase() {
     private val replyMessage = "reply message"
     private val editedMessage = "edited message"
 
+    @AllureId("10342")
     @Test
     fun test_cooldownIsShownWhenNewMessageIsSent() {
         step("GIVEN slow mode is enabled on the channel") {
@@ -53,6 +54,7 @@ class SlowModeTests : StreamTestCase() {
         }
     }
 
+    @AllureId("10341")
     @Test
     fun test_composerIsDisabledWhenSlowModeIsActive() {
         step("GIVEN slow mode is enabled on the channel") {

@@ -74,6 +74,7 @@ class MessageDeliveryStatusTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13988")
     @Test
     fun test_errorIndicatorShown_whenMessageTimesOutWhileConnected() {
         step("GIVEN user opens the channel") {

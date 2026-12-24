@@ -195,6 +195,7 @@ class GroupedChannelListTests : StreamTestCase() {
         }
     }
 
+    @AllureId("12419")
     @Test
     fun test_tabKeepsLoadedPagesAndScrollPosition_afterReconnection() {
         val delay = 3

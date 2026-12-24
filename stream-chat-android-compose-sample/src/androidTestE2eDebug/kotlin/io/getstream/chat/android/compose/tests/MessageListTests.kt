@@ -728,7 +728,7 @@ class MessageListTests : StreamTestCase() {
         }
     }
 
-    @AllureId("5686")
+    @AllureId("13989")
     @Test
     fun test_participantRemovesThreadReply() {
         step("GIVEN user opens the channel") {
