@@ -102,8 +102,8 @@ public class BackendRobot(
     }
 
     /**
-     * Truncates the currently open channel on the server side. The app under test receives
-     * the `channel.truncated` websocket event.
+     * Truncates the first seeded channel on the server side, whether it is open or not. The app
+     * under test receives the `channel.truncated` websocket event.
      *
      * @param withMessage When `true`, the truncation also delivers a "Channel truncated" system message.
      */

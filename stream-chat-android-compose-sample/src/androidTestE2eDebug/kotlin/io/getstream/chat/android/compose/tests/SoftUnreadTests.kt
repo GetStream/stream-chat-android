@@ -139,7 +139,8 @@ class SoftUnreadTests : StreamTestCase() {
                 .login()
                 .openChannel(beta)
                 .assertMessage(seededMessage)
-                // The app marks a marked channel read shortly after its list loads, so the mark has to come later.
+                // Opening this read channel sends no read request. The app only checks for a mark once, shortly after the
+                // list loads, so the mark has to come after that check.
                 .sleep(1.seconds)
         }
         step("AND the channel is marked as unread on another device") {
