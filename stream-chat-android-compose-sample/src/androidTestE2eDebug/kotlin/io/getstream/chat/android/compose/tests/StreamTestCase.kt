@@ -86,10 +86,19 @@ abstract class StreamTestCase {
 
     abstract fun initTestActivity(): InitTestActivity
 
-    private fun startApp() {
+    /**
+     * Starts the app again on the login screen, with a new client that keeps the local storage. The process stays
+     * alive, because the test runs in it.
+     */
+    protected fun relaunchApp() {
+        startApp(isRelaunch = true)
+    }
+
+    private fun startApp(isRelaunch: Boolean = false) {
         testContext.packageManager.getLaunchIntentForPackage(packageName)?.let {
             it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             it.putExtra("InitTestActivity", initTestActivity())
+            it.putExtra("IS_RELAUNCH", isRelaunch)
             if (useMockServer) {
                 it.putExtra("BASE_URL", mockServer.url)
             }

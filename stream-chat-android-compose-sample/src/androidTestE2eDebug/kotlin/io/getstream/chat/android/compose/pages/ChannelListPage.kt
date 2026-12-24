@@ -18,7 +18,9 @@ package io.getstream.chat.android.compose.pages
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import io.getstream.chat.android.compose.R
 import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Message
+import io.getstream.chat.android.compose.uiautomator.appContext
 
 class ChannelListPage {
 
@@ -36,6 +38,8 @@ class ChannelListPage {
         companion object {
             val channels = By.res("Stream_ChannelItem")
             val channelList = By.res("Stream_ChannelList")
+
+            fun channel(name: String): BySelector = By.res("Stream_ChannelItem").hasDescendant(Channel.name(name))
         }
 
         class Channel {
@@ -53,11 +57,25 @@ class ChannelListPage {
                 val deliveryStatusIsSent = Message.deliveryStatusIsSent
                 val deliveryStatusIsFailed = Message.deliveryStatusIsFailed
                 val readCount = By.res("Stream_MessageReadCount")
-                val unreadCountIndicator = By.res("Stream_UnreadCountIndicator")
+                val unreadCountIndicator get() = By.res("Stream_UnreadCountIndicator")
                 val timestamp = By.res("Stream_Timestamp")
                 val typingIndicator = By.res("Stream_ChannelListTypingIndicator")
                 val mutedIcon = By.res("Stream_ChannelMutedIcon")
+
+                /** The dot of a channel marked unread as a whole. */
+                val softUnreadIndicator: BySelector
+                    get() = By.desc(appContext.getString(R.string.stream_compose_channel_item_marked_unread))
+
+                /** The unread badge with [count]. */
+                fun unreadCount(count: Int): BySelector = unreadCountIndicator.text(count.toString())
             }
+        }
+    }
+
+    class BottomBar {
+
+        companion object {
+            val chatsTab get() = By.res("Stream_BottomBarChatsTab")
         }
     }
 
@@ -65,7 +83,18 @@ class ChannelListPage {
     class GroupTabs {
 
         companion object {
+            val markAllReadButton = By.res("Stream_MarkAllReadButton")
+
             fun tab(group: String): BySelector = By.res("Stream_GroupTab_$group")
+            fun unreadBadge(group: String): BySelector = By.res("Stream_GroupTabBadge_$group")
+        }
+    }
+
+    class ChannelMenu {
+
+        companion object {
+            val markAsUnread = By.res("Stream_ContextMenu_Mark as Unread")
+            val markAsRead = By.res("Stream_ContextMenu_Mark as Read")
         }
     }
 }

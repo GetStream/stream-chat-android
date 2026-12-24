@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -70,6 +71,7 @@ fun AppBottomBar(
         AppBottomBarOptionTile(
             icon = R.drawable.ic_chats,
             text = R.string.app_bottom_bar_chats,
+            modifier = Modifier.testTag("Stream_BottomBarChatsTab"),
             isSelected = selectedOption == AppBottomBarOption.CHATS,
             onClick = { onOptionSelected(AppBottomBarOption.CHATS) },
             decorationBadge = {
@@ -113,13 +115,14 @@ private fun AppBottomBarOptionTile(
     @StringRes text: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     decorationBadge: (@Composable () -> Unit)? = null,
 ) {
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) ChatTheme.colors.textHighEmphasis else ChatTheme.colors.textLowEmphasis,
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clickable(
                 indication = ripple(bounded = false),
                 interactionSource = null,
