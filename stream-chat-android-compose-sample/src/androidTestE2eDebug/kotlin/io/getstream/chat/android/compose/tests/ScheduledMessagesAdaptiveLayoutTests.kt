@@ -24,6 +24,7 @@ import io.getstream.chat.android.compose.robots.assertScheduledMessagesBanner
 import io.getstream.chat.android.compose.robots.assertScheduledMessagesScreen
 import io.getstream.chat.android.compose.sample.ui.InitTestActivity
 import io.qameta.allure.kotlin.Allure.step
+import io.qameta.allure.kotlin.AllureId
 import org.junit.Test
 
 /**
@@ -36,6 +37,7 @@ class ScheduledMessagesAdaptiveLayoutTests : StreamTestCase() {
     override var useScheduledMessages = true
     override var useAdaptiveLayout = true
 
+    @AllureId("13990")
     @Test
     fun test_bannerOpensTheScheduledMessagesOfTheChannel() {
         val firstChannelText = "Scheduled in the first channel"

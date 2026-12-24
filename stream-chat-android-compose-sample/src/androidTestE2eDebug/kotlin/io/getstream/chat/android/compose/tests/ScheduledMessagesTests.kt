@@ -188,6 +188,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13991")
     @Test
     fun test_editingAnotherScheduledMessageReplacesTheFirstInTheComposer() {
         val otherText = "Other"
@@ -224,6 +225,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13992")
     @Test
     fun test_scheduledMessageSentWhileItIsEditedCantBeSaved() {
         step("GIVEN user schedules a message") {
@@ -247,6 +249,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13993")
     @Test
     fun test_commandCantBeSavedInAScheduledMessage() {
         step("GIVEN user schedules a message") {
@@ -266,6 +269,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13994")
     @Test
     fun test_scheduledMessageFailedByTheServerIsEditedAndScheduledAgain() {
         val editedText = "Edited"
@@ -292,6 +296,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13995")
     @Test
     fun test_scheduledMessageFailedByTheServerIsRescheduled() {
         val internalError = appContext.getString(ComposeR.string.stream_compose_scheduled_message_failure_internal_error)
@@ -602,6 +607,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13996")
     @Test
     fun test_scheduledMessageCanOnlyBeCopiedOrDeletedOnceTheUserCantScheduleInTheChannel() {
         step("GIVEN user schedules a message") {
@@ -628,6 +634,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13997")
     @Test
     fun test_failedScheduledMessageStaysInTheBannerOnceTheUserCantScheduleInTheChannel() {
         step("GIVEN user schedules a message") {
@@ -678,6 +685,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13998")
     @Test
     fun test_messageScheduledOnAnotherDeviceShowsItsChannel() {
         step("GIVEN a direct message channel without a name exists") {
@@ -696,6 +704,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13999")
     @Test
     fun test_scheduledMessagesShowTheLoadErrorWhileOffline() {
         step("GIVEN user is logged in") {
@@ -718,6 +727,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14000")
     @Test
     fun test_scheduledMessageOfADeletedChannelCanOnlyBeCopiedOrDeleted() {
         val channelDeleted =
@@ -745,6 +755,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14001")
     @Test
     fun test_scheduledMessageSentWhileItsActionsAreOpenLeavesTheListWithANotice() {
         step("GIVEN user schedules a message") {
@@ -769,6 +780,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14002")
     @Test
     fun test_scheduledMessageDeletedOfflineAfterItWasSentTellsItIsInTheChannel() {
         step("GIVEN user schedules a message") {
@@ -805,6 +817,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14003")
     @Test
     fun test_scheduledMessageSentNowOfflineIsSentOnceOnline() {
         step("GIVEN user schedules a message") {
@@ -832,6 +845,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14004")
     @Test
     fun test_scheduledMessageRescheduledAfterAnOfflineSendNowIsNotSentNow() {
         step("GIVEN user schedules a message") {
@@ -858,6 +872,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14005")
     @Test
     fun test_scheduledReplyToADeletedMessageCanOnlyBeEditedOrDeleted() {
         val parentText = "Parent"
@@ -896,6 +911,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14006")
     @Test
     fun test_scheduledReplyFailedByTheServerForADeletedQuoteSaysToEditItOut() {
         val parentText = "Parent"
@@ -921,6 +937,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14007")
     @Test
     fun test_scheduledReplyToADeletedMessageIsSavedOnceTheQuoteIsRemoved() {
         val parentText = "Parent"
@@ -960,6 +977,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14008")
     @Test
     fun test_bannerCountsSeveralScheduledMessages() {
         step("GIVEN user opens the channel") {
@@ -979,6 +997,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14009")
     @Test
     fun test_scheduledMessagesAreSearchedByText() {
         step("GIVEN user schedules two messages") {
@@ -1016,6 +1035,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14010")
     @Test
     fun test_channelBannerCountsAThreadReply() {
         val threadReplyPreview = "${Screen.threadReplyPrefix} $sampleText"
@@ -1041,6 +1061,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14011")
     @Test
     fun test_bannerShowsTheChannelLimitReached() {
         step("GIVEN user can schedule one message in the channel, as its config tells") {
@@ -1060,6 +1081,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("14012")
     @Test
     fun test_messageScheduledOfflineIsSentRightAwayWhenItsTimeHasPassed() {
         // At least the minimum lead time of one minute ahead once the sheet is confirmed.
@@ -1099,6 +1121,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13823")
     @Test
     fun test_messageIsScheduledAtACustomTime() {
         step("GIVEN user opens the channel") {
@@ -1116,6 +1139,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13820")
     @Test
     fun test_timeTooSoonCantBeScheduled() {
         val tooSoon = appContext.resources.getQuantityString(
@@ -1140,6 +1164,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13822")
     @Test
     fun test_timeTooFarCantBeScheduled() {
         val tooFar = appContext.getString(ComposeR.string.stream_compose_schedule_message_error_too_far)
@@ -1161,6 +1186,7 @@ class ScheduledMessagesTests : StreamTestCase() {
         }
     }
 
+    @AllureId("13821")
     @Test
     fun test_commandCantBeScheduled() {
         val commandError = appContext.getString(ComposeR.string.stream_compose_schedule_message_error_command)

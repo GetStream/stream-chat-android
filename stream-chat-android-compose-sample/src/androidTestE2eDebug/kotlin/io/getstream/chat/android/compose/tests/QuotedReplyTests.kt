@@ -79,7 +79,7 @@ class QuotedReplyTests : StreamTestCase() {
         }
     }
 
-    @AllureId("test_quotedReplyInList_whenParticipantAddsQuotedReply_Message")
+    @AllureId("10308")
     @Test
     fun test_quotedReplyInList_whenParticipantAddsQuotedReply_Message() {
         step("GIVEN user opens the channel") {
