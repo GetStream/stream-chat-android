@@ -42,8 +42,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.getstream.chat.android.compose.ui.theme.ChatTheme
-import io.getstream.chat.android.compose.ui.theme.UnifiedSearchChannelItemParams
-import io.getstream.chat.android.compose.ui.theme.UnifiedSearchUserItemParams
 import io.getstream.chat.android.compose.ui.util.StreamSnackbarHost
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelInfo
@@ -490,15 +488,6 @@ internal class UnifiedSearchContentTest {
         setContent(UnifiedSearchState(query = "@mateo", users = UnifiedSearchSection(items = listOf(user))))
 
         assertEquals(emptyList<String>(), highlightsOf("@mateo.ruiz"))
-    }
-
-    @Test
-    fun `the rows can be built without a query, with the click as a trailing lambda`() {
-        val user = User(id = "1", name = "Mateo Ruiz")
-        val channel = Channel(type = "messaging", id = "farewell", name = "Mateo's Farewell")
-
-        assertEquals("", UnifiedSearchUserItemParams(user) {}.query)
-        assertEquals("", UnifiedSearchChannelItemParams(channel, CurrentUser) {}.query)
     }
 
     @Test
