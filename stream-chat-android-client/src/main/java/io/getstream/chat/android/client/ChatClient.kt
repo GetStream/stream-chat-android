@@ -612,8 +612,7 @@ internal constructor(
         scheduledMessageManager.onEvent(event)
 
         event.extractCurrentUser()?.let { currentUser ->
-            userStateService.onUserUpdated(currentUser)
-            mutableClientState.setUser(currentUser)
+            setCurrentUser(currentUser)
             storePushNotificationsConfig(
                 currentUser.id,
                 currentUser.name,
@@ -645,6 +644,12 @@ internal constructor(
      * Either entirely extracts current user from the event
      * or merges the one from the event into the existing current user.
      */
+    /** Sets [user] as the current user, for both [getCurrentUser] and [clientState]. */
+    private suspend fun setCurrentUser(user: User) {
+        userStateService.onUserUpdated(user)
+        mutableClientState.setUser(user)
+    }
+
     private fun ChatEvent.extractCurrentUser(): User? {
         return when (this) {
             is HasOwnUser -> me
@@ -1573,6 +1578,7 @@ internal constructor(
         }.doOnResult(userScope) { result ->
             logger.v { "[fetchCurrentUser] completed: $result" }
             result.getOrNull()?.also { currentUser ->
+                userStateService.onUserUpdated(currentUser)
                 mutableClientState.setConfirmedUser(currentUser)
             }
             plugins.forEach { plugin ->
@@ -2021,7 +2027,7 @@ internal constructor(
         doOnResult(userScope) { result ->
             if (result is Result.Success) {
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
-                mutableClientState.setUser(currentUser.copy(pushPreference = result.value))
+                setCurrentUser(currentUser.copy(pushPreference = result.value))
             }
         }
 
@@ -4538,8 +4544,7 @@ internal constructor(
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
                 if (!currentUser.blockedUserIds.contains(userId)) {
                     val updatedCurrentUser = currentUser.copy(blockedUserIds = currentUser.blockedUserIds + userId)
-                    userStateService.onUserUpdated(updatedCurrentUser)
-                    mutableClientState.setUser(updatedCurrentUser)
+                    setCurrentUser(updatedCurrentUser)
                 }
             }
         }
@@ -4559,8 +4564,7 @@ internal constructor(
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
                 if (currentUser.blockedUserIds.contains(userId)) {
                     val updatedCurrentUser = currentUser.copy(blockedUserIds = currentUser.blockedUserIds - userId)
-                    userStateService.onUserUpdated(updatedCurrentUser)
-                    mutableClientState.setUser(updatedCurrentUser)
+                    setCurrentUser(updatedCurrentUser)
                 }
             }
         }
@@ -4615,8 +4619,7 @@ internal constructor(
                     val currentUser = mutableClientState.user.value ?: return@doOnResult
                     if (currentUser.id == id) {
                         val updatedCurrentUser = currentUser.mergePartially(result.value)
-                        userStateService.onUserUpdated(updatedCurrentUser)
-                        mutableClientState.setUser(updatedCurrentUser)
+                        setCurrentUser(updatedCurrentUser)
                     }
                 }
             }
@@ -4832,7 +4835,7 @@ internal constructor(
     ) = channelMutesMutex.withLock {
         val currentUser = mutableClientState.user.value ?: return@withLock
         val channelMutes = update(currentUser.channelMutes)
-        mutableClientState.setUser(currentUser.copy(channelMutes = channelMutes))
+        setCurrentUser(currentUser.copy(channelMutes = channelMutes))
         channelUpdateResponseHandler?.onChannelMuteChanged(channelType, channelId, channelMutes)
     }
 

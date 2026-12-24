@@ -69,6 +69,22 @@ internal class ChatClientPushPreferencesApiTest : BaseChatClientTest() {
     }
 
     @Test
+    fun `setUserPushPreference success should update the user getCurrentUser returns`() = runTest {
+        // given
+        val pushPreference = PushPreference(level = PushPreferenceLevel.mentions, disabledUntil = null)
+        val currentUser = User(id = "user1", name = "Test User")
+        whenever(api.setUserPushPreference(PushPreferenceLevel.mentions))
+            .doReturn(RetroSuccess(pushPreference).toRetrofitCall())
+        whenever(mutableClientState.user).doReturn(MutableStateFlow(currentUser))
+
+        // when
+        chatClient.setUserPushPreference(PushPreferenceLevel.mentions).await()
+
+        // then
+        verify(userStateService).onUserUpdated(currentUser.copy(pushPreference = pushPreference))
+    }
+
+    @Test
     fun `setUserPushPreference error should return error`() = runTest {
         // given
         val level = PushPreferenceLevel.none
