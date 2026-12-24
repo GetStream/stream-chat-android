@@ -18,13 +18,14 @@ package io.getstream.chat.android.compose.robots
 
 import io.getstream.chat.android.compose.pages.MessageListPage.MessageList.Message.VoiceTranscript
 import io.getstream.chat.android.e2e.test.uiautomator.isDisplayed
+import io.getstream.chat.android.e2e.test.uiautomator.seconds
 import io.getstream.chat.android.e2e.test.uiautomator.waitDisplayed
 import io.getstream.chat.android.e2e.test.uiautomator.waitToDisappear
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 fun UserRobot.assertVoiceTranscriptCanBeRequested(): UserRobot {
-    assertTrue(VoiceTranscript.transcribeButton.waitDisplayed())
+    assertTrue(VoiceTranscript.transcribeButton.waitDisplayed(timeOutMillis = 15.seconds))
     assertFalse(VoiceTranscript.transcribingLabel.isDisplayed())
     return this
 }

@@ -193,14 +193,15 @@ public class BackendRobot(
      */
     public fun finishTranscription(text: String, timeoutMillis: Long = 10_000): BackendRobot {
         val startTime = System.currentTimeMillis()
+        var error: String? = null
         while (System.currentTimeMillis() - startTime < timeoutMillis) {
-            val error = mockServer
+            error = mockServer
                 .postRequest("finish_transcription", text.toRequestBody("text".toMediaTypeOrNull()))
                 ?.string()
             if (error.isNullOrEmpty()) return this
             Thread.sleep(500)
         }
-        fail("The server had no voice recording to transcribe within $timeoutMillis ms")
+        fail("The server finished no transcription within $timeoutMillis ms, last error: $error")
         return this
     }
 
