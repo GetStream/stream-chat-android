@@ -169,7 +169,7 @@ class FilteredGroupedChannelListTests : StreamTestCase() {
         }
         step("THEN the filtered tabs count the unread channels of the next page too") {
             // GroupedChannelsActivity asks for pages of 10, so 2 unread current channels are not loaded in the current
-            // tab, which stays closed. The open all tab loads its next page.
+            // tab, which stays closed. The open all tab can load its next page.
             userRobot
                 .assertGroupUnreadBadge("all", currentChannelsCount)
                 .assertGroupUnreadBadge("current", currentChannelsCount)
@@ -223,7 +223,7 @@ class FilteredGroupedChannelListTests : StreamTestCase() {
     @Test
     fun test_filteredBadgesCountMarkedChannels_andClear_whenUserMarksAllRead() {
         // GroupedChannelsActivity asks for pages of 10, so the last channel is not loaded in the current tab, which
-        // stays closed. The open all tab loads its next page.
+        // stays closed. The open all tab can load its next page.
         val channelNames = List(12) { "current-${it + 1}" }
         step("GIVEN backend has more recent current channels than one page") {
             backendRobot.generateChannels(
