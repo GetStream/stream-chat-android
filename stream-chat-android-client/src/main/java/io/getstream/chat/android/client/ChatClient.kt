@@ -640,8 +640,9 @@ internal constructor(
      * @param confirmed Whether the server returned [user] as the current user.
      */
     private suspend fun setCurrentUser(user: User, confirmed: Boolean = false) = currentUserMutex.withLock {
-        userStateService.onUserUpdated(user)
+        // Client state first, so a user the server returned never shows in getCurrentUser before it is confirmed.
         if (confirmed) mutableClientState.setConfirmedUser(user) else mutableClientState.setUser(user)
+        userStateService.onUserUpdated(user)
     }
 
     /**
