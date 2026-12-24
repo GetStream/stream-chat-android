@@ -830,6 +830,7 @@ internal class ChannelStateLogic(
      * @param loadsMessages Whether the query was to load messages.
      */
     fun propagateQueryError(error: Error, loadsMessages: Boolean) {
+        if (loadsMessages) mutableState.messagesRecoveryNeeded = !error.isPermanent()
         if (error.isPermanent()) {
             StreamLog.d(TAG) {
                 "Permanent failure calling channel.watch for channel ${mutableState.cid}, with error $error"
@@ -839,7 +840,6 @@ internal class ChannelStateLogic(
                 "Temporary failure calling channel.watch for channel ${mutableState.cid}. " +
                     "Marking the channel as needing recovery. Error was $error"
             }
-            if (loadsMessages) mutableState.messagesRecoveryNeeded = true
             mutableState.recoveryNeeded = true
         }
         mutableState.setLoading(false)
