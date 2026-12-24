@@ -75,8 +75,33 @@ class UserRobot {
         return this
     }
 
+    fun openChannel(channelName: String): UserRobot {
+        ChannelListPage.ChannelList.Channel.name(channelName).waitToAppear().click()
+        return this
+    }
+
     fun openGroupTab(group: String): UserRobot {
         ChannelListPage.GroupTabs.tab(group).waitToAppear().click()
+        return this
+    }
+
+    fun tapOnMarkAllRead(): UserRobot {
+        ChannelListPage.GroupTabs.markAllReadButton.waitToAppear().click()
+        return this
+    }
+
+    fun openChannelMenu(channelName: String): UserRobot {
+        ChannelListPage.ChannelList.channel(channelName).waitToAppear().longPress()
+        return this
+    }
+
+    fun tapOnMarkChannelAsUnread(): UserRobot {
+        ChannelListPage.ChannelMenu.markAsUnread.waitToAppear().click()
+        return this
+    }
+
+    fun tapOnMarkChannelAsRead(): UserRobot {
+        ChannelListPage.ChannelMenu.markAsRead.waitToAppear().click()
         return this
     }
 

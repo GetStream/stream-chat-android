@@ -18,6 +18,8 @@ package io.getstream.chat.android.compose.pages
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import io.getstream.chat.android.compose.R
+import io.getstream.chat.android.compose.uiautomator.appContext
 import io.getstream.chat.android.e2e.test.mockserver.ReactionType
 
 open class MessageListPage {
@@ -90,6 +92,7 @@ open class MessageListPage {
         companion object {
             val messageList = By.res("Stream_MessageList")
             val messages = By.res("Stream_MessageCell")
+            val emptyTitle = By.text(appContext.getString(R.string.stream_compose_message_list_empty_messages))
             val dateSeparator = By.res("Stream_MessageDateSeparator")
             val unreadMessagesBadge = By.res("Stream_UnreadMessagesBadge")
             val typingIndicator = By.res("Stream_MessageListTypingIndicator")

@@ -60,6 +60,11 @@ fun UserRobot.assertMessage(
     return this
 }
 
+fun UserRobot.assertMessageListIsEmpty(): UserRobot {
+    assertTrue(MessageListPage.MessageList.emptyTitle.wait().isDisplayed())
+    return this
+}
+
 fun UserRobot.assertMessageAuthor(isCurrentUser: Boolean): UserRobot {
     assertNotEquals(isCurrentUser, Message.authorName.isDisplayed())
     assertNotEquals(isCurrentUser, Message.avatar.isDisplayed())

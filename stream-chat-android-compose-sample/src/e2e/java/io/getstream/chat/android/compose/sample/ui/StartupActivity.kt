@@ -20,17 +20,31 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.compose.sample.ChatHelper
 import io.getstream.chat.android.compose.sample.data.PredefinedUserCredentials
+import kotlinx.coroutines.launch
 
 class StartupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ChatHelper.initializeSdk(applicationContext, PredefinedUserCredentials.API_KEY, intent.getStringExtra("BASE_URL"))
-        val initTestActivity = intent.getSerializableExtra("InitTestActivity") as InitTestActivity
-        startActivity(initTestActivity.createIntent(this@StartupActivity))
-        finish()
+        lifecycleScope.launch {
+            if (intent.getBooleanExtra("IS_RELAUNCH", false)) {
+                // The process survives a relaunch within a test, so disconnect the previous client before building a
+                // new one. The local storage stays, as after a real relaunch.
+                ChatClient.instance().disconnect(flushPersistence = false).await()
+            }
+            ChatHelper.initializeSdk(
+                context = applicationContext,
+                apiKey = PredefinedUserCredentials.API_KEY,
+                baseUrl = intent.getStringExtra("BASE_URL"),
+            )
+            val initTestActivity = intent.getSerializableExtra("InitTestActivity") as InitTestActivity
+            startActivity(initTestActivity.createIntent(this@StartupActivity))
+            finish()
+        }
     }
 
     companion object {

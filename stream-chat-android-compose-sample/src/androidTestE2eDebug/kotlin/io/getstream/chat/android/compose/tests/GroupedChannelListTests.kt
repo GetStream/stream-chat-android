@@ -16,7 +16,11 @@
 
 package io.getstream.chat.android.compose.tests
 
+import io.getstream.chat.android.compose.robots.assertChannelIsMarkedUnread
+import io.getstream.chat.android.compose.robots.assertChannelIsRead
+import io.getstream.chat.android.compose.robots.assertChannelUnreadCount
 import io.getstream.chat.android.compose.robots.assertChannelWithName
+import io.getstream.chat.android.compose.robots.assertGroupUnreadBadge
 import io.getstream.chat.android.compose.sample.ui.InitTestActivity
 import io.getstream.chat.android.compose.uiautomator.device
 import io.getstream.chat.android.compose.uiautomator.disableInternetConnection
@@ -29,6 +33,8 @@ import org.junit.Test
 class GroupedChannelListTests : StreamTestCase() {
 
     override fun initTestActivity() = InitTestActivity.GroupedChannels
+
+    private val sampleText = "Test"
 
     @AllureId("12281")
     @Test
@@ -96,6 +102,80 @@ class GroupedChannelListTests : StreamTestCase() {
                 .sleep(3.seconds)
                 .assertChannelWithName("19")
         }
+    }
+
+    @AllureId("13967")
+    @Test
+    fun test_groupBadgesCountMarkedChannelOnce_untilItIsRead() {
+        step("GIVEN backend has channels in the new, current and old groups") {
+            seedGroupedChannels()
+        }
+        step("AND user opens the grouped channel list") {
+            userRobot.login().assertChannelIsRead("new-1")
+        }
+        step("WHEN user marks a new channel as unread on another device") {
+            backendRobot.markChannelUnreadOnOtherDevice("new-1")
+        }
+        step("THEN the channel shows the dot, and the new and all tabs count it") {
+            userRobot
+                .assertChannelIsMarkedUnread("new-1")
+                .assertGroupUnreadBadge("new", 1)
+                .assertGroupUnreadBadge("all", 1)
+        }
+        step("WHEN participant sends a message to the channel") {
+            participantRobot.sendMessage(sampleText, channelName = "new-1")
+        }
+        step("THEN the channel shows the count, and the tabs still count it once") {
+            userRobot
+                .assertChannelUnreadCount(1, channelName = "new-1")
+                .assertGroupUnreadBadge("new", 1)
+                .assertGroupUnreadBadge("all", 1)
+        }
+        step("WHEN user marks the channel as read on another device") {
+            backendRobot.markChannelReadOnOtherDevice("new-1")
+        }
+        step("THEN the channel is read and the tabs show no badge") {
+            userRobot
+                .assertChannelIsRead("new-1")
+                .assertGroupUnreadBadge("new", 0)
+                .assertGroupUnreadBadge("all", 0)
+        }
+    }
+
+    @AllureId("13968")
+    @Test
+    fun test_groupBadgesClear_whenUserReactsInMarkedChannelOnOtherDevice() {
+        step("GIVEN backend has channels in the new, current and old groups") {
+            seedGroupedChannels(messagesCount = 1)
+        }
+        step("AND user opens the grouped channel list") {
+            userRobot.login().assertChannelIsRead("new-1")
+        }
+        step("AND user marked a new channel as unread on another device") {
+            backendRobot.markChannelUnreadOnOtherDevice("new-1")
+            userRobot
+                .assertChannelIsMarkedUnread("new-1")
+                .assertGroupUnreadBadge("new", 1)
+                .assertGroupUnreadBadge("all", 1)
+        }
+        step("WHEN user reacts to a message of the channel on another device") {
+            backendRobot.addReactionOnOtherDevice("new-1")
+        }
+        step("THEN the channel is read and the tabs show no badge") {
+            userRobot
+                .assertChannelIsRead("new-1")
+                .assertGroupUnreadBadge("new", 0)
+                .assertGroupUnreadBadge("all", 0)
+        }
+    }
+
+    private fun seedGroupedChannels(messagesCount: Int = 0) {
+        backendRobot.generateChannels(
+            channelsCount = 4,
+            messagesCount = messagesCount,
+            channelNames = listOf("new-1", "new-2", "current-1", "old-1"),
+            channelGroups = listOf("new", "new", "current", "old"),
+        )
     }
 
     private fun seedNewChannels(channelsCount: Int = 15) {
