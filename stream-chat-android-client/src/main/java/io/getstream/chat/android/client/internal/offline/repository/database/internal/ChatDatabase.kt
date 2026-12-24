@@ -53,6 +53,7 @@ import io.getstream.chat.android.client.internal.offline.repository.domain.chann
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.ChannelConfigInnerEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.channelconfig.internal.CommandInnerEntity
+import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.LiveLocationDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.location.internal.LiveLocationEntity
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentDao
 import io.getstream.chat.android.client.internal.offline.repository.domain.message.attachment.internal.AttachmentEntity
@@ -149,6 +150,7 @@ internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun threadDao(): ThreadDao
     abstract fun threadOrderDao(): ThreadOrderDao
     abstract fun scheduledMessageDao(): ScheduledMessageDao
+    abstract fun liveLocationDao(): LiveLocationDao
 
     /** Set in debug builds of the SDK. The writes of a store over this database run inside it. */
     var writeCheck: WriteOutsideStoreCheck? = null

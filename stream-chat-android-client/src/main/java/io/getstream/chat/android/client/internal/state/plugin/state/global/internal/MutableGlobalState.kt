@@ -27,10 +27,14 @@ import io.getstream.chat.android.models.Mute
 import io.getstream.chat.android.models.TypingEvent
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.models.UserId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.onFailure
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,12 +42,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Mutable global state of [StatePlugin].
@@ -66,6 +71,9 @@ internal class MutableGlobalState(
     private var _channelDraftMessages: MutableStateFlow<Map<String, DraftMessage>>? = MutableStateFlow(emptyMap())
     private var _threadDraftMessages: MutableStateFlow<Map<String, DraftMessage>>? = MutableStateFlow(emptyMap())
     private var _activeLiveLocations: MutableStateFlow<List<Location>> = MutableStateFlow(emptyList())
+
+    @Volatile
+    private var isDestroyed = false
 
     /** End time of each live location ended by [endLiveLocation], by message id. */
     private val locallyEndedLiveLocations = ConcurrentHashMap<String, Date>()
@@ -147,6 +155,7 @@ internal class MutableGlobalState(
         _banned = null
         _channelDraftMessages = null
         _threadDraftMessages = null
+        isDestroyed = true
         _activeLiveLocations.value = emptyList()
         locallyEndedLiveLocations.clear()
     }
@@ -174,19 +183,67 @@ internal class MutableGlobalState(
         addLiveLocations(listOf(location))
     }
 
+    @Volatile
+    private var liveLocationsUpdater: (((List<Location>) -> List<Location>) -> Deferred<Unit>)? = null
+
+    /** Shows [locations] as the active live locations, in place of the ones shown before. */
+    fun showLiveLocations(locations: List<Location>) {
+        if (!isDestroyed) _activeLiveLocations.value = locations
+    }
+
+    /** Sets what applies the changes of the active live locations. Until it is set, a change is shown at once. */
+    fun setLiveLocationsUpdater(updater: ((List<Location>) -> List<Location>) -> Deferred<Unit>) {
+        liveLocationsUpdater = updater
+    }
+
+    /** Applies [change] to the active live locations. The flow follows when the change is stored. */
+    private fun updateLiveLocations(change: (List<Location>) -> List<Location>): Deferred<Unit> {
+        val updater = liveLocationsUpdater
+            ?: return CompletableDeferred(Unit).also { _activeLiveLocations.update(change) }
+        pendingLiveLocationChanges.incrementAndGet()
+        return updater(change).also { it.invokeOnCompletion { pendingLiveLocationChanges.decrementAndGet() } }
+    }
+
+    // The changes that are not stored yet, which the shown locations do not have.
+    private val pendingLiveLocationChanges = AtomicInteger()
+
     fun addLiveLocations(locations: List<Location>) {
-        _activeLiveLocations.update { currentLocations ->
-            (
-                currentLocations
-                    .asSequence()
-                    .filterNot { location -> locations.any { it.messageId == location.messageId } } +
-                    locations
-                )
-                .filter(nonExpiredPredicate())
-                .filterNot { location -> locallyEndedLiveLocations[location.messageId] == location.endAt }
-                .sortedBy(Location::messageId) // Keep the same order to prevent unnecessary emissions
-                .toList()
+        // Most channels share no location, and each change is a write of its own.
+        if (locations.isEmpty()) return
+        updateLiveLocations { currentLocations -> currentLocations.with(locations) }
+    }
+
+    /**
+     * Replaces the live location of the same message with [location], unless the stored one was updated later, and
+     * adds none: for a location that can be older than a change already made, as the ones of a history sync are.
+     */
+    fun replaceLiveLocation(location: Location) {
+        val isSameMessage = { stored: Location -> stored.messageId == location.messageId }
+        // Each change is a write of its own, and most messages share no location.
+        if (_activeLiveLocations.value.none(isSameMessage) && pendingLiveLocationChanges.get() == 0) return
+        updateLiveLocations { currentLocations ->
+            val stored = currentLocations.firstOrNull(isSameMessage)
+            val isOlder = stored?.updatedAt?.let { updatedAt -> location.updatedAt?.before(updatedAt) } == true
+            if (stored != null && !isOlder) currentLocations.with(listOf(location)) else currentLocations
         }
+    }
+
+    private fun List<Location>.with(locations: List<Location>): List<Location> =
+        (asSequence().filterNot { location -> locations.any { it.messageId == location.messageId } } + locations)
+            .filter(nonExpiredPredicate())
+            .filterNot { location -> locallyEndedLiveLocations[location.messageId] == location.endAt }
+            .sortedBy(Location::messageId) // Keep the same order to prevent unnecessary emissions
+            .toList()
+
+    /** Removes the live locations of the messages with [messageIds], such as deleted ones. */
+    fun removeLiveLocations(messageIds: Collection<String>) = removeLiveLocations { it.messageId in messageIds }
+
+    /** Removes the live locations [isRemoved] matches, the ones of messages that are gone. */
+    fun removeLiveLocations(isRemoved: (Location) -> Boolean) {
+        // Each change is a write of its own, and most messages share no location.
+        val isShown = _activeLiveLocations.value.any(isRemoved)
+        if (!isShown && pendingLiveLocationChanges.get() == 0) return
+        updateLiveLocations { locations -> locations.filterNot(isRemoved) }
     }
 
     /**
@@ -195,20 +252,27 @@ internal class MutableGlobalState(
      * The same location is not added back, even when the device clock says it is still active. A location
      * with a different end time is.
      *
+     * Suspends until the removal is stored.
+     *
      * @return `true` if this call removed it, `false` if it was no longer active.
+     * @throws kotlin.coroutines.cancellation.CancellationException if the removal is not stored.
      */
-    fun endLiveLocation(location: Location): Boolean {
-        // Recorded before the removal, so a concurrent add either sees it or is removed with it.
-        location.endAt?.let { endAt -> locallyEndedLiveLocations[location.messageId] = endAt }
+    suspend fun endLiveLocation(location: Location): Boolean {
         val isSameLocation = { active: Location ->
             active.messageId == location.messageId && active.endAt == location.endAt
         }
-        return _activeLiveLocations.getAndUpdate { locations -> locations.filterNot(isSameLocation) }
-            .any(isSameLocation)
+        val ended = AtomicBoolean()
+        updateLiveLocations { locations ->
+            // Recorded with the removal, so an add made before it is removed and one made after it sees it.
+            location.endAt?.let { endAt -> locallyEndedLiveLocations[location.messageId] = endAt }
+            ended.set(locations.any(isSameLocation))
+            locations.filterNot(isSameLocation)
+        }.await()
+        return ended.get()
     }
 
     fun removeExpiredLiveLocations() {
-        _activeLiveLocations.update { locations ->
+        updateLiveLocations { locations ->
             locations.removeExpired()
         }
     }
@@ -289,4 +353,34 @@ internal fun MutableGlobalState.followDraftMessages(repos: RepositoryFacade, sco
     changes.tryEmit(Unit)
     repos.onDraftMessagesChanged { changes.tryEmit(Unit) }
     scope.launch { changes.collect { showDraftMessages(repos.selectDraftMessages()) } }
+}
+
+/**
+ * Makes this state show the live locations [repos] keeps, starting with the stored ones that have not ended, and makes
+ * it change them there, one change at a time in the order they were made, in a coroutine of [scope].
+ */
+internal fun MutableGlobalState.followLiveLocations(repos: RepositoryFacade, scope: CoroutineScope) {
+    val changes = Channel<Pair<(List<Location>) -> List<Location>, CompletableDeferred<Unit>>>(Channel.UNLIMITED)
+    repos.onLiveLocationsChanged(::showLiveLocations)
+    setLiveLocationsUpdater { change ->
+        CompletableDeferred<Unit>().also { stored -> changes.trySend(change to stored).onFailure { stored.cancel() } }
+    }
+    scope.launch {
+        for ((change, stored) in changes) {
+            // In a coroutine of its own, so a change that fails does not end the ones after it.
+            scope.launch {
+                try {
+                    repos.updateLiveLocations(change)
+                    stored.complete(Unit)
+                } finally {
+                    stored.cancel()
+                }
+            }.join()
+        }
+    }.invokeOnCompletion {
+        // Ends the wait for the changes that are never stored.
+        changes.close()
+        generateSequence { changes.tryReceive().getOrNull() }.forEach { (_, stored) -> stored.cancel() }
+    }
+    removeExpiredLiveLocations()
 }

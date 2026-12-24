@@ -26,7 +26,9 @@ import io.getstream.chat.android.client.emptyRepositoryFacade
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectingEvent
 import io.getstream.chat.android.client.events.DisconnectedEvent
+import io.getstream.chat.android.client.events.MessageDeletedEvent
 import io.getstream.chat.android.client.events.NotificationThreadMessageNewEvent
+import io.getstream.chat.android.client.events.UserMessagesDeletedEvent
 import io.getstream.chat.android.client.internal.offline.repository.database.internal.ChatStore
 import io.getstream.chat.android.client.internal.offline.repository.domain.user.internal.CurrentUserState
 import io.getstream.chat.android.client.internal.state.event.handler.internal.batch.BatchEvent
@@ -38,6 +40,8 @@ import io.getstream.chat.android.client.internal.state.plugin.state.internal.Typ
 import io.getstream.chat.android.client.keepCurrentUserStateIn
 import io.getstream.chat.android.client.persistance.repository.RepositoryFacade
 import io.getstream.chat.android.client.setup.state.ClientState
+import io.getstream.chat.android.client.test.randomChannelDeletedEvent
+import io.getstream.chat.android.client.test.randomChannelHiddenEvent
 import io.getstream.chat.android.client.test.randomChannelTruncatedEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedByUserEvent
 import io.getstream.chat.android.client.test.randomChannelUpdatedEvent
@@ -60,6 +64,7 @@ import io.getstream.chat.android.client.test.randomNotificationRemovedFromChanne
 import io.getstream.chat.android.client.test.randomNotificationSoftUnreadClearedEvent
 import io.getstream.chat.android.client.test.randomPollDeletedEvent
 import io.getstream.chat.android.client.test.randomThreadUpdatedEvent
+import io.getstream.chat.android.client.test.randomUserMessagesDeletedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
@@ -96,6 +101,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -789,6 +795,225 @@ internal class EventHandlerSequentialTest {
     }
 
     @Test
+    fun `GlobalState should drop the shared location of a deleted message`() = runTest {
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val message = randomMessage(id = "shared", sharedLocation = liveLocation())
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .apply(prepareFixtureWithReadCapability)
+            .get(this)
+
+        sut.handleEvents(randomNewMessageEvent(cid = randomCid, message = message), messageDeletedEvent(message))
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared location of a message deleted in a history sync`() = runTest {
+        val location = liveLocation()
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocation(location) }
+        val deleted = messageDeletedEvent(randomMessage(id = location.messageId, sharedLocation = location))
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .withSyncedEvents(flowOf(listOf(deleted)))
+            .get(this)
+
+        sut.startListening()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    @Test
+    fun `GlobalState should drop a shared location stopped in a history sync`() = runTest {
+        val location = liveLocation()
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocation(location) }
+        val stopped = randomMessage(id = "shared", sharedLocation = location.copy(endAt = Date(0)))
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .withSyncedEvents(flowOf(listOf(randomMessageUpdateEvent(cid = randomCid, message = stopped))))
+            .get(this)
+
+        sut.startListening()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+        sut.stopListening()
+    }
+
+    @Test
+    fun `GlobalState should not add a shared location from a history sync`() = runTest {
+        val mutableGlobalState = MutableGlobalState(currentUser.id)
+        val shared = randomMessage(id = "shared", sharedLocation = liveLocation())
+        val sut = Fixture()
+            .withMutableGlobalState(mutableGlobalState)
+            .withSyncedEvents(flowOf(listOf(randomMessageUpdateEvent(cid = randomCid, message = shared))))
+            .get(this)
+
+        sut.startListening()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Location>(), mutableGlobalState.activeLiveLocations.value)
+        sut.stopListening()
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a user whose messages are deleted in the channel`() =
+        runTest {
+            val location = liveLocation()
+            val otherChannel = liveLocation(messageId = "other-channel", cid = "messaging:other")
+            val otherUser = liveLocation(messageId = "other-user", userId = "other")
+            val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
+                addLiveLocations(listOf(location, otherChannel, otherUser))
+            }
+            val event = UserMessagesDeletedEvent(
+                type = "user.messages.deleted",
+                createdAt = Date(),
+                rawCreatedAt = null,
+                user = currentUser,
+                cid = randomCid,
+                channelType = randomCid.substringBefore(":"),
+                channelId = randomCid.substringAfter(":"),
+                hardDelete = false,
+            )
+            val sut = Fixture().withMutableGlobalState(mutableGlobalState).get(this)
+
+            sut.handleEvents(event)
+
+            assertEquals(
+                setOf(otherChannel, otherUser),
+                mutableGlobalState.activeLiveLocations.value.toSet(),
+            )
+        }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a user whose messages are deleted everywhere`() = runTest {
+        val location = liveLocation()
+        val otherChannel = liveLocation(messageId = "other-channel", cid = "messaging:other")
+        val otherUser = liveLocation(messageId = "other-user", userId = "other")
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
+            addLiveLocations(listOf(location, otherChannel, otherUser))
+        }
+        val sut = Fixture().withMutableGlobalState(mutableGlobalState).get(this)
+
+        sut.handleEvents(randomUserMessagesDeletedEvent(user = currentUser, cid = null))
+
+        assertEquals(listOf(otherUser), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations a truncation removes`() = runTest {
+        val event = randomChannelTruncatedEvent(
+            cid = randomCid,
+            createdAt = Date(1_020),
+            channel = randomChannel(truncatedAt = Date(1_000)),
+        )
+
+        `the shared locations of the channel before 1000 are dropped`(event)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations a truncation notification removes`() = runTest {
+        val event = randomNotificationChannelTruncatedEvent(
+            cid = randomCid,
+            createdAt = Date(1_020),
+            channel = randomChannel(truncatedAt = Date(1_000)),
+        )
+
+        `the shared locations of the channel before 1000 are dropped`(event)
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a deleted channel`() = runTest {
+        `the shared locations of the channel before 1000 are dropped`(
+            randomChannelDeletedEvent(cid = randomCid, createdAt = Date(1_000)),
+        )
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of a channel a notification says is deleted`() = runTest {
+        `the shared locations of the channel before 1000 are dropped`(
+            randomNotificationChannelDeletedEvent(cid = randomCid, createdAt = Date(1_000)),
+        )
+    }
+
+    @Test
+    fun `GlobalState should drop the shared locations of the others in a channel hidden with its history cleared`() =
+        runTest {
+            val own = liveLocation(messageId = "own").copy(createdAt = Date(900))
+            val others = liveLocation(messageId = "others", userId = "other").copy(createdAt = Date(900))
+            val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocations(listOf(own, others)) }
+            val sut = Fixture()
+                .withCurrentUser(currentUser)
+                .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+                .withMutableGlobalState(mutableGlobalState)
+                .get(this)
+
+            sut.handleEvents(randomChannelHiddenEvent(cid = randomCid, createdAt = Date(1_000), clearHistory = true))
+
+            assertEquals(listOf(own), mutableGlobalState.activeLiveLocations.value)
+        }
+
+    @Test
+    fun `GlobalState should keep the shared locations of a channel hidden with its history`() = runTest {
+        val location = liveLocation(userId = "other").copy(createdAt = Date(900))
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply { addLiveLocations(listOf(location)) }
+        val sut = Fixture()
+            .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+            .withMutableGlobalState(mutableGlobalState)
+            .get(this)
+
+        sut.handleEvents(randomChannelHiddenEvent(cid = randomCid, createdAt = Date(1_000), clearHistory = false))
+
+        assertEquals(listOf(location), mutableGlobalState.activeLiveLocations.value)
+    }
+
+    private suspend fun TestScope.`the shared locations of the channel before 1000 are dropped`(event: ChatEvent) {
+        val before = liveLocation(messageId = "before").copy(createdAt = Date(900))
+        // After the cut-off, and before the truncation events were created.
+        val after = liveLocation(messageId = "after").copy(createdAt = Date(1_010))
+        val undated = liveLocation(messageId = "undated").copy(createdAt = null)
+        val otherChannel = liveLocation(messageId = "other", cid = "messaging:other").copy(createdAt = Date(900))
+        val mutableGlobalState = MutableGlobalState(currentUser.id).apply {
+            addLiveLocations(listOf(before, after, undated, otherChannel))
+        }
+        val sut = Fixture()
+            .withRepositoryFacade(repositoryFacadeWithoutStoredData())
+            .withMutableGlobalState(mutableGlobalState)
+            .get(this)
+
+        sut.handleEvents(event)
+
+        assertEquals(setOf(after, undated, otherChannel), mutableGlobalState.activeLiveLocations.value.toSet())
+    }
+
+    private suspend fun repositoryFacadeWithoutStoredData(): RepositoryFacade = emptyRepositoryFacade().also {
+        whenever(it.selectMessages(any())) doReturn emptyList()
+        whenever(it.selectChannels(any())) doReturn emptyList()
+        whenever(it.selectThreads(any())) doReturn emptyList()
+    }
+
+    private fun liveLocation(
+        messageId: String = "shared",
+        cid: String = randomCid,
+        userId: String = currentUser.id,
+    ) = randomLocation(cid = cid, messageId = messageId, userId = userId, endAt = Date(Long.MAX_VALUE))
+
+    private fun messageDeletedEvent(message: Message) = MessageDeletedEvent(
+        type = "message.deleted",
+        createdAt = Date(),
+        rawCreatedAt = "",
+        cid = randomCid,
+        channelType = randomCid.substringBefore(":"),
+        channelId = randomCid.substringAfter(":"),
+        message = message,
+        user = null,
+        hardDelete = false,
+        channelMessageCount = null,
+        deletedForMe = false,
+    )
+
+    @Test
     fun `When local unread tracking is enabled, a new message event persists the locally tracked reads`() = runTest {
         val channelType = "livestream"
         val channelId = "local-unread"
@@ -1217,7 +1442,7 @@ internal class EventHandlerSequentialTest {
         private var repos: RepositoryFacade = emptyRepositoryFacade()
         private var sideEffectGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
         private val sideEffect: suspend () -> Unit = { sideEffectGate.await() }
-        private val syncedEvents: Flow<List<ChatEvent>> = emptyFlow()
+        private var syncedEvents: Flow<List<ChatEvent>> = emptyFlow()
         private var bufferConfig: MessageBufferConfig = MessageBufferConfig()
         private var isLocalUnreadCountEnabled: Boolean = false
 
@@ -1262,6 +1487,10 @@ internal class EventHandlerSequentialTest {
 
         fun withCurrentUser(user: User) = apply {
             currentUser = user
+        }
+
+        fun withSyncedEvents(syncedEvents: Flow<List<ChatEvent>>) = apply {
+            this.syncedEvents = syncedEvents
         }
 
         fun withMutableGlobalState(mutableGlobalState: MutableGlobalState) = apply {

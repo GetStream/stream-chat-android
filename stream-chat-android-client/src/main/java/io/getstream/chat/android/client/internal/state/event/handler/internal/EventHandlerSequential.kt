@@ -138,7 +138,7 @@ import io.getstream.chat.android.client.utils.observable.PublicCallbackHold
 import io.getstream.chat.android.core.internal.lazy.parameterizedLazy
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ChannelCapabilities
-import io.getstream.chat.android.models.Member
+import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageReminder
@@ -160,7 +160,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -472,9 +471,9 @@ internal class EventHandlerSequential(
             queryChannelsLogic.refreshChannelsState(cids)
         }
 
-        val event = batchEvent.sortedEvents.filterIsInstance<UserPresenceChangedEvent>().lastOrNull()
-        if (event is UserPresenceChangedEvent) {
-            queryChannelsLogic.refreshMembersStateForUser(event.user)
+        val presenceUsers = batchEvent.sortedEvents.lastPresenceOfEachUser().map(UserPresenceChangedEvent::user)
+        if (presenceUsers.isNotEmpty()) {
+            queryChannelsLogic.refreshMembersStateForUsers(presenceUsers)
         }
 
         logger.v { "[refreshQueryChannels] completed batchId: ${batchEvent.id}" }
@@ -531,6 +530,45 @@ internal class EventHandlerSequential(
         } catch (e: Throwable) {
             mutableGlobalState.showCurrentUserState(stored)
             throw e
+        }
+    }
+
+    /**
+     * Applies [batchEvent] to the live locations, in the order of its events. A history sync changes and removes the
+     * stored ones, as it is how a location stopped while offline arrives, and adds none: its events can be older than
+     * a removal already made.
+     */
+    private fun updateLiveLocations(batchEvent: BatchEvent) {
+        batchEvent.sortedEvents.forEach { event ->
+            when (event) {
+                is NewMessageEvent, is MessageUpdatedEvent -> (event as HasMessage).message.sharedLocation?.let(
+                    if (batchEvent.isFromHistorySync) {
+                        mutableGlobalState::replaceLiveLocation
+                    } else {
+                        mutableGlobalState::addLiveLocation
+                    },
+                )
+                is MessageDeletedEvent -> mutableGlobalState.removeLiveLocations(listOf(event.message.id))
+                is UserMessagesDeletedEvent -> mutableGlobalState.removeLiveLocations { location ->
+                    location.userId == event.user.id && (event.cid == null || location.cid == event.cid)
+                }
+                is ChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is NotificationChannelTruncatedEvent -> removeLiveLocationsBefore(event.cid, event.truncatedBefore)
+                is ChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                is NotificationChannelDeletedEvent -> removeLiveLocationsBefore(event.cid, event.createdAt)
+                // The history is cleared for this user only: their own share is still live for the other members.
+                is ChannelHiddenEvent -> if (event.clearHistory) {
+                    removeLiveLocationsBefore(event.cid, event.createdAt) { it.userId != currentUserId }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    /** Removes the live locations of [cid] shared before [date], as the messages sent before it are removed. */
+    private fun removeLiveLocationsBefore(cid: String, date: Date, isRemovable: (Location) -> Boolean = { true }) {
+        mutableGlobalState.removeLiveLocations { location ->
+            location.cid == cid && location.createdAt?.before(date) == true && isRemovable(location)
         }
     }
 
@@ -635,9 +673,8 @@ internal class EventHandlerSequential(
             }
             (event as? HasOwnUser)?.let { modifyValuesFromUser(it.me) }
             (event as? HasUnreadThreadCounts)?.let { modifyUnreadThreadsCount(it) }
-            (event as? NewMessageEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
-            (event as? MessageUpdatedEvent)?.message?.sharedLocation?.let(mutableGlobalState::addLiveLocation)
         }
+        updateLiveLocations(batchEvent)
 
         logger.v { "[updateGlobalState] completed batchId: ${batchEvent.id}" }
         return { stored ->
@@ -703,14 +740,16 @@ internal class EventHandlerSequential(
             }
         }
 
-        // User presence change applies to all active channels with that user
-        sortedEvents.find { it is UserPresenceChangedEvent }?.let { userPresenceChanged ->
-            val event = userPresenceChanged as UserPresenceChangedEvent
-
+        // A presence change applies to the active channels with that member. An update of a user applies to all of
+        // them: the author of a message is not always a member.
+        val userChanges = sortedEvents.lastChangeOfEachUser()
+        if (userChanges.isNotEmpty()) {
+            val updatedUserIds = sortedEvents.filterIsInstance<UserUpdatedEvent>().mapTo(HashSet()) { it.user.id }
             stateRegistry.getActiveChannelStates().forEach { (id, state) ->
-                if (state.members.containsWithUserId(event.user.id)) {
-                    logicRegistry.channel(id).handleEvent(userPresenceChanged)
-                }
+                val memberIds = state.members.value.mapTo(HashSet()) { it.user.id }
+                userChanges
+                    .filterKeys { userId -> userId in updatedUserIds || userId in memberIds }
+                    .forEach { (_, event) -> logicRegistry.channel(id).handleEvent(event) }
             }
         }
 
@@ -1182,9 +1221,13 @@ internal class EventHandlerSequential(
         (event as? HasMessage)?.message?.id
     }
 
-    private fun StateFlow<List<Member>>.containsWithUserId(userId: String): Boolean {
-        return value.find { it.user.id == userId } != null
-    }
+    /** The last presence change of each user: a batch can carry several users, and several changes of one. */
+    private fun List<ChatEvent>.lastPresenceOfEachUser(): Collection<UserPresenceChangedEvent> =
+        filterIsInstance<UserPresenceChangedEvent>().associateBy { it.user.id }.values
+
+    /** The last presence change or update of each user, by user id. */
+    private fun List<ChatEvent>.lastChangeOfEachUser(): Map<String, ChatEvent> =
+        filter { it is UserPresenceChangedEvent || it is UserUpdatedEvent }.associateBy { (it as UserEvent).user.id }
 
     /**
      * Checks if the channel has the [capability], deciding whether an event updates the unread counts.
