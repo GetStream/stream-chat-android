@@ -266,6 +266,9 @@ internal class ChannelStateLegacyImpl(
     /** If we need to recover state when connection established again. */
     override var recoveryNeeded: Boolean = false
 
+    /** Whether a load of messages failed, so a watch that loads no messages does not end the recovery. */
+    var messagesRecoveryNeeded: Boolean = false
+
     override val loadedFromServer: StateFlow<Boolean> = _loadedFromServer.asStateFlow()
 
     override val insideSearch: StateFlow<Boolean> = _insideSearch!!

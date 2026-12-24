@@ -20,7 +20,6 @@ import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.event.EventHandlingResult
 import io.getstream.chat.android.client.api.state.QueryChannelsState
 import io.getstream.chat.android.client.api.state.querychannels.GroupedQueryConfig
-import io.getstream.chat.android.client.channel.ChannelClient
 import io.getstream.chat.android.client.events.NotificationChannelPartialUpdatedEvent
 import io.getstream.chat.android.client.internal.state.plugin.QueryChannelsIdentifier
 import io.getstream.chat.android.client.internal.state.utils.internal.mergePartialUpdate
@@ -30,7 +29,8 @@ import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.querysort.QuerySortByField
 import io.getstream.chat.android.randomChannel
 import io.getstream.chat.android.randomString
-import io.getstream.chat.android.test.asCall
+import io.getstream.result.Error
+import io.getstream.result.Result
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -210,30 +210,56 @@ internal class QueryChannelsLogicGroupedWatchTest {
     private fun daysAgo(days: Long): Date = Date(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days))
 
     @Test
-    fun `watchAndAddChannel adds the watched channel`() = runTest {
+    fun `a watched channel is added`() = runTest {
         val channel = randomChannel(hidden = false)
-        givenWatchReturns(channel)
 
-        logic.watchAndAddChannel(channel.cid)
+        logic.addWatchedChannels(
+            channelsToWatch = mapOf(channel.cid to ChannelToWatch(eventChannel = null, mayBeUnreadable = false)),
+            watchResults = mapOf(channel.cid to Result.Success(channel)),
+            loadedCids = emptySet(),
+        )
 
         verify(queryChannelsStateLogic).addChannelsState(listOf(channel))
     }
 
     @Test
-    fun `watchAndAddChannel does not add a hidden channel to a grouped query`() = runTest {
+    fun `a hidden watched channel is not added to a grouped query`() = runTest {
         val channel = randomChannel(hidden = true)
-        givenWatchReturns(channel)
 
-        logic.watchAndAddChannel(channel.cid)
+        logic.addWatchedChannels(
+            channelsToWatch = mapOf(channel.cid to ChannelToWatch(eventChannel = null, mayBeUnreadable = false)),
+            watchResults = mapOf(channel.cid to Result.Success(channel)),
+            loadedCids = emptySet(),
+        )
 
         verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
     }
 
-    private fun givenWatchReturns(channel: Channel) {
-        val channelClient = mock<ChannelClient> {
-            on { watch() } doReturn channel.asCall()
-        }
-        whenever(client.channel(channel.cid)) doReturn channelClient
+    @Test
+    fun `a loaded channel is listed from its state when its watch fails for now`() = runTest {
+        val loaded = randomChannel(hidden = false)
+
+        addAfterFailedWatch(loaded)
+
+        verify(queryChannelsStateLogic).trackChannel(loaded)
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
+    }
+
+    @Test
+    fun `a loaded hidden channel is not added to a grouped query when its watch fails for now`() = runTest {
+        addAfterFailedWatch(randomChannel(hidden = true))
+
+        verify(queryChannelsStateLogic, never()).trackChannel(any())
+        verify(queryChannelsStateLogic, never()).addChannelsState(any(), any())
+    }
+
+    private suspend fun addAfterFailedWatch(loaded: Channel) {
+        whenever(queryChannelsStateLogic.getActiveChannelState(loaded.cid)) doReturn loaded
+        logic.addWatchedChannels(
+            channelsToWatch = mapOf(loaded.cid to ChannelToWatch(eventChannel = null, mayBeUnreadable = false)),
+            watchResults = mapOf(loaded.cid to Result.Failure(Error.GenericError("No network"))),
+            loadedCids = setOf(loaded.cid),
+        )
     }
 
     private companion object {

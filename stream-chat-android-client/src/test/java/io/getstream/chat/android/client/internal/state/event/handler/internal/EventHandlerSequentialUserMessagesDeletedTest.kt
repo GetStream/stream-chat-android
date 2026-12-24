@@ -339,6 +339,7 @@ internal class EventHandlerSequentialUserMessagesDeletedTest {
             currentUserId = currentUser.id,
             subscribeForEvents = subscribeForEvents,
             logicRegistry = logicRegistry,
+            channelsWatcher = mock(),
             stateRegistry = stateRegistry,
             clientState = clientState,
             mutableGlobalState = mutableGlobalState,

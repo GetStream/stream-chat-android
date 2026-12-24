@@ -779,9 +779,12 @@ internal class ChannelStateLogic(
 
         if (!isNotificationUpdate && request.messagesLimit() != 0) {
             searchLogic.handleMessageBounds(request, noMoreMessages)
+            mutableState.messagesRecoveryNeeded = false
             mutableState.recoveryNeeded = false
 
             determinePaginationEnd(request, noMoreMessages)
+        } else if (!isNotificationUpdate && request.watch && !mutableState.messagesRecoveryNeeded) {
+            mutableState.recoveryNeeded = false
         }
 
         updateDataForChannel(
@@ -824,8 +827,10 @@ internal class ChannelStateLogic(
      * Propagates the error in a query.
      *
      * @param error [Error]
+     * @param loadsMessages Whether the query was to load messages.
      */
-    fun propagateQueryError(error: Error) {
+    fun propagateQueryError(error: Error, loadsMessages: Boolean) {
+        if (loadsMessages) mutableState.messagesRecoveryNeeded = !error.isPermanent()
         if (error.isPermanent()) {
             StreamLog.d(TAG) {
                 "Permanent failure calling channel.watch for channel ${mutableState.cid}, with error $error"

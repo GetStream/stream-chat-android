@@ -182,6 +182,7 @@ internal class EventHandlerSequentialUserPresenceTest {
             currentUserId = currentUser.id,
             subscribeForEvents = { EventHandlerSequential.EMPTY_DISPOSABLE },
             logicRegistry = logicRegistry,
+            channelsWatcher = mock(),
             stateRegistry = stateRegistry,
             clientState = clientState,
             mutableGlobalState = mutableGlobalState,

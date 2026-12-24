@@ -108,11 +108,11 @@ private const val SYNC_MAX_CIDS = 100
 private const val SYNC_EVENT_REPLAY_MAX_COUNT = 250
 
 /**
- * Page size of the `queryChannels` requests that refresh channels by cid. The API caps
- * `queryChannels` at 30 channels per request, so cids are refreshed in chunks of this size rather
+ * Page size of the `queryChannels` requests that load channels by cid. The API caps
+ * `queryChannels` at 30 channels per request, so cids are requested in chunks of this size rather
  * than in [SYNC_MAX_CIDS] batches like `/sync` is.
  */
-private const val QUERY_CHANNELS_MAX_LIMIT = 30
+internal const val QUERY_CHANNELS_MAX_LIMIT = 30
 
 /**
  * Maximum number of channels whose first load failed that are watched on a reconnect. The rest are

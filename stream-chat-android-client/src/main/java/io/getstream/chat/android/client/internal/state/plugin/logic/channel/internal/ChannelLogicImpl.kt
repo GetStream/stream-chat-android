@@ -181,6 +181,9 @@ internal class ChannelLogicImpl(
                 addServerLiveLocations(channel)
                 // Reset recovery state
                 if (query.tracksPagination()) {
+                    state.messagesRecoveryNeeded = false
+                    state.setRecoveryNeeded(false)
+                } else if (query.isWatch() && !state.messagesRecoveryNeeded) {
                     state.setRecoveryNeeded(false)
                 }
                 state.endFirstPageLoad()
@@ -191,6 +194,9 @@ internal class ChannelLogicImpl(
             is Result.Failure -> {
                 // Mark the channel as needing recovery if the error is not permanent
                 val isPermanent = result.value.isPermanent()
+                if (query.tracksPagination()) {
+                    state.messagesRecoveryNeeded = !isPermanent
+                }
                 state.setRecoveryNeeded(recoveryNeeded = !isPermanent)
                 state.endFirstPageLoad()
             }
@@ -460,6 +466,8 @@ internal class ChannelLogicImpl(
     // Notification updates (from LoadNotificationDataWorker) and zero-limit queries don't load messages,
     // so neither begin nor end of the pagination state applies to them.
     private fun QueryChannelRequest.tracksPagination(): Boolean = !isNotificationUpdate && messagesLimit() != 0
+
+    private fun QueryChannelRequest.isWatch(): Boolean = !isNotificationUpdate && watch
 
     private fun updateMessages(query: QueryChannelRequest, channel: Channel) {
         when {

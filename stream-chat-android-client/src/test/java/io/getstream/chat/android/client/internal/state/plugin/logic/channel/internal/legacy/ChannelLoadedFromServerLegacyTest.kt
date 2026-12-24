@@ -91,7 +91,7 @@ internal class ChannelLoadedFromServerLegacyTest {
 
     @Test
     fun `given the query fails, it should not be loaded from the server`() {
-        sut.propagateQueryError(Error.GenericError(randomString()))
+        sut.propagateQueryError(Error.GenericError(randomString()), loadsMessages = true)
 
         assertFalse(state.loadedFromServer.value)
     }

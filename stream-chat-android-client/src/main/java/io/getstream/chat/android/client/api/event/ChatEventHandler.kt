@@ -57,7 +57,8 @@ public sealed class EventHandlingResult {
     public data class Add(public val channel: Channel) : EventHandlingResult()
 
     /**
-     * Call watch and add the channel to a query channels collection.
+     * Call watch and add the channel to a query channels collection. If the watch fails with a temporary error, such as
+     * a rate limit, the channel is added without being watched when it is already loaded or the event carries it.
      *
      * @param cid cid of the channel to watch and add.
      */

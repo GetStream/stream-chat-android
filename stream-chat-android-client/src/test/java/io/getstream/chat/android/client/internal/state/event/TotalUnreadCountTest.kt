@@ -196,6 +196,7 @@ internal class TotalUnreadCountTest {
             typingStore = TypingStore(testCoroutines.scope),
             subscribeForEvents = { mock() },
             logicRegistry = mock(),
+            channelsWatcher = mock(),
             stateRegistry = mock(),
             clientState = clientState,
             mutableGlobalState = mutableGlobalState,

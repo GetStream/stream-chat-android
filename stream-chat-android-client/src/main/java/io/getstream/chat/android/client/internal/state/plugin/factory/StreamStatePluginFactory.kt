@@ -29,6 +29,7 @@ import io.getstream.chat.android.client.internal.state.event.handler.internal.Ev
 import io.getstream.chat.android.client.internal.state.plugin.internal.StatePlugin
 import io.getstream.chat.android.client.internal.state.plugin.logic.channel.internal.ChannelUpdateResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.logic.internal.LogicRegistry
+import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.ChannelsWatcher
 import io.getstream.chat.android.client.internal.state.plugin.logic.querychannels.internal.refreshChannelsOnScheduledMessages
 import io.getstream.chat.android.client.internal.state.plugin.logic.querythreads.internal.ThreadResponseHandler
 import io.getstream.chat.android.client.internal.state.plugin.state.global.internal.MutableGlobalState
@@ -250,6 +251,7 @@ public class StreamStatePluginFactory(
             subscribeForEvents = { listener -> client.subscribeInternal(listener) },
             holdSubscribeCallbacks = client::holdSubscribeCallbacks,
             logicRegistry = logicRegistry,
+            channelsWatcher = ChannelsWatcher(client),
             stateRegistry = stateRegistry,
             clientState = clientState,
             mutableGlobalState = mutableGlobalState,

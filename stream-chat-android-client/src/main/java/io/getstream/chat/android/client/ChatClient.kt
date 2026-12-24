@@ -40,6 +40,7 @@ import io.getstream.chat.android.client.api.models.QueryThreadsRequest
 import io.getstream.chat.android.client.api.models.QueryUsersRequest
 import io.getstream.chat.android.client.api.models.SendActionRequest
 import io.getstream.chat.android.client.api.models.UpdatePollRequest
+import io.getstream.chat.android.client.api.models.WatchChannelRequest
 import io.getstream.chat.android.client.api.models.identifier.AddDeviceIdentifier
 import io.getstream.chat.android.client.api.models.identifier.ConnectUserIdentifier
 import io.getstream.chat.android.client.api.models.identifier.DeleteDeviceIdentifier
@@ -3860,12 +3861,32 @@ internal constructor(
         request: QueryChannelRequest,
         skipOnRequest: Boolean = false,
     ): Call<Channel> = queryChannelWithStart(channelType, channelId, request) {
-        if (!skipOnRequest) {
-            plugins.forEach { plugin ->
-                plugin.onQueryChannelRequest(channelType, channelId, request)
-            }
-        }
+        if (!skipOnRequest) notifyQueryChannelRequest(channelType, channelId, request)
     }
+
+    /**
+     * Same as [ChannelClient.watch], but takes the channel from [load], so channels can share a request. The channel
+     * is requested on its own when [load] returns `null`. The call is not shared with identical ones in flight, since
+     * they would depend on [load].
+     */
+    @CheckResult
+    internal fun watchChannel(
+        channelType: String,
+        channelId: String,
+        load: suspend () -> Result<Channel>?,
+    ): Call<Channel> {
+        val request = WatchChannelRequest()
+        return CoroutineCall(userScope) { load() ?: queryChannelInternal(channelType, channelId, request).await() }
+            .notifyPlugins(channelType, channelId, request) {
+                notifyQueryChannelRequest(channelType, channelId, request)
+            }
+    }
+
+    private suspend fun notifyQueryChannelRequest(
+        channelType: String,
+        channelId: String,
+        request: QueryChannelRequest,
+    ) = plugins.forEach { plugin -> plugin.onQueryChannelRequest(channelType, channelId, request) }
 
     /**
      * Same as [queryChannel], but runs [onStart] in place of the plugins' request callbacks. [onStart] runs only
@@ -3877,8 +3898,18 @@ internal constructor(
         channelId: String,
         request: QueryChannelRequest,
         onStart: suspend () -> Unit,
+    ): Call<Channel> = queryChannelInternal(channelType, channelId, request)
+        .notifyPlugins(channelType, channelId, request, onStart)
+        .share(userScope) { QueryChannelIdentifier(channelType, channelId, request) }
+
+    /** Runs the plugins' callbacks of a channel query around this call, with [onStart] for the request ones. */
+    private fun Call<Channel>.notifyPlugins(
+        channelType: String,
+        channelId: String,
+        request: QueryChannelRequest,
+        onStart: suspend () -> Unit,
     ): Call<Channel> {
-        return queryChannelInternal(channelType = channelType, channelId = channelId, request = request)
+        return this
             .doOnStart(userScope) {
                 logger.d { "[queryChannel] #doOnStart; cid: $channelType:$channelId, request: $request" }
                 onStart()
@@ -3893,8 +3924,6 @@ internal constructor(
                 }
             }.precondition(plugins) {
                 onQueryChannelPrecondition(channelType, channelId, request)
-            }.share(userScope) {
-                QueryChannelIdentifier(channelType, channelId, request)
             }
     }
 
