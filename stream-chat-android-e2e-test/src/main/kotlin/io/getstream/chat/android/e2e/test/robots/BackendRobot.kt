@@ -125,7 +125,8 @@ public class BackendRobot(
 
     /**
      * Holds each channel list query for [seconds] before answering, so the app shows its stored channels meanwhile.
-     * Stays under the client's 30s read timeout, after which the query would fail instead.
+     * Grouped channel queries are not held. Stays under the client's 30s read timeout, after which the query would fail
+     * instead.
      */
     public fun delayChannelList(seconds: Int = 25): BackendRobot {
         mockServer.postRequest("delay_channel_list?delay=$seconds")
@@ -134,7 +135,6 @@ public class BackendRobot(
 
     /** Marks the channel named [channelName] unread without a message, as the app user does on another device. */
     public fun markChannelUnreadOnOtherDevice(channelName: String): BackendRobot {
-        waitForMockServerToStart()
         mockServer.postRequest("user/soft_unread?channel_name=${channelName.urlEncoded()}")
         return this
     }

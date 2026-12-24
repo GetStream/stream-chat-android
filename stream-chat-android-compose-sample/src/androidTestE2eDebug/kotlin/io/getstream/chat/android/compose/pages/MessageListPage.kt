@@ -100,6 +100,8 @@ open class MessageListPage {
         companion object {
             val messageList get() = By.res("Stream_Messages")
             val messages get() = By.res("Stream_MessageCell")
+            val emptyTitle
+                get() = By.text(appContext.getString(ComposeR.string.stream_compose_message_list_empty_messages))
             val dateSeparator get() = By.res("Stream_MessageDateSeparator")
             val unreadMessagesBadge get() = By.res("Stream_UnreadMessagesBadge")
             val typingIndicator get() = By.res("Stream_MessageListTypingIndicator")

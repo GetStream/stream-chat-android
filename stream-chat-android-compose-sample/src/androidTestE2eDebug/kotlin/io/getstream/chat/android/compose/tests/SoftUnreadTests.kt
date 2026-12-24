@@ -22,6 +22,7 @@ import io.getstream.chat.android.compose.robots.assertChannelUnreadCount
 import io.getstream.chat.android.compose.robots.assertChatsTabUnreadBadge
 import io.getstream.chat.android.compose.robots.assertMarkChannelOption
 import io.getstream.chat.android.compose.robots.assertMessage
+import io.getstream.chat.android.compose.robots.assertMessageListIsEmpty
 import io.getstream.chat.android.compose.sample.ui.InitTestActivity
 import io.getstream.chat.android.e2e.test.uiautomator.device
 import io.getstream.chat.android.e2e.test.uiautomator.goToBackground
@@ -96,9 +97,8 @@ class SoftUnreadTests : StreamTestCase() {
     @AllureId("13957")
     @Test
     fun test_dotDisappears_whenUserOpensMarkedChannel() {
-        step("GIVEN user marked a channel, read up to its last message, as unread") {
+        step("GIVEN user marked a channel as unread") {
             seedChannels()
-            backendRobot.markChannelReadOnOtherDevice(beta)
             loginAndMarkChannelAsUnread(beta)
         }
         step("WHEN user opens the channel and goes back") {
@@ -122,7 +122,7 @@ class SoftUnreadTests : StreamTestCase() {
         step("WHEN user opens the channel and goes back") {
             userRobot
                 .openChannel(beta)
-                .waitForMessageListToLoad()
+                .assertMessageListIsEmpty()
                 .moveToChannelListFromMessageList()
         }
         step("THEN the channel shows no unread mark") {
@@ -139,7 +139,7 @@ class SoftUnreadTests : StreamTestCase() {
                 .login()
                 .openChannel(beta)
                 .assertMessage(seededMessage)
-                // The list marks the channel read shortly after it loads, which would also clear a mark set before that.
+                // The app marks a marked channel read shortly after its list loads, so the mark has to come later.
                 .sleep(1.seconds)
         }
         step("AND the channel is marked as unread on another device") {
@@ -239,7 +239,7 @@ class SoftUnreadTests : StreamTestCase() {
     fun test_dotDisappears_whenChannelIsTruncated() {
         step("GIVEN user marked a channel as unread") {
             seedChannels()
-            // The server truncates its current channel, which is the first one until another is opened.
+            // The server truncates the first seeded channel.
             loginAndMarkChannelAsUnread(alpha)
         }
         step("WHEN the channel is truncated") {
@@ -285,7 +285,7 @@ class SoftUnreadTests : StreamTestCase() {
         step("AND the channel list takes long to load, so the app shows its stored channels") {
             backendRobot.delayChannelList()
         }
-        step("AND user closes the app") {
+        step("AND user leaves the app and its connection closes") {
             device.goToBackground()
             backendRobot.waitForWebSocketDisconnection()
         }
@@ -301,7 +301,7 @@ class SoftUnreadTests : StreamTestCase() {
         }
     }
 
-    /** Seeds two read channels. The messages are from the app user, so they are never unread. */
+    /** Seeds two channels that the app user has read up to the last message. */
     private fun seedChannels(messagesCount: Int = 1) {
         backendRobot.generateChannels(
             channelsCount = 2,
@@ -310,6 +310,9 @@ class SoftUnreadTests : StreamTestCase() {
             channelNames = listOf(alpha, beta),
             channelDaysAgo = listOf(10, 20),
         )
+        backendRobot
+            .markChannelReadOnOtherDevice(alpha)
+            .markChannelReadOnOtherDevice(beta)
     }
 
     private fun loginAndMarkChannelAsUnread(channelName: String) {

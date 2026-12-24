@@ -108,7 +108,7 @@ abstract class StreamTestCase {
      * Starts the app again on the login screen, with a new client that keeps the local storage. The process stays
      * alive, because the test runs in it.
      */
-    fun relaunchApp() {
+    protected fun relaunchApp() {
         startApp(keepLocalStorage = true)
     }
 
