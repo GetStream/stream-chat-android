@@ -1930,6 +1930,21 @@ internal class ChatClientChannelApiTests : BaseChatClientTest() {
     }
 
     @Test
+    fun muteChannelSuccessUpdatesTheUserGetCurrentUserReturns() = runTest {
+        // given
+        val mute = randomChannelMute(channel = randomChannel(type = "messaging", id = "123"))
+        val currentUser = randomUser(channelMutes = emptyList())
+        val sut = Fixture()
+            .givenUser(currentUser)
+            .givenMuteChannelResult(RetroSuccess(listOf(mute)).toRetrofitCall())
+            .get()
+        // when
+        sut.muteChannel("messaging", "123").await()
+        // then
+        verify(userStateService).onUserUpdated(currentUser.copy(channelMutes = listOf(mute)))
+    }
+
+    @Test
     fun muteChannelSuccessReplacesTheChannelMuteOfTheCurrentUser() = runTest {
         // given
         val otherMute = randomChannelMute(channel = randomChannel(type = "messaging", id = "other"))

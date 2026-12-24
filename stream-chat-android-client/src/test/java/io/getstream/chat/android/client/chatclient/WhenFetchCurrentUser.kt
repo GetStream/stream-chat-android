@@ -98,6 +98,21 @@ internal class WhenFetchCurrentUser : BaseChatClientTest() {
         verify(plugin).onFetchCurrentUserResult(any())
     }
 
+    @Test
+    fun `When the user is fetched, getCurrentUser returns it`() = runTest {
+        val user = randomUser()
+        val fetched = user.copy(role = "fetched")
+        val sut = Fixture()
+            .givenDisconnectedConnectionState()
+            .givenUserSetState(user)
+            .givenFetchedCurrentUser(fetched)
+            .get()
+
+        sut.fetchCurrentUser().await()
+
+        verify(userStateService).onUserUpdated(fetched)
+    }
+
     private inner class Fixture {
 
         fun givenPlugin(plugin: Plugin) = apply {

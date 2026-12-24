@@ -105,7 +105,6 @@ import io.getstream.chat.android.client.events.NotificationChannelMutesUpdatedEv
 import io.getstream.chat.android.client.events.NotificationMutesUpdatedEvent
 import io.getstream.chat.android.client.events.NotificationReminderDueEvent
 import io.getstream.chat.android.client.events.UserEvent
-import io.getstream.chat.android.client.events.UserUpdatedEvent
 import io.getstream.chat.android.client.extensions.ATTACHMENT_TYPE_FILE
 import io.getstream.chat.android.client.extensions.ATTACHMENT_TYPE_IMAGE
 import io.getstream.chat.android.client.extensions.cidToTypeAndId
@@ -360,6 +359,9 @@ internal constructor(
     private val eventMutex = Mutex()
     private val channelMutesMutex = Mutex()
 
+    // Keeps concurrent updates from leaving getCurrentUser and clientState with different users.
+    private val currentUserMutex = Mutex()
+
     /**
      * The user's id for which the client is initialized.
      * Used in [initializeClientWithUser] to prevent recreating objects like repository, plugins, etc.
@@ -567,23 +569,6 @@ internal constructor(
                 mutableClientState.setConnectionState(ConnectionState.Connecting)
             }
 
-            is UserUpdatedEvent -> {
-                val eventUser = event.user
-                val currentUser = clientState.user.value
-                if (currentUser?.id == eventUser.id) {
-                    val mergedUser = currentUser.mergePartially(eventUser)
-                    mutableClientState.setUser(mergedUser)
-                }
-            }
-
-            is NotificationMutesUpdatedEvent -> {
-                mutableClientState.setUser(event.me)
-            }
-
-            is NotificationChannelMutesUpdatedEvent -> {
-                mutableClientState.setUser(event.me)
-            }
-
             is DisconnectedEvent -> {
                 logger.i { "[handleEvent] event: DisconnectedEvent(disconnectCause=${event.disconnectCause})" }
                 api.releaseConnection()
@@ -614,8 +599,7 @@ internal constructor(
         scheduledMessageManager.onEvent(event)
 
         event.extractCurrentUser()?.let { currentUser ->
-            userStateService.onUserUpdated(currentUser)
-            mutableClientState.setUser(currentUser)
+            setCurrentUser(currentUser)
             storePushNotificationsConfig(
                 currentUser.id,
                 currentUser.name,
@@ -642,6 +626,16 @@ internal constructor(
     private fun activeChannelReadState(cid: String): Channel? =
         // Not resolvePluginDependency: it waits for initialization and throws, and this runs for every new message
         plugins.firstNotNullOfOrNull { it.resolveDependency(StateRegistry::class) }?.activeChannelReadState(cid)
+
+    /**
+     * Sets [user] as the current user, for both [getCurrentUser] and [clientState].
+     *
+     * @param confirmed Whether the server returned [user] as the current user.
+     */
+    private suspend fun setCurrentUser(user: User, confirmed: Boolean = false) = currentUserMutex.withLock {
+        userStateService.onUserUpdated(user)
+        if (confirmed) mutableClientState.setConfirmedUser(user) else mutableClientState.setUser(user)
+    }
 
     /**
      * Either entirely extracts current user from the event
@@ -1611,7 +1605,7 @@ internal constructor(
         }.doOnResult(userScope) { result ->
             logger.v { "[fetchCurrentUser] completed: $result" }
             result.getOrNull()?.also { currentUser ->
-                mutableClientState.setConfirmedUser(currentUser)
+                setCurrentUser(currentUser, confirmed = true)
             }
             plugins.forEach { plugin ->
                 logger.v { "[fetchCurrentUser] #doOnResult; plugin: ${plugin::class.qualifiedName}" }
@@ -2059,7 +2053,7 @@ internal constructor(
         doOnResult(userScope) { result ->
             if (result is Result.Success) {
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
-                mutableClientState.setUser(currentUser.copy(pushPreference = result.value))
+                setCurrentUser(currentUser.copy(pushPreference = result.value))
             }
         }
 
@@ -4604,8 +4598,7 @@ internal constructor(
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
                 if (!currentUser.blockedUserIds.contains(userId)) {
                     val updatedCurrentUser = currentUser.copy(blockedUserIds = currentUser.blockedUserIds + userId)
-                    userStateService.onUserUpdated(updatedCurrentUser)
-                    mutableClientState.setUser(updatedCurrentUser)
+                    setCurrentUser(updatedCurrentUser)
                 }
             }
         }
@@ -4625,8 +4618,7 @@ internal constructor(
                 val currentUser = mutableClientState.user.value ?: return@doOnResult
                 if (currentUser.blockedUserIds.contains(userId)) {
                     val updatedCurrentUser = currentUser.copy(blockedUserIds = currentUser.blockedUserIds - userId)
-                    userStateService.onUserUpdated(updatedCurrentUser)
-                    mutableClientState.setUser(updatedCurrentUser)
+                    setCurrentUser(updatedCurrentUser)
                 }
             }
         }
@@ -4681,8 +4673,7 @@ internal constructor(
                     val currentUser = mutableClientState.user.value ?: return@doOnResult
                     if (currentUser.id == id) {
                         val updatedCurrentUser = currentUser.mergePartially(result.value)
-                        userStateService.onUserUpdated(updatedCurrentUser)
-                        mutableClientState.setUser(updatedCurrentUser)
+                        setCurrentUser(updatedCurrentUser)
                     }
                 }
             }
@@ -4898,7 +4889,7 @@ internal constructor(
     ) = channelMutesMutex.withLock {
         val currentUser = mutableClientState.user.value ?: return@withLock
         val channelMutes = update(currentUser.channelMutes)
-        mutableClientState.setUser(currentUser.copy(channelMutes = channelMutes))
+        setCurrentUser(currentUser.copy(channelMutes = channelMutes))
         channelUpdateResponseHandler?.onChannelMuteChanged(channelType, channelId, channelMutes)
     }
 
