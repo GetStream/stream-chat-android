@@ -19,6 +19,7 @@ package io.getstream.chat.android.client
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.testing.TestLifecycleOwner
 import io.getstream.chat.android.TypingIndicators
+import io.getstream.chat.android.client.api.ChatApi
 import io.getstream.chat.android.client.api.ChatApiConfig
 import io.getstream.chat.android.client.api2.mapping.DtoMapping
 import io.getstream.chat.android.client.audio.AudioPlayer
@@ -48,6 +49,7 @@ import io.getstream.chat.android.client.scope.UserTestScope
 import io.getstream.chat.android.client.socket.FakeChatSocket
 import io.getstream.chat.android.client.token.FakeTokenManager
 import io.getstream.chat.android.client.user.storage.UserCredentialStorage
+import io.getstream.chat.android.client.utils.RetroSuccess
 import io.getstream.chat.android.client.utils.TokenUtils
 import io.getstream.chat.android.client.utils.internal.ServerClockOffset
 import io.getstream.chat.android.client.utils.retry.NoRetryPolicy
@@ -57,6 +59,8 @@ import io.getstream.chat.android.models.InitializationState
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.NoOpMessageTransformer
 import io.getstream.chat.android.models.NoOpUserTransformer
+import io.getstream.chat.android.models.PushPreference
+import io.getstream.chat.android.models.PushPreferenceLevel
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.randomCID
 import io.getstream.chat.android.randomDateBefore
@@ -124,6 +128,7 @@ internal class ChatClientTest {
         updatedAt = randomDateBefore(Date()),
         privacySettings = randomPrivacySettings(typingIndicators = TypingIndicators(enabled = true)),
     )
+    private val api: ChatApi = mock()
     private val tokenUtils: TokenUtils = mock()
     private val userCredentialStorage: UserCredentialStorage = mock()
     private val audioPlayer: AudioPlayer = mock()
@@ -174,7 +179,7 @@ internal class ChatClientTest {
         )
         client = ChatClient(
             config = config,
-            api = mock(),
+            api = api,
             dtoMapping = DtoMapping(NoOpMessageTransformer, NoOpUserTransformer),
             notifications = mock(),
             tokenManager = tokenManager,
@@ -452,6 +457,19 @@ internal class ChatClientTest {
         val currentUser = client.getCurrentUser()
         assertEquals("updateUserName", currentUser?.name)
         assertEquals(privacySettings, currentUser?.privacySettings)
+    }
+
+    @Test
+    fun `Given a push preference was set When handle user updated event Should keep the push preference`() = runTest {
+        val pushPreference = PushPreference(level = PushPreferenceLevel.mentions, disabledUntil = null)
+        whenever(api.setUserPushPreference(PushPreferenceLevel.mentions))
+            .doReturn(RetroSuccess(pushPreference).toRetrofitCall())
+
+        client.setUserPushPreference(PushPreferenceLevel.mentions).await()
+        fakeChatSocket.mockEventReceived(userUpdatedEvent(user.copy(updatedAt = Date(), name = "updateUserName")))
+
+        assertEquals(pushPreference, client.getCurrentUser()?.pushPreference)
+        assertEquals(client.getCurrentUser(), client.clientState.user.value)
     }
 
     private fun userUpdatedEvent(user: User) = UserUpdatedEvent(

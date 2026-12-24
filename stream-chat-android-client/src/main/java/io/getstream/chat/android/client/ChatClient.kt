@@ -358,6 +358,9 @@ internal constructor(
     private val eventMutex = Mutex()
     private val channelMutesMutex = Mutex()
 
+    // Keeps concurrent updates from leaving getCurrentUser and clientState with different users.
+    private val currentUserMutex = Mutex()
+
     /**
      * The user's id for which the client is initialized.
      * Used in [initializeClientWithUser] to prevent recreating objects like repository, plugins, etc.
@@ -644,10 +647,14 @@ internal constructor(
      * Either entirely extracts current user from the event
      * or merges the one from the event into the existing current user.
      */
-    /** Sets [user] as the current user, for both [getCurrentUser] and [clientState]. */
-    private suspend fun setCurrentUser(user: User) {
+    /**
+     * Sets [user] as the current user, for both [getCurrentUser] and [clientState].
+     *
+     * @param confirmed Whether the server returned [user] as the current user.
+     */
+    private suspend fun setCurrentUser(user: User, confirmed: Boolean = false) = currentUserMutex.withLock {
         userStateService.onUserUpdated(user)
-        mutableClientState.setUser(user)
+        if (confirmed) mutableClientState.setConfirmedUser(user) else mutableClientState.setUser(user)
     }
 
     private fun ChatEvent.extractCurrentUser(): User? {
@@ -1578,8 +1585,7 @@ internal constructor(
         }.doOnResult(userScope) { result ->
             logger.v { "[fetchCurrentUser] completed: $result" }
             result.getOrNull()?.also { currentUser ->
-                userStateService.onUserUpdated(currentUser)
-                mutableClientState.setConfirmedUser(currentUser)
+                setCurrentUser(currentUser, confirmed = true)
             }
             plugins.forEach { plugin ->
                 logger.v { "[fetchCurrentUser] #doOnResult; plugin: ${plugin::class.qualifiedName}" }
