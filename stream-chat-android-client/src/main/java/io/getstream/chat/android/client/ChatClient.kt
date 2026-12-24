@@ -644,10 +644,6 @@ internal constructor(
         plugins.firstNotNullOfOrNull { it.resolveDependency(StateRegistry::class) }?.activeChannelReadState(cid)
 
     /**
-     * Either entirely extracts current user from the event
-     * or merges the one from the event into the existing current user.
-     */
-    /**
      * Sets [user] as the current user, for both [getCurrentUser] and [clientState].
      *
      * @param confirmed Whether the server returned [user] as the current user.
@@ -657,6 +653,10 @@ internal constructor(
         if (confirmed) mutableClientState.setConfirmedUser(user) else mutableClientState.setUser(user)
     }
 
+    /**
+     * Either entirely extracts current user from the event
+     * or merges the one from the event into the existing current user.
+     */
     private fun ChatEvent.extractCurrentUser(): User? {
         return when (this) {
             is HasOwnUser -> me
