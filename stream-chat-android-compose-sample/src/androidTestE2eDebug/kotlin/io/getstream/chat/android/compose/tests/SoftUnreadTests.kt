@@ -16,6 +16,7 @@
 
 package io.getstream.chat.android.compose.tests
 
+import io.getstream.chat.android.compose.robots.UserRobot
 import io.getstream.chat.android.compose.robots.assertChannelIsMarkedUnread
 import io.getstream.chat.android.compose.robots.assertChannelIsRead
 import io.getstream.chat.android.compose.robots.assertChannelUnreadCount
@@ -105,7 +106,7 @@ class SoftUnreadTests : StreamTestCase() {
             userRobot
                 .openChannel(beta)
                 .assertMessage(seededMessage)
-                .moveToChannelListFromMessageList()
+                .goBackAfterReadRequest()
         }
         step("THEN the channel shows no unread mark") {
             userRobot.assertChannelIsRead(beta)
@@ -123,7 +124,7 @@ class SoftUnreadTests : StreamTestCase() {
             userRobot
                 .openChannel(beta)
                 .assertMessageListIsEmpty()
-                .moveToChannelListFromMessageList()
+                .goBackAfterReadRequest()
         }
         step("THEN the channel shows no unread mark") {
             userRobot.assertChannelIsRead(beta)
@@ -156,7 +157,7 @@ class SoftUnreadTests : StreamTestCase() {
             userRobot
                 .openChannel(beta)
                 .assertMessage(seededMessage)
-                .moveToChannelListFromMessageList()
+                .goBackAfterReadRequest()
         }
         step("THEN the channel shows no unread mark") {
             userRobot.assertChannelIsRead(beta)
@@ -315,6 +316,12 @@ class SoftUnreadTests : StreamTestCase() {
             .markChannelReadOnOtherDevice(alpha)
             .markChannelReadOnOtherDevice(beta)
     }
+
+    /**
+     * Goes back to the channel list once the app has sent the read request of the open channel. It sends the request
+     * 200 ms after the list loads, and drops it when the screen closes before that.
+     */
+    private fun UserRobot.goBackAfterReadRequest(): UserRobot = sleep(1.seconds).moveToChannelListFromMessageList()
 
     private fun loginAndMarkChannelAsUnread(channelName: String) {
         userRobot

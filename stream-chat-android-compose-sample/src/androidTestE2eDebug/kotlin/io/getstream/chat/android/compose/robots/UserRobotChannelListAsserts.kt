@@ -58,9 +58,14 @@ fun UserRobot.assertChannelIsMarkedUnread(channelName: String): UserRobot {
 
 /** Asserts that the channel named [channelName] is shown with no dot and no count. */
 fun UserRobot.assertChannelIsRead(channelName: String): UserRobot {
+    val dot = ChannelList.channel(channelName).hasDescendant(Channel.softUnreadIndicator)
+    val count = ChannelList.channel(channelName).hasDescendant(Channel.anyUnreadCount)
     assertTrue(ChannelList.channel(channelName).waitDisplayed())
-    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.softUnreadIndicator).waitToDisappear().isDisplayed())
-    assertFalse(ChannelList.channel(channelName).hasDescendant(Channel.anyUnreadCount).waitToDisappear().isDisplayed())
+    // Checked together at the end, because the dot can replace the count, and the count can replace the dot.
+    dot.waitToDisappear()
+    count.waitToDisappear()
+    assertFalse(dot.isDisplayed())
+    assertFalse(count.isDisplayed())
     return this
 }
 
@@ -158,6 +163,7 @@ fun UserRobot.assertGroupUnreadBadge(group: String, count: Int): UserRobot {
     if (count > 0) {
         assertEquals(count.toString(), badge.waitForText(count.toString()))
     } else {
+        assertTrue(GroupTabs.tab(group).waitDisplayed())
         assertFalse(badge.waitToDisappear().isDisplayed())
     }
     return this
