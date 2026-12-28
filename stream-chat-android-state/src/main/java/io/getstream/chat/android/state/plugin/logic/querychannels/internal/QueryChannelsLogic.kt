@@ -320,7 +320,7 @@ internal class QueryChannelsLogic(
         when (result) {
             is Result.Success -> if (canList(result.value)) addChannel(result.value)
             is Result.Failure -> {
-                logger.e { "[watchAndAddChannel] failed to watch $cid: ${result.value}" }
+                logger.w { "[watchAndAddChannel] failed to watch $cid: ${result.value}" }
                 // Only a request that ran marks the channel for recovery, so not one that a plugin refused.
                 val isTemporary = !result.value.isPermanent() && queryChannelsStateLogic.isRecoveryNeeded(cid)
                 if (isTemporary) eventChannel?.withLocalData()?.takeIf(::canList)?.let { addChannel(it) }
