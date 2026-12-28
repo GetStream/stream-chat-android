@@ -214,7 +214,7 @@ internal class QueryChannelsLogicGroupedWatchTest {
         val channel = randomChannel(hidden = false)
         givenWatchReturns(channel)
 
-        logic.watchAndAddChannel(channel.cid)
+        logic.watchAndAddChannel(channel.cid, eventChannel = null)
 
         verify(queryChannelsStateLogic).addChannelsState(listOf(channel))
     }
@@ -224,7 +224,7 @@ internal class QueryChannelsLogicGroupedWatchTest {
         val channel = randomChannel(hidden = true)
         givenWatchReturns(channel)
 
-        logic.watchAndAddChannel(channel.cid)
+        logic.watchAndAddChannel(channel.cid, eventChannel = null)
 
         verify(queryChannelsStateLogic, never()).addChannelsState(any())
     }

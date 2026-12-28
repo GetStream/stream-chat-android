@@ -19,6 +19,7 @@ package io.getstream.chat.android.state.plugin.logic.querychannels.internal
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.QueryChannelsRequest
 import io.getstream.chat.android.client.api.models.QueryChannelsResult
+import io.getstream.chat.android.client.errors.isPermanent
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.CidEvent
 import io.getstream.chat.android.client.extensions.getCreatedAtOrDefault
@@ -32,6 +33,7 @@ import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.GroupedChannelsGroup
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
+import io.getstream.chat.android.models.mergeChannelFromEvent
 import io.getstream.chat.android.models.querysort.QuerySorter
 import io.getstream.chat.android.state.event.handler.chat.EventHandlingResult
 import io.getstream.chat.android.state.event.handler.grouped.internal.isUnreadInGroupFor
@@ -43,6 +45,8 @@ import io.getstream.result.Result
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -306,15 +310,33 @@ internal class QueryChannelsLogic(
      * Calls watch channel and adds result to the query. A grouped query does not add the channel when it is hidden.
      *
      * @param cid cid of the channel.
+     * @param eventChannel The channel to add when the watch fails with a temporary error, or `null` to add none.
      */
-    internal suspend fun watchAndAddChannel(cid: String) {
+    internal suspend fun watchAndAddChannel(cid: String, eventChannel: Channel?) {
         val result = client.channel(cid = cid).watch().await()
-
-        if (result is Result.Success) {
-            // A partial channel update can reach a member who hid the channel.
-            if (identifier is QueryChannelsIdentifier.Grouped && result.value.hidden == true) return
-            addChannel(result.value)
+        // Cancelling a call fails it instead of throwing, and a stopped handler must not list its channels.
+        currentCoroutineContext().ensureActive()
+        when (result) {
+            is Result.Success -> if (canList(result.value)) addChannel(result.value)
+            is Result.Failure -> {
+                logger.e { "[watchAndAddChannel] failed to watch $cid: ${result.value}" }
+                // Only a request that ran marks the channel for recovery, so not one that a plugin refused.
+                val isTemporary = !result.value.isPermanent() && queryChannelsStateLogic.isRecoveryNeeded(cid)
+                if (isTemporary) eventChannel?.withLocalData()?.takeIf(::canList)?.let { addChannel(it) }
+            }
         }
+    }
+
+    /** An event such as a partial channel update can reach a member who hid the channel. */
+    private fun canList(channel: Channel): Boolean =
+        identifier !is QueryChannelsIdentifier.Grouped || channel.hidden != true
+
+    /** Adds what this device knows of this channel of an event, such as the stored copy that the watch loaded. */
+    private fun Channel.withLocalData(): Channel {
+        val localChannel = queryChannelsStateLogic.getActiveChannelState(cid)?.takeIf { it.createdAt != null }
+        val merged = localChannel?.mergeChannelFromEvent(this) ?: this
+        // The merge ignores the membership of the event, and the local hidden state.
+        return merged.copy(membership = membership ?: merged.membership, hidden = hidden ?: localChannel?.hidden)
     }
 
     private suspend fun addChannels(channels: List<Channel>) {
