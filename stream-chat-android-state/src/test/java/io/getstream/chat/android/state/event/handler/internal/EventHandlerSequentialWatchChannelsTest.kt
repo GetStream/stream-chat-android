@@ -27,6 +27,7 @@ import io.getstream.chat.android.client.query.pagination.AnyChannelPaginationReq
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.client.test.randomChannelHiddenEvent
 import io.getstream.chat.android.client.test.randomChannelVisibleEvent
+import io.getstream.chat.android.client.test.randomNewMessageEvent
 import io.getstream.chat.android.client.test.randomNotificationAddedToChannelEvent
 import io.getstream.chat.android.client.test.randomNotificationChannelPartialUpdatedEvent
 import io.getstream.chat.android.client.test.randomNotificationMessageNewEvent
@@ -333,6 +334,32 @@ internal class EventHandlerSequentialWatchChannelsTest {
         fixture.handle(randomChannelVisibleEvent(cid = channel.cid, channel = channel), addedTo(channel))
 
         assertEquals(setOf(channel.cid), fixture.groupedList.listedNames().keys)
+    }
+
+    @Test
+    fun `a blocked channel listed after a failed watch stays hidden when a message arrives`() = runTest {
+        val fixture = Fixture()
+        val channel = visibleChannel().copy(extraData = emptyMap())
+        fixture.givenStored(channel.copy(hidden = true, extraData = mapOf("blocked" to true)))
+        fixture.watchError = RATE_LIMIT_ERROR
+        fixture.handle(addedTo(channel))
+
+        fixture.handle(
+            randomNewMessageEvent(
+                cid = channel.cid,
+                channelType = channel.type,
+                channelId = channel.id,
+                message = randomMessage(
+                    cid = channel.cid,
+                    type = "regular",
+                    parentId = null,
+                    shadowed = false,
+                    extraData = emptyMap(),
+                ),
+            ),
+        )
+
+        assertEquals(true, fixture.stateRegistry.channel(channel.type, channel.id).hidden.value)
     }
 
     @Test

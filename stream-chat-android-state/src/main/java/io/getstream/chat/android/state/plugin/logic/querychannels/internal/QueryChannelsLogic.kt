@@ -40,6 +40,7 @@ import io.getstream.chat.android.state.event.handler.grouped.internal.isUnreadIn
 import io.getstream.chat.android.state.model.querychannels.pagination.internal.toOfflinePaginationRequest
 import io.getstream.chat.android.state.plugin.state.querychannels.ChannelsStateData
 import io.getstream.chat.android.state.plugin.state.querychannels.GroupedQueryConfig
+import io.getstream.chat.android.state.utils.internal.withUserStateOf
 import io.getstream.log.taggedLogger
 import io.getstream.result.Result
 import kotlinx.coroutines.async
@@ -334,9 +335,9 @@ internal class QueryChannelsLogic(
     /** Adds what this device knows of this channel of an event, such as the stored copy that the watch loaded. */
     private fun Channel.withLocalData(): Channel {
         val localChannel = queryChannelsStateLogic.getActiveChannelState(cid)?.takeIf { it.createdAt != null }
-        val merged = localChannel?.mergeChannelFromEvent(this) ?: this
-        // The merge ignores the membership of the event, and the local hidden state.
-        return merged.copy(membership = membership ?: merged.membership, hidden = hidden ?: localChannel?.hidden)
+        val merged = localChannel?.mergeChannelFromEvent(this)?.withUserStateOf(localChannel) ?: this
+        // The merge ignores the membership of the event.
+        return merged.copy(membership = membership ?: merged.membership)
     }
 
     private suspend fun addChannels(channels: List<Channel>) {
