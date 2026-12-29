@@ -133,7 +133,13 @@ private fun BoxScope.WaveformHandle(
     parentWidthPx: Float,
 ) {
     val colors = ChatTheme.colors
-    val color = if (isPlaying) colors.chatWaveformBarPlaying else colors.accentNeutral
+    val color = if (isPlaying) colors.controlPlaybackThumbBgActive else colors.controlPlaybackThumbBgDefault
+    val borderColor = if (isPlaying) {
+        colors.controlPlaybackThumbBorderActive
+    } else {
+        colors.controlPlaybackThumbBorderDefault
+    }
+    val borderSize = if (isPlaying) handleBorderSize else 1.dp
     val thumbOffset = when (parentWidthPx > 0) {
         true -> with(LocalDensity.current) {
             val parentWidth = parentWidthPx.toDp()
@@ -151,7 +157,7 @@ private fun BoxScope.WaveformHandle(
             .align(Alignment.CenterStart)
             .offset(x = thumbOffset)
             .size(handleSize)
-            .border(handleBorderSize, ChatTheme.colors.borderCoreOnAccent, CircleShape)
+            .border(borderSize, borderColor, CircleShape)
             .background(color, CircleShape),
     )
 }

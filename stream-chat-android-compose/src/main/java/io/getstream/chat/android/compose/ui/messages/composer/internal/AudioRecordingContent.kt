@@ -229,7 +229,7 @@ internal fun MessageComposerAudioRecordingLockedContent(
                     .semantics { contentDescription = progressDescription }
                     .padding(start = StreamTokens.spacingMd, top = 8.dp, bottom = 8.dp),
                 waveformData = state.waveform,
-                progress = 1f,
+                progress = 0f,
                 isPlaying = false,
                 adjustBarWidthToLimit = true,
                 isThumbVisible = false,
@@ -347,7 +347,7 @@ private fun RowScope.OverviewPlaybackRow(
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val showTotalDuration = state.isPaused && !state.isPlaying && currentProgress == 0f
+        val showTotalDuration = !state.isPlaying && currentProgress == 0f
         val playbackInMs = if (showTotalDuration) {
             state.durationInMs
         } else {
@@ -360,7 +360,7 @@ private fun RowScope.OverviewPlaybackRow(
             },
             text = ChatTheme.durationFormatter.format(playbackInMs),
             style = ChatTheme.typography.bodyEmphasis,
-            color = ChatTheme.colors.textPrimary,
+            color = if (state.isPlaying) ChatTheme.colors.accentPrimary else ChatTheme.colors.textPrimary,
         )
         StaticWaveformSlider(
             modifier = Modifier
