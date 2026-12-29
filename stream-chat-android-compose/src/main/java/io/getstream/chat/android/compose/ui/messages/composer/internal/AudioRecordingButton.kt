@@ -469,8 +469,8 @@ private const val FloatingIconInitialScale = 0.5f
 /** Horizontal margin between the lock icon and the content's end edge. */
 private val LockIconMarginEnd = 4.dp
 
-/** Vertical margin between the lock icon and the top of the content. */
-private val LockIconMarginTop = 16.dp
+/** Vertical margin between the lock icon and the top of the composer. */
+private val LockIconMarginTop = 20.dp
 
 private val LockButtonShape = RoundedCornerShape(percent = 50)
 
@@ -486,10 +486,13 @@ internal fun MessageComposerAudioRecordingFloatingLockIcon(
     } else {
         RecordingRowHeight
     }
+    // Only the fixed style has padding between the top of the composer and the content
+    val composerPaddingTop = if (ChatTheme.config.composer.floatingStyleEnabled) 0.dp else StreamTokens.spacingMd
+    val offsetFromBottom = contentHeight + composerPaddingTop + LockIconMarginTop
     val offset = with(density) {
         IntOffset(
             x = -LockIconMarginEnd.roundToPx(),
-            y = -(contentHeight + LockIconMarginTop).roundToPx() + if (isLocked) 0 else dragOffsetY,
+            y = -offsetFromBottom.roundToPx() + if (isLocked) 0 else dragOffsetY,
         )
     }
 
