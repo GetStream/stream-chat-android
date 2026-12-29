@@ -133,40 +133,6 @@
         />
 
     <ImageView
-        android:id="@+id/recordingPause"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="?selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="@string/stream_ui_message_composer_pause_recording"
-        android:focusable="true"
-        android:padding="@dimen/stream_ui_spacing_tiny"
-        android:src="@drawable/stream_ui_ic_pause_circle"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/recordingComplete"
-        app:layout_constraintStart_toEndOf="@id/recordingDelete"
-        app:layout_constraintTop_toBottomOf="@id/horizontalGuideline"
-        />
-
-    <ImageView
-        android:id="@+id/recordingResume"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="?selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="@string/stream_ui_message_composer_resume_recording"
-        android:focusable="true"
-        android:padding="@dimen/stream_ui_spacing_tiny"
-        android:src="@drawable/stream_ui_ic_voice_fill_circle"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/recordingComplete"
-        app:layout_constraintStart_toEndOf="@id/recordingDelete"
-        app:layout_constraintTop_toBottomOf="@id/horizontalGuideline"
-        />
-
-    <ImageView
         android:id="@+id/recordingComplete"
         android:layout_width="32dp"
         android:layout_height="32dp"

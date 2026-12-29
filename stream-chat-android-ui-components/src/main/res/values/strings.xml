@@ -113,8 +113,6 @@
     <string name="stream_ui_message_composer_slide_to_cancel">Slide to cancel</string>
     <string name="stream_ui_message_composer_hold_to_record_send">Hold to record. Release to send.</string>
     <string name="stream_ui_message_composer_hold_to_record_save">Hold to record. Release to save.</string>
-    <string name="stream_ui_message_composer_pause_recording">Pause recording</string>
-    <string name="stream_ui_message_composer_resume_recording">Resume recording</string>
 
     <string name="stream_ui_message_list_empty">No messages</string>
     <string name="stream_ui_message_list_download_started">Download started</string>

@@ -79,8 +79,6 @@
   <string name="stream_ui_message_composer_hint_normal">"Masukkan pesan"</string>
   <string name="stream_ui_message_composer_hold_to_record_save">"Tahan untuk merekam. Lepas untuk menyimpan."</string>
   <string name="stream_ui_message_composer_hold_to_record_send">"Tahan untuk merekam. Lepas untuk mengirim."</string>
-  <string name="stream_ui_message_composer_pause_recording">"Jeda rekaman"</string>
-  <string name="stream_ui_message_composer_resume_recording">"Lanjutkan rekaman"</string>
   <string name="stream_ui_message_composer_instant_commands">"Perintah Instan"</string>
   <string name="stream_ui_message_composer_mode_edit">"Sunting Pesan"</string>
   <string name="stream_ui_message_composer_mode_reply">"Balas"</string>

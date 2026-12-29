@@ -1480,7 +1480,6 @@
         <item name="streamUiMessageComposerAudioRecordingButtonEnabled">true</item>
         <item name="streamUiMessageComposerAudioRecordingButtonPreferred">false</item>
         <item name="streamUiMessageComposerAudioRecordingSendOnComplete">false</item>
-        <item name="streamUiMessageComposerAudioRecordingPauseEnabled">false</item>
         <item name="streamUiMessageComposerAudioRecordingButtonIconDrawable">
             @drawable/stream_ui_ic_mic
         </item>

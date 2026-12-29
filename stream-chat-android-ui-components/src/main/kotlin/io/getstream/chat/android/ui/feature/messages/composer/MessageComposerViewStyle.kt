@@ -174,9 +174,6 @@ import io.getstream.chat.android.ui.common.R as UiCommonR
  * @param messageReplyMessageBackgroundStrokeWidthTheirs Sets the width of the stroke of the quoted message bubble
  * visible in the composer when replying to a message. Applied to messages sent by users other than the currently
  * logged in one.
- * @param audioRecordingPauseEnabled If `true`, the stop button of a locked recording is a pause button. A paused
- * recording can be played, resumed, sent or deleted. Below API 24, where the recorder can't pause, the stop button
- * stays. `false` by default.
  */
 public data class MessageComposerViewStyle(
     @ColorInt public val backgroundColor: Int,
@@ -285,7 +282,6 @@ public data class MessageComposerViewStyle(
     @Px public val messageReplyMessageBackgroundStrokeWidthTheirs: Float,
     public val attachmentsPickerDialogStyle: AttachmentsPickerDialogStyle,
     public val audioRecordPlayerViewStyle: AudioRecordPlayerViewStyle?,
-    public val audioRecordingPauseEnabled: Boolean = false,
 ) : ViewStyle {
 
     /**
@@ -780,10 +776,6 @@ public data class MessageComposerViewStyle(
                     R.styleable.MessageComposerView_streamUiMessageComposerAudioRecordingSendOnComplete,
                     false,
                 )
-                val audioRecordingPauseEnabled = a.getBoolean(
-                    R.styleable.MessageComposerView_streamUiMessageComposerAudioRecordingPauseEnabled,
-                    false,
-                )
                 val audioRecordingButtonIconDrawable = a.getDrawableCompat(
                     context,
                     R.styleable.MessageComposerView_streamUiMessageComposerAudioRecordingButtonIconDrawable,
@@ -1097,7 +1089,6 @@ public data class MessageComposerViewStyle(
                     messageReplyMessageBackgroundStrokeWidthTheirs = messageReplyMessageBackgroundStrokeWidthTheirs,
                     attachmentsPickerDialogStyle = createAttachmentPickerDialogStyle(context, a),
                     audioRecordPlayerViewStyle = playerViewStyle,
-                    audioRecordingPauseEnabled = audioRecordingPauseEnabled,
                 ).let(TransformStyle.messageComposerStyleTransformer::transform)
             }
         }

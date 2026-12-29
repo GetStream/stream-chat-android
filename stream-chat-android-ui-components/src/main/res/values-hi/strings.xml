@@ -82,8 +82,6 @@
   <string name="stream_ui_message_composer_hint_normal">"यहाँ कुछ लिखें"</string>
   <string name="stream_ui_message_composer_hold_to_record_save">"रिकॉर्ड करने के लिए दबाए रखें। सहेजने के लिए छोड़ें।"</string>
   <string name="stream_ui_message_composer_hold_to_record_send">"रिकॉर्ड करने के लिए दबाए रखें। भेजने के लिए छोड़ें।"</string>
-  <string name="stream_ui_message_composer_pause_recording">"रिकॉर्डिंग रोकें"</string>
-  <string name="stream_ui_message_composer_resume_recording">"रिकॉर्डिंग फिर से शुरू करें"</string>
   <string name="stream_ui_message_composer_instant_commands">"इंस्टेंट कमांड"</string>
   <string name="stream_ui_message_composer_mode_edit">"मैसेज एडिट करें"</string>
   <string name="stream_ui_message_composer_mode_reply">"मैसेज का जवाब दें"</string>

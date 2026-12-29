@@ -121,22 +121,6 @@ public interface MessageComposerOverlappingContent : MessageComposerContent {
      * Drag stop listener for the slider.
      */
     public var sliderDragStopListener: ((Float) -> Unit)?
-
-    /**
-     * Click listener for the button that pauses the recording. By default it does nothing, so custom content needs to
-     * override it only when it shows a pause button.
-     */
-    public var pauseButtonClickListener: (() -> Unit)?
-        get() = null
-        set(_) = Unit
-
-    /**
-     * Click listener for the button that resumes a paused recording. By default it does nothing, so custom content
-     * needs to override it only when it shows a resume button.
-     */
-    public var resumeButtonClickListener: (() -> Unit)?
-        get() = null
-        set(_) = Unit
 }
 
 /**
@@ -166,8 +150,6 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
     public override var completeButtonClickListener: (() -> Unit)? = null
     public override var sliderDragStartListener: ((Float) -> Unit)? = null
     public override var sliderDragStopListener: ((Float) -> Unit)? = null
-    public override var pauseButtonClickListener: (() -> Unit)? = null
-    public override var resumeButtonClickListener: (() -> Unit)? = null
 
     private val logger by taggedLogger(TAG)
 
@@ -238,12 +220,6 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
 
         binding.recordingStop.setOnClickListener {
             stopButtonClickListener?.invoke()
-        }
-        binding.recordingPause.setOnClickListener {
-            pauseButtonClickListener?.invoke()
-        }
-        binding.recordingResume.setOnClickListener {
-            resumeButtonClickListener?.invoke()
         }
         binding.recordingComplete.setOnClickListener {
             completeButtonClickListener?.invoke()
@@ -382,24 +358,18 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
         layoutParams.height = centerContentHeight
         binding.recordingSlider.isVisible = true
 
-        renderMicIndicator()
-        binding.recordingWaveform.isVisible = false
-        binding.recordingWaveform.isSliderVisible = false
-        binding.recordingStop.isVisible = false
-        binding.recordingPause.isVisible = false
-        binding.recordingResume.isVisible = false
-        binding.recordingDelete.isVisible = false
-        binding.recordingComplete.isVisible = false
-
-        binding.recordingTimer.text = formatMillis(state.durationInMs)
-    }
-
-    private fun renderMicIndicator() {
         binding.recordingPlayback.setImageResource(R.drawable.stream_ui_ic_mic)
         binding.recordingPlayback.setImageColorRes(R.color.stream_ui_accent_red)
         binding.recordingPlayback.isVisible = true
         binding.recordingPlayback.isClickable = false
         binding.recordingPlayback.isFocusable = false
+        binding.recordingWaveform.isVisible = false
+        binding.recordingWaveform.isSliderVisible = false
+        binding.recordingStop.isVisible = false
+        binding.recordingDelete.isVisible = false
+        binding.recordingComplete.isVisible = false
+
+        binding.recordingTimer.text = formatMillis(state.durationInMs)
     }
 
     private fun renderLocked(state: RecordingState.Locked) {
@@ -410,13 +380,8 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
         binding.horizontalGuideline.setGuidelinePercent(0.5f)
         binding.recordingSlider.isVisible = false
 
-        renderMicIndicator()
-
-        val isPauseEnabled = style.audioRecordingPauseEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
         binding.recordingDelete.isVisible = true
-        binding.recordingStop.isVisible = !isPauseEnabled
-        binding.recordingPause.isVisible = isPauseEnabled
-        binding.recordingResume.isVisible = false
+        binding.recordingStop.isVisible = true
         binding.recordingComplete.isVisible = true
 
         binding.recordingTimer.text = formatMillis(state.durationInMs)
@@ -459,7 +424,7 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
 
         binding.recordingSlider.isVisible = false
 
-        binding.recordingTimer.text = formatMillis(if (state.isPaused) state.pausedTimerInMs() else 0)
+        binding.recordingTimer.text = formatMillis(0)
         binding.recordingWaveform.isVisible = true
         binding.recordingWaveform.waveform = state.waveform
         binding.recordingWaveform.waveform = state.waveform
@@ -468,8 +433,6 @@ public open class DefaultMessageComposerOverlappingContent : ConstraintLayout, M
 
         binding.recordingDelete.isVisible = true
         binding.recordingStop.isVisible = false
-        binding.recordingPause.isVisible = false
-        binding.recordingResume.isVisible = state.isPaused
         binding.recordingComplete.isVisible = true
 
         micPopup?.dismiss()
@@ -832,10 +795,6 @@ private fun formatMillis(milliseconds: Int): String {
     val seconds = totalSeconds % 60
     return "%02d:%02d".format(minutes, seconds)
 }
-
-/** The total duration until the playback starts, then the playback position. */
-private fun RecordingState.Overview.pausedTimerInMs(): Int =
-    if (!isPlaying && playingProgress == 0f) durationInMs else (playingProgress * durationInMs).toInt()
 
 private fun ImageView.setImageColorRes(@ColorRes colorResId: Int) {
     val color = ContextCompat.getColor(context, colorResId)
