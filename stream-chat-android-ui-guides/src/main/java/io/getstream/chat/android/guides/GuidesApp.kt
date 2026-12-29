@@ -38,7 +38,7 @@ class GuidesApp : Application() {
             appContext = this,
         )
 
-        ChatClient.Builder("qx5us2v6xvmh", this)
+        ChatClient.Builder("strm_pk_4ca8brzfwkhy", this)
             .withPlugins(offlinePluginFactory, statePluginFactory)
             .uploadAttachmentsNetworkType(UploadAttachmentsNetworkType.NOT_ROAMING)
             .logLevel(ChatLogLevel.NOTHING)
