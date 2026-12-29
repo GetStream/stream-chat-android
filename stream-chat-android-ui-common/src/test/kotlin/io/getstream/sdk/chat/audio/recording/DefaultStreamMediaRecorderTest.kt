@@ -160,6 +160,17 @@ internal class DefaultStreamMediaRecorderTest {
     }
 
     @Test
+    fun `resumeRecording should fail when the recorder throws and stay paused`() {
+        whenever(mockMediaRecorder.resume()) doThrow RuntimeException("Resume failed")
+        sut.startAudioRecording(recordingFile = randomFile())
+        sut.pauseRecording()
+
+        assertInstanceOf<Result.Failure>(sut.resumeRecording())
+
+        assertInstanceOf<Result.Failure>(sut.pauseRecording())
+    }
+
+    @Test
     fun `duration should not include the time spent paused`() {
         sut.startAudioRecording(recordingFile = randomFile())
         val firstPause = sut.pauseRecording().getOrThrow().durationInMs

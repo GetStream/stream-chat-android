@@ -1484,9 +1484,10 @@ public class MessageComposerController(
     public fun pauseRecording(): Unit = audioRecordingController.pauseRecording()
 
     /**
-     * Pauses the playback of the recording and seeks to the given [progress].
-     * Sets [RecordingState.Overview.isPlaying] to false.
-     * Sets [RecordingState.Overview.playingProgress] to the given progress.
+     * Seeks the playback of the recording to the given [progress] and sets [RecordingState.Overview.playingProgress]
+     * to it. It doesn't pause the playback.
+     *
+     * @param progress The progress to seek to. A value outside 0..1 is limited to this range.
      */
     public fun seekRecordingTo(progress: Float): Unit = audioRecordingController.seekRecordingTo(progress)
 

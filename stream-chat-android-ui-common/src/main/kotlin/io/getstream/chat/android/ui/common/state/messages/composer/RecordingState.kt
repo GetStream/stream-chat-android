@@ -65,7 +65,7 @@ public sealed class RecordingState {
      * @property attachment The recorded audio.
      * @property isPlaying If the recording is being played.
      * @property playingProgress The playback progress (0..1).
-     * @property playingId The id of the recording in the audio player, or -1 if it wasn't played yet.
+     * @property playingId The id of the recording in the audio player, or -1 if it isn't loaded there.
      * @property isPaused If the recording is only paused, so it can still be resumed.
      */
     public data class Overview @JvmOverloads constructor(

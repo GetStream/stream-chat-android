@@ -341,8 +341,8 @@ public class DefaultStreamMediaRecorder(
      * is finalized, like the default [MediaRecorder.OutputFormat.AAC_ADTS].
      *
      * @return The audio recorded so far wrapped inside a [Result] if the recording has been paused successfully.
-     * Returns an [Error] wrapped inside a [Result] if there is no active recording, or below API 24, where
-     * [MediaRecorder] can't pause. The recording then continues.
+     * Returns an [Error] wrapped inside a [Result] if there is no active recording, if [MediaRecorder] fails to pause,
+     * or below API 24, where it can't pause. An active recording then continues.
      */
     @Suppress("TooGenericExceptionCaught") // MediaRecorder throws RuntimeException for native errors
     override fun pauseRecording(): Result<RecordedMedia> {
