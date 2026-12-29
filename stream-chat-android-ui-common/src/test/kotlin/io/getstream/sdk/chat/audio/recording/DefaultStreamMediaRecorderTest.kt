@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
@@ -112,6 +113,17 @@ internal class DefaultStreamMediaRecorderTest {
         val result = sut.stopRecording()
 
         assertTrue(result is Result.Failure)
+    }
+
+    @Test
+    fun `stopRecording after a failed start should fail without stopping the released recorder`() {
+        whenever(mockMediaRecorder.start()) doThrow RuntimeException("Start failed")
+        sut.startAudioRecording(recordingFile = randomFile())
+
+        val result = sut.stopRecording()
+
+        assertInstanceOf<Result.Failure>(result)
+        verify(mockMediaRecorder, never()).stop()
     }
 
     @Test
@@ -307,6 +319,19 @@ internal class DefaultStreamMediaRecorderTest {
         assertEquals(MediaRecorderState.UNINITIALIZED, sut.mediaRecorderState)
         verify(mockMediaRecorder).release()
         verify(mockOnRecordingStoppedListener).onStopped()
+    }
+
+    @Test
+    fun `release should not poll the amplitude of the recorder being released`() {
+        sut.startAudioRecording(recordingFile = randomFile(), amplitudePollingInterval = 10)
+        verify(mockMediaRecorder, times(1)).maxAmplitude
+        // The polling continues on its own thread while the native release runs
+        whenever(mockMediaRecorder.release()) doAnswer { coroutineRule.testDispatcher.scheduler.advanceTimeBy(100) }
+
+        sut.release()
+
+        verify(mockMediaRecorder).release()
+        verify(mockMediaRecorder, times(1)).maxAmplitude
     }
 
     @Test
