@@ -981,7 +981,7 @@ internal object MoshiChatApiTestArguments {
         Arguments.of(
             SearchResponse(
                 duration = randomString(),
-                results = listOf(SearchResult(Mother.randomSearchResultMessage())),
+                results = listOf(SearchResult(message = Mother.randomSearchResultMessage())),
                 next = randomString(),
                 previous = randomString(),
                 resultsWarning = Mother.randomSearchWarningResponse(),

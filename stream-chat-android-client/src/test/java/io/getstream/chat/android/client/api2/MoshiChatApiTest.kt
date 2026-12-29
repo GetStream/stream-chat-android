@@ -266,6 +266,7 @@ import io.getstream.chat.android.network.models.SearchAllResponse as SearchAllRe
 import io.getstream.chat.android.network.models.SearchAllSectionError as SearchAllSectionErrorDto
 import io.getstream.chat.android.network.models.SearchAllUsersSection as SearchAllUsersSectionDto
 import io.getstream.chat.android.network.models.SearchAllWarning as SearchAllWarningDto
+import io.getstream.chat.android.network.models.SearchResponse as SearchResponseDto
 import io.getstream.chat.android.network.models.SearchResult as SearchResultDto
 import io.getstream.chat.android.network.models.UpdatePollRequest as UpdatePollRequestDto
 import io.getstream.chat.android.network.models.VotingVisibility as VotingVisibilityDto
@@ -2342,6 +2343,24 @@ internal class MoshiChatApiTest {
     }
 
     @Test
+    fun `searchMessages maps the matched terms of each message`() = runTest {
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.search(anyOrNull()) } doReturn SearchResponseDto(
+            duration = randomString(),
+            results = listOf(
+                SearchResultDto(message = Mother.randomSearchResultMessage(), matchedTerms = listOf("test", "tested")),
+                SearchResultDto(message = Mother.randomSearchResultMessage()),
+            ),
+        )
+        val sut = Fixture().withChatEndpoints(api).get()
+
+        val result = sut.searchMessages(Filters.neutral(), Filters.neutral(), null, null, null, null).await()
+
+        val messages = (result as Result.Success).value.messages
+        messages.map(Message::matchedTerms) shouldBeEqualTo listOf(listOf("test", "tested"), emptyList())
+    }
+
+    @Test
     fun `searchAll sends the request and maps every section`() = runTest {
         val api = mock<ChatEndpoints>()
         val message = Mother.randomSearchResultMessage(cid = "messaging:general")
@@ -2350,7 +2369,7 @@ internal class MoshiChatApiTest {
         wheneverBlocking { api.searchAll(anyOrNull(), any()) } doReturn SearchAllResponseDto(
             duration = randomString(),
             messages = SearchAllMessagesSectionDto(
-                results = listOf(SearchResultDto(message)),
+                results = listOf(SearchResultDto(message = message, matchedTerms = listOf("test"))),
                 next = "messages-next",
                 resultsWarning = Mother.randomSearchWarningResponse(),
             ),
@@ -2386,6 +2405,7 @@ internal class MoshiChatApiTest {
         val value = (result as Result.Success).value
         val messages = value.messages!!
         messages.items.map { it.id to it.cid } shouldBeEqualTo listOf(message.id to "messaging:general")
+        messages.items.map(Message::matchedTerms) shouldBeEqualTo listOf(listOf("test"))
         messages.next shouldBeEqualTo "messages-next"
         messages.resultsWarning.shouldNotBeNull()
         messages.isCursorRejected shouldBeEqualTo false
@@ -2407,7 +2427,7 @@ internal class MoshiChatApiTest {
         val message = Mother.randomSearchResultMessage(cid = "messaging:general", channel = channel)
         wheneverBlocking { api.searchAll(anyOrNull(), any()) } doReturn SearchAllResponseDto(
             duration = randomString(),
-            messages = SearchAllMessagesSectionDto(results = listOf(SearchResultDto(message))),
+            messages = SearchAllMessagesSectionDto(results = listOf(SearchResultDto(message = message))),
         )
         val sut = Fixture().withChatEndpoints(api).get()
 

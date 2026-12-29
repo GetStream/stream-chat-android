@@ -102,7 +102,12 @@ internal fun DefaultUnifiedSearchMessageItem(
             channelName = message.groupChannelName()
                 ?.takeIf { systemMessageChannel == null }
                 ?.let { rememberHighlightedMatches(text = it, query = query) },
-            text = rememberHighlightedMatches(message.text, query, fontWeight = FontWeight.SemiBold),
+            text = rememberHighlightedMatches(
+                text = message.text,
+                query = query,
+                fontWeight = FontWeight.SemiBold,
+                matchedTerms = message.matchedTerms,
+            ),
             date = message.createdAt ?: message.createdLocallyAt,
         )
     }

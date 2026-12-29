@@ -106,6 +106,18 @@ internal class SearchResponseParityTest {
             listOf("messaging:search-parity", "messaging:general", "messaging:random")
     }
 
+    @Test
+    fun `A search result keeps its matched terms, which a response can leave out`() {
+        val message = recordedMessages().first()
+        val withTerms = """{"message": $message, "matched_terms": ["test", "tested"]}"""
+
+        val response = parse<SearchResponse>(
+            """{"duration": "1ms", "results": [$withTerms, {"message": $message}]}""",
+        )
+
+        response.results.map { it.matchedTerms } shouldBeEqualTo listOf(listOf("test", "tested"), null)
+    }
+
     private fun recordedMessages(): List<String> {
         val response = mapAdapter.fromJson(RECORDED_RESPONSE)!!
 

@@ -239,7 +239,12 @@ internal class EntityRoundTripTest {
         )
 
         private fun messageRoundTrips() = listOf(
-            RoundTrip(name = "message", model = message) { it.restored() },
+            RoundTrip(
+                name = "message",
+                model = message,
+                // Belongs to one search, not to the message.
+                changed = setOf("matchedTerms"),
+            ) { it.restored() },
             RoundTrip(
                 name = "message with defaults",
                 model = Message(),
@@ -384,7 +389,7 @@ internal class EntityRoundTripTest {
         private val QUOTED_MESSAGE_FIELDS_NOT_STORED = setOf(
             "reactionCounts", "reactionScores", "reactionGroups", "latestReactions", "ownReactions", "replyTo",
             "replyMessageId", "skipPushNotification", "skipEnrichUrl", "moderation", "sharedLocation", "deletedForMe",
-            "markGroups", "ownMarks",
+            "markGroups", "ownMarks", "matchedTerms",
         )
 
         // Only the content that can be scheduled is stored.
@@ -393,7 +398,7 @@ internal class EntityRoundTripTest {
             "reactionGroups", "syncStatus", "latestReactions", "ownReactions", "deletedAt", "updatedLocallyAt",
             "createdLocallyAt", "shadowed", "i18n", "channelInfo", "pinnedBy", "threadParticipants",
             "moderationDetails", "moderation", "messageTextUpdatedAt", "poll", "reminder", "channelRole", "member",
-            "mentionedChannelMembers", "deletedForMe", "markGroups", "ownMarks",
+            "mentionedChannelMembers", "deletedForMe", "markGroups", "ownMarks", "matchedTerms",
         )
 
         /** The [user] as the repository reads it back, from the entity the repository wrote for it. */
@@ -768,6 +773,7 @@ private val message = Message(
         ),
     ),
     ownMarks = listOf(MessageMark(MessageMark.TYPE_PLAYED, "message", "alice", date(10))),
+    matchedTerms = listOf("text"),
 )
 
 private val messages = listOf(message, quoted).associateBy(Message::id)

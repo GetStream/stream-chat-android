@@ -324,6 +324,14 @@ public data class Message(
      */
     val ownMarks: List<MessageMark> = emptyList(),
 
+    /**
+     * The words of [text] that matched the search this message is a result of, in lower case, each one once and in the
+     * order of the text.
+     * Empty when the message is not a search result, and when the server names no word, for example because the search
+     * has no text to match. The words are not stored with the message.
+     */
+    val matchedTerms: List<String> = emptyList(),
+
 ) : CustomObject, ComparableFieldProvider {
     public companion object {
         /**
@@ -453,6 +461,7 @@ public data class Message(
         if (mentionedRoles.isNotEmpty()) append(", mentionedRoles=").append(mentionedRoles)
         if (markGroups.isNotEmpty()) append(", markGroups=").append(markGroups)
         if (ownMarks.isNotEmpty()) append(", ownMarks=").append(ownMarks)
+        if (matchedTerms.isNotEmpty()) append(", matchedTerms=").append(matchedTerms)
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
         append(")")
     }.toString()
@@ -519,6 +528,7 @@ public data class Message(
         private var mentionedRoles: List<String> = emptyList()
         private var markGroups: Map<String, MarkGroup> = emptyMap()
         private var ownMarks: List<MessageMark> = emptyList()
+        private var matchedTerms: List<String> = emptyList()
 
         @Suppress("DEPRECATION")
         public constructor(message: Message) : this() {
@@ -578,6 +588,7 @@ public data class Message(
             mentionedRoles = message.mentionedRoles
             markGroups = message.markGroups
             ownMarks = message.ownMarks
+            matchedTerms = message.matchedTerms
         }
 
         public fun withId(id: String): Builder = apply { this.id = id }
@@ -684,6 +695,7 @@ public data class Message(
             this.markGroups = markGroups
         }
         public fun withOwnMarks(ownMarks: List<MessageMark>): Builder = apply { this.ownMarks = ownMarks }
+        public fun withMatchedTerms(matchedTerms: List<String>): Builder = apply { this.matchedTerms = matchedTerms }
 
         @Suppress("DEPRECATION", "LongMethod")
         public fun build(): Message {
@@ -745,6 +757,7 @@ public data class Message(
                 mentionedRoles = mentionedRoles,
                 markGroups = markGroups,
                 ownMarks = ownMarks,
+                matchedTerms = matchedTerms,
             )
         }
     }

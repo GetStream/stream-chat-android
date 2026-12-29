@@ -1651,7 +1651,9 @@ constructor(
 
     private fun DomainMapping.searchResultMessages(
         results: List<io.getstream.chat.android.network.models.SearchResult>,
-    ): List<Message> = results.mapNotNull { it.message?.toDomain() }.map { message ->
+    ): List<Message> = results.mapNotNull { result ->
+        result.message?.toDomain()?.copy(matchedTerms = result.matchedTerms.orEmpty())
+    }.map { message ->
         (message.cid.takeUnless(CharSequence::isBlank) ?: message.channelInfo?.cid)
             ?.let(message::enrichWithCid)
             ?: message
