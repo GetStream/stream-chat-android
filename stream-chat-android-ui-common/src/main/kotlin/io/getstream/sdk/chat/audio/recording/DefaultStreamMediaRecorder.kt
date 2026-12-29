@@ -453,7 +453,10 @@ public class DefaultStreamMediaRecorder(
             logger.e(exception) { "[release] could not resume the paused recorder: $exception" }
         }
         pausedAt = null
-        mediaRecorder?.release()
+        // Cleared before the release, because using a released MediaRecorder is a native crash below API 26
+        val releasedRecorder = mediaRecorder
+        mediaRecorder = null
+        releasedRecorder?.release()
         mediaRecorderState = MediaRecorderState.UNINITIALIZED
         onStopRecordingListener?.onStopped()
     }

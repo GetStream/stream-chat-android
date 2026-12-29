@@ -19,9 +19,14 @@ package io.getstream.sdk.chat.audio.recording
 import android.media.MediaRecorder
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.randomFile
 import io.getstream.chat.android.randomString
 import io.getstream.result.Result
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
@@ -100,6 +106,17 @@ internal class DefaultStreamMediaRecorderTest {
         val result = sut.stopRecording()
 
         assertTrue(result is Result.Failure)
+    }
+
+    @Test
+    fun `stopRecording after a failed start should fail without stopping the released recorder`() {
+        whenever(mockMediaRecorder.start()) doThrow RuntimeException("Start failed")
+        sut.startAudioRecording(recordingFile = randomFile())
+
+        val result = sut.stopRecording()
+
+        assertInstanceOf<Result.Failure>(result)
+        verify(mockMediaRecorder, never()).stop()
     }
 
     @Test
@@ -253,6 +270,31 @@ internal class DefaultStreamMediaRecorderTest {
         assertEquals(MediaRecorderState.UNINITIALIZED, sut.mediaRecorderState)
         verify(mockMediaRecorder).release()
         verify(mockOnRecordingStoppedListener).onStopped()
+    }
+
+    @Test
+    fun `release should not poll the amplitude of the recorder being released`() = runTest {
+        DispatcherProvider.set(
+            mainDispatcher = StandardTestDispatcher(testScheduler),
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        try {
+            val recorder = DefaultStreamMediaRecorder(context = ApplicationProvider.getApplicationContext()).apply {
+                buildMediaRecorder = { mockMediaRecorder }
+            }
+            recorder.startAudioRecording(recordingFile = randomFile(), amplitudePollingInterval = 10)
+            runCurrent()
+            verify(mockMediaRecorder, times(1)).maxAmplitude
+            // The polling continues on its own thread while the native release runs
+            whenever(mockMediaRecorder.release()) doAnswer { advanceTimeBy(100) }
+
+            recorder.release()
+
+            verify(mockMediaRecorder).release()
+            verify(mockMediaRecorder, times(1)).maxAmplitude
+        } finally {
+            DispatcherProvider.reset()
+        }
     }
 
     @Test
