@@ -31,7 +31,7 @@ class GuidesApp : Application() {
             userPresence = true,
         )
 
-        ChatClient.Builder("qx5us2v6xvmh", this)
+        ChatClient.Builder("strm_pk_4ca8brzfwkhy", this)
             .config(chatClientConfig)
             .uploadAttachmentsNetworkType(UploadAttachmentsNetworkType.NOT_ROAMING)
             .logLevel(ChatLogLevel.NOTHING)
