@@ -105,6 +105,11 @@ internal class HighlightMatchesTest {
     }
 
     @Test
+    fun `a matched full-width word is highlighted only where it is a whole word`() {
+        assertEquals(listOf("ｔｅｓｔ"), highlighted("ｔｅｓｔ ｔｅｓｔｉｍｏｎｉａｌ", "test", listOf("ｔｅｓｔ")))
+    }
+
+    @Test
     fun `each matched term is highlighted, ignoring the case`() {
         assertEquals(
             listOf("Test", "tested", "Cafe\u0301"),
@@ -123,7 +128,6 @@ internal class HighlightMatchesTest {
     @Test
     fun `a matched term that is only a part of a word is highlighted there`() {
         assertEquals(listOf("iPhone"), highlighted("iPhone15を買った", "iphone", listOf("iphone")))
-        assertEquals(listOf("LINE"), highlighted("時々LINEする", "line", listOf("line")))
     }
 
     @Test
@@ -145,6 +149,8 @@ internal class HighlightMatchesTest {
     @Test
     fun `a matched Latin word next to a text without spaces is highlighted`() {
         assertEquals(listOf("iPhone", "iPhone"), highlighted("iPhone, 我用iPhone拍照", "iphone", listOf("iphone")))
+        assertEquals(listOf("LINE", "LINE"), highlighted("時々LINEする。たまにLINEする", "line", listOf("line")))
+        assertEquals(listOf("LINE", "LINE"), highlighted("㐂LINEする。LINEする", "line", listOf("line")))
     }
 
     @Test

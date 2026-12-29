@@ -229,9 +229,14 @@ private fun isAccent(char: Char): Boolean =
 
 private val CombiningMarkTypes = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK)
 
-/** The scripts written without spaces that the server splits into words: Chinese, Japanese and Thai. */
+/**
+ * The scripts written without spaces that the server splits into words: Chinese, Japanese and Thai. The block of the
+ * CJK symbols has the letter "々".
+ */
 private val BlocksWithoutSpaces = setOf(
     Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS,
+    Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS_EXTENSION_A,
+    Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION,
     Character.UnicodeBlock.HIRAGANA,
     Character.UnicodeBlock.KATAKANA,
     Character.UnicodeBlock.THAI,
