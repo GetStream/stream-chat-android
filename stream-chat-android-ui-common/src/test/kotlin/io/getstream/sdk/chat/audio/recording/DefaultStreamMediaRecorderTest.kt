@@ -19,9 +19,12 @@ package io.getstream.sdk.chat.audio.recording
 import android.media.MediaRecorder
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.getstream.chat.android.client.extensions.waveformData
 import io.getstream.chat.android.randomFile
 import io.getstream.chat.android.randomString
+import io.getstream.chat.android.test.TestCoroutineRule
 import io.getstream.result.Result
+import org.junit.Rule
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,11 +32,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
 import java.io.File
@@ -44,8 +50,14 @@ internal class DefaultStreamMediaRecorderTest {
 
     private val mockMediaRecorder: MediaRecorder = mock()
 
-    private val sut = DefaultStreamMediaRecorder(context = ApplicationProvider.getApplicationContext()).apply {
-        buildMediaRecorder = { mockMediaRecorder }
+    @get:Rule
+    val coroutineRule = TestCoroutineRule()
+
+    // Lazy, because the recorder reads the dispatcher that the rule sets
+    private val sut by lazy {
+        DefaultStreamMediaRecorder(context = ApplicationProvider.getApplicationContext()).apply {
+            buildMediaRecorder = { mockMediaRecorder }
+        }
     }
 
     @Test
@@ -182,6 +194,30 @@ internal class DefaultStreamMediaRecorderTest {
         assertTrue(secondPause - firstPause < PAUSE_MS, "first: $firstPause, second: $secondPause")
     }
 
+    @Test
+    fun `capture should stop while paused and continue after a resume`() {
+        val scheduler = coroutineRule.testDispatcher.scheduler
+        val onMaxAmplitudeSampled = mock(StreamMediaRecorder.OnMaxAmplitudeSampled::class.java)
+        val onDurationChanged = mock(StreamMediaRecorder.OnCurrentRecordingDurationChanged::class.java)
+        sut.setOnMaxAmplitudeSampledListener(onMaxAmplitudeSampled)
+        sut.setOnCurrentRecordingDurationChangedListener(onDurationChanged)
+        sut.startAudioRecording(recordingFile = randomFile(), amplitudePollingInterval = 100)
+        scheduler.advanceTimeBy(500)
+        val firstPause = sut.pauseRecording().getOrThrow()
+        clearInvocations(onMaxAmplitudeSampled, onDurationChanged)
+
+        scheduler.advanceTimeBy(2_000)
+        verifyNoInteractions(onMaxAmplitudeSampled, onDurationChanged)
+
+        sut.resumeRecording()
+        scheduler.advanceTimeBy(500)
+        val secondPause = sut.pauseRecording().getOrThrow()
+
+        verify(onDurationChanged).onDurationChanged(any())
+        assertEquals(5, firstPause.attachment.waveformData?.size)
+        assertEquals(10, secondPause.attachment.waveformData?.size)
+    }
+
     // MediaRecorder.stop() and release() never return while paused on some Android versions
     @Test
     fun `stopRecording should resume a paused recorder before stopping it`() {
@@ -196,6 +232,24 @@ internal class DefaultStreamMediaRecorderTest {
             verify(mockMediaRecorder).stop()
             verify(mockMediaRecorder).release()
         }
+    }
+
+    @Test
+    fun `stopRecording should return the audio recorded until the pause when the recorder can't be resumed`() {
+        whenever(mockMediaRecorder.resume()) doThrow RuntimeException("Resume failed")
+        val file = randomFile()
+        sut.startAudioRecording(recordingFile = file)
+        val paused = sut.pauseRecording().getOrThrow()
+
+        val result = sut.stopRecording()
+
+        assertEquals(paused, result.getOrThrow())
+        assertEquals(file, paused.attachment.upload)
+        verify(mockMediaRecorder).release()
+
+        // A second stop, for example from a double tap, must not return the audio again
+        whenever(mockMediaRecorder.stop()) doThrow IllegalStateException("Already released")
+        assertInstanceOf<Result.Failure>(sut.stopRecording())
     }
 
     @Test

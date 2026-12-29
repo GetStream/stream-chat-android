@@ -292,6 +292,7 @@ public class DefaultStreamMediaRecorder(
 
     /**
      * Stops recording and saves the recording to the file provided by [startAudioRecording].
+     * If a paused recording can't be resumed to stop it, the audio recorded until the pause is returned.
      *
      * @return A Unit wrapped inside a [Result] if recording has been stopped successfully. Returns a [ChatError]
      * wrapped inside [Result] if the action had failed.
@@ -324,13 +325,21 @@ public class DefaultStreamMediaRecorder(
             Result.Success(recordedMedia)
         } catch (exception: Exception) {
             logger.e(exception) { "[stopRecording] failed: $exception" }
+            // Still paused only when the resume failed, so the file has everything up to the pause
+            val pausedMedia = pausedAt?.let {
+                createRecordedMedia(recordingFile, (it - (activeRecordingStartedAt ?: it)).toInt(), sampleData)
+            }
             release()
-            Result.Failure(
-                Error.ThrowableError(
-                    message = "Could not Stop audio recording.",
-                    cause = exception,
-                ),
-            )
+            if (pausedMedia != null) {
+                Result.Success(pausedMedia)
+            } else {
+                Result.Failure(
+                    Error.ThrowableError(
+                        message = "Could not Stop audio recording.",
+                        cause = exception,
+                    ),
+                )
+            }
         }
     }
 
