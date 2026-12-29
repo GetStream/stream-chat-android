@@ -428,6 +428,7 @@ internal class AudioRecordingController(
         }
         if (state is RecordingState.Overview && !state.isPaused) {
             logger.d { "[completeRecordingSync] completing from Overview state" }
+            resetPreview()
             clearData()
             val attachment = state.attachment.copy(
                 extraData = state.attachment.extraData + mapOf(

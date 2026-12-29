@@ -465,6 +465,26 @@ internal class AudioRecordingControllerTest {
     }
 
     @Test
+    fun `Given Overview state being played When completeRecordingSync is called Then the playback is reset`() = runTest {
+        // Given
+        val playingId = 12345
+        controller.recordingState.value = RecordingState.Overview(
+            durationInMs = 5000,
+            attachment = Attachment(upload = mockFile),
+            isPlaying = true,
+            playingId = playingId,
+        )
+
+        // When
+        val result = controller.completeRecordingSync()
+
+        // Then
+        assertEquals(mockFile, result.getOrNull()?.upload)
+        assertEquals(RecordingState.Idle, controller.recordingState.value)
+        verify(mockAudioPlayer).resetAudio(playingId)
+    }
+
+    @Test
     fun `Given Hold state When completeRecordingSync succeeds Then Success result with attachment is returned`() = runTest {
         // Given
         val attachment = Attachment(upload = mockFile)
