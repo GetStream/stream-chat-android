@@ -31,7 +31,7 @@ object LoginUsers {
                     name = "Jc Miñarro",
                     image = "https://ca.slack-edge.com/T02RM6X6B-U011KEXDPB2-891dbb8df64f-128",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiamMifQ.2_5Hae3LKjVSfA0gQxXlZn54Bq6xDlhjPx2J7azUNB4",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiamMifQ.zfpysDLZHpgh_AGDWAMfgtmXTwVGat3mWZWtMIcXvvM",
             ),
             LoginUser(
                 user = User(
@@ -39,7 +39,7 @@ object LoginUsers {
                     name = "Thierry Schellenbach",
                     image = "https://ca.slack-edge.com/T02RM6X6B-U02RM6X6D-g28a1278a98e-128",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoidGhpZXJyeSJ9.hZi4pBPt2v2HSoS-7Yn7Ll2a1twhs763MlRGFAday2c",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoidGhpZXJyeSJ9.XQlFiud-i80G9W5RpwChew10TDARI29zRUXrlgISxl4",
             ),
             LoginUser(
                 user = User(
@@ -47,7 +47,7 @@ object LoginUsers {
                     name = "Tommaso Barbugli",
                     image = "https://ca.slack-edge.com/T02RM6X6B-U02U7SJP4-0f65a5997877-128",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoidG9tbWFzbyJ9.lNaWC2Opyq6gmV50a2BGxK-5gm5mwCpefnUA30_k9YA",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoidG9tbWFzbyJ9.w-AcazXO8DRUvIphAU3iIwJHbvxmKNRWWrRkxKVavDg",
             ),
             LoginUser(
                 user = User(
@@ -55,7 +55,7 @@ object LoginUsers {
                     name = "Kanat",
                     image = "https://ca.slack-edge.com/T02RM6X6B-U034NG4FPNG-688fab30cc42-72",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoia2FuYXQifQ.MVoS7rCos7o3D7fkUcCFHVThKrN0sAaENupmXHYX3vw",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoia2FuYXQifQ.TRsGRbEq90I1-9LwNqSXcMHk7gG6xxv1BvNi59jsDwc",
             ),
             LoginUser(
                 user = User(
@@ -63,7 +63,7 @@ object LoginUsers {
                     name = "Leia Organa",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/f/fc/Leia_Organa_TLJ.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYW1pdCJ9.MNfrDsGkFINEZ3kCQ9hAqI38lZ6S-miHINAuH3kQy2o",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYW1pdCJ9.uYx78myaL_5vv-7jpFFZvenXtc-dR2wcLA7hNQVDpFM",
             ),
             LoginUser(
                 user = User(
@@ -71,7 +71,7 @@ object LoginUsers {
                     name = "Han Solo",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/e/e2/TFAHanSolo.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYmVsYWwifQ.a0DwMMb0V1Lona_1dIB7a4GtNl4oQ_WCp-W-UP3_CUQ",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYmVsYWwifQ.LOA6OcVsChEho9e-8_kcqN_rcwKFmPvwj10yOE4SpH8",
             ),
             LoginUser(
                 user = User(
@@ -79,7 +79,7 @@ object LoginUsers {
                     name = "Lando Calrissian",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/8/8f/Lando_ROTJ.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZG1pdHJpaSJ9._j7pM2kqj46ztls0tG1DiUMl45l54VOLvl8jp5VCmZU",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZG1pdHJpaSJ9.GiWDIQs_cW7IV9sIaw68mvOZRb7RaXRAqHKR6roP9fw",
             ),
             LoginUser(
                 user = User(
@@ -87,7 +87,7 @@ object LoginUsers {
                     name = "Chewbacca",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/4/48/Chewbacca_TLJ.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZmlsaXAifQ.WKqTjU6fHHjtFej-sUqS2ml3Rvdqn4Ptrf7jfKqzFgU",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZmlsaXAifQ.weY-24OoKY5USpCqXI_-8jg8TeL47NEbUVRzpc_2u_I",
             ),
             LoginUser(
                 user = User(
@@ -96,7 +96,7 @@ object LoginUsers {
                     image = "https://vignette.wikia.nocookie.net/starwars/images/3/3f/" +
                         "C-3PO_TLJ_Card_Trader_Award_Card.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiamFld29vbmcifQ.d-7AREGaSirn7TjxwLyAUvOU-nz2_LL5oMTycZvcnQc",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiamFld29vbmcifQ.Tz58FcPmXq_eete21sn1sjjBeQh0a7YDEuGLXNH3zas",
             ),
             LoginUser(
                 user = User(
@@ -104,7 +104,7 @@ object LoginUsers {
                     name = "R2-D2",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/e/eb/ArtooTFA2-Fathead.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoib2xlZyJ9.ZucjlxjiNewCORdCLwpKwZw2nNtRC_Bv17TjHlitdLU",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoib2xlZyJ9.464tt3HqdqsaYBtg1PgOQh_K8-lLU93xEyF0zIMQS-o",
             ),
             LoginUser(
                 user = User(
@@ -112,7 +112,7 @@ object LoginUsers {
                     name = "Anakin Skywalker",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/6/6f/Anakin_Skywalker_RotS.png",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoicmFmYWwifQ.7Y4QCvc42Km8ETLdCQT5ynjiKVbZZbuN0XTiGxJNU6k",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoicmFmYWwifQ.lmUfdndcf4OGGzSRdFaJHaiTPSFn2EoJykk5nXADMoI",
             ),
             LoginUser(
                 user = User(
@@ -120,7 +120,7 @@ object LoginUsers {
                     name = "Obi-Wan Kenobi",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/4/4e/ObiWanHS-SWE.jpg",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoic2FtdWVsIn0.SusttZNc2Y0sc-JPEOPCmTa5FuKDHRcWGO_7kYrC1C0",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoic2FtdWVsIn0.ZJRamQNY13Opa6KUUhzqgZUtaWh86w3vCw1hAWPz5fw",
             ),
             LoginUser(
                 user = User(
@@ -128,7 +128,7 @@ object LoginUsers {
                     name = "Padmé Amidala",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/b/b2/Padmegreenscrshot.jpg",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibGVhbmRybyJ9.CjlYUr79r4GopAhXIbqLBighl3meLsT4dQKzdKX7L3g",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibGVhbmRybyJ9.lt2lPexQ6g-80VM1RQZKACVDrjxFXLrimXJTWYWhTKo",
             ),
             LoginUser(
                 user = User(
@@ -136,7 +136,7 @@ object LoginUsers {
                     name = "Qui-Gon Jinn",
                     image = "https://vignette.wikia.nocookie.net/starwars/images/f/f6/Qui-Gon_Jinn_Headshot_TPM.jpg",
                 ),
-                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibWFydG9uIn0.22wjzwYCNdaG5FLVeTD49NqVA11UJpEwrNRjZxZrcK8",
+                token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibWFydG9uIn0.taQSLITOml0QXkVyK1T4Lvn6E92pb_L2IYQ_34YT2B8",
             ),
         )
     }

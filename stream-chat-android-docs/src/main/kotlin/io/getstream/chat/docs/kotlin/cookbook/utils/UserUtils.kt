@@ -25,13 +25,13 @@ suspend fun connectUser() {
 }
 
 val userCredentials = UserCredentials(
-    apiKey = "qx5us2v6xvmh",
+    apiKey = "strm_pk_4ca8brzfwkhy",
     user = User(
         id = "filip",
         name = "Chewbacca",
         image = "https://vignette.wikia.nocookie.net/starwars/images/4/48/Chewbacca_TLJ.png",
     ),
-    token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZmlsaXAifQ.WKqTjU6fHHjtFej-sUqS2ml3Rvdqn4Ptrf7jfKqzFgU",
+    token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZmlsaXAifQ.weY-24OoKY5USpCqXI_-8jg8TeL47NEbUVRzpc_2u_I",
 )
 
 data class UserCredentials(
