@@ -70,6 +70,8 @@
   <string name="stream_ui_message_composer_hint_normal">"메시지 입력"</string>
   <string name="stream_ui_message_composer_hold_to_record_save">"길게 눌러 녹음. 놓으면 저장."</string>
   <string name="stream_ui_message_composer_hold_to_record_send">"길게 눌러 녹음. 놓으면 전송."</string>
+  <string name="stream_ui_message_composer_pause_recording">"녹음 일시정지"</string>
+  <string name="stream_ui_message_composer_resume_recording">"녹음 재개"</string>
   <string name="stream_ui_message_composer_instant_commands">"인스턴트 명령어"</string>
   <string name="stream_ui_message_composer_mode_edit">"메시지 수정"</string>
   <string name="stream_ui_message_composer_mode_reply">"답장"</string>

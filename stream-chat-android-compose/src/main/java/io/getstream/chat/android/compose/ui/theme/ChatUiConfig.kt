@@ -204,6 +204,9 @@ public data class MediaGalleryOptionsConfig(
  * and whether the channel screen shows the scheduled messages banner above the composer and a snackbar when a message
  * scheduled while offline is sent right away. The sheet and the banner are shown only when the user also has the
  * `schedule-message` capability in the channel.
+ * @param audioRecordingPauseEnabled If `true`, the stop button of a locked recording is a pause button. A paused
+ * recording can be played, resumed, sent or deleted. Below API 24, where the recorder can't pause, the stop button
+ * stays. `false` by default.
  */
 public data class ComposerConfig(
     val audioRecordingEnabled: Boolean = true,
@@ -211,6 +214,7 @@ public data class ComposerConfig(
     val linkPreviewEnabled: Boolean = false,
     val floatingStyleEnabled: Boolean = false,
     val scheduledMessagesEnabled: Boolean = true,
+    val audioRecordingPauseEnabled: Boolean = false,
 )
 
 /**

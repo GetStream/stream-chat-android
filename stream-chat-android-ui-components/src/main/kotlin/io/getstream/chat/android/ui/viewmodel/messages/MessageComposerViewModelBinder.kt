@@ -28,11 +28,13 @@ import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelD
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.attachmentSelectionListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioCompleteButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioDeleteButtonClickListener
+import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioPauseButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioPlaybackButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonCancelListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonHoldListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonLockListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonReleaseListener
+import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioResumeButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioSliderDragStartListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioSliderDragStopListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioStopButtonClickListener
@@ -88,6 +90,8 @@ public class MessageComposerViewModelBinder private constructor(
     private var audioCompleteButtonClickListener: (() -> Unit)? = null
     private var audioSliderDragStartListener: (Float) -> Unit = vm.audioSliderDragStartListener
     private var audioSliderDragStopListener: (Float) -> Unit = vm.audioSliderDragStopListener
+    private var audioPauseButtonClickListener: () -> Unit = vm.audioPauseButtonClickListener
+    private var audioResumeButtonClickListener: () -> Unit = vm.audioResumeButtonClickListener
 
     /**
      * Sets the message builder that is invoked when the send message button is clicked.
@@ -305,6 +309,26 @@ public class MessageComposerViewModelBinder private constructor(
         return this
     }
 
+    /**
+     * Sets the click listener for the button that pauses the audio recording.
+     *
+     * @param listener Audio recording pause button click listener to be set.
+     */
+    public fun onAudioPauseButtonClick(listener: () -> Unit): MessageComposerViewModelBinder {
+        audioPauseButtonClickListener = listener
+        return this
+    }
+
+    /**
+     * Sets the click listener for the button that resumes a paused audio recording.
+     *
+     * @param listener Audio recording resume button click listener to be set.
+     */
+    public fun onAudioResumeButtonClick(listener: () -> Unit): MessageComposerViewModelBinder {
+        audioResumeButtonClickListener = listener
+        return this
+    }
+
     @JvmName("bind")
     public fun bindView(view: MessageComposerView, lifecycleOwner: LifecycleOwner) {
         vm.bindView(
@@ -333,6 +357,8 @@ public class MessageComposerViewModelBinder private constructor(
                 ?: vm.audioCompleteButtonClickListener(view.composerStyle.audioRecordingSendOnComplete),
             audioSliderDragStartListener = audioSliderDragStartListener,
             audioSliderDragStopListener = audioSliderDragStopListener,
+            audioPauseButtonClickListener = audioPauseButtonClickListener,
+            audioResumeButtonClickListener = audioResumeButtonClickListener,
             suggestedMentionSelectionListener = suggestedMentionSelectionListener,
         )
     }

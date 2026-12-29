@@ -59,6 +59,8 @@
   <string name="stream_compose_audio_recording_state_started">"録音を開始しました。左にスライドでキャンセル、上にスライドでロック。"</string>
   <string name="stream_compose_audio_recording_state_cancelled">"録音をキャンセルしました"</string>
   <string name="stream_compose_audio_recording_stop">"録音を停止"</string>
+  <string name="stream_compose_audio_recording_pause_recording">"録音を一時停止"</string>
+  <string name="stream_compose_audio_recording_resume_recording">"録音を再開"</string>
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"ユーザーをブロック"</string>
   <string name="stream_compose_cancel">"キャンセル"</string>

@@ -225,6 +225,23 @@ public class MessageComposerViewModel(
     public fun completeRecording(onComplete: ((Result<Attachment>) -> Unit)? = null): Unit =
         messageComposerController.completeRecording(onComplete)
 
+    /**
+     * Pauses the locked recording, so it can be continued with [resumeVoiceRecording].
+     *
+     * @see [MessageComposerController.pauseVoiceRecording]
+     */
+    public fun pauseVoiceRecording(): Unit = messageComposerController.pauseVoiceRecording()
+
+    /**
+     * Continues a recording paused with [pauseVoiceRecording].
+     *
+     * @see [MessageComposerController.resumeVoiceRecording]
+     */
+    public fun resumeVoiceRecording(): Unit = messageComposerController.resumeVoiceRecording()
+
+    /**
+     * Pauses the playback of the recording. To pause the recording itself, use [pauseVoiceRecording].
+     */
     public fun pauseRecording(): Unit = messageComposerController.pauseRecording()
 
     public fun seekRecordingTo(progress: Float): Unit = messageComposerController.seekRecordingTo(progress)

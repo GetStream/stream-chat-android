@@ -57,13 +57,25 @@ public sealed class RecordingState {
         override fun toString(): String = "Recording.Locked(waveform=${waveform.size}, duration=${durationInMs}ms)"
     }
 
-    public data class Overview(
+    /**
+     * The state in which the user can review what was recorded.
+     *
+     * @property durationInMs The duration of the recording.
+     * @property waveform The normalized waveform of the recording.
+     * @property attachment The recorded audio.
+     * @property isPlaying If the recording is being played.
+     * @property playingProgress The playback progress (0..1).
+     * @property playingId The id of the recording in the audio player, or -1 if it wasn't played yet.
+     * @property isPaused If the recording is only paused, so it can still be resumed.
+     */
+    public data class Overview @JvmOverloads constructor(
         val durationInMs: Int = 0,
         val waveform: List<Float> = emptyList(),
         val attachment: Attachment,
         val isPlaying: Boolean = false,
         val playingProgress: Float = 0f,
         val playingId: Int = -1,
+        val isPaused: Boolean = false,
     ) : RecordingState() {
 
         val hasPlayingId: Boolean get() = playingId != -1
@@ -74,6 +86,7 @@ public sealed class RecordingState {
             "duration=${durationInMs}ms, " +
             "isPlaying=$isPlaying, " +
             "playingProgress=$playingProgress, " +
+            "isPaused=$isPaused, " +
             "attachment=${attachment.upload?.hashCode()}" +
             ")"
     }

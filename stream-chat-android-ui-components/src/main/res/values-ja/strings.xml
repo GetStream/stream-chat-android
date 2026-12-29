@@ -70,6 +70,8 @@
   <string name="stream_ui_message_composer_hint_normal">"ここに何か書く"</string>
   <string name="stream_ui_message_composer_hold_to_record_save">"長押しで録音。離すと保存。"</string>
   <string name="stream_ui_message_composer_hold_to_record_send">"長押しで録音。離すと送信。"</string>
+  <string name="stream_ui_message_composer_pause_recording">"録音を一時停止"</string>
+  <string name="stream_ui_message_composer_resume_recording">"録音を再開"</string>
   <string name="stream_ui_message_composer_instant_commands">"インスタントコマンド"</string>
   <string name="stream_ui_message_composer_mode_edit">"メッセージを編集する"</string>
   <string name="stream_ui_message_composer_mode_reply">"返信"</string>

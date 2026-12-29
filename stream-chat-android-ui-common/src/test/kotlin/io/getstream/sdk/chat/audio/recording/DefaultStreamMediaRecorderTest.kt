@@ -30,6 +30,9 @@ import org.junit.jupiter.api.assertInstanceOf
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
@@ -97,6 +100,117 @@ internal class DefaultStreamMediaRecorderTest {
         val result = sut.stopRecording()
 
         assertTrue(result is Result.Failure)
+    }
+
+    @Test
+    fun `pauseRecording should pause the recorder and return the audio recorded so far`() {
+        val file = randomFile()
+        sut.startAudioRecording(recordingFile = file)
+
+        val result = sut.pauseRecording()
+
+        assertInstanceOf<Result.Success<RecordedMedia>>(result)
+        assertEquals(file, result.value.attachment.upload)
+        verify(mockMediaRecorder).pause()
+        verify(mockMediaRecorder, never()).release()
+    }
+
+    @Test
+    fun `pauseRecording should fail when not started or already paused`() {
+        assertInstanceOf<Result.Failure>(sut.pauseRecording())
+
+        sut.startAudioRecording(recordingFile = randomFile())
+        sut.pauseRecording()
+
+        assertInstanceOf<Result.Failure>(sut.pauseRecording())
+        verify(mockMediaRecorder, times(1)).pause()
+    }
+
+    @Test
+    @Config(sdk = [23])
+    fun `pauseRecording should fail below API 24 and keep recording`() {
+        sut.startAudioRecording(recordingFile = randomFile())
+
+        assertInstanceOf<Result.Failure>(sut.pauseRecording())
+
+        assertInstanceOf<Result.Success<RecordedMedia>>(sut.stopRecording())
+    }
+
+    @Test
+    fun `pauseRecording should fail when the recorder throws and keep recording`() {
+        whenever(mockMediaRecorder.pause()) doThrow RuntimeException("Pause failed")
+        sut.startAudioRecording(recordingFile = randomFile())
+
+        assertInstanceOf<Result.Failure>(sut.pauseRecording())
+
+        assertInstanceOf<Result.Success<RecordedMedia>>(sut.stopRecording())
+        verify(mockMediaRecorder, never()).resume()
+    }
+
+    @Test
+    fun `resumeRecording should resume only a paused recorder`() {
+        sut.startAudioRecording(recordingFile = randomFile())
+        assertInstanceOf<Result.Failure>(sut.resumeRecording())
+
+        sut.pauseRecording()
+
+        assertInstanceOf<Result.Success<Unit>>(sut.resumeRecording())
+        assertInstanceOf<Result.Failure>(sut.resumeRecording())
+        verify(mockMediaRecorder, times(1)).resume()
+    }
+
+    @Test
+    fun `duration should not include the time spent paused`() {
+        sut.startAudioRecording(recordingFile = randomFile())
+        val firstPause = sut.pauseRecording().getOrThrow().durationInMs
+        Thread.sleep(PAUSE_MS)
+        sut.resumeRecording()
+
+        val secondPause = sut.pauseRecording().getOrThrow().durationInMs
+
+        assertTrue(secondPause - firstPause < PAUSE_MS, "first: $firstPause, second: $secondPause")
+    }
+
+    // MediaRecorder.stop() and release() never return while paused on some Android versions
+    @Test
+    fun `stopRecording should resume a paused recorder before stopping it`() {
+        sut.startAudioRecording(recordingFile = randomFile())
+        sut.pauseRecording()
+
+        assertInstanceOf<Result.Success<RecordedMedia>>(sut.stopRecording())
+
+        inOrder(mockMediaRecorder) {
+            verify(mockMediaRecorder).pause()
+            verify(mockMediaRecorder).resume()
+            verify(mockMediaRecorder).stop()
+            verify(mockMediaRecorder).release()
+        }
+    }
+
+    @Test
+    fun `release should resume a paused recorder before releasing it`() {
+        sut.startAudioRecording(recordingFile = randomFile())
+        sut.pauseRecording()
+
+        sut.release()
+
+        inOrder(mockMediaRecorder) {
+            verify(mockMediaRecorder).pause()
+            verify(mockMediaRecorder).resume()
+            verify(mockMediaRecorder).release()
+        }
+    }
+
+    @Test
+    fun `release should release the recorder even when it can't be resumed`() {
+        whenever(mockMediaRecorder.resume()) doThrow RuntimeException("Resume failed")
+        sut.startAudioRecording(recordingFile = randomFile())
+        sut.pauseRecording()
+
+        sut.release()
+
+        verify(mockMediaRecorder).release()
+        assertEquals(MediaRecorderState.UNINITIALIZED, sut.mediaRecorderState)
     }
 
     @Test
@@ -177,5 +291,9 @@ internal class DefaultStreamMediaRecorderTest {
         val listener = mock(StreamMediaRecorder.OnCurrentRecordingDurationChanged::class.java)
         sut.setOnCurrentRecordingDurationChangedListener(listener)
         // No assertion, just ensure no exception
+    }
+
+    private companion object {
+        private const val PAUSE_MS = 300L
     }
 }

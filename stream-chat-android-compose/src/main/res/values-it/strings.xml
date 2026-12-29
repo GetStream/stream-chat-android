@@ -124,6 +124,8 @@
   <string name="stream_compose_audio_recording_state_started">"Registrazione avviata. Scorri a sinistra per annullare, in alto per bloccare."</string>
   <string name="stream_compose_audio_recording_state_cancelled">"Registrazione annullata"</string>
   <string name="stream_compose_audio_recording_stop">"Ferma registrazione"</string>
+  <string name="stream_compose_audio_recording_pause_recording">"Metti in pausa registrazione"</string>
+  <string name="stream_compose_audio_recording_resume_recording">"Riprendi registrazione"</string>
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Blocca utente"</string>
   <string name="stream_compose_cancel">"Annulla"</string>

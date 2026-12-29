@@ -1458,12 +1458,33 @@ public class MessageComposerController(
     }
 
     /**
-     * Pauses audio recording and sets [RecordingState.Overview.isPlaying] to false.
+     * Pauses the locked recording and moves [MessageComposerState.recording] state from [RecordingState.Locked] to
+     * [RecordingState.Overview] with [RecordingState.Overview.isPaused] set to true. The recording can be continued
+     * with [resumeVoiceRecording].
+     *
+     * If the [StreamMediaRecorder] can't pause, for example below API 24, the recording is stopped like with
+     * [stopRecording].
+     */
+    public fun pauseVoiceRecording() {
+        scope.launch {
+            audioRecordingController.pauseVoiceRecording()
+        }
+    }
+
+    /**
+     * Continues a recording paused with [pauseVoiceRecording] and moves [MessageComposerState.recording] state back to
+     * [RecordingState.Locked]. If the recording is being played, the playback stops.
+     */
+    public fun resumeVoiceRecording(): Unit = audioRecordingController.resumeVoiceRecording()
+
+    /**
+     * Pauses the playback of the recording and sets [RecordingState.Overview.isPlaying] to false.
+     * To pause the recording itself, use [pauseVoiceRecording].
      */
     public fun pauseRecording(): Unit = audioRecordingController.pauseRecording()
 
     /**
-     * Pauses audio recording and seeks to the given [progress].
+     * Pauses the playback of the recording and seeks to the given [progress].
      * Sets [RecordingState.Overview.isPlaying] to false.
      * Sets [RecordingState.Overview.playingProgress] to the given progress.
      */

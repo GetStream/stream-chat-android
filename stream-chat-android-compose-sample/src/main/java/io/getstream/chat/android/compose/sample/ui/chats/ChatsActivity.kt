@@ -162,7 +162,10 @@ class ChatsActivity : ComponentActivity() {
                             isMarkUnreadChannelVisible = true,
                         ),
                     ),
-                    composer = ComposerConfig(scheduledMessagesEnabled = settings.isScheduledMessagesEnabled),
+                    composer = ComposerConfig(
+                        scheduledMessagesEnabled = settings.isScheduledMessagesEnabled,
+                        audioRecordingPauseEnabled = true,
+                    ),
                 ),
             ) {
                 ScreenContent()

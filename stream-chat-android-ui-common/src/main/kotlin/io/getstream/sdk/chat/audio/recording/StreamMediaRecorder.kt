@@ -17,6 +17,7 @@
 package io.getstream.sdk.chat.audio.recording
 
 import android.media.MediaRecorder
+import io.getstream.result.Error
 import io.getstream.result.Result
 import java.io.File
 
@@ -66,6 +67,30 @@ public interface StreamMediaRecorder {
      * wrapped inside [Result] if the action had failed.
      */
     public fun stopRecording(): Result<RecordedMedia>
+
+    /**
+     * Pauses the active recording and keeps what was recorded so far. The recorder stays active until the recording
+     * is continued with [resumeRecording], ended with [stopRecording] or discarded with [release].
+     *
+     * The default implementation returns a failure, because pausing is optional.
+     *
+     * @return The audio recorded so far wrapped inside a [Result] if the recording has been paused successfully. Its
+     * file must be playable while the recording is paused. Returns an [Error] wrapped inside a [Result] if the
+     * recorder can't pause, in which case the recording continues.
+     */
+    public fun pauseRecording(): Result<RecordedMedia> =
+        Result.Failure(Error.GenericError("Pausing a recording is not supported by this recorder."))
+
+    /**
+     * Continues a recording paused with [pauseRecording] in the same file.
+     *
+     * The default implementation returns a failure, because pausing is optional.
+     *
+     * @return A Unit wrapped inside a [Result] if the recording continues. Returns an [Error] wrapped inside a
+     * [Result] if the action had failed, in which case the recording stays paused.
+     */
+    public fun resumeRecording(): Result<Unit> =
+        Result.Failure(Error.GenericError("Resuming a recording is not supported by this recorder."))
 
     /**
      * Deleted the recording to the file provided by [recordingFile].

@@ -56,6 +56,13 @@ import io.getstream.chat.android.ui.common.state.messages.composer.RecordingStat
  *  Pauses playback. The [Float] is the playback progress at the drag start point (0..1).
  * @property onRecordingSliderDragStop Called when the user releases the playback slider.
  *  Seeks playback to the given progress. The [Float] is the target progress (0..1).
+ * @property onPauseRecording Pauses the active microphone recording and keeps the audio.
+ *  Transitions from [RecordingState.Locked] to [RecordingState.Overview] with
+ *  [RecordingState.Overview.isPaused] set to `true`. Used only when
+ *  [ComposerConfig.audioRecordingPauseEnabled][io.getstream.chat.android.compose.ui.theme.ComposerConfig.audioRecordingPauseEnabled]
+ *  is `true`.
+ * @property onResumeRecording Continues a paused recording.
+ *  Transitions from a paused [RecordingState.Overview] to [RecordingState.Locked].
  */
 @Immutable
 public data class AudioRecordingActions(
@@ -69,6 +76,8 @@ public data class AudioRecordingActions(
     val onToggleRecordingPlayback: () -> Unit,
     val onRecordingSliderDragStart: (Float) -> Unit,
     val onRecordingSliderDragStop: (Float) -> Unit,
+    val onPauseRecording: () -> Unit = {},
+    val onResumeRecording: () -> Unit = {},
 ) {
     public companion object {
 
@@ -111,6 +120,8 @@ public data class AudioRecordingActions(
             onToggleRecordingPlayback = viewModel::toggleRecordingPlayback,
             onRecordingSliderDragStart = { viewModel.pauseRecording() },
             onRecordingSliderDragStop = viewModel::seekRecordingTo,
+            onPauseRecording = viewModel::pauseVoiceRecording,
+            onResumeRecording = viewModel::resumeVoiceRecording,
         )
     }
 }

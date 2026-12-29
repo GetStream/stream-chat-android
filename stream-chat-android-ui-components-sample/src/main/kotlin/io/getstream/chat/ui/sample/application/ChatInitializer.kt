@@ -122,6 +122,7 @@ class ChatInitializer(private val context: Context) {
         TransformStyle.messageComposerStyleTransformer = StyleTransformer { defaultStyle ->
             defaultStyle.copy(
                 audioRecordingButtonPreferred = true,
+                audioRecordingPauseEnabled = true,
             )
         }
     }

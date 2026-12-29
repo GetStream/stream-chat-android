@@ -82,6 +82,8 @@
   <string name="stream_ui_message_composer_hint_normal">"Scrivi qualcosa"</string>
   <string name="stream_ui_message_composer_hold_to_record_save">"Tieni premuto per registrare. Rilascia per salvare."</string>
   <string name="stream_ui_message_composer_hold_to_record_send">"Tieni premuto per registrare. Rilascia per inviare."</string>
+  <string name="stream_ui_message_composer_pause_recording">"Metti in pausa registrazione"</string>
+  <string name="stream_ui_message_composer_resume_recording">"Riprendi registrazione"</string>
   <string name="stream_ui_message_composer_instant_commands">"Comandi istantanei"</string>
   <string name="stream_ui_message_composer_mode_edit">"Modifica messaggio"</string>
   <string name="stream_ui_message_composer_mode_reply">"Rispondi al messaggio"</string>

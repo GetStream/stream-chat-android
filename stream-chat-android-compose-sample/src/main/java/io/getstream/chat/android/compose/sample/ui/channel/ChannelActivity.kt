@@ -87,6 +87,7 @@ class ChannelActivity : ComponentActivity() {
                     linkPreviewEnabled = settings.isComposerLinkPreviewEnabled,
                     floatingStyleEnabled = settings.isComposerFloatingStyleEnabled,
                     scheduledMessagesEnabled = settings.isScheduledMessagesEnabled,
+                    audioRecordingPauseEnabled = true,
                 ),
                 attachmentPicker = AttachmentPickerConfig(useSystemPicker = settings.isSystemAttachmentPickerEnabled),
             ),

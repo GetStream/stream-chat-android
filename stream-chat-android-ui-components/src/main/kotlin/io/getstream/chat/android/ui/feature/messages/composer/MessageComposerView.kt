@@ -260,6 +260,16 @@ public class MessageComposerView : ConstraintLayout {
     public var audioSliderDragStopListener: (Float) -> Unit = {}
 
     /**
+     * Click listener for the button that pauses the audio recording.
+     */
+    public var audioPauseButtonClickListener: () -> Unit = {}
+
+    /**
+     * Click listener for the button that resumes a paused audio recording.
+     */
+    public var audioResumeButtonClickListener: () -> Unit = {}
+
+    /**
      * Handle for [PopupWindow] which is currently displayed. Used to display command
      * and mention suggestions.
      */
@@ -383,6 +393,8 @@ public class MessageComposerView : ConstraintLayout {
                 it.completeButtonClickListener = { audioCompleteButtonClickListener() }
                 it.sliderDragStartListener = { progress -> audioSliderDragStartListener(progress) }
                 it.sliderDragStopListener = { progress -> audioSliderDragStopListener(progress) }
+                it.pauseButtonClickListener = { audioPauseButtonClickListener() }
+                it.resumeButtonClickListener = { audioResumeButtonClickListener() }
             },
         )
     }
@@ -605,6 +617,12 @@ public class MessageComposerView : ConstraintLayout {
             }
             if (contentView.sliderDragStopListener == null) {
                 contentView.sliderDragStopListener = { audioSliderDragStopListener(it) }
+            }
+            if (contentView.pauseButtonClickListener == null) {
+                contentView.pauseButtonClickListener = { audioPauseButtonClickListener() }
+            }
+            if (contentView.resumeButtonClickListener == null) {
+                contentView.resumeButtonClickListener = { audioResumeButtonClickListener() }
             }
         }
     }

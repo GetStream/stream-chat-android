@@ -35,11 +35,13 @@ import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelD
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.attachmentSelectionListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioCompleteButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioDeleteButtonClickListener
+import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioPauseButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioPlaybackButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonCancelListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonHoldListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonLockListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioRecordButtonReleaseListener
+import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioResumeButtonClickListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioSliderDragStartListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioSliderDragStopListener
 import io.getstream.chat.android.ui.viewmodel.messages.MessageComposerViewModelDefaults.audioStopButtonClickListener
@@ -82,6 +84,8 @@ import kotlinx.coroutines.launch
  * @param audioCompleteButtonClickListener Click listener for the audio recording complete button.
  * @param audioSliderDragStartListener Drag start listener invoked when the audio slider starts being dragged.
  * @param audioSliderDragStopListener Drag stop listener invoked when the audio slider stops being dragged.
+ * @param audioPauseButtonClickListener Click listener for the button that pauses the audio recording.
+ * @param audioResumeButtonClickListener Click listener for the button that resumes a paused audio recording.
  */
 @JvmName("bind")
 @JvmOverloads
@@ -115,6 +119,8 @@ public fun MessageComposerViewModel.bindView(
     audioSliderDragStartListener: (Float) -> Unit = this.audioSliderDragStartListener,
     audioSliderDragStopListener: (Float) -> Unit = this.audioSliderDragStopListener,
     suggestedMentionSelectionListener: (Mention) -> Unit = this.suggestedMentionSelectionListener,
+    audioPauseButtonClickListener: () -> Unit = this.audioPauseButtonClickListener,
+    audioResumeButtonClickListener: () -> Unit = this.audioResumeButtonClickListener,
 ) {
     view.sendMessageButtonClickListener = { sendMessageButtonClickListener(messageBuilder()) }
     view.textInputChangeListener = textInputChangeListener
@@ -138,6 +144,8 @@ public fun MessageComposerViewModel.bindView(
     view.audioCompleteButtonClickListener = audioCompleteButtonClickListener
     view.audioSliderDragStartListener = audioSliderDragStartListener
     view.audioSliderDragStopListener = audioSliderDragStopListener
+    view.audioPauseButtonClickListener = audioPauseButtonClickListener
+    view.audioResumeButtonClickListener = audioResumeButtonClickListener
 
     lifecycleOwner.lifecycleScope.launch {
         messageComposerState.collect(view::renderState)
@@ -181,6 +189,8 @@ public fun MessageComposerViewModel.bindView(
  * @param audioCompleteButtonClickListener Click listener for the audio recording complete button.
  * @param audioSliderDragStartListener Drag start listener invoked when the audio slider starts being dragged.
  * @param audioSliderDragStopListener Drag stop listener invoked when the audio slider stops being dragged.
+ * @param audioPauseButtonClickListener Click listener for the button that pauses the audio recording.
+ * @param audioResumeButtonClickListener Click listener for the button that resumes a paused audio recording.
  */
 @JvmName("bindDefaults")
 @JvmOverloads
@@ -210,6 +220,8 @@ public fun MessageComposerViewModel.bindViewDefaults(
     audioSliderDragStartListener: ((Float) -> Unit)? = null,
     audioSliderDragStopListener: ((Float) -> Unit)? = null,
     suggestedMentionSelectionListener: ((Mention) -> Unit)? = null,
+    audioPauseButtonClickListener: (() -> Unit)? = null,
+    audioResumeButtonClickListener: (() -> Unit)? = null,
 ) {
     val sendOnComplete = view.composerStyle.audioRecordingSendOnComplete
     bindView(
@@ -241,6 +253,8 @@ public fun MessageComposerViewModel.bindViewDefaults(
         audioSliderDragStopListener = this.audioSliderDragStopListener and audioSliderDragStopListener,
         suggestedMentionSelectionListener =
         this.suggestedMentionSelectionListener and suggestedMentionSelectionListener,
+        audioPauseButtonClickListener = this.audioPauseButtonClickListener and audioPauseButtonClickListener,
+        audioResumeButtonClickListener = this.audioResumeButtonClickListener and audioResumeButtonClickListener,
     )
 }
 
@@ -282,6 +296,8 @@ internal object MessageComposerViewModelDefaults {
     val MessageComposerViewModel.audioRecordButtonCancelListener: () -> Unit get() = { cancelRecording() }
     val MessageComposerViewModel.audioDeleteButtonClickListener: () -> Unit get() = { cancelRecording() }
     val MessageComposerViewModel.audioStopButtonClickListener: () -> Unit get() = { stopRecording() }
+    val MessageComposerViewModel.audioPauseButtonClickListener: () -> Unit get() = { pauseVoiceRecording() }
+    val MessageComposerViewModel.audioResumeButtonClickListener: () -> Unit get() = { resumeVoiceRecording() }
     val MessageComposerViewModel.audioPlaybackButtonClickListener: () -> Unit get() = { toggleRecordingPlayback() }
     val MessageComposerViewModel.audioSliderDragStartListener: (Float) -> Unit get() = { pauseRecording() }
     val MessageComposerViewModel.audioSliderDragStopListener: (Float) -> Unit get() = { seekRecordingTo(it) }

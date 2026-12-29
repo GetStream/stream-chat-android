@@ -551,6 +551,39 @@ internal class MessageComposerScreenTest : MockedChatClientTest {
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
+    @Test
+    @UiThread
+    fun `a locked recording has a stop button by default`() {
+        givenLockedRecording()
+
+        composeTestRule.setContent {
+            ChatTheme { MessageComposer(viewModel = mockViewModel) }
+        }
+
+        composeTestRule.onNodeWithTag("Stream_ComposerStopAudioRecordingButton").assertExists()
+        composeTestRule.onNodeWithTag("Stream_ComposerPauseAudioRecordingButton").assertDoesNotExist()
+    }
+
+    @Test
+    @UiThread
+    fun `a locked recording has a pause button when the app turns pausing on`() {
+        givenLockedRecording()
+
+        composeTestRule.setContent {
+            ChatTheme(config = ChatUiConfig(composer = ComposerConfig(audioRecordingPauseEnabled = true))) {
+                MessageComposer(viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithTag("Stream_ComposerPauseAudioRecordingButton").assertExists()
+        composeTestRule.onNodeWithTag("Stream_ComposerStopAudioRecordingButton").assertDoesNotExist()
+    }
+
+    private fun givenLockedRecording() {
+        whenever(mockViewModel.messageComposerState) doReturn
+            MutableStateFlow(MessageComposerState(recording = RecordingState.Locked()))
+    }
+
     /** The schedule sheet opens once the keyboard is hidden, which the test window never reports. */
     private fun waitForKeyboardToHide() {
         composeTestRule.mainClock.advanceTimeBy(1_000)

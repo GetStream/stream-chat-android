@@ -59,6 +59,8 @@
   <string name="stream_compose_audio_recording_state_started">"Grabación iniciada. Desliza a la izquierda para cancelar, hacia arriba para bloquear."</string>
   <string name="stream_compose_audio_recording_state_cancelled">"Grabación cancelada"</string>
   <string name="stream_compose_audio_recording_stop">"Detener grabación"</string>
+  <string name="stream_compose_audio_recording_pause_recording">"Pausar grabación"</string>
+  <string name="stream_compose_audio_recording_resume_recording">"Reanudar grabación"</string>
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Bloquear usuario"</string>
   <string name="stream_compose_cancel">"Cancelar"</string>
