@@ -752,11 +752,18 @@ class UserRobot {
      * Scrolls the full list of a unified search section down until the channel named [name] is displayed. Reaching the
      * end of the list loads the next page.
      */
-    fun scrollUnifiedSearchListToChannel(name: String, maxScrolls: Int = 10): UserRobot {
+    fun scrollUnifiedSearchListToChannel(name: String): UserRobot {
         UnifiedSearchPage.sectionList.wait()
-        val channel = UnifiedSearchPage.channel(name)
+        return scrollUnifiedSearchTo(UnifiedSearchPage.channel(name))
+    }
+
+    /**
+     * Scrolls the unified search down until [target] is displayed. The keyboard stays open after typing a query, so on
+     * a short screen the last section starts below the visible part of the list.
+     */
+    fun scrollUnifiedSearchTo(target: BySelector, maxScrolls: Int = 10): UserRobot {
         repeat(maxScrolls) {
-            if (channel.waitDisplayed(timeOutMillis = 1_000)) {
+            if (target.waitDisplayed(timeOutMillis = 1_000)) {
                 return this
             }
             device.swipeUp()
