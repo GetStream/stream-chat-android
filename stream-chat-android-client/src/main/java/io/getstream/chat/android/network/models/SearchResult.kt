@@ -30,6 +30,9 @@ import com.squareup.moshi.Json
  */
 @com.squareup.moshi.JsonClass(generateAdapter = true)
 internal data class SearchResult(
+    @Json(name = "matched_terms")
+    internal val matchedTerms: List<String>? = null,
+
     @Json(name = "message")
     internal val message: io.getstream.chat.android.network.models.SearchResultMessage? = null,
 )

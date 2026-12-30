@@ -1548,8 +1548,10 @@ public data class UnifiedSearchChannelItemParams(
  * Parameters for [ChatComponentFactory.UnifiedSearchMessageItem].
  *
  * @param message The message found by the search. Its [Message.channelInfo] has the name, the image and the member
- * count of its channel, and up to 4 of its members when the search requests them.
- * @param query The text the message was found for, to show the words that match.
+ * count of its channel, and up to 4 of its members when the search requests them. Its [Message.matchedTerms] has the
+ * words of its text that match.
+ * @param query The text the message was found for, to show the words that match in the names, and in the text when
+ * [Message.matchedTerms] is empty.
  * @param currentUser The currently logged in user.
  * @param onClick Action invoked when the message is clicked.
  */

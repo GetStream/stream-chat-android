@@ -123,6 +123,7 @@ internal class MessageTest {
             mentionedChannel = randomBoolean(),
             mentionedGroups = listOf(randomUserGroup()),
             mentionedRoles = listOf(randomString()),
+            matchedTerms = listOf(randomString()),
         )
 
         val built = Message.Builder()
@@ -179,6 +180,7 @@ internal class MessageTest {
             .withMentionedChannel(expected.mentionedChannel)
             .withMentionedGroups(expected.mentionedGroups)
             .withMentionedRoles(expected.mentionedRoles)
+            .withMatchedTerms(expected.matchedTerms)
             .build()
 
         assertEquals(expected, built)
@@ -196,6 +198,7 @@ internal class MessageTest {
             threadParticipants = listOf(randomUser()),
             mentionedGroups = listOf(randomUserGroup()),
             mentionedRoles = listOf(randomString()),
+            matchedTerms = listOf(randomString()),
         )
 
         val built = Message.Builder(message).build()

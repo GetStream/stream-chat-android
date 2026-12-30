@@ -1936,7 +1936,7 @@ public interface ChatComponentFactory {
 
     /**
      * The default row of a message in the unified search: the avatar of the sender, the sender and, for a message of
-     * a group channel, the channel name, the date, and the text. The words that match the query are highlighted, and
+     * a group channel, the channel name, the date, and the text. The words that match the search are highlighted, and
      * those of the text are also in bold.
      *
      * @param params Parameters for this component.

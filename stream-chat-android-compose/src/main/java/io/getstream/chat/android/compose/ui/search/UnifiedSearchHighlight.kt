@@ -50,15 +50,18 @@ import java.util.Locale
  * @param text The text to show.
  * @param query The text searched for.
  * @param fontWeight The font weight of the matches, or null to keep the one of the text around them.
+ * @param matchedTerms The words of [text] that the server matched, to mark instead of those of [query]. The words of
+ * [query] are marked when it is empty.
  */
 @Composable
 internal fun rememberHighlightedMatches(
     text: String,
     query: String,
     fontWeight: FontWeight? = null,
+    matchedTerms: List<String> = emptyList(),
 ): AnnotatedString {
     val matchStyle = SpanStyle(color = ChatTheme.colors.textPrimary, fontWeight = fontWeight)
-    return remember(text, query, matchStyle) { highlightMatches(text, query, matchStyle) }
+    return remember(text, query, matchStyle, matchedTerms) { highlightMatches(text, query, matchStyle, matchedTerms) }
 }
 
 /**
@@ -118,21 +121,17 @@ internal fun TextLayoutResult.matchBounds(): List<Rect> {
 }
 
 /**
- * [text] on one line, with each word of [query] marked and in [matchStyle] where a word of the text starts with it,
- * ignoring the case and accents: "jose" matches "José".
+ * [text] on one line, with the matches marked and in [matchStyle]: the [matchedTerms], or the words of [query] when
+ * there are none.
  */
-internal fun highlightMatches(text: String, query: String, matchStyle: SpanStyle): AnnotatedString {
+internal fun highlightMatches(
+    text: String,
+    query: String,
+    matchStyle: SpanStyle,
+    matchedTerms: List<String> = emptyList(),
+): AnnotatedString {
     val line = text.replace(LineBreaks, " ")
-    val folded = FoldedText(line)
-    val terms = query.split(Whitespace).map { FoldedText(it).text }.filter(String::isNotEmpty)
-    val matches = terms.flatMap { term ->
-        generateSequence(folded.text.indexOf(term).takeIf { it >= 0 }) { previous ->
-            folded.text.indexOf(term, startIndex = previous + 1).takeIf { it >= 0 }
-        }
-            .filter { start -> start == 0 || !folded.text[start - 1].isLetterOrDigit() }
-            .map { start -> folded.originalRange(start, start + term.length) }
-            .toList()
-    }
+    val matches = if (matchedTerms.isEmpty()) queryMatches(line, query) else termMatches(line, matchedTerms)
     return buildAnnotatedString {
         append(line)
         matches.forEach { range ->
@@ -141,6 +140,53 @@ internal fun highlightMatches(text: String, query: String, matchStyle: SpanStyle
         }
     }
 }
+
+/**
+ * Where a word of [text] starts with a word of [query], ignoring the case and accents: "jose" matches "José".
+ */
+private fun queryMatches(text: String, query: String): List<IntRange> {
+    val folded = FoldedText(text)
+    val terms = query.split(Whitespace).map { FoldedText(it).text }.filter(String::isNotEmpty)
+    return terms.flatMap { term ->
+        folded.text.startsOf(term)
+            .filter { start -> start == 0 || !folded.text[start - 1].isLetterOrDigit() }
+            .map { start -> folded.originalRange(start, start + term.length) }
+    }
+}
+
+/**
+ * Where [terms] are whole words of [text], ignoring the case. Accents count, as the terms are spelled as in the text. A
+ * term that is never a whole word matches everywhere, because the server can split a word further: "iPhone15を買った" has
+ * the term "iphone".
+ */
+private fun termMatches(text: String, terms: List<String>): List<IntRange> =
+    terms.filter(String::isNotEmpty).flatMap { term ->
+        val starts = text.startsOf(term, ignoreCase = true)
+        starts.filterNot { start -> text.isInsideWord(start) || text.isInsideWord(start + term.length) }
+            .ifEmpty { starts }
+            .map { start -> start until start + term.length }
+    }
+
+private fun String.startsOf(term: String, ignoreCase: Boolean = false): List<Int> =
+    generateSequence(indexOf(term, ignoreCase = ignoreCase).takeIf { it >= 0 }) { previous ->
+        indexOf(term, startIndex = previous + 1, ignoreCase = ignoreCase).takeIf { it >= 0 }
+    }.toList()
+
+/**
+ * Whether the characters before and at [index] belong to the same word. An accent, a tone or a vowel sign always
+ * belongs to the letter before it. Any other character next to one of [BlocksWithoutSpaces] does not count as the same
+ * word, because the end of a word can't be told there.
+ */
+private fun String.isInsideWord(index: Int): Boolean = index in 1 until length &&
+    (this[index].isCombiningMark() || (this[index - 1].isSpacedWordPart() && this[index].isSpacedWordPart()))
+
+private fun Char.isSpacedWordPart(): Boolean =
+    (isLetterOrDigit() || isCombiningMark()) && Character.UnicodeBlock.of(this) !in BlocksWithoutSpaces
+
+/** Whether this is an accent, a tone or a vowel sign. A variation selector, which ends many emoji, is not. */
+private fun Char.isCombiningMark(): Boolean =
+    Character.getType(this).toByte() in CombiningMarkTypes &&
+        Character.UnicodeBlock.of(this) != Character.UnicodeBlock.VARIATION_SELECTORS
 
 /**
  * The [original] text in lower case and without accents, to match a query, with the position of each of its characters
@@ -180,6 +226,21 @@ private class FoldedText(private val original: String) {
  */
 private fun isAccent(char: Char): Boolean =
     Character.getType(char) == Character.NON_SPACING_MARK.toInt() && char !in KanaVoicingMarks
+
+private val CombiningMarkTypes = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK)
+
+/**
+ * The scripts written without spaces that the server splits into words: Chinese, Japanese and Thai. The block of the
+ * CJK symbols has the letter "々".
+ */
+private val BlocksWithoutSpaces = setOf(
+    Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS,
+    Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS_EXTENSION_A,
+    Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION,
+    Character.UnicodeBlock.HIRAGANA,
+    Character.UnicodeBlock.KATAKANA,
+    Character.UnicodeBlock.THAI,
+)
 
 private val KanaVoicingMarks = setOf('\u3099', '\u309A')
 

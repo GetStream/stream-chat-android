@@ -522,6 +522,19 @@ internal class UnifiedSearchContentTest {
     }
 
     @Test
+    fun `a message highlights the matched terms in the text, and the query in the sender and the channel name`() {
+        val message = message(ChannelInfo(cid = "messaging:team", name = "Testing Team", memberCount = 5))
+            .copy(user = User(id = "test", name = "Test User"), text = "This is a test", matchedTerms = listOf("test"))
+        setSectionList(
+            UnifiedSearchState(query = "Testing", messages = UnifiedSearchSection(items = listOf(message))),
+        )
+
+        assertEquals(listOf("Testing"), highlightsOf("Test User · Testing Team"))
+        assertEquals(listOf("test"), highlightsOf("This is a test"))
+        assertEquals(listOf(FontWeight.SemiBold), matchWeightsOf("This is a test"))
+    }
+
+    @Test
     fun `a system message highlights the match in the name of its channel`() {
         val message = systemMessage(ChannelInfo(cid = "messaging:team", name = "Team Mateo", memberCount = 5))
         setSectionList(UnifiedSearchSection(items = listOf(message)))

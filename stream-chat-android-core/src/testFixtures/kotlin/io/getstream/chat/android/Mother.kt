@@ -410,6 +410,7 @@ public fun randomMessage(
     mentionedGroups: List<UserGroup> = emptyList(),
     markGroups: Map<String, MarkGroup> = emptyMap(),
     ownMarks: List<MessageMark> = emptyList(),
+    matchedTerms: List<String> = emptyList(),
 ): Message = Message(
     id = id,
     cid = cid,
@@ -465,6 +466,7 @@ public fun randomMessage(
     mentionedGroups = mentionedGroups,
     markGroups = markGroups,
     ownMarks = ownMarks,
+    matchedTerms = matchedTerms,
 )
 
 public fun randomMessageMark(

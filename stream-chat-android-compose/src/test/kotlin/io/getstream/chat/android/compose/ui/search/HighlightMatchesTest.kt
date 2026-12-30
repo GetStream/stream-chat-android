@@ -90,8 +90,90 @@ internal class HighlightMatchesTest {
         assertEquals("Hello Mateo", highlightMatches("Hello\nMateo", "mateo", MatchStyle).text)
     }
 
-    private fun highlighted(text: String, query: String): List<String> {
-        val result = highlightMatches(text, query, MatchStyle)
+    @Test
+    fun `the matched terms are highlighted instead of the query`() {
+        assertEquals(listOf("test"), highlighted("This is a test", "Testing", listOf("test")))
+        assertEquals(listOf("party"), highlighted("Big party tonight", "parties", listOf("party")))
+    }
+
+    @Test
+    fun `a matched term is highlighted only where it is a whole word`() {
+        assertEquals(
+            listOf("Test", "test"),
+            highlighted("Test the testimonial, retest, test2 and test_case", "test", listOf("test")),
+        )
+    }
+
+    @Test
+    fun `a matched full-width word is highlighted only where it is a whole word`() {
+        assertEquals(listOf("ｔｅｓｔ"), highlighted("ｔｅｓｔ ｔｅｓｔｉｍｏｎｉａｌ", "test", listOf("ｔｅｓｔ")))
+    }
+
+    @Test
+    fun `each matched term is highlighted, ignoring the case`() {
+        assertEquals(
+            listOf("Test", "tested", "Cafe\u0301"),
+            highlighted("Test this well-tested Cafe\u0301", "testing cafe", listOf("test", "tested", "cafe\u0301")),
+        )
+    }
+
+    @Test
+    fun `a word that differs from a matched term only in an accent, a tone or a vowel sign is not highlighted`() {
+        assertEquals(listOf("bán"), highlighted("bạn có bán không", "bán", listOf("bán")))
+        assertEquals(listOf("กัน"), highlighted("เราจะกินผักกันเถอะ", "กัน", listOf("กัน")))
+        assertEquals(listOf("สี"), highlighted("เสื้อสีแดงสี่ตัว", "สี", listOf("สี")))
+        assertEquals(listOf("cafe"), highlighted("cafe or Cafe\u0301", "cafe", listOf("cafe")))
+    }
+
+    @Test
+    fun `a matched term that is only a part of a word is highlighted there`() {
+        assertEquals(listOf("iPhone"), highlighted("iPhone15を買った", "iphone", listOf("iphone")))
+    }
+
+    @Test
+    fun `a matched term with an apostrophe is highlighted`() {
+        assertEquals(listOf("don’t"), highlighted("I don’t know", "don't", listOf("don’t")))
+        assertEquals(listOf("John's"), highlighted("Meet at John's", "john", listOf("john's")))
+    }
+
+    @Test
+    fun `a matched term is highlighted inside a text without spaces between words`() {
+        assertEquals(listOf("世界", "世界"), highlighted("世界、こんにちは世界", "世界", listOf("世界")))
+        assertEquals(listOf("東京", "タワー"), highlighted("私は東京タワーに行く", "東京タワー", listOf("東京", "タワー")))
+        assertEquals(
+            listOf("สวัสดี", "สวัสดี"),
+            highlighted("สวัสดี ผมพูดสวัสดีครับ", "สวัสดี", listOf("สวัสดี")),
+        )
+    }
+
+    @Test
+    fun `a matched Latin word next to a text without spaces is highlighted`() {
+        assertEquals(listOf("iPhone", "iPhone"), highlighted("iPhone, 我用iPhone拍照", "iphone", listOf("iphone")))
+        assertEquals(listOf("LINE", "LINE"), highlighted("時々LINEする。たまにLINEする", "line", listOf("line")))
+        assertEquals(listOf("LINE", "LINE"), highlighted("㐂LINEする。LINEする", "line", listOf("line")))
+    }
+
+    @Test
+    fun `a matched emoji next to a word is highlighted`() {
+        assertEquals(listOf("🔥"), highlighted("Party🔥 now", "🔥", listOf("🔥")))
+    }
+
+    @Test
+    fun `a matched word right after an emoji is highlighted`() {
+        assertEquals(listOf("Love", "love"), highlighted("❤\uFE0FLove you, love", "love", listOf("love")))
+    }
+
+    @Test
+    fun `a matched Hindi word is not highlighted before a vowel sign that makes another word`() {
+        assertEquals(listOf("कर"), highlighted("कर दो, करा दो", "कर", listOf("कर")))
+    }
+
+    private fun highlighted(
+        text: String,
+        query: String,
+        matchedTerms: List<String> = emptyList(),
+    ): List<String> {
+        val result = highlightMatches(text, query, MatchStyle, matchedTerms)
         return result.spanStyles
             .sortedBy { it.start }
             .map { result.text.substring(it.start, it.end) }
