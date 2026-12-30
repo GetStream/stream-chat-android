@@ -64,6 +64,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
         step("AND the participant's message is shown under messages") {
             userRobot
+                .scrollUnifiedSearchTo(UnifiedSearchPage.message(PARTICIPANT_MESSAGE))
                 .assertUnifiedSearchSection(UnifiedSearchPage.messagesTitle)
                 .assertUnifiedSearchMessage(PARTICIPANT_MESSAGE)
         }
@@ -116,7 +117,9 @@ class UnifiedSearchTests : StreamTestCase() {
                 .assertUnifiedSearchDirectMessage(ParticipantRobot.name)
         }
         step("AND the messages section shows that it failed") {
-            userRobot.assertUnifiedSearchSectionError()
+            userRobot
+                .scrollUnifiedSearchTo(UnifiedSearchPage.sectionRetry)
+                .assertUnifiedSearchSectionError()
         }
         step("WHEN the message search works again AND user retries the section") {
             backendRobot.failSearchAll()
