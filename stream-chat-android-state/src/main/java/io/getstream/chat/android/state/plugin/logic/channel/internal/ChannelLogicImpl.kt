@@ -292,7 +292,7 @@ internal class ChannelLogicImpl(
                 "scrollUpdate: $scrollUpdate, shouldRefreshMessages: $shouldRefreshMessages, " +
                 "isChannelsStateUpdate: $isChannelsStateUpdate"
         }
-        localChannel.hidden?.let(channelStateLogic::setHidden)
+        localChannel.hidden?.let(channelStateLogic::setHiddenUnlessUserHidIt)
         localChannel.hiddenMessagesBefore?.let(channelStateLogic::hideMessagesBefore)
         updateDataForChannel(
             localChannel,
@@ -306,7 +306,7 @@ internal class ChannelLogicImpl(
 
     private fun updateOldMessagesFromLocalChannel(localChannel: Channel) {
         logger.v { "[updateOldMessagesFromLocalChannel] localChannel.cid: ${localChannel.cid}" }
-        localChannel.hidden?.let(channelStateLogic::setHidden)
+        localChannel.hidden?.let(channelStateLogic::setHiddenUnlessUserHidIt)
         channelStateLogic.updateOldMessagesFromChannel(localChannel)
     }
 

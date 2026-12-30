@@ -80,6 +80,9 @@ internal class ChannelStateLogic(
     private val logger by taggedLogger(TAG)
     private val processedMessageIds = LruCache<String, Boolean>(CACHE_SIZE)
 
+    /** Whether a hide or a `channel.hidden` event hid the channel, and no event or failed hide has shown it since. */
+    private var isHiddenByUser = false
+
     /**
      * Used to prune stale active typing events when the sender
      * of these events was unable to send a stop typing event.
@@ -588,8 +591,21 @@ internal class ChannelStateLogic(
      *
      * @param hidden Whether the channel is hidden.
      */
+    @Synchronized
     fun setHidden(hidden: Boolean) {
+        isHiddenByUser = hidden
         mutableState.setHidden(hidden)
+    }
+
+    /**
+     * Sets whether the channel is hidden, from its stored copy or from a response that reports it as visible. Both can
+     * be older than a hide, so this does nothing when a hide or a `channel.hidden` event hid the channel.
+     *
+     * @param hidden Whether the channel is hidden.
+     */
+    @Synchronized
+    fun setHiddenUnlessUserHidIt(hidden: Boolean) {
+        if (!isHiddenByUser) mutableState.setHidden(hidden)
     }
 
     /**
@@ -763,6 +779,9 @@ internal class ChannelStateLogic(
 
             determinePaginationEnd(request, noMoreMessages)
         }
+
+        // The server leaves `hidden` out of the response when the channel is visible.
+        if (channel.hidden != true) setHiddenUnlessUserHidIt(false)
 
         updateDataForChannel(
             channel = channel,
