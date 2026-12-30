@@ -25,11 +25,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.getstream.chat.android.client.ChatClient
-import io.getstream.chat.android.client.api.state.watchChannelAsState
 import io.getstream.chat.android.client.channel.state.ChannelState
 import io.getstream.chat.android.client.setup.state.ClientState
 import io.getstream.chat.android.core.internal.coroutines.DispatcherProvider
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.ui.common.feature.messages.ChannelStateSource
 import io.getstream.chat.android.ui.common.feature.messages.composer.MessageComposerController
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.DefaultUserLookupHandler
 import io.getstream.chat.android.ui.common.feature.messages.composer.mention.UserLookupHandler
@@ -39,6 +39,7 @@ import io.getstream.chat.android.ui.common.feature.messages.list.MessagePosition
 import io.getstream.chat.android.ui.common.helper.ClipboardHandler
 import io.getstream.chat.android.ui.common.helper.ClipboardHandlerImpl
 import io.getstream.chat.android.ui.common.helper.internal.AttachmentStorageHelper
+import io.getstream.chat.android.ui.common.state.messages.ChannelCreation
 import io.getstream.chat.android.ui.common.state.messages.list.MessageFooterVisibility
 import io.getstream.chat.android.ui.common.utils.AttachmentConstants
 import io.getstream.sdk.chat.audio.recording.DefaultStreamMediaRecorder
@@ -105,6 +106,8 @@ public data class ComposerOptions(
  * @param clipboardHandler [ClipboardHandler] used to copy messages.
  * @param messageListOptions Configuration for the message list behavior.
  * @param composerOptions Configuration for the message composer behavior.
+ * @param channelCreation When the channel is created if it doesn't exist: when the screen opens, or when the first
+ * message is sent.
  */
 public class ChannelViewModelFactory(
     private val context: Context,
@@ -124,18 +127,21 @@ public class ChannelViewModelFactory(
     ),
     private val messageListOptions: MessageListOptions = MessageListOptions(),
     private val composerOptions: ComposerOptions = ComposerOptions(),
+    private val channelCreation: ChannelCreation = ChannelCreation.OnOpen,
 ) : ViewModelProvider.Factory {
 
-    private val channelStateFlow: StateFlow<ChannelState?> by lazy {
-        val scope = chatClient.inheritScope { SupervisorJob(it) + DispatcherProvider.Immediate }
-        when {
-            messageId != null && parentMessageId == null ->
-                chatClient.watchChannelAsState(channelId, messageListOptions.messageLimit, messageId, scope)
-
-            else ->
-                chatClient.watchChannelAsState(channelId, messageListOptions.messageLimit, scope)
-        }
+    private val channelStateSource: ChannelStateSource by lazy {
+        ChannelStateSource(
+            cid = channelId,
+            channelCreation = channelCreation,
+            messageLimit = messageListOptions.messageLimit,
+            aroundMessageId = messageId.takeIf { parentMessageId == null },
+            chatClient = chatClient,
+            scope = chatClient.inheritScope { SupervisorJob(it) + DispatcherProvider.Immediate },
+        )
     }
+
+    private val channelStateFlow: StateFlow<ChannelState?> get() = channelStateSource.channelState
 
     private val storageHelper by lazy { AttachmentStorageHelper(context) }
 
@@ -185,6 +191,7 @@ public class ChannelViewModelFactory(
                     ),
                     savedStateHandle = savedStateHandle ?: SavedStateHandle(),
                     initialParentMessageId = parentMessageId,
+                    channelStateSource = channelStateSource,
                 ),
                 storageHelper = storageHelper,
             )
@@ -208,6 +215,7 @@ public class ChannelViewModelFactory(
                     messagePositionHandler = messageListOptions.messagePositionHandler,
                     showDateSeparatorInEmptyThread = messageListOptions.showDateSeparatorInEmptyThread,
                     showThreadSeparatorInEmptyThread = messageListOptions.showThreadSeparatorInEmptyThread,
+                    channelStateSource = channelStateSource,
                 ),
             )
 
