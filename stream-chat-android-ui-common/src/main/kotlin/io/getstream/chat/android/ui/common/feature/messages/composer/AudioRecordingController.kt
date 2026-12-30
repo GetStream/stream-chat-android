@@ -345,6 +345,50 @@ internal class AudioRecordingController(
         setState(RecordingState.Overview(recorded.durationInMs, normalized, recorded.attachment))
     }
 
+    /**
+     * Pauses the locked recording. If the recorder can't pause, the recording is stopped, so no audio is lost.
+     */
+    suspend fun pauseVoiceRecording() {
+        val state = this.recordingState.value
+        if (state !is RecordingState.Locked) {
+            logger.w { "[pauseVoiceRecording] rejected (state is not Locked): $state" }
+            return
+        }
+        logger.i { "[pauseVoiceRecording] state: $state" }
+        when (val result = mediaRecorder.pauseRecording()) {
+            is Result.Failure -> {
+                logger.w { "[pauseVoiceRecording] failed, stopping instead: ${result.value}" }
+                stopRecording()
+            }
+
+            is Result.Success -> setState(
+                RecordingState.Overview(
+                    durationInMs = result.value.durationInMs,
+                    waveform = samples.downsampleMax(samplesTarget).normalize(),
+                    attachment = result.value.attachment,
+                    isPaused = true,
+                ),
+            )
+        }
+    }
+
+    fun resumeVoiceRecording() {
+        val state = this.recordingState.value
+        if (state !is RecordingState.Overview || !state.isPaused) {
+            logger.w { "[resumeVoiceRecording] rejected (state is not a paused Overview): $state" }
+            return
+        }
+        logger.i { "[resumeVoiceRecording] state: $state" }
+        // Stop the preview first, so the microphone doesn't record it
+        resetPreview()
+        val result = mediaRecorder.resumeRecording()
+        if (result.isFailure) {
+            logger.e { "[resumeVoiceRecording] failed: ${result.errorOrNull()}" }
+            return
+        }
+        setState(RecordingState.Locked(state.durationInMs, ArrayList(waveform)))
+    }
+
     fun seekRecordingTo(progress: Float) {
         val state = this.recordingState.value
         if (state !is RecordingState.Overview) {
@@ -355,11 +399,13 @@ internal class AudioRecordingController(
             logger.w { "[seekRecordingTo] rejected (audioFile is null)" }
             return
         }
-        val positionInMs = (progress * state.durationInMs).toInt()
+        // The slider can be dragged past its ends
+        val validProgress = progress.coerceIn(0f, 1f)
+        val positionInMs = (validProgress * state.durationInMs).toInt()
         logger.i { "[seekRecordingTo] progress: $progress (${positionInMs}ms), state: $state" }
         val audioHash = state.attachment.audioHash
         audioPlayer.seekTo(positionInMs, audioHash)
-        setState(state.copy(playingProgress = progress))
+        setState(state.copy(playingProgress = validProgress))
     }
 
     fun pauseRecording() {
@@ -380,8 +426,9 @@ internal class AudioRecordingController(
             logger.w { "[completeRecordingSync] rejected (state is Idle)" }
             return Result.Failure(Error.GenericError("Recording is in Idle state"))
         }
-        if (state is RecordingState.Overview) {
+        if (state is RecordingState.Overview && !state.isPaused) {
             logger.d { "[completeRecordingSync] completing from Overview state" }
+            resetPreview()
             clearData()
             val attachment = state.attachment.copy(
                 extraData = state.attachment.extraData + mapOf(
@@ -391,10 +438,13 @@ internal class AudioRecordingController(
             setState(RecordingState.Idle)
             return Result.Success(attachment)
         }
+        resetPreview()
         // Call on Dispatchers.IO because it accesses file system
         val result = withContext(DispatcherProvider.IO) {
             mediaRecorder.stopRecording()
         }
+        // The preview can be played again while the recorder stops
+        resetPreview()
         when (result) {
             is Result.Failure -> {
                 logger.e { "[completeRecordingSync] failed: ${result.value}" }
@@ -425,7 +475,7 @@ internal class AudioRecordingController(
             logger.w { "[completeRecording] rejected (state is Idle)" }
             return
         }
-        if (state is RecordingState.Overview) {
+        if (state is RecordingState.Overview && !state.isPaused) {
             logger.d { "[completeRecording] completing from Overview state" }
             audioPlayer.resetAudio(state.playingId)
             clearData()
@@ -441,10 +491,13 @@ internal class AudioRecordingController(
             }
             return
         }
+        resetPreview()
         // Run on Dispatchers.IO because it accesses file system
         val result = withContext(DispatcherProvider.IO) {
             mediaRecorder.stopRecording()
         }
+        // The preview can be played again while the recorder stops
+        resetPreview()
         if (result.isFailure) {
             logger.e { "[completeRecording] failed: ${result.errorOrNull()}" }
             clearData()
@@ -466,6 +519,14 @@ internal class AudioRecordingController(
         withContext(DispatcherProvider.Main) {
             setState(RecordingState.Complete(recorded.attachment))
             setState(RecordingState.Idle)
+        }
+    }
+
+    private fun resetPreview() {
+        val state = this.recordingState.value
+        if (state is RecordingState.Overview && state.hasPlayingId) {
+            audioPlayer.resetAudio(state.playingId)
+            setState(state.copy(isPlaying = false, playingProgress = 0f, playingId = -1))
         }
     }
 

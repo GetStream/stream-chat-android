@@ -59,6 +59,8 @@
   <string name="stream_compose_audio_recording_state_started">"녹음 시작됨. 왼쪽으로 밀어 취소, 위로 밀어 잠금."</string>
   <string name="stream_compose_audio_recording_state_cancelled">"녹음 취소됨"</string>
   <string name="stream_compose_audio_recording_stop">"녹음 중지"</string>
+  <string name="stream_compose_audio_recording_pause_recording">"녹음 일시정지"</string>
+  <string name="stream_compose_audio_recording_resume_recording">"녹음 재개"</string>
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"사용자 차단"</string>
   <string name="stream_compose_cancel">"취소"</string>

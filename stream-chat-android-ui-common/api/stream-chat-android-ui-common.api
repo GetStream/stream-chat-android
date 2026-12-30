@@ -2595,16 +2595,23 @@ public final class io/getstream/chat/android/ui/common/state/messages/composer/R
 
 public final class io/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview : io/getstream/chat/android/ui/common/state/messages/composer/RecordingState {
 	public static final field $stable I
+	public fun <init> (ILio/getstream/chat/android/models/Attachment;)V
+	public fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;)V
+	public fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;Z)V
+	public fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZF)V
 	public fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFI)V
-	public synthetic fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIZ)V
+	public synthetic fun <init> (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/getstream/chat/android/models/Attachment;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Lio/getstream/chat/android/models/Attachment;
 	public final fun component4 ()Z
 	public final fun component5 ()F
 	public final fun component6 ()I
-	public final fun copy (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFI)Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;
-	public static synthetic fun copy$default (Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIILjava/lang/Object;)Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;
+	public final fun component7 ()Z
+	public final fun copy (ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIZ)Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;
+	public static synthetic fun copy$default (Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;ILjava/util/List;Lio/getstream/chat/android/models/Attachment;ZFIZILjava/lang/Object;)Lio/getstream/chat/android/ui/common/state/messages/composer/RecordingState$Overview;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachment ()Lio/getstream/chat/android/models/Attachment;
 	public final fun getDurationInMs ()I
@@ -2613,6 +2620,7 @@ public final class io/getstream/chat/android/ui/common/state/messages/composer/R
 	public final fun getPlayingProgress ()F
 	public final fun getWaveform ()Ljava/util/List;
 	public fun hashCode ()I
+	public final fun isPaused ()Z
 	public final fun isPlaying ()Z
 	public fun toString ()Ljava/lang/String;
 }
@@ -3852,7 +3860,9 @@ public final class io/getstream/sdk/chat/audio/recording/DefaultStreamMediaRecor
 	public fun <init> (Landroid/content/Context;IIIIIILio/getstream/chat/android/client/internal/file/StreamFileManager;)V
 	public synthetic fun <init> (Landroid/content/Context;IIIIIILio/getstream/chat/android/client/internal/file/StreamFileManager;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun deleteRecording (Ljava/io/File;)Lio/getstream/result/Result;
+	public fun pauseRecording ()Lio/getstream/result/Result;
 	public fun release ()V
+	public fun resumeRecording ()Lio/getstream/result/Result;
 	public fun setOnCurrentRecordingDurationChangedListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnCurrentRecordingDurationChanged;)V
 	public fun setOnErrorListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnErrorListener;)V
 	public fun setOnInfoListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnInfoListener;)V
@@ -3890,7 +3900,9 @@ public final class io/getstream/sdk/chat/audio/recording/RecordedMedia {
 
 public abstract interface class io/getstream/sdk/chat/audio/recording/StreamMediaRecorder {
 	public abstract fun deleteRecording (Ljava/io/File;)Lio/getstream/result/Result;
+	public fun pauseRecording ()Lio/getstream/result/Result;
 	public abstract fun release ()V
+	public fun resumeRecording ()Lio/getstream/result/Result;
 	public abstract fun setOnCurrentRecordingDurationChangedListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnCurrentRecordingDurationChanged;)V
 	public abstract fun setOnErrorListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnErrorListener;)V
 	public abstract fun setOnInfoListener (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder$OnInfoListener;)V
@@ -3906,6 +3918,8 @@ public abstract interface class io/getstream/sdk/chat/audio/recording/StreamMedi
 }
 
 public final class io/getstream/sdk/chat/audio/recording/StreamMediaRecorder$DefaultImpls {
+	public static fun pauseRecording (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder;)Lio/getstream/result/Result;
+	public static fun resumeRecording (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder;)Lio/getstream/result/Result;
 	public static synthetic fun startAudioRecording$default (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder;Ljava/io/File;JILjava/lang/Object;)Lio/getstream/result/Result;
 	public static synthetic fun startAudioRecording$default (Lio/getstream/sdk/chat/audio/recording/StreamMediaRecorder;Ljava/lang/String;JZILjava/lang/Object;)Lio/getstream/result/Result;
 }

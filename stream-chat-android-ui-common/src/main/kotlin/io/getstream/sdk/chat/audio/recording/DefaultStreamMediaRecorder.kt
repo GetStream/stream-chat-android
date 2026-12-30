@@ -125,6 +125,17 @@ public class DefaultStreamMediaRecorder(
      */
     private var activeRecordingStartedAt: Long? = null
 
+    /**
+     * The time at which the active recording was paused, or null when it isn't paused.
+     */
+    @Volatile
+    private var pausedAt: Long? = null
+
+    private val isCapturing: Boolean
+        get() = mediaRecorderState == MediaRecorderState.RECORDING && pausedAt == null
+
+    private var amplitudePollingInterval: Long = 0L
+
     private var sampleData = arrayListOf<Float>()
 
     /**
@@ -180,6 +191,7 @@ public class DefaultStreamMediaRecorder(
     @Throws
     private fun initializeMediaRecorderForAudio(recordingFile: File) {
         release()
+        sampleData.clear()
 
         mediaRecorder = buildMediaRecorder().apply {
             setAudioSource(audioSource)
@@ -221,7 +233,8 @@ public class DefaultStreamMediaRecorder(
                     onStartRecordingListener?.onStarted()
 
                     mediaRecorderState = MediaRecorderState.RECORDING
-                    pollMaxAmplitude(amplitudePollingInterval)
+                    this.amplitudePollingInterval = amplitudePollingInterval
+                    pollMaxAmplitude()
 
                     Result.Success(it)
                 }
@@ -262,7 +275,8 @@ public class DefaultStreamMediaRecorder(
             mediaRecorder?.start()
             onStartRecordingListener?.onStarted()
             mediaRecorderState = MediaRecorderState.RECORDING
-            pollMaxAmplitude(amplitudePollingInterval)
+            this.amplitudePollingInterval = amplitudePollingInterval
+            pollMaxAmplitude()
             Result.Success(Unit)
         } catch (exception: Exception) {
             release()
@@ -278,6 +292,7 @@ public class DefaultStreamMediaRecorder(
 
     /**
      * Stops recording and saves the recording to the file provided by [startAudioRecording].
+     * If a paused recording can't be resumed to stop it, the audio recorded until the pause is returned.
      *
      * @return A Unit wrapped inside a [Result] if recording has been stopped successfully. Returns a [ChatError]
      * wrapped inside [Result] if the action had failed.
@@ -285,6 +300,7 @@ public class DefaultStreamMediaRecorder(
     override fun stopRecording(): Result<RecordedMedia> {
         return try {
             requireNotNull(mediaRecorder)
+            resumeIfPaused()
             mediaRecorder?.stop()
 
             val calculatedDurationInMs = activeRecordingStartedAt?.let {
@@ -304,29 +320,92 @@ public class DefaultStreamMediaRecorder(
             release()
             onStopRecordingListener?.onStopped()
 
-            val attachment = Attachment(
-                title = recordingFile?.name ?: "Recording",
-                upload = recordingFile,
-                type = AttachmentType.AUDIO_RECORDING,
-                mimeType = "audio/aac",
-                extraData = mapOf(
-                    EXTRA_DURATION to durationInMs / 1000f,
-                    EXTRA_WAVEFORM_DATA to sampleData,
-                ),
-            )
-            val recordedMedia = RecordedMedia(attachment = attachment, durationInMs = durationInMs)
+            val recordedMedia = createRecordedMedia(recordingFile, durationInMs, sampleData)
             logger.v { "[stopRecording] succeed: $recordedMedia" }
             Result.Success(recordedMedia)
         } catch (exception: Exception) {
             logger.e(exception) { "[stopRecording] failed: $exception" }
+            // Still paused only when the resume failed, so the file has everything up to the pause
+            val pausedMedia = pausedAt?.let {
+                createRecordedMedia(recordingFile, (it - (activeRecordingStartedAt ?: it)).toInt(), sampleData)
+            }
             release()
-            Result.Failure(
-                Error.ThrowableError(
-                    message = "Could not Stop audio recording.",
-                    cause = exception,
-                ),
-            )
+            if (pausedMedia != null) {
+                Result.Success(pausedMedia)
+            } else {
+                Result.Failure(
+                    Error.ThrowableError(
+                        message = "Could not Stop audio recording.",
+                        cause = exception,
+                    ),
+                )
+            }
         }
+    }
+
+    /**
+     * Pauses the active recording and keeps what was recorded so far.
+     *
+     * The returned file can be played while the recording is paused only when the output format is playable before it
+     * is finalized, like the default [MediaRecorder.OutputFormat.AAC_ADTS].
+     *
+     * @return The audio recorded so far wrapped inside a [Result] if the recording has been paused successfully.
+     * Returns an [Error] wrapped inside a [Result] if there is no active recording, if [MediaRecorder] fails to pause,
+     * or below API 24, where it can't pause. An active recording then continues.
+     */
+    @Suppress("TooGenericExceptionCaught") // MediaRecorder throws RuntimeException for native errors
+    override fun pauseRecording(): Result<RecordedMedia> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isCapturing) {
+            return Result.Failure(Error.GenericError("Could not pause audio recording."))
+        }
+        return try {
+            mediaRecorder?.pause()
+            val now = System.currentTimeMillis()
+            pausedAt = now
+            val durationInMs = (now - (activeRecordingStartedAt ?: now)).toInt()
+            logger.d { "[pauseRecording] durationInMs: $durationInMs" }
+            Result.Success(createRecordedMedia(recordingFile, durationInMs, sampleData))
+        } catch (exception: RuntimeException) {
+            logger.e(exception) { "[pauseRecording] failed: $exception" }
+            Result.Failure(Error.ThrowableError(message = "Could not pause audio recording.", cause = exception))
+        }
+    }
+
+    /**
+     * Continues a recording paused with [pauseRecording] in the same file.
+     *
+     * @return A Unit wrapped inside a [Result] if the recording continues. Returns an [Error] wrapped inside a
+     * [Result] if the recording isn't paused or the action had failed.
+     */
+    @Suppress("TooGenericExceptionCaught") // MediaRecorder throws RuntimeException for native errors
+    override fun resumeRecording(): Result<Unit> {
+        if (pausedAt == null) {
+            return Result.Failure(Error.GenericError("Could not resume audio recording, it is not paused."))
+        }
+        return try {
+            resumeIfPaused()
+            trackMaxDuration()
+            pollMaxAmplitude()
+            Result.Success(Unit)
+        } catch (exception: RuntimeException) {
+            logger.e(exception) { "[resumeRecording] failed: $exception" }
+            Result.Failure(Error.ThrowableError(message = "Could not resume audio recording.", cause = exception))
+        }
+    }
+
+    /**
+     * Resumes [mediaRecorder] if it is paused, and moves the start time so the pause doesn't count in the duration.
+     *
+     * It must run before [MediaRecorder.stop] and [MediaRecorder.release], because on some Android versions
+     * (seen on API 24, 25 and 28) these calls never return while the recorder is paused.
+     */
+    private fun resumeIfPaused() {
+        val pausedAt = pausedAt ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            mediaRecorder?.resume()
+        }
+        activeRecordingStartedAt = activeRecordingStartedAt?.plus(System.currentTimeMillis() - pausedAt)
+        this.pausedAt = null
     }
 
     private fun getAudioDurationInMs(file: File?): Int {
@@ -375,7 +454,14 @@ public class DefaultStreamMediaRecorder(
     /**
      * Releases the [MediaRecorder] used by [StreamMediaRecorder].
      */
+    @Suppress("TooGenericExceptionCaught") // MediaRecorder throws RuntimeException for native errors
     override fun release() {
+        try {
+            resumeIfPaused()
+        } catch (exception: RuntimeException) {
+            logger.e(exception) { "[release] could not resume the paused recorder: $exception" }
+        }
+        pausedAt = null
         mediaRecorder?.release()
         mediaRecorderState = MediaRecorderState.UNINITIALIZED
         onStopRecordingListener?.onStopped()
@@ -384,12 +470,11 @@ public class DefaultStreamMediaRecorder(
     /**
      * Polls the latest maximum amplitude value and updates [onMaxAmplitudeSampledListener] listener with the new value.
      */
-    private fun pollMaxAmplitude(amplitudePollingInterval: Long) {
-        sampleData.clear()
+    private fun pollMaxAmplitude() {
         pollingJob?.cancel()
         pollingJob = coroutineScope.launch {
             try {
-                while (mediaRecorderState == MediaRecorderState.RECORDING) {
+                while (isCapturing) {
                     val maxAmplitude = mediaRecorder?.maxAmplitude
 
                     if (maxAmplitude != null) {
@@ -417,7 +502,7 @@ public class DefaultStreamMediaRecorder(
         currentRecordingDurationJob?.cancel()
 
         currentRecordingDurationJob = coroutineScope.launch {
-            while (mediaRecorderState == MediaRecorderState.RECORDING) {
+            while (isCapturing) {
                 val activeRecordingStartedAt = this@DefaultStreamMediaRecorder.activeRecordingStartedAt
                 val currentDuration =
                     if (activeRecordingStartedAt != null) {
@@ -539,3 +624,19 @@ public class DefaultStreamMediaRecorder(
         private const val ENCODING_BIT_RATE_128KBPS = 128000
     }
 }
+
+private const val MILLIS_PER_SECOND = 1000f
+
+private fun createRecordedMedia(file: File?, durationInMs: Int, samples: List<Float>) = RecordedMedia(
+    durationInMs = durationInMs,
+    attachment = Attachment(
+        title = file?.name ?: "Recording",
+        upload = file,
+        type = AttachmentType.AUDIO_RECORDING,
+        mimeType = "audio/aac",
+        extraData = mapOf(
+            EXTRA_DURATION to durationInMs / MILLIS_PER_SECOND,
+            EXTRA_WAVEFORM_DATA to samples.toList(),
+        ),
+    ),
+)

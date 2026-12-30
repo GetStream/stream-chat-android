@@ -2189,7 +2189,8 @@ public interface ChatComponentFactory {
      * recording continues).
      *
      * Shows a mic indicator icon, a live recording timer, a growing waveform visualization, and
-     * control buttons (delete, stop, complete) below.
+     * control buttons (delete, stop or pause, complete) below. The pause button replaces the stop button when
+     * [ComposerConfig.audioRecordingPauseEnabled] is `true`, on API 24 and above.
      *
      * Override this method to provide a fully custom locked-recording UI.
      *
@@ -2205,11 +2206,12 @@ public interface ChatComponentFactory {
     }
 
     /**
-     * The content displayed in the message composer when the recording is stopped and the user
+     * The content displayed in the message composer when the recording is stopped or paused and the user
      * can scrub the waveform and play back before sending.
      *
      * Shows a play/pause button, a timer, an interactive waveform scrubber, and control buttons
-     * (delete, complete) below.
+     * (delete, complete) below. When [RecordingState.Overview.isPaused] is `true`, it also shows a button to resume
+     * the recording.
      *
      * Override this method to provide a fully custom recording-overview UI.
      *

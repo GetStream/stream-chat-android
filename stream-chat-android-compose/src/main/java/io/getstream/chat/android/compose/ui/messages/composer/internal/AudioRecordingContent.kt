@@ -16,6 +16,8 @@
 
 package io.getstream.chat.android.compose.ui.messages.composer.internal
 
+import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -184,6 +186,8 @@ internal fun MessageComposerAudioRecordingLockedContent(
     state: RecordingState.Locked,
     recordingActions: AudioRecordingActions,
     modifier: Modifier = Modifier,
+    isPauseEnabled: Boolean = ChatTheme.config.composer.audioRecordingPauseEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.N,
 ) {
     val rowFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -225,21 +229,39 @@ internal fun MessageComposerAudioRecordingLockedContent(
                     .semantics { contentDescription = progressDescription }
                     .padding(start = StreamTokens.spacingMd, top = 8.dp, bottom = 8.dp),
                 waveformData = state.waveform,
-                progress = 1f,
+                progress = 0f,
                 isPlaying = false,
                 adjustBarWidthToLimit = true,
                 isThumbVisible = false,
             )
         }
 
-        MessageComposerAudioRecordingControlsContent(
-            isStopVisible = true,
-            recordingActions = recordingActions,
+        MessageComposerAudioRecordingControlsContent(recordingActions = recordingActions) {
+            StopOrPauseButton(isPauseEnabled = isPauseEnabled, recordingActions = recordingActions)
+        }
+    }
+}
+
+@Composable
+private fun StopOrPauseButton(isPauseEnabled: Boolean, recordingActions: AudioRecordingActions) {
+    if (isPauseEnabled) {
+        RecordingControlButton(
+            testTag = "Stream_ComposerPauseAudioRecordingButton",
+            icon = R.drawable.stream_design_ic_pause_fill,
+            description = stringResource(R.string.stream_compose_audio_recording_pause_recording),
+            onClick = recordingActions.onPauseRecording,
+        )
+    } else {
+        RecordingControlButton(
+            testTag = "Stream_ComposerStopAudioRecordingButton",
+            icon = R.drawable.stream_design_ic_stop_fill,
+            description = stringResource(R.string.stream_compose_audio_recording_stop),
+            onClick = recordingActions.onStopRecording,
         )
     }
 }
 
-/** Recording stopped: user can scrub the waveform and play back before sending, controls below. */
+/** Recording stopped or paused: user can scrub the waveform and play back before sending, controls below. */
 @Composable
 internal fun MessageComposerAudioRecordingOverviewContent(
     state: RecordingState.Overview,
@@ -267,10 +289,16 @@ internal fun MessageComposerAudioRecordingOverviewContent(
                 focusRequester = rowFocusRequester,
             )
         }
-        MessageComposerAudioRecordingControlsContent(
-            isStopVisible = false,
-            recordingActions = recordingActions,
-        )
+        MessageComposerAudioRecordingControlsContent(recordingActions = recordingActions) {
+            if (state.isPaused) {
+                RecordingControlButton(
+                    testTag = "Stream_ComposerResumeAudioRecordingButton",
+                    icon = R.drawable.stream_design_ic_voice_fill,
+                    description = stringResource(R.string.stream_compose_audio_recording_resume_recording),
+                    onClick = recordingActions.onResumeRecording,
+                )
+            }
+        }
     }
 }
 
@@ -319,7 +347,12 @@ private fun RowScope.OverviewPlaybackRow(
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val playbackInMs = (currentProgress * state.durationInMs).toInt()
+        val showTotalDuration = !state.isPlaying && currentProgress == 0f
+        val playbackInMs = if (showTotalDuration) {
+            state.durationInMs
+        } else {
+            (currentProgress * state.durationInMs).toInt()
+        }
         val durationDescription = rememberSpokenDurationFormatter()?.format(playbackInMs)
         Text(
             modifier = Modifier.semantics {
@@ -327,7 +360,7 @@ private fun RowScope.OverviewPlaybackRow(
             },
             text = ChatTheme.durationFormatter.format(playbackInMs),
             style = ChatTheme.typography.bodyEmphasis,
-            color = ChatTheme.colors.textPrimary,
+            color = if (state.isPlaying) ChatTheme.colors.accentPrimary else ChatTheme.colors.textPrimary,
         )
         StaticWaveformSlider(
             modifier = Modifier
@@ -377,11 +410,11 @@ private fun RecordingSlideToCancelIndicator(
     }
 }
 
-/** Control buttons (delete, stop, complete) shown during locked and overview recording states. */
+/** Control buttons (delete, [centerButton], complete) shown during locked and overview recording states. */
 @Composable
 private fun MessageComposerAudioRecordingControlsContent(
-    isStopVisible: Boolean,
     recordingActions: AudioRecordingActions,
+    centerButton: @Composable () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -401,21 +434,7 @@ private fun MessageComposerAudioRecordingControlsContent(
                 contentDescription = stringResource(R.string.stream_compose_audio_recording_delete),
             )
         }
-        if (isStopVisible) {
-            StreamButton(
-                modifier = Modifier
-                    .testTag("Stream_ComposerStopAudioRecordingButton")
-                    .minimumInteractiveComponentSize(),
-                style = StreamButtonStyleDefaults.destructiveOutline,
-                size = StreamButtonSize.Small,
-                onClick = recordingActions.onStopRecording,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.stream_design_ic_stop_fill),
-                    contentDescription = stringResource(R.string.stream_compose_audio_recording_stop),
-                )
-            }
-        }
+        centerButton()
         val confirmDescription = stringResource(
             if (ChatTheme.config.composer.audioRecordingSendOnComplete) {
                 R.string.stream_compose_audio_recording_send
@@ -435,6 +454,29 @@ private fun MessageComposerAudioRecordingControlsContent(
                 contentDescription = confirmDescription,
             )
         }
+    }
+}
+
+/** Red button in the middle of the recording controls: stop, pause or resume. */
+@Composable
+private fun RecordingControlButton(
+    testTag: String,
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+) {
+    StreamButton(
+        modifier = Modifier
+            .testTag(testTag)
+            .minimumInteractiveComponentSize(),
+        style = StreamButtonStyleDefaults.destructiveOutline,
+        size = StreamButtonSize.Small,
+        onClick = onClick,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+        )
     }
 }
 
@@ -488,13 +530,14 @@ private fun AudioRecordingLockedContentPreview() {
 }
 
 @Composable
-internal fun AudioRecordingLockedContent() {
+internal fun AudioRecordingLockedContent(isPauseEnabled: Boolean = false) {
     MessageComposerAudioRecordingLockedContent(
         state = RecordingState.Locked(
             durationInMs = PreviewDurationInMs,
             waveform = PreviewWaveformData,
         ),
         recordingActions = AudioRecordingActions.None,
+        isPauseEnabled = isPauseEnabled,
     )
 }
 
@@ -513,6 +556,29 @@ internal fun AudioRecordingOverviewContent() {
             durationInMs = PreviewDurationInMs,
             waveform = PreviewWaveformData,
             attachment = Attachment(),
+        ),
+        recordingActions = AudioRecordingActions.None,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AudioRecordingPausedContentPreview() {
+    ChatPreviewTheme {
+        AudioRecordingPausedContent()
+    }
+}
+
+@Composable
+internal fun AudioRecordingPausedContent(playingProgress: Float = 0f) {
+    MessageComposerAudioRecordingOverviewContent(
+        state = RecordingState.Overview(
+            durationInMs = PreviewDurationInMs,
+            waveform = PreviewWaveformData,
+            attachment = Attachment(),
+            isPlaying = playingProgress > 0f,
+            playingProgress = playingProgress,
+            isPaused = true,
         ),
         recordingActions = AudioRecordingActions.None,
     )

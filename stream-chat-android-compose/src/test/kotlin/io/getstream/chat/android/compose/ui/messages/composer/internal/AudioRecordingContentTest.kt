@@ -51,4 +51,25 @@ internal class AudioRecordingContentTest : PaparazziComposeTest {
             AudioRecordingOverviewContent()
         }
     }
+
+    @Test
+    fun `locked content with pause enabled`() {
+        snapshotWithDarkMode {
+            AudioRecordingLockedContent(isPauseEnabled = true)
+        }
+    }
+
+    @Test
+    fun `paused content`() {
+        snapshotWithDarkMode {
+            AudioRecordingPausedContent()
+        }
+    }
+
+    @Test
+    fun `paused content while playing`() {
+        snapshotWithDarkMode {
+            AudioRecordingPausedContent(playingProgress = 0.5f)
+        }
+    }
 }

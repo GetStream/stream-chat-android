@@ -17,6 +17,7 @@
 package io.getstream.chat.android.ui.common.feature.messages.composer
 
 import io.getstream.chat.android.client.audio.AudioPlayer
+import io.getstream.chat.android.client.audio.audioHash
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.test.TestCoroutineExtension
 import io.getstream.chat.android.ui.common.state.messages.composer.RecordingState
@@ -32,10 +33,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.File
@@ -460,6 +465,26 @@ internal class AudioRecordingControllerTest {
     }
 
     @Test
+    fun `Given Overview state being played When completeRecordingSync is called Then the playback is reset`() = runTest {
+        // Given
+        val playingId = 12345
+        controller.recordingState.value = RecordingState.Overview(
+            durationInMs = 5000,
+            attachment = Attachment(upload = mockFile),
+            isPlaying = true,
+            playingId = playingId,
+        )
+
+        // When
+        val result = controller.completeRecordingSync()
+
+        // Then
+        assertEquals(mockFile, result.getOrNull()?.upload)
+        assertEquals(RecordingState.Idle, controller.recordingState.value)
+        verify(mockAudioPlayer).resetAudio(playingId)
+    }
+
+    @Test
     fun `Given Hold state When completeRecordingSync succeeds Then Success result with attachment is returned`() = runTest {
         // Given
         val attachment = Attachment(upload = mockFile)
@@ -570,6 +595,178 @@ internal class AudioRecordingControllerTest {
         // Then
         assertTrue(controller.recordingState.value is RecordingState.Idle)
     }
+
+    @Test
+    fun `Given Locked state When pauseVoiceRecording succeeds Then state transitions to a paused Overview`() = runTest {
+        val recordedMedia = RecordedMedia(durationInMs = 5000, attachment = Attachment(upload = mockFile))
+        whenever(mockMediaRecorder.pauseRecording()) doReturn Result.Success(recordedMedia)
+        controller.recordingState.value = RecordingState.Locked()
+
+        controller.pauseVoiceRecording()
+
+        val state = controller.recordingState.value as RecordingState.Overview
+        assertTrue(state.isPaused)
+        assertEquals(recordedMedia.durationInMs, state.durationInMs)
+        assertEquals(recordedMedia.attachment, state.attachment)
+        verify(mockMediaRecorder, never()).stopRecording()
+    }
+
+    @Test
+    fun `Given Locked state When pauseVoiceRecording fails Then the recording is stopped and kept`() = runTest {
+        val recordedMedia = RecordedMedia(durationInMs = 5000, attachment = Attachment(upload = mockFile))
+        whenever(mockMediaRecorder.pauseRecording()) doReturn Result.Failure(Error.GenericError("Can't pause"))
+        whenever(mockMediaRecorder.stopRecording()) doReturn Result.Success(recordedMedia)
+        controller.recordingState.value = RecordingState.Locked()
+
+        controller.pauseVoiceRecording()
+
+        val state = controller.recordingState.value as RecordingState.Overview
+        assertFalse(state.isPaused)
+        assertEquals(recordedMedia.attachment, state.attachment)
+    }
+
+    @Test
+    fun `Given non-Locked state When pauseVoiceRecording is called Then the recorder is not paused`() = runTest {
+        val hold = RecordingState.Hold()
+        controller.recordingState.value = hold
+
+        controller.pauseVoiceRecording()
+
+        assertEquals(hold, controller.recordingState.value)
+        verify(mockMediaRecorder, never()).pauseRecording()
+    }
+
+    @Test
+    fun `Given a recording with samples When it is paused and resumed Then the waveform and samples are kept`() = runTest {
+        val onMaxAmplitudeSampled = argumentCaptor<StreamMediaRecorder.OnMaxAmplitudeSampled>()
+        verify(mockMediaRecorder).setOnMaxAmplitudeSampledListener(onMaxAmplitudeSampled.capture())
+        val recordedMedia = RecordedMedia(durationInMs = 5000, attachment = Attachment(upload = mockFile))
+        whenever(mockMediaRecorder.pauseRecording()) doReturn Result.Success(recordedMedia)
+        whenever(mockMediaRecorder.resumeRecording()) doReturn Result.Success(Unit)
+        controller.recordingState.value = RecordingState.Locked()
+        repeat(200) { onMaxAmplitudeSampled.firstValue.onSampled(Short.MAX_VALUE.toInt()) }
+        val waveform = (controller.recordingState.value as RecordingState.Locked).waveform
+
+        controller.pauseVoiceRecording()
+        val paused = controller.recordingState.value as RecordingState.Overview
+        controller.resumeVoiceRecording()
+        val resumed = controller.recordingState.value
+        repeat(200) { onMaxAmplitudeSampled.firstValue.onSampled(0) }
+        controller.pauseVoiceRecording()
+        val pausedAgain = controller.recordingState.value as RecordingState.Overview
+
+        assertEquals(List(100) { 1f }, paused.waveform)
+        assertEquals(RecordingState.Locked(durationInMs = 5000, waveform = waveform), resumed)
+        assertEquals(List(50) { 1f } + List(50) { 0f }, pausedAgain.waveform)
+    }
+
+    @Test
+    fun `Given a paused recording being played When resumeVoiceRecording is called Then the playback stops first`() {
+        val playingId = 12345
+        whenever(mockMediaRecorder.resumeRecording()) doReturn Result.Success(Unit)
+        controller.recordingState.value = pausedOverview().copy(isPlaying = true, playingId = playingId)
+
+        controller.resumeVoiceRecording()
+
+        assertEquals(RecordingState.Locked(durationInMs = 5000), controller.recordingState.value)
+        inOrder(mockAudioPlayer, mockMediaRecorder) {
+            verify(mockAudioPlayer).resetAudio(playingId)
+            verify(mockMediaRecorder).resumeRecording()
+        }
+    }
+
+    @Test
+    fun `Given a paused recording When resumeVoiceRecording fails Then the recording stays paused`() {
+        whenever(mockMediaRecorder.resumeRecording()) doReturn Result.Failure(Error.GenericError("Failed"))
+        controller.recordingState.value =
+            pausedOverview().copy(isPlaying = true, playingProgress = 0.5f, playingId = 12345)
+
+        controller.resumeVoiceRecording()
+
+        assertEquals(pausedOverview(), controller.recordingState.value)
+    }
+
+    @Test
+    fun `Given a stopped recording When resumeVoiceRecording is called Then state remains unchanged`() {
+        val overview = pausedOverview().copy(isPaused = false)
+        controller.recordingState.value = overview
+
+        controller.resumeVoiceRecording()
+
+        assertEquals(overview, controller.recordingState.value)
+        verify(mockMediaRecorder, never()).resumeRecording()
+    }
+
+    @Test
+    fun `Given a paused recording When completeRecordingSync is called Then the recorder is stopped first`() = runTest {
+        val playingId = 12345
+        val finalAttachment = Attachment(upload = mockFile, title = "final")
+        whenever(mockMediaRecorder.stopRecording()) doReturn Result.Success(RecordedMedia(6000, finalAttachment))
+        controller.recordingState.value = pausedOverview().copy(isPlaying = true, playingId = playingId)
+
+        val result = controller.completeRecordingSync()
+
+        assertEquals("final", result.getOrNull()?.title)
+        assertTrue(controller.recordingState.value is RecordingState.Idle)
+        verify(mockAudioPlayer).resetAudio(playingId)
+    }
+
+    @Test
+    fun `Given a paused recording When completeRecording is called Then the recorder is stopped first`() = runTest {
+        val playingId = 12345
+        val recordedMedia = RecordedMedia(durationInMs = 6000, attachment = Attachment(upload = mockFile))
+        whenever(mockMediaRecorder.stopRecording()) doReturn Result.Success(recordedMedia)
+        controller.recordingState.value = pausedOverview().copy(isPlaying = true, playingId = playingId)
+
+        controller.completeRecording()
+
+        assertTrue(controller.recordingState.value is RecordingState.Idle)
+        verify(mockMediaRecorder).stopRecording()
+        verify(mockAudioPlayer).resetAudio(playingId)
+    }
+
+    @Test
+    fun `Given a paused recording When it is played while the recorder stops Then the playback is reset`() = runTest {
+        val recordedMedia = RecordedMedia(durationInMs = 6000, attachment = Attachment(upload = mockFile))
+        whenever(mockMediaRecorder.stopRecording()) doAnswer {
+            controller.toggleRecordingPlayback()
+            Result.Success(recordedMedia)
+        }
+
+        controller.recordingState.value = pausedOverview()
+        controller.completeRecording()
+        controller.recordingState.value = pausedOverview()
+        controller.completeRecordingSync()
+
+        verify(mockAudioPlayer, times(2)).resetAudio(pausedOverview().attachment.audioHash)
+    }
+
+    @Test
+    fun `Given Overview state When seekRecordingTo is called past the ends Then the progress is limited`() {
+        controller.recordingState.value = pausedOverview()
+
+        controller.seekRecordingTo(-0.1f)
+        assertEquals(0f, (controller.recordingState.value as RecordingState.Overview).playingProgress)
+
+        controller.seekRecordingTo(1.1f)
+        assertEquals(1f, (controller.recordingState.value as RecordingState.Overview).playingProgress)
+    }
+
+    @Test
+    fun `Given a paused recording When cancelRecording is called Then the recorder is released`() {
+        controller.recordingState.value = pausedOverview()
+
+        controller.cancelRecording()
+
+        assertTrue(controller.recordingState.value is RecordingState.Idle)
+        verify(mockMediaRecorder).release()
+    }
+
+    private fun pausedOverview() = RecordingState.Overview(
+        durationInMs = 5000,
+        attachment = Attachment(upload = mockFile),
+        isPaused = true,
+    )
 
     @Test
     fun `When onCleared is called Then resources are released and state becomes Idle`() {

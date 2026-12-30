@@ -94,7 +94,7 @@ import kotlin.math.roundToInt
  * - **Hold**: Mic button stays visible, recording content (timer, slide-to-cancel) fills the
  *   available width alongside it, floating mic/lock icons appear as Popups.
  * - **Locked / Overview**: Mic button hides, recording content fills the width,
- *   control buttons (delete, stop, complete) appear below.
+ *   control buttons (delete, stop, pause or resume, complete) appear below.
  *
  * The mic button is **always in the composition tree** to preserve gesture continuity.
  * Its size toggles between `style.size` (visible) and `0.dp` (hidden) — it never leaves
@@ -460,7 +460,7 @@ private val LockThreshold = 96.dp
 /** Height of the waveform / timer row. */
 private val RecordingRowHeight = 48.dp
 
-/** Height of the control-buttons row (delete, stop, complete). */
+/** Height of the control-buttons row. */
 private val ControlsRowHeight = 48.dp
 
 /** Starting scale for the pop-in entrance animation of floating icons. */
@@ -469,8 +469,8 @@ private const val FloatingIconInitialScale = 0.5f
 /** Horizontal margin between the lock icon and the content's end edge. */
 private val LockIconMarginEnd = 4.dp
 
-/** Vertical margin between the lock icon and the top of the content. */
-private val LockIconMarginTop = 16.dp
+/** Vertical margin between the lock icon and the top of the composer. */
+private val LockIconMarginTop = 20.dp
 
 private val LockButtonShape = RoundedCornerShape(percent = 50)
 
@@ -486,10 +486,13 @@ internal fun MessageComposerAudioRecordingFloatingLockIcon(
     } else {
         RecordingRowHeight
     }
+    // Only the fixed style has padding between the top of the composer and the content
+    val composerPaddingTop = if (ChatTheme.config.composer.floatingStyleEnabled) 0.dp else StreamTokens.spacingMd
+    val offsetFromBottom = contentHeight + composerPaddingTop + LockIconMarginTop
     val offset = with(density) {
         IntOffset(
             x = -LockIconMarginEnd.roundToPx(),
-            y = -(contentHeight + LockIconMarginTop).roundToPx() + if (isLocked) 0 else dragOffsetY,
+            y = -offsetFromBottom.roundToPx() + if (isLocked) 0 else dragOffsetY,
         )
     }
 

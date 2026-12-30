@@ -59,6 +59,8 @@
   <string name="stream_compose_audio_recording_state_started">"Perekaman dimulai. Geser kiri untuk membatalkan, ke atas untuk mengunci."</string>
   <string name="stream_compose_audio_recording_state_cancelled">"Perekaman dibatalkan"</string>
   <string name="stream_compose_audio_recording_stop">"Hentikan rekaman"</string>
+  <string name="stream_compose_audio_recording_pause_recording">"Jeda rekaman"</string>
+  <string name="stream_compose_audio_recording_resume_recording">"Lanjutkan rekaman"</string>
   <string name="stream_compose_avatar_overflow_count">"+%1$d"</string>
   <string name="stream_compose_block_user">"Blokir pengguna"</string>
   <string name="stream_compose_cancel">"Batal"</string>
