@@ -332,6 +332,10 @@ internal class QueryChannelsStateLogic(
     internal fun getActiveChannelState(cid: String): Channel? =
         ChannelId.fromCid(cid)?.let(stateRegistry::activeChannel)?.toChannel()
 
+    /** Whether a request of the channel with [cid] failed with a temporary error, so the channel is to be recovered. */
+    internal fun isRecoveryNeeded(cid: String): Boolean =
+        ChannelId.fromCid(cid)?.let(stateRegistry::activeChannel)?.recoveryNeeded == true
+
     /**
      * Refreshes member state in all channels from this query.
      *

@@ -34,6 +34,7 @@ import io.getstream.chat.android.client.events.DraftMessageDeletedEvent
 import io.getstream.chat.android.client.events.DraftMessageUpdatedEvent
 import io.getstream.chat.android.client.events.GlobalUserBannedEvent
 import io.getstream.chat.android.client.events.GlobalUserUnbannedEvent
+import io.getstream.chat.android.client.events.HasChannel
 import io.getstream.chat.android.client.events.HasGroupedUnreadChannels
 import io.getstream.chat.android.client.events.HasMessage
 import io.getstream.chat.android.client.events.HasOwnUser
@@ -314,17 +315,11 @@ internal class EventHandlerSequential(
 
     private suspend fun handleChatEvents(batchEvent: BatchEvent, queryChannelsLogic: QueryChannelsLogic) {
         logger.v { "[handleChatEvents] batchId: ${batchEvent.id}, batchEvent.size: ${batchEvent.size}" }
-        queryChannelsLogic.parseChatEventResults(batchEvent.sortedEvents).forEach { result ->
-            when (result) {
-                is EventHandlingResult.Add -> {
-                    // Channel events have already updated the state of active channels before this method runs, and
-                    // refreshChannelsState below reconciles the query map with it.
-                    queryChannelsLogic.addChannelFromEvent(result.channel)
-                }
-                is EventHandlingResult.WatchAndAdd -> queryChannelsLogic.watchAndAddChannel(result.cid)
-                is EventHandlingResult.Remove -> queryChannelsLogic.removeChannel(result.cid)
-                is EventHandlingResult.Skip -> Unit
-            }
+        val channelsToWatch = applyEventResults(batchEvent, queryChannelsLogic)
+        val unreadableCids = batchEvent.unreadableCids()
+        channelsToWatch.forEach { (cid, eventChannel) ->
+            // The server can still allow the watch, for example of a public channel the user left.
+            queryChannelsLogic.watchAndAddChannel(cid, eventChannel.takeUnless { cid in unreadableCids })
         }
 
         val hasMarkAllReadEvent = batchEvent.sortedEvents.lastOrNull { it is MarkAllReadEvent } != null
@@ -349,6 +344,90 @@ internal class EventHandlerSequential(
         }
 
         logger.v { "[handleChatEvents] completed batchId: ${batchEvent.id}" }
+    }
+
+    /**
+     * Applies what the events of [batchEvent] change in the list, except for the channels it has to watch first.
+     *
+     * @return The channels to watch: for each cid, the channel of its last event that can be listed as it is, if any.
+     */
+    private suspend fun applyEventResults(
+        batchEvent: BatchEvent,
+        queryChannelsLogic: QueryChannelsLogic,
+    ): Map<String, Channel?> {
+        val isGrouped = queryChannelsLogic.groupKey() != null
+        val channelsToWatch = linkedMapOf<String, Channel?>()
+        val results = queryChannelsLogic.parseChatEventResults(batchEvent.sortedEvents)
+        batchEvent.sortedEvents.zip(results).forEach { (event, result) ->
+            when (result) {
+                is EventHandlingResult.Add -> {
+                    // Channel events have already updated the state of active channels before this method runs, and
+                    // refreshChannelsState in handleChatEvents reconciles the query map with it.
+                    queryChannelsLogic.addChannelFromEvent(result.channel)
+                }
+                is EventHandlingResult.WatchAndAdd -> {
+                    val earlier = channelsToWatch[result.cid]
+                    channelsToWatch[result.cid] = event.channelToList(result.cid, isGrouped)
+                        ?.let {
+                            it.copy(
+                                membership = it.membership ?: earlier?.membership,
+                                hidden = it.hidden ?: earlier?.hidden,
+                            )
+                        }
+                        ?: earlier
+                }
+                is EventHandlingResult.Remove -> {
+                    channelsToWatch -= result.cid
+                    queryChannelsLogic.removeChannel(result.cid)
+                }
+                is EventHandlingResult.Skip -> Unit
+            }
+        }
+        return channelsToWatch
+    }
+
+    /**
+     * The channel with [cid] of this event, when it can be listed without a watch. It gets the user's membership, and
+     * is not hidden when the event shows it, since the channels of events carry neither.
+     */
+    private suspend fun ChatEvent.channelToList(cid: String, isGrouped: Boolean): Channel? {
+        val channel = (this as? HasChannel)?.channel?.takeIf { it.cid == cid } ?: return null
+        val isShown = when (this) {
+            is ChannelVisibleEvent -> true
+            is NotificationMessageNewEvent -> {
+                // Only the stored channel tells if the user blocked it.
+                val extraData = (repos.selectChannel(cid) ?: channel).extraData
+                message.unhidesChannel(extraData, mutableGlobalState.blockedUserIds.value)
+            }
+            else -> false
+        }
+        val canList = when (this) {
+            // Its channel lacks data a list shows.
+            is NotificationChannelPartialUpdatedEvent -> false
+            // The user may have hidden the channel, and a grouped list leaves out hidden ones.
+            is NotificationMessageNewEvent -> !isGrouped || isShown
+            else -> true
+        }
+        if (!canList) return null
+        val addedMember = (this as? NotificationAddedToChannelEvent)?.member
+        return channel.copy(
+            membership = (listOfNotNull(addedMember) + channel.members).find { it.getUserId() == currentUserId },
+            hidden = if (isShown) false else channel.hidden,
+        )
+    }
+
+    /** The channels that the user left, or can no longer read, after the events of this batch. */
+    private fun BatchEvent.unreadableCids(): Set<String> = buildSet {
+        sortedEvents.forEach { event ->
+            when {
+                event is NotificationRemovedFromChannelEvent && event.member.getUserId() == currentUserId ->
+                    add(event.cid)
+                event is MemberRemovedEvent && event.member.getUserId() == currentUserId -> add(event.cid)
+                // In place of a channel the user can no longer read, the server sends a stub created at the zero time.
+                event is HasChannel && event.channel.createdAt?.let { it.time <= 0 } == true -> add(event.channel.cid)
+                event is NotificationAddedToChannelEvent -> remove(event.cid)
+            }
+        }
     }
 
     /**
