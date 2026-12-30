@@ -390,11 +390,17 @@ internal class EventHandlerSequential(
      * The channel with [cid] of this event, when it can be listed without a watch. It gets the user's membership, and
      * is not hidden when the event shows it, since the channels of events carry neither.
      */
-    private fun ChatEvent.channelToList(cid: String, isGrouped: Boolean): Channel? {
+    private suspend fun ChatEvent.channelToList(cid: String, isGrouped: Boolean): Channel? {
         val channel = (this as? HasChannel)?.channel?.takeIf { it.cid == cid } ?: return null
-        val isShown = this is ChannelVisibleEvent ||
-            this is NotificationMessageNewEvent &&
-            message.unhidesChannel(channel.extraData, mutableGlobalState.blockedUserIds.value)
+        val isShown = when (this) {
+            is ChannelVisibleEvent -> true
+            is NotificationMessageNewEvent -> {
+                // Only the stored channel tells if the user blocked it.
+                val extraData = (repos.selectChannel(cid) ?: channel).extraData
+                message.unhidesChannel(extraData, mutableGlobalState.blockedUserIds.value)
+            }
+            else -> false
+        }
         val canList = when (this) {
             // Its channel lacks data a list shows.
             is NotificationChannelPartialUpdatedEvent -> false

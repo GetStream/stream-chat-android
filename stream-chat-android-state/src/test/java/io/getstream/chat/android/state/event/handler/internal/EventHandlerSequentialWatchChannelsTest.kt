@@ -363,6 +363,20 @@ internal class EventHandlerSequentialWatchChannelsTest {
     }
 
     @Test
+    fun `a message does not add a hidden blocked channel to a grouped list when its watch fails for now`() = runTest {
+        val fixture = Fixture()
+        val channel = visibleChannel().copy(extraData = emptyMap())
+        fixture.givenStored(channel.copy(hidden = true, extraData = mapOf("blocked" to true)))
+        // A loaded channel may not know that it is hidden.
+        fixture.givenLoaded(channel)
+        fixture.watchError = RATE_LIMIT_ERROR
+
+        fixture.handle(newMessageIn(channel))
+
+        assertEquals(emptyMap<String, String>(), fixture.groupedList.listedNames())
+    }
+
+    @Test
     fun `a new message adds its channel to a grouped list when its watch fails for now`() = runTest {
         val fixture = Fixture()
         val channel = visibleChannel()
@@ -587,7 +601,10 @@ internal class EventHandlerSequentialWatchChannelsTest {
         private fun givenList(identifier: QueryChannelsIdentifier): QueryChannelsMutableState {
             logicRegistry.queryChannels(identifier)
             return stateRegistry.queryChannels(identifier).toMutableState().apply {
-                chatEventHandlerFactory = ChatEventHandlerFactory(clientState)
+                // A grouped list keeps the handler that the registry gives it.
+                if (identifier !is QueryChannelsIdentifier.Grouped) {
+                    chatEventHandlerFactory = ChatEventHandlerFactory(clientState)
+                }
                 setChannels(emptyMap())
             }
         }
@@ -606,6 +623,7 @@ internal class EventHandlerSequentialWatchChannelsTest {
 
         fun givenStored(channel: Channel) {
             repos.stub {
+                onBlocking { selectChannel(channel.cid) } doReturn channel
                 onBlocking { selectChannels(eq(listOf(channel.cid))) } doReturn listOf(channel)
                 onBlocking { selectChannels(eq(listOf(channel.cid)), any<AnyChannelPaginationRequest>()) } doReturn
                     listOf(channel)
