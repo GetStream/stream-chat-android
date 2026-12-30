@@ -19,6 +19,7 @@ package io.getstream.chat.android.compose.robots
 import android.text.format.DateFormat
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import io.getstream.chat.android.compose.pages.ChannelInfoPage
 import io.getstream.chat.android.compose.pages.ChannelListPage
 import io.getstream.chat.android.compose.pages.CreatePollPage
@@ -754,19 +755,24 @@ class UserRobot {
      */
     fun scrollUnifiedSearchListToChannel(name: String): UserRobot {
         UnifiedSearchPage.sectionList.wait()
-        return scrollUnifiedSearchTo(UnifiedSearchPage.channel(name))
+        return scrollUnifiedSearchTo(UnifiedSearchPage.channel(name), list = UnifiedSearchPage.sectionList)
     }
 
     /**
-     * Scrolls the unified search down until [target] is displayed. The keyboard stays open after typing a query, so on
-     * a short screen the last section starts below the visible part of the list.
+     * Scrolls the [list] of the unified search down until [target] is displayed, giving up after [maxScrolls] pages.
+     * The keyboard stays open after typing a query, so on a short screen the last section starts below the visible
+     * part of the list. Does not fail when [target] is not found: the assertion that follows reports it.
      */
-    fun scrollUnifiedSearchTo(target: BySelector, maxScrolls: Int = 10): UserRobot {
+    fun scrollUnifiedSearchTo(
+        target: BySelector,
+        list: BySelector = UnifiedSearchPage.results,
+        maxScrolls: Int = 10,
+    ): UserRobot {
         repeat(maxScrolls) {
             if (target.waitDisplayed(timeOutMillis = 1_000)) {
                 return this
             }
-            device.swipeUp()
+            list.waitToAppear().scroll(Direction.DOWN, 1f)
         }
         return this
     }

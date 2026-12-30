@@ -118,7 +118,7 @@ class UnifiedSearchTests : StreamTestCase() {
         }
         step("AND the messages section shows that it failed") {
             userRobot
-                .scrollUnifiedSearchTo(UnifiedSearchPage.sectionError)
+                .scrollUnifiedSearchTo(UnifiedSearchPage.sectionRetry)
                 .assertUnifiedSearchSectionError()
         }
         step("WHEN the message search works again AND user retries the section") {

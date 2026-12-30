@@ -29,6 +29,7 @@ class UnifiedSearchPage {
 
     companion object {
         val searchField get() = By.res("Stream_UnifiedSearchInput")
+        val results get() = By.res("Stream_UnifiedSearchResults")
         val seeAll get() = By.res("Stream_UnifiedSearchSeeAll")
         val sectionList get() = By.res("Stream_UnifiedSearchSectionList")
         val sectionError get() = By.res("Stream_UnifiedSearchSectionError")
