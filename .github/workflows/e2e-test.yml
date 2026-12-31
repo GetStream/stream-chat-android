@@ -31,7 +31,7 @@ jobs:
       required: ${{ steps.scope.outputs.required }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
       - name: Decide whether the e2e tests run
         id: scope
         run: bundle exec fastlane e2e_scope
@@ -56,8 +56,8 @@ jobs:
       launch_id: ${{ env.LAUNCH_ID }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@main
-      - uses: GetStream/android-ci-actions/actions/allure-launch@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/allure-launch@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         with:
           allure-token: ${{ secrets.ALLURE_TOKEN }}
@@ -89,9 +89,11 @@ jobs:
         continue-on-error: true
         with:
           name: apks
-      - uses: GetStream/android-ci-actions/actions/setup-java@main
-      - uses: GetStream/android-ci-actions/actions/enable-kvm@main
-      - uses: GetStream/android-ci-actions/actions/setup-ruby@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+        with:
+          cache-disabled: true
+      - uses: GetStream/stream-build-conventions-android/.github/actions/enable-kvm@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-ruby@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
       - name: Run tests
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 45

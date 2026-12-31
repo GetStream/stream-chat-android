@@ -18,7 +18,9 @@ jobs:
       sha: ${{ steps.changes.outputs.sha }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: GetStream/android-ci-actions/actions/setup-java@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@f881c15e7995320ec84e055a145321e9e963d4bc # v1.12.0
+        with:
+          cache-disabled: true
       - uses: localazy/download@v1.1.0
         with:
           read_key: ${{ secrets.LOCALAZY_READ_KEY }}
