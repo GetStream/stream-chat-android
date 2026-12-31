@@ -326,14 +326,15 @@ public data class Message(
 
     /**
      * The collections the message references, each in the `name:id` format, in the order to show them. A message takes
-     * up to 10 references, without duplicates. The server refuses a message that adds a reference to a collection that
-     * does not exist. Updating the whole message replaces all of its references, so an empty list removes them.
+     * up to 10 references, without duplicates. The server normally refuses a message that adds a reference to a
+     * collection that does not exist. Updating the whole message replaces all of its references, so an empty list
+     * removes them.
      */
     val collectionRefs: List<String> = emptyList(),
 
     /**
      * The collections of [collectionRefs] as the server returned them, keyed by reference. The server fills it in, so
-     * it is not sent when the message is sent or edited. A reference the server has not resolved has no entry. Use
+     * it is not sent when the message is sent or edited. A reference the server returned no data for has no entry. Use
      * [collectionStates] to show them.
      */
     val collections: Map<String, MessageCollection> = emptyMap(),

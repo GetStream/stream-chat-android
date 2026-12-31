@@ -394,6 +394,7 @@ internal class EntityRoundTripTest {
             "markGroups", "ownMarks",
         )
 
+        // No column yet.
         private val COLLECTION_FIELDS = setOf("collectionRefs", "collections")
 
         // Only the content that can be scheduled is stored.

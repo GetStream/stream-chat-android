@@ -21,7 +21,7 @@ import java.util.Date
 
 /**
  * A collection a message references: a shared object, such as a movie or a stock, that the app's backend creates and
- * updates. The server attaches its current data when it returns the message.
+ * updates. The server looks up its current data when it returns a sent message.
  *
  * @param name The kind of the collection, for example `movies`.
  * @param id The ID of the collection, unique within its [name].
