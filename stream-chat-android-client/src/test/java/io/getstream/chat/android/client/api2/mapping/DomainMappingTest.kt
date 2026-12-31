@@ -83,6 +83,7 @@ import io.getstream.chat.android.models.Flag
 import io.getstream.chat.android.models.Location
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageCollection
 import io.getstream.chat.android.models.MessageReminder
 import io.getstream.chat.android.models.MessageTransformer
 import io.getstream.chat.android.models.Moderation
@@ -135,8 +136,10 @@ import io.getstream.chat.android.network.models.ChannelPartialUpdateResponse
 import io.getstream.chat.android.network.models.ChannelPushPreferencesResponse
 import io.getstream.chat.android.network.models.ChannelResponse
 import io.getstream.chat.android.network.models.ChatPreferencesResponse
+import io.getstream.chat.android.network.models.CollectionStatus
 import io.getstream.chat.android.network.models.DeleteChannelResponse
 import io.getstream.chat.android.network.models.DeliveryReceiptsResponse
+import io.getstream.chat.android.network.models.EnrichedCollectionResponse
 import io.getstream.chat.android.network.models.FullUserResponse
 import io.getstream.chat.android.network.models.ImageData
 import io.getstream.chat.android.network.models.Images
@@ -462,6 +465,8 @@ internal class DomainMappingTest {
                 endAt = randomDate(),
             ),
             custom = mapOf("flair" to "gold"),
+            collectionRefs = listOf("movies:dune", "movies:gone"),
+            collections = COLLECTION_RESPONSES,
         )
 
     private fun expectedMessage(
@@ -521,6 +526,8 @@ internal class DomainMappingTest {
                 mentionedChannelMembers = response.mentionedChannelMembers.orEmpty()
                     .mapValues { (_, member) -> member.toDomain() },
                 extraData = mutableMapOf("flair" to "gold", "restricted_visibility" to listOf("jaewoong")),
+                collectionRefs = listOf("movies:dune", "movies:gone"),
+                collections = EXPECTED_COLLECTIONS,
             )
         }
 
@@ -627,6 +634,7 @@ internal class DomainMappingTest {
                 mentionedUsers = listOf(randomUserResponse()),
                 silent = true,
                 showInChannel = true,
+                collectionRefs = listOf("movies:dune"),
             ),
         )
         val sut = Fixture()
@@ -647,6 +655,7 @@ internal class DomainMappingTest {
                 args = "cat",
                 createdAt = draftMessageResponse.createdAt,
                 mentionedUsers = draftMessageResponse.message.mentionedUsers?.map { it.toDomain() }.orEmpty(),
+                collectionRefs = listOf("movies:dune"),
             )
         }
 
@@ -881,7 +890,8 @@ internal class DomainMappingTest {
         FULL_USER_HIDDEN_CUSTOM_KEYS shouldBeEqualTo jsonNames<FullUserResponse>() - "custom" + USER_RECORD_ONLY_KEYS
         CHANNEL_HIDDEN_CUSTOM_KEYS shouldBeEqualTo jsonNames<ChannelResponse>() - "custom"
         MEMBER_HIDDEN_CUSTOM_KEYS shouldBeEqualTo jsonNames<ChannelMemberResponse>() - "custom"
-        MESSAGE_HIDDEN_CUSTOM_KEYS shouldBeEqualTo jsonNames<MessageResponse>() - "custom" + "channel"
+        MESSAGE_HIDDEN_CUSTOM_KEYS shouldBeEqualTo
+            jsonNames<MessageResponse>() - setOf("custom", "collections", "collection_refs") + "channel"
         OWN_USER_HIDDEN_CUSTOM_KEYS shouldBeEqualTo jsonNames<OwnUserResponse>() - "custom" + USER_RECORD_ONLY_KEYS
         EVENT_USER_HIDDEN_CUSTOM_KEYS shouldBeEqualTo
             jsonNames<UserResponsePrivacyFields>() - "custom" + USER_RECORD_ONLY_KEYS
@@ -952,6 +962,20 @@ internal class DomainMappingTest {
         member.extraData["is_moderator"] shouldBeEqualTo false
         member.extraData.containsKey("deleted_at") shouldBeEqualTo false
         member.extraData["color"] shouldBeEqualTo "teal"
+    }
+
+    @Test
+    fun `On v2, an app's own custom data named collections stays in the extra data of a message`() {
+        val custom = mapOf("collections" to listOf("summer"), "collection_refs" to "app-value")
+        val messageResponse = Mother.randomMessageResponse(custom = custom)
+        val sut = Fixture().hidingStoredDeclaredCustom().get()
+
+        val message = with(sut) { messageResponse.toDomain() }
+
+        message.extraData["collections"] shouldBeEqualTo listOf("summer")
+        message.extraData["collection_refs"] shouldBeEqualTo "app-value"
+        message.collections shouldBeEqualTo emptyMap()
+        message.collectionRefs shouldBeEqualTo emptyList()
     }
 
     @Test
@@ -2510,6 +2534,38 @@ internal class DomainMappingTest {
     }
 
     companion object {
+        private val COLLECTION_RESPONSES = mapOf(
+            "movies:dune" to EnrichedCollectionResponse(
+                id = "dune",
+                name = "movies",
+                status = CollectionStatus.Ok,
+                createdAt = Date(1000),
+                updatedAt = Date(2000),
+                custom = mapOf("title" to "Dune", "subtitle" to null),
+            ),
+            "movies:gone" to EnrichedCollectionResponse(
+                id = "gone",
+                name = "movies",
+                status = CollectionStatus.Notfound,
+            ),
+        )
+
+        private val EXPECTED_COLLECTIONS = mapOf(
+            "movies:dune" to MessageCollection(
+                name = "movies",
+                id = "dune",
+                status = MessageCollection.Status.OK,
+                createdAt = Date(1000),
+                updatedAt = Date(2000),
+                extraData = mapOf("title" to "Dune"),
+            ),
+            "movies:gone" to MessageCollection(
+                name = "movies",
+                id = "gone",
+                status = MessageCollection.Status.NOT_FOUND,
+            ),
+        )
+
         // A value this version doesn't know is kept as the server sent it.
         @JvmStatic
         fun voiceTranscriptStatuses() = listOf(

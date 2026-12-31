@@ -77,6 +77,7 @@ internal class DtoMappingTest {
             mentionedUsers = listOf(randomUser()),
             command = "giphy",
             args = "cat",
+            collectionRefs = listOf("movies:dune"),
         )
         val mapping = Fixture().get()
 
@@ -92,6 +93,7 @@ internal class DtoMappingTest {
             quotedMessageId = message.replyMessage?.id,
             showInChannel = message.showInChannel,
             silent = message.silent,
+            collectionRefs = listOf("movies:dune"),
             custom = message.extraData + mapOf("command" to "giphy", "args" to "cat"),
         )
         request shouldBeEqualTo expected
@@ -413,6 +415,7 @@ internal class DtoMappingTest {
             mentionedGroups = listOf(randomUserGroup()),
             mentionedRoles = listOf(randomString()),
             restrictedVisibility = listOf(randomString()),
+            collectionRefs = listOf("movies:dune", "movies:arrival"),
         )
         val messageTransformer = spy(NoOpMessageTransformer)
         val mapping = Fixture().withMessageTransformer(messageTransformer).get()
@@ -437,6 +440,7 @@ internal class DtoMappingTest {
         request.silent shouldBeEqualTo message.silent
         request.restrictedVisibility shouldBeEqualTo message.restrictedVisibility
         request.sharedLocation shouldBeEqualTo with(mapping) { message.sharedLocation?.toSharedLocation() }
+        request.collectionRefs shouldBeEqualTo listOf("movies:dune", "movies:arrival")
         request.custom shouldBeEqualTo message.extraData
         verify(messageTransformer, times(1)).transform(message)
     }

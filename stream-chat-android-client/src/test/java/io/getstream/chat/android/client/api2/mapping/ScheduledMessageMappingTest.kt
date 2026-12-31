@@ -130,6 +130,7 @@ internal class ScheduledMessageMappingTest {
             longitude = 2.5,
             deviceId = "device-1",
         )
+        message.collectionRefs shouldBeEqualTo listOf("movies:dune")
         message.extraData["mood"] shouldBeEqualTo "happy"
         message.extraData["poll_id"] shouldBeEqualTo "poll-1"
         message.extraData["mml"] shouldBeEqualTo "<mml/>"
@@ -160,6 +161,7 @@ internal class ScheduledMessageMappingTest {
         request.mml shouldBeEqualTo CONTENT.mml
         request.restrictedVisibility shouldBeEqualTo CONTENT.restrictedVisibility
         request.sharedLocation?.latitude shouldBeEqualTo 1.5
+        request.collectionRefs shouldBeEqualTo CONTENT.collectionRefs
         request.custom shouldBeEqualTo mapOf("mood" to "happy")
     }
 
@@ -252,6 +254,7 @@ internal class ScheduledMessageMappingTest {
             mentionedRoles = listOf("admin"),
             mentionedUsers = listOf("bob"),
             restrictedVisibility = listOf("bob"),
+            collectionRefs = listOf("movies:dune"),
             sharedLocation = ScheduledMessageLocation(createdByDeviceId = "device-1", latitude = 1.5, longitude = 2.5),
         )
 

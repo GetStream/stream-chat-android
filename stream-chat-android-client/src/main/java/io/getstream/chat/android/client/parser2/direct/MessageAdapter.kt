@@ -31,6 +31,7 @@ import io.getstream.chat.android.models.User
 import io.getstream.chat.android.network.infrastructure.Serializer
 import io.getstream.chat.android.network.models.ChannelMemberPartialResponse
 import io.getstream.chat.android.network.models.DraftResponse
+import io.getstream.chat.android.network.models.EnrichedCollectionResponse
 import io.getstream.chat.android.network.models.ModerationV2Response
 import io.getstream.chat.android.network.models.PollResponseData
 import io.getstream.chat.android.network.models.ReminderResponseData
@@ -63,6 +64,11 @@ internal class MessageAdapter(
     private val mentionedGroupsAdapter by lazy {
         Serializer.moshi.adapter<List<UserGroupResponse>>(
             Types.newParameterizedType(List::class.java, UserGroupResponse::class.java),
+        )
+    }
+    private val collectionsAdapter by lazy {
+        Serializer.moshi.adapter<Map<String, EnrichedCollectionResponse?>>(
+            Types.newParameterizedType(Map::class.java, String::class.java, EnrichedCollectionResponse::class.java),
         )
     }
     private val imageLabelsAdapter by lazy {
@@ -143,6 +149,8 @@ internal class MessageAdapter(
         var pollId: String? = null
         var restrictedVisibility: List<String>? = null
         var custom: Map<String, Any?>? = null
+        var collectionRefs: List<String>? = null
+        var collections: Map<String, EnrichedCollectionResponse?>? = null
 
         while (reader.hasNext()) {
             when (reader.selectName(KEYS)) {
@@ -222,6 +230,10 @@ internal class MessageAdapter(
                 49 -> if (JsonParsingUtils.expectToken(reader, JsonReader.Token.BEGIN_OBJECT, nullable = false)) {
                     custom = JsonParsingUtils.readJsonObject(reader)
                 }
+                50 -> if (JsonParsingUtils.expectToken(reader, JsonReader.Token.BEGIN_ARRAY, nullable = true)) {
+                    collectionRefs = JsonParsingUtils.parseStringList(reader)
+                }
+                51 -> collections = collectionsAdapter.fromJson(reader)
                 else -> {
                     reader.skipName()
                     reader.skipValue()
@@ -298,6 +310,8 @@ internal class MessageAdapter(
                     .mapNotNull { (userId, memberInfo) -> memberInfo?.let { userId to it.toDomain() } }
                     .toMap(),
                 deletedForMe = deletedForMe ?: false,
+                collectionRefs = collectionRefs.orEmpty(),
+                collections = collections.orEmpty().toMessageCollections(),
                 extraData = messageExtraData(
                     custom = customData,
                     draft = draft,
@@ -371,6 +385,8 @@ internal class MessageAdapter(
             "poll_id",
             "restricted_visibility",
             "custom",
+            "collection_refs",
+            "collections",
         )
     }
 

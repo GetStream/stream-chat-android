@@ -25,6 +25,7 @@ import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomLocation
 import io.getstream.chat.android.randomMemberInfo
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageCollection
 import io.getstream.chat.android.randomMessageModerationDetails
 import io.getstream.chat.android.randomMessageReminderInfo
 import io.getstream.chat.android.randomModeration
@@ -123,6 +124,8 @@ internal class MessageTest {
             mentionedChannel = randomBoolean(),
             mentionedGroups = listOf(randomUserGroup()),
             mentionedRoles = listOf(randomString()),
+            collectionRefs = listOf("movies:dune"),
+            collections = mapOf("movies:dune" to randomMessageCollection()),
         )
 
         val built = Message.Builder()
@@ -179,6 +182,8 @@ internal class MessageTest {
             .withMentionedChannel(expected.mentionedChannel)
             .withMentionedGroups(expected.mentionedGroups)
             .withMentionedRoles(expected.mentionedRoles)
+            .withCollectionRefs(expected.collectionRefs)
+            .withCollections(expected.collections)
             .build()
 
         assertEquals(expected, built)
@@ -196,6 +201,8 @@ internal class MessageTest {
             threadParticipants = listOf(randomUser()),
             mentionedGroups = listOf(randomUserGroup()),
             mentionedRoles = listOf(randomString()),
+            collectionRefs = listOf("movies:dune"),
+            collections = mapOf("movies:dune" to randomMessageCollection()),
         )
 
         val built = Message.Builder(message).build()

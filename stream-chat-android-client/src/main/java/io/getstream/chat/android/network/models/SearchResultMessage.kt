@@ -132,6 +132,9 @@ internal data class SearchResultMessage(
     @Json(name = "show_in_channel")
     internal val showInChannel: Boolean? = null,
 
+    @Json(name = "collection_refs")
+    internal val collectionRefs: List<String>? = null,
+
     @Json(name = "mentioned_group_ids")
     internal val mentionedGroupIds: List<String>? = null,
 
@@ -149,6 +152,9 @@ internal data class SearchResultMessage(
 
     @Json(name = "channel")
     internal val channel: io.getstream.chat.android.network.models.ChannelResponse? = null,
+
+    @Json(name = "collections")
+    internal val collections: Map<String, io.getstream.chat.android.network.models.EnrichedCollectionResponse>? = null,
 
     @Json(name = "draft")
     internal val draft: io.getstream.chat.android.network.models.DraftResponse? = null,

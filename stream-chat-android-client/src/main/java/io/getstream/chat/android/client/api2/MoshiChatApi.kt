@@ -362,7 +362,9 @@ constructor(
             updateMessage(
                 id = message.id,
                 updateMessageRequest = UpdateMessageRequest(
-                    message = with(dtoMapping) { message.toMessageRequest() },
+                    message = with(dtoMapping) { message.toMessageRequest() }
+                        // The server keeps the references when the field is left out. An empty list removes them.
+                        .let { it.copy(collectionRefs = it.collectionRefs.orEmpty()) },
                     skipEnrichUrl = message.skipEnrichUrl,
                     skipPush = message.skipPushNotification,
                 ),

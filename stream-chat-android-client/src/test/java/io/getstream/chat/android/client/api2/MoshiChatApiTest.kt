@@ -42,6 +42,7 @@ import io.getstream.chat.android.client.events.UnknownEvent
 import io.getstream.chat.android.client.parser.toMap
 import io.getstream.chat.android.client.parser2.ParserFactory
 import io.getstream.chat.android.client.parser2.V2EventParser
+import io.getstream.chat.android.client.parser2.toJson
 import io.getstream.chat.android.client.scope.UserTestScope
 import io.getstream.chat.android.client.uploader.FileTransformer
 import io.getstream.chat.android.client.uploader.FileUploadContext
@@ -163,6 +164,7 @@ import io.getstream.chat.android.network.models.Response
 import io.getstream.chat.android.network.models.ScheduledMessageResponse
 import io.getstream.chat.android.network.models.ScheduledMessagesFilter
 import io.getstream.chat.android.network.models.SendEventRequest
+import io.getstream.chat.android.network.models.SendMessageRequest
 import io.getstream.chat.android.network.models.SendMessageResponse
 import io.getstream.chat.android.network.models.SendScheduledMessageNowResponse
 import io.getstream.chat.android.network.models.SharedLocationResponse
@@ -182,6 +184,8 @@ import io.getstream.chat.android.network.models.UpdateLiveLocationRequest
 import io.getstream.chat.android.network.models.UpdateMemberPartialRequest
 import io.getstream.chat.android.network.models.UpdateMemberPartialResponse
 import io.getstream.chat.android.network.models.UpdateMessagePartialRequest
+import io.getstream.chat.android.network.models.UpdateMessageRequest
+import io.getstream.chat.android.network.models.UpdateMessageResponse
 import io.getstream.chat.android.network.models.UpdatePollOptionRequest
 import io.getstream.chat.android.network.models.UpdatePollPartialRequest
 import io.getstream.chat.android.network.models.UpdateReminderRequest
@@ -210,6 +214,7 @@ import io.getstream.chat.android.randomInt
 import io.getstream.chat.android.randomMember
 import io.getstream.chat.android.randomMemberData
 import io.getstream.chat.android.randomMessage
+import io.getstream.chat.android.randomMessageCollection
 import io.getstream.chat.android.randomMessageList
 import io.getstream.chat.android.randomPollConfig
 import io.getstream.chat.android.randomPollOption
@@ -398,6 +403,53 @@ internal class MoshiChatApiTest {
         // then
         result `should be instance of` expected
         verifyBlocking(api, times(1)) { updateMessage(eq(message.id), any()) }
+    }
+
+    @Test
+    fun `An edit without collection references sends an empty list, which removes them on the server`() = runTest {
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.updateMessage(any(), any()) }
+            .thenRespond(UpdateMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
+        val sut = Fixture().withChatEndpoints(api).get()
+
+        sut.updateMessage(randomMessage(collectionRefs = emptyList())).await()
+
+        val request = argumentCaptor<UpdateMessageRequest>()
+        verifyBlocking(api) { updateMessage(any(), request.capture()) }
+        toJson(request.firstValue).contains("\"collection_refs\":[]") shouldBeEqualTo true
+    }
+
+    @Test
+    fun `An edit sends the collection references without their resolved data`() = runTest {
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.updateMessage(any(), any()) }
+            .thenRespond(UpdateMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
+        val sut = Fixture().withChatEndpoints(api).get()
+        val message = randomMessage(
+            collectionRefs = listOf("movies:dune"),
+            collections = mapOf("movies:dune" to randomMessageCollection(extraData = mapOf("title" to "Dune"))),
+        )
+
+        sut.updateMessage(message).await()
+
+        val request = argumentCaptor<UpdateMessageRequest>()
+        verifyBlocking(api) { updateMessage(any(), request.capture()) }
+        request.firstValue.message.collectionRefs shouldBeEqualTo listOf("movies:dune")
+        toJson(request.firstValue).contains("Dune") shouldBeEqualTo false
+    }
+
+    @Test
+    fun `A new message without collection references leaves them out`() = runTest {
+        val api = mock<ChatEndpoints>()
+        wheneverBlocking { api.sendMessage(any(), any(), any()) }
+            .thenRespond(SendMessageResponse(duration = "1ms", message = Mother.randomMessageResponse()))
+        val sut = Fixture().withChatEndpoints(api).get()
+
+        sut.sendMessage("messaging", "123", randomMessage(collectionRefs = emptyList())).await()
+
+        val request = argumentCaptor<SendMessageRequest>()
+        verifyBlocking(api) { sendMessage(any(), any(), request.capture()) }
+        toJson(request.firstValue).contains("collection_refs") shouldBeEqualTo false
     }
 
     @ParameterizedTest

@@ -85,6 +85,7 @@ import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageCollection
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
@@ -239,7 +240,8 @@ internal class EntityRoundTripTest {
         )
 
         private fun messageRoundTrips() = listOf(
-            RoundTrip(name = "message", model = message) { it.restored() },
+            // No column yet.
+            RoundTrip(name = "message", model = message, changed = COLLECTION_FIELDS) { it.restored() },
             RoundTrip(
                 name = "message with defaults",
                 model = Message(),
@@ -249,7 +251,7 @@ internal class EntityRoundTripTest {
             RoundTrip(
                 name = "quoted message",
                 model = message,
-                changed = QUOTED_MESSAGE_FIELDS_NOT_STORED,
+                changed = QUOTED_MESSAGE_FIELDS_NOT_STORED + COLLECTION_FIELDS,
             ) { it.toReplyEntity().toModel(getUser, getPoll) },
             RoundTrip(
                 name = "attachment",
@@ -299,7 +301,12 @@ internal class EntityRoundTripTest {
         )
 
         private fun otherRoundTrips() = listOf(
-            RoundTrip(name = "draft message", model = draft) { it.toEntity().toModel(getMessage, getUser) },
+            RoundTrip(
+                name = "draft message",
+                model = draft,
+                // No column yet.
+                changed = setOf("collectionRefs"),
+            ) { it.toEntity().toModel(getMessage, getUser) },
             RoundTrip(name = "draft message with defaults", model = DraftMessage()) {
                 it.toEntity().toModel(getMessage, getUser)
             },
@@ -319,7 +326,7 @@ internal class EntityRoundTripTest {
                 name = "message of a scheduled message",
                 // Its attachments do not keep the id of their row.
                 model = message.copy(attachments = listOf(attachment)),
-                changed = SCHEDULED_MESSAGE_FIELDS_NOT_STORED,
+                changed = SCHEDULED_MESSAGE_FIELDS_NOT_STORED + COLLECTION_FIELDS,
             ) { content ->
                 scheduledMessage
                     .copy(id = content.id, cid = content.cid, message = content)
@@ -386,6 +393,9 @@ internal class EntityRoundTripTest {
             "replyMessageId", "skipPushNotification", "skipEnrichUrl", "moderation", "sharedLocation", "deletedForMe",
             "markGroups", "ownMarks",
         )
+
+        // No column yet.
+        private val COLLECTION_FIELDS = setOf("collectionRefs", "collections")
 
         // Only the content that can be scheduled is stored.
         private val SCHEDULED_MESSAGE_FIELDS_NOT_STORED = setOf(
@@ -768,6 +778,17 @@ private val message = Message(
         ),
     ),
     ownMarks = listOf(MessageMark(MessageMark.TYPE_PLAYED, "message", "alice", date(10))),
+    collectionRefs = listOf("movies:dune"),
+    collections = mapOf(
+        "movies:dune" to MessageCollection(
+            name = "movies",
+            id = "dune",
+            status = MessageCollection.Status.OK,
+            createdAt = date(11),
+            updatedAt = date(12),
+            extraData = mapOf("title" to "Dune"),
+        ),
+    ),
 )
 
 private val messages = listOf(message, quoted).associateBy(Message::id)
@@ -791,6 +812,7 @@ private val draft = DraftMessage(
     args = "args",
     createdAt = date(1),
     mentionedUsers = listOf(bob),
+    collectionRefs = listOf("movies:dune"),
 )
 
 private val channel = Channel(

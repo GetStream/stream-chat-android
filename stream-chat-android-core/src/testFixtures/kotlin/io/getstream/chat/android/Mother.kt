@@ -43,6 +43,7 @@ import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberData
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageCollection
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
@@ -295,6 +296,7 @@ public fun randomDraftMessage(
     command: String? = null,
     args: String? = null,
     createdAt: Date? = null,
+    collectionRefs: List<String> = listOf(),
 ): DraftMessage = DraftMessage(
     id = id,
     cid = cid,
@@ -310,6 +312,7 @@ public fun randomDraftMessage(
     args = args,
     createdAt = createdAt,
     mentionedUsers = mentionedUsers,
+    collectionRefs = collectionRefs,
 )
 
 public fun randomQueryDraftsResult(
@@ -410,6 +413,8 @@ public fun randomMessage(
     mentionedGroups: List<UserGroup> = emptyList(),
     markGroups: Map<String, MarkGroup> = emptyMap(),
     ownMarks: List<MessageMark> = emptyList(),
+    collectionRefs: List<String> = emptyList(),
+    collections: Map<String, MessageCollection> = emptyMap(),
 ): Message = Message(
     id = id,
     cid = cid,
@@ -465,6 +470,24 @@ public fun randomMessage(
     mentionedGroups = mentionedGroups,
     markGroups = markGroups,
     ownMarks = ownMarks,
+    collectionRefs = collectionRefs,
+    collections = collections,
+)
+
+public fun randomMessageCollection(
+    name: String = randomString(),
+    id: String = randomString(),
+    status: MessageCollection.Status = MessageCollection.Status.OK,
+    createdAt: Date? = randomDate(),
+    updatedAt: Date? = randomDate(),
+    extraData: Map<String, Any> = mapOf(randomString() to randomString()),
+): MessageCollection = MessageCollection(
+    name = name,
+    id = id,
+    status = status,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    extraData = extraData,
 )
 
 public fun randomMessageMark(

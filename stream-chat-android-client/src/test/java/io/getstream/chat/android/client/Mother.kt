@@ -75,6 +75,7 @@ import io.getstream.chat.android.network.models.CreateGuestResponse
 import io.getstream.chat.android.network.models.DeviceResponse
 import io.getstream.chat.android.network.models.DraftPayloadResponse
 import io.getstream.chat.android.network.models.DraftResponse
+import io.getstream.chat.android.network.models.EnrichedCollectionResponse
 import io.getstream.chat.android.network.models.FileUploadConfig
 import io.getstream.chat.android.network.models.FileUploadResponse
 import io.getstream.chat.android.network.models.FullUserResponse
@@ -288,6 +289,7 @@ internal object Mother {
         mentionedUsers: List<UserResponse>? = emptyList(),
         silent: Boolean? = randomBoolean(),
         showInChannel: Boolean? = randomBoolean(),
+        collectionRefs: List<String>? = null,
     ): DraftPayloadResponse = DraftPayloadResponse(
         id = id,
         text = text,
@@ -296,6 +298,7 @@ internal object Mother {
         mentionedUsers = mentionedUsers,
         silent = silent,
         showInChannel = showInChannel,
+        collectionRefs = collectionRefs,
     )
 
     fun randomMessageResponse(
@@ -344,6 +347,8 @@ internal object Mother {
         reminder: ReminderResponseData? = null,
         sharedLocation: SharedLocationResponseData? = null,
         custom: Map<String, Any?> = emptyMap(),
+        collectionRefs: List<String>? = null,
+        collections: Map<String, EnrichedCollectionResponse>? = null,
     ): MessageResponse = MessageResponse(
         id = id,
         cid = cid,
@@ -390,6 +395,8 @@ internal object Mother {
         reminder = reminder,
         sharedLocation = sharedLocation,
         custom = custom,
+        collectionRefs = collectionRefs,
+        collections = collections,
     )
 
     fun randomChannelConfigWithInfo(

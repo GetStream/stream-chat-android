@@ -47,6 +47,7 @@ internal class DraftMessageTest {
             command = randomString(),
             args = randomString(),
             mentionedUsers = listOf(randomUser()),
+            collectionRefs = listOf("movies:dune"),
         )
 
         val built = DraftMessage.Builder()
@@ -63,6 +64,7 @@ internal class DraftMessageTest {
             .withCommand(expected.command)
             .withArgs(expected.args)
             .withMentionedUsers(expected.mentionedUsers)
+            .withCollectionRefs(expected.collectionRefs)
             .build()
 
         assertEquals(expected, built)
@@ -76,6 +78,7 @@ internal class DraftMessageTest {
             command = randomString(),
             args = randomString(),
             mentionedUsers = listOf(randomUser()),
+            collectionRefs = listOf("movies:dune"),
         )
 
         val built = DraftMessage.Builder(draft).build()
