@@ -324,6 +324,20 @@ public data class Message(
      */
     val ownMarks: List<MessageMark> = emptyList(),
 
+    /**
+     * The collections the message references, each in the `name:id` format, in the order to show them. A message takes
+     * up to 10 references, without duplicates. The server refuses a message that adds a reference to a collection that
+     * does not exist. Updating the whole message replaces all of its references, so an empty list removes them.
+     */
+    val collectionRefs: List<String> = emptyList(),
+
+    /**
+     * The collections of [collectionRefs] as the server returned them, keyed by reference. The server fills it in, so
+     * it is not sent when the message is sent or edited. A reference the server has not resolved has no entry. Use
+     * [collectionStates] to show them.
+     */
+    val collections: Map<String, MessageCollection> = emptyMap(),
+
 ) : CustomObject, ComparableFieldProvider {
     public companion object {
         /**
@@ -380,6 +394,30 @@ public data class Message(
      */
     public val originalLanguage: String
         get() = i18n.get("language", "")
+
+    /**
+     * The state of each collection the message references, in the order of [collectionRefs].
+     */
+    public val collectionStates: List<MessageCollectionState>
+        get() = collectionRefs.map { ref ->
+            val collection = collections[ref]
+            when (collection?.status) {
+                MessageCollection.Status.OK -> MessageCollectionState.Resolved(ref, collection)
+                MessageCollection.Status.NOT_FOUND -> MessageCollectionState.NotFound(ref)
+                null -> when {
+                    isAwaitingServer -> MessageCollectionState.Pending(ref)
+                    else -> MessageCollectionState.Unavailable(ref)
+                }
+                else -> MessageCollectionState.Unavailable(ref)
+            }
+        }
+
+    /** Whether the message has a change the server has not answered yet. */
+    private val isAwaitingServer: Boolean
+        get() = when (syncStatus) {
+            SyncStatus.SYNC_NEEDED, SyncStatus.IN_PROGRESS, SyncStatus.AWAITING_ATTACHMENTS -> true
+            SyncStatus.COMPLETED, SyncStatus.FAILED_PERMANENTLY -> false
+        }
 
     private fun <A, B> Map<A, B>.get(key: A, default: B): B {
         return get(key) ?: default
@@ -453,6 +491,8 @@ public data class Message(
         if (mentionedRoles.isNotEmpty()) append(", mentionedRoles=").append(mentionedRoles)
         if (markGroups.isNotEmpty()) append(", markGroups=").append(markGroups)
         if (ownMarks.isNotEmpty()) append(", ownMarks=").append(ownMarks)
+        if (collectionRefs.isNotEmpty()) append(", collectionRefs=").append(collectionRefs)
+        if (collections.isNotEmpty()) append(", collections=").append(collections)
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
         append(")")
     }.toString()
@@ -519,6 +559,8 @@ public data class Message(
         private var mentionedRoles: List<String> = emptyList()
         private var markGroups: Map<String, MarkGroup> = emptyMap()
         private var ownMarks: List<MessageMark> = emptyList()
+        private var collectionRefs: List<String> = emptyList()
+        private var collections: Map<String, MessageCollection> = emptyMap()
 
         @Suppress("DEPRECATION")
         public constructor(message: Message) : this() {
@@ -578,6 +620,8 @@ public data class Message(
             mentionedRoles = message.mentionedRoles
             markGroups = message.markGroups
             ownMarks = message.ownMarks
+            collectionRefs = message.collectionRefs
+            collections = message.collections
         }
 
         public fun withId(id: String): Builder = apply { this.id = id }
@@ -684,6 +728,12 @@ public data class Message(
             this.markGroups = markGroups
         }
         public fun withOwnMarks(ownMarks: List<MessageMark>): Builder = apply { this.ownMarks = ownMarks }
+        public fun withCollectionRefs(collectionRefs: List<String>): Builder = apply {
+            this.collectionRefs = collectionRefs
+        }
+        public fun withCollections(collections: Map<String, MessageCollection>): Builder = apply {
+            this.collections = collections
+        }
 
         @Suppress("DEPRECATION", "LongMethod")
         public fun build(): Message {
@@ -745,6 +795,8 @@ public data class Message(
                 mentionedRoles = mentionedRoles,
                 markGroups = markGroups,
                 ownMarks = ownMarks,
+                collectionRefs = collectionRefs,
+                collections = collections,
             )
         }
     }

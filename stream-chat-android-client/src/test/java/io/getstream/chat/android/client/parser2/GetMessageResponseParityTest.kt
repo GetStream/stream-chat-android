@@ -61,6 +61,8 @@ internal class GetMessageResponseParityTest {
             "{",
             """{"mml": "<mml/>", "poll_id": "poll-1", "mentioned_group_ids": ["group-1"],
             "image_labels": {"a.png": ["cat"]},
+            "collection_refs": ["movies:dune"],
+            "collections": {"movies:dune": {"name": "movies", "id": "dune", "status": "ok"}},
             "draft": {"channel_cid": "messaging:get-parity", "created_at": "2026-10-05T07:31:25.465Z",
             "message": {"id": "draft-1", "text": "draft"}},""",
         )

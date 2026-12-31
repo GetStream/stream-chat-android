@@ -19,6 +19,7 @@ package io.getstream.chat.android.client.parser2
 import io.getstream.chat.android.client.api2.mapping.DomainMapping
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.extensions.internal.enrichIfNeeded
+import io.getstream.chat.android.models.MessageCollection
 import io.getstream.chat.android.models.MessageTransformer
 import io.getstream.chat.android.models.NoOpChannelTransformer
 import io.getstream.chat.android.models.NoOpMessageTransformer
@@ -72,6 +73,23 @@ internal class V2DirectEventParserParityTest {
 
         listOf(direct.parse(frame), generated.parse(frame)).forEach { event ->
             (event as NewMessageEvent).message.restrictedVisibility shouldBeEqualTo listOf(ME)
+        }
+    }
+
+    @Test
+    fun `Both paths read the collections`() {
+        val frame = event(message = richMessage).toJson()
+
+        listOf(direct.parse(frame), generated.parse(frame)).forEach { event ->
+            val message = (event as NewMessageEvent).message
+            message.collectionRefs shouldBeEqualTo listOf("movies:dune", "movies:gone", "movies:new")
+            val dune = message.collections.getValue("movies:dune")
+            dune.status shouldBeEqualTo MessageCollection.Status.OK
+            dune.updatedAt.shouldNotBeNull()
+            dune.extraData shouldBeEqualTo mapOf("title" to "Dune", "rating" to 8.5, "cast" to listOf("Zendaya"))
+            val gone = message.collections.getValue("movies:gone")
+            gone shouldBeEqualTo MessageCollection("movies", "gone", MessageCollection.Status.NOT_FOUND)
+            message.collections.getValue("movies:new").status shouldBeEqualTo MessageCollection.Status("future_status")
         }
     }
 
@@ -294,6 +312,15 @@ internal class V2DirectEventParserParityTest {
             "image_labels" to mapOf("i.png" to listOf("cat", "dog")),
             "mml" to "<mml/>",
             "restricted_visibility" to listOf(ME),
+            "collection_refs" to listOf("movies:dune", "movies:gone", "movies:new"),
+            "collections" to mapOf(
+                "movies:dune" to mapOf(
+                    "name" to "movies", "id" to "dune", "status" to "ok", "created_at" to AT, "updated_at" to LATER,
+                    "custom" to mapOf("title" to "Dune", "rating" to 8.5, "cast" to listOf("Zendaya")),
+                ),
+                "movies:gone" to mapOf("name" to "movies", "id" to "gone", "status" to "notfound"),
+                "movies:new" to mapOf("name" to "movies", "id" to "new", "status" to "future_status"),
+            ),
             "unknown" to mapOf("a" to 1),
         )
 
@@ -345,6 +372,7 @@ internal class V2DirectEventParserParityTest {
                         "mentioned_roles" to null,
                         "reaction_groups" to null,
                         "thread_participants" to null,
+                        "collection_refs" to null, "collections" to null,
                         "user" to user("luke") + ("teams_role" to null),
                     ),
                     user = user(ME) + ("teams_role" to null),

@@ -364,6 +364,7 @@ internal class DtoMapping(
                     restrictedVisibility = custom.takeStrings(RESTRICTED_VISIBILITY_KEY)
                         .let { copy -> restrictedVisibility.ifEmpty { copy.orEmpty() } },
                     sharedLocation = sharedLocation?.toSharedLocation(),
+                    collectionRefs = collectionRefs.ifEmpty { null },
                     custom = custom,
                 )
             }
@@ -382,6 +383,7 @@ internal class DtoMapping(
         quotedMessageId = replyMessage?.id,
         showInChannel = showInChannel,
         silent = silent,
+        collectionRefs = collectionRefs.ifEmpty { null },
         custom = extraData +
             listOfNotNull(
                 command?.let { DRAFT_COMMAND_KEY to it },

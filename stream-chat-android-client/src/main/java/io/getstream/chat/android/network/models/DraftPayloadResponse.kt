@@ -66,6 +66,9 @@ internal data class DraftPayloadResponse(
     @Json(name = "attachments")
     internal val attachments: List<io.getstream.chat.android.network.models.Attachment>? = null,
 
+    @Json(name = "collection_refs")
+    internal val collectionRefs: List<String>? = null,
+
     @Json(name = "mentioned_users")
     internal val mentionedUsers: List<io.getstream.chat.android.network.models.UserResponse>? = null,
 )

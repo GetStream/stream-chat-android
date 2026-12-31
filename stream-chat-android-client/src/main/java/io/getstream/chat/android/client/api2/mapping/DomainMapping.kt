@@ -50,6 +50,7 @@ import io.getstream.chat.android.models.MarkGroup
 import io.getstream.chat.android.models.Member
 import io.getstream.chat.android.models.MemberInfo
 import io.getstream.chat.android.models.Message
+import io.getstream.chat.android.models.MessageCollection
 import io.getstream.chat.android.models.MessageMark
 import io.getstream.chat.android.models.MessageModerationAction
 import io.getstream.chat.android.models.MessageModerationDetails
@@ -123,6 +124,7 @@ import io.getstream.chat.android.network.models.ChatPreferencesResponse
 import io.getstream.chat.android.network.models.DeleteChannelResponse
 import io.getstream.chat.android.network.models.DeviceResponse
 import io.getstream.chat.android.network.models.DraftResponse
+import io.getstream.chat.android.network.models.EnrichedCollectionResponse
 import io.getstream.chat.android.network.models.Field
 import io.getstream.chat.android.network.models.FullUserResponse
 import io.getstream.chat.android.network.models.GetApplicationResponse
@@ -387,7 +389,8 @@ internal val MEMBER_HIDDEN_CUSTOM_KEYS = setOf(
 
 /**
  * The [MessageResponse] counterpart of [USER_HIDDEN_CUSTOM_KEYS], plus `channel`, which the search and get message
- * responses declare and v1 hides too.
+ * responses declare and v1 hides too. `collections` and `collection_refs` stay visible: apps could store their own
+ * custom data under these names before the message declared them.
  */
 internal val MESSAGE_HIDDEN_CUSTOM_KEYS = setOf(
     "attachments",
@@ -598,6 +601,7 @@ internal class DomainMapping(
             mentionedUsers = message.mentionedUsers?.map { it.toDomain() }.orEmpty(),
             silent = message.silent ?: false,
             text = message.text,
+            collectionRefs = message.collectionRefs.orEmpty(),
             command = message.custom[DRAFT_COMMAND_KEY] as? String,
             args = message.custom[DRAFT_ARGS_KEY] as? String,
             createdAt = createdAt,
@@ -703,6 +707,8 @@ internal class DomainMapping(
             deletedForMe = deletedForMe ?: false,
             markGroups = markGroups.orEmpty().mapValues { (type, group) -> group.toDomain(type, messageId = id) },
             ownMarks = ownMarks.orEmpty().map { it.toDomain(messageId = id) },
+            collectionRefs = collectionRefs.orEmpty(),
+            collections = collections.orEmpty().toMessageCollections(),
             extraData = messageExtraData(),
         ).let(messageTransformer::transform)
 
@@ -773,6 +779,8 @@ internal class DomainMapping(
         sharedLocation = sharedLocation,
         ownMarks = ownMarks,
         markGroups = markGroups,
+        collectionRefs = collectionRefs,
+        collections = collections,
     )
 
     /**
@@ -845,6 +853,8 @@ internal class DomainMapping(
         sharedLocation = sharedLocation,
         ownMarks = ownMarks,
         markGroups = markGroups,
+        collectionRefs = collectionRefs,
+        collections = collections,
     )
 
     // V1 moderation is injected into the message custom data by the auto-mod bounce path rather than
@@ -888,6 +898,19 @@ internal class DomainMapping(
             .toMap()
             .minus(MODERATION_DETAILS_KEY)
             .toMutableMap()
+
+    /** Maps the collections of a message by reference, without the null entries Moshi can leave in the map. */
+    internal fun Map<String, EnrichedCollectionResponse?>.toMessageCollections(): Map<String, MessageCollection> =
+        mapNotNull { (ref, collection) -> collection?.let { ref to it.toDomain() } }.toMap()
+
+    private fun EnrichedCollectionResponse.toDomain(): MessageCollection = MessageCollection(
+        name = name,
+        id = id,
+        status = MessageCollection.Status(status.value),
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        extraData = custom.orEmpty().mapNotNull { (key, value) -> value?.let { key to it } }.toMap(),
+    )
 
     private fun MessageResponse.lastUpdateTime(): Date = listOfNotNull(
         updatedAt,
@@ -1925,6 +1948,7 @@ internal class DomainMapping(
                 deviceId = it.createdByDeviceId,
             )
         },
+        collectionRefs = collectionRefs.orEmpty(),
         user = user,
         createdAt = createdAt,
         updatedAt = updatedAt,

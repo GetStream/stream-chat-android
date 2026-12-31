@@ -99,6 +99,11 @@ public data class DraftMessage(
      */
     val mentionedUsers: List<User> = listOf(),
 
+    /**
+     * The collections the draft references, each in the `name:id` format. See [Message.collectionRefs].
+     */
+    val collectionRefs: List<String> = listOf(),
+
 ) : CustomObject, ComparableFieldProvider {
 
     @Suppress("ComplexMethod")
@@ -145,6 +150,7 @@ public data class DraftMessage(
         if (args != null) append(", args=\"").append(args).append("\"")
         if (createdAt != null) append(", createdAt=").append(createdAt)
         if (mentionedUsers.isNotEmpty()) append(", mentionedUsers=").append(mentionedUsers.map(User::id))
+        if (collectionRefs.isNotEmpty()) append(", collectionRefs=").append(collectionRefs)
         if (extraData.isNotEmpty()) append(", extraData=").append(extraData)
         append(")")
     }.toString()
@@ -169,6 +175,7 @@ public data class DraftMessage(
         private var args: String? = null
         private var createdAt: Date? = null
         private var mentionedUsers: List<User> = listOf()
+        private var collectionRefs: List<String> = listOf()
 
         public constructor(message: DraftMessage) : this() {
             id = message.id
@@ -185,6 +192,7 @@ public data class DraftMessage(
             args = message.args
             createdAt = message.createdAt
             mentionedUsers = message.mentionedUsers
+            collectionRefs = message.collectionRefs
         }
 
         public fun withId(id: String): Builder = apply { this.id = id }
@@ -205,6 +213,9 @@ public data class DraftMessage(
         public fun withMentionedUsers(mentionedUsers: List<User>): Builder = apply {
             this.mentionedUsers = mentionedUsers
         }
+        public fun withCollectionRefs(collectionRefs: List<String>): Builder = apply {
+            this.collectionRefs = collectionRefs
+        }
 
         public fun build(): DraftMessage {
             return DraftMessage(
@@ -222,6 +233,7 @@ public data class DraftMessage(
                 args = args,
                 createdAt = createdAt,
                 mentionedUsers = mentionedUsers,
+                collectionRefs = collectionRefs,
             )
         }
     }
